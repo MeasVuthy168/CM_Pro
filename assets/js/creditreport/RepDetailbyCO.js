@@ -636,8 +636,12 @@ function crCompareSection(section) {
             groups.push({ ...g, fields: crPlanFields("losCount", { withActual: true, actualLabel: t("creditreport.plan.thisYear"), planLabel: t("creditreport.plan.yearPlan") }) });
         } else if (first.startsWith("nbcOverdue.totalOwn.") || first.startsWith("nbcOverdue.nonPerformingLoan.")) {
             const metric = first.startsWith("nbcOverdue.totalOwn.") ? "nbcOverduePct" : "nplPct";
-            // Balance At Risk: PAR % and, for the total, PAR Value $ (a ceiling).
-            groups.push({ ...g, fields: crPlanFields(metric, { ceiling: true, withActual: true, actualLabel: t("creditreport.detail.colParPct") }) });
+            // Balance At Risk (owner, 29/11/2026): # loans and value as they
+            // stand (Actual only — no plan for them), then PAR % vs its plan.
+            groups.push({
+                ...g,
+                fields: [...g.fields.filter(f => !f.pct), ...crPlanFields(metric, { ceiling: true, withActual: true, actualLabel: t("creditreport.detail.colParPct") })]
+            });
         } else if (first.startsWith("nplCollectOwn.ytd.")) {
             groups.push({ ...g, fields: crPlanFields("nplRecovery", { money: true, withActual: true, actualLabel: t("creditreport.plan.thisYear"), planLabel: t("creditreport.plan.yearPlan") }) });
         } else if (first.startsWith("writeOffOwn.woCollected.")) {
@@ -1391,7 +1395,8 @@ function crRenderTableHead() {
     document.getElementById("crTblSub").textContent = keys.length ? keys.map(optText).join(" · ") : optText("all");
     document.getElementById("crTblMeta").innerHTML = crTableHeadMeta();
     document.getElementById("crTblHead").hidden = false;
-    document.getElementById("btnCrShot").hidden = !keys.length;
+    // Projection vs Actual is always one table (Balance At Risk).
+    document.getElementById("btnCrShot").hidden = !keys.length && crCompareMode() !== "projection";
 }
 
 document.getElementById("btnCrShot").addEventListener("click", async (e) => {
