@@ -90,7 +90,7 @@
           <div class="adm-card-value" id="mtMongoTotal">— MB</div>
           <span class="adm-card-sub" id="mtMongoTotalSub"></span>
           <div class="adm-bar-track"><div class="adm-bar-fill" id="mtMongoBar"></div></div>
-          <p class="adm-render-setup" id="mtMongoIndexNote" style="margin-top:6px;"></p>
+          <p class="adm-render-setup mt-index-note" id="mtMongoIndexNote"></p>
           <div class="adm-render-sources" id="mtMongoSources"></div>
         </div>
 
@@ -100,14 +100,23 @@
       </div>
 
       <!-- ========================= -->
+      <!-- TABS (admin-maintenance-ui.js): one tool at a time -->
+      <!-- ========================= -->
+      <div class="sa-tabs" role="tablist" id="mtTabs">
+        <button type="button" role="tab" data-tab="old"><span class="adm-ico adm-ico-trash" aria-hidden="true"></span><span data-i18n="admin.maintenance.tabOld">Old data</span></button>
+        <button type="button" role="tab" data-tab="ra"><span class="adm-ico adm-ico-broom" aria-hidden="true"></span><span data-i18n="admin.maintenance.tabRa">Reason Arrear</span></button>
+        <button type="button" role="tab" data-tab="wipe"><span class="adm-ico adm-ico-database" aria-hidden="true"></span><span data-i18n="admin.maintenance.tabWipe">Wipe by source</span><b class="sa-tab-state" id="mtTabLocks"></b></button>
+        <button type="button" role="tab" data-tab="compact"><span class="adm-ico adm-ico-download" aria-hidden="true"></span><span data-i18n="admin.maintenance.tabCompact">Compact history</span></button>
+      </div>
+
+      <!-- ========================= -->
       <!-- GENERIC COLLECTION CLEANUP -->
       <!-- The dropdown is populated from GET /api/maintenance/collections -->
       <!-- (a backend-defined allowlist) — never a raw collection name. -->
       <!-- ========================= -->
-      <div class="adm-card">
-        <div class="adm-card-label" data-i18n="admin.maintenance.cleanupLabel">Clean Up Old Data</div>
-
-        <p class="adm-modal-message" data-i18n="admin.maintenance.cleanupExplain">
+      <div class="adm-card mt-tool" data-panel="old">
+        <div class="adm-card-label mt-title" data-i18n="admin.maintenance.cleanupLabel">Clean Up Old Data</div>
+        <p class="adm-modal-message mt-clamp" data-i18n="admin.maintenance.cleanupExplain">
           Choose a collection, then permanently delete its data older than the number of days below. This can't be undone.
         </p>
 
@@ -123,7 +132,7 @@
 
         <p class="adm-modal-message" id="mtPreviewResult" hidden></p>
 
-        <div class="adm-modal-footer" style="justify-content:flex-start; gap:12px;">
+        <div class="adm-modal-footer mt-actions">
           <button type="button" class="adm-btn" id="mtBtnPreview" data-i18n="admin.maintenance.preview">Preview</button>
           <button type="button" class="adm-btn adm-btn-danger" id="mtBtnDelete" disabled data-i18n="admin.maintenance.deletePermanently">Delete Permanently</button>
         </div>
@@ -134,7 +143,7 @@
       <!-- Reason Arrear rows whose LD-CIF is no longer in OS (paid off / -->
       <!-- closed loans), from POST /api/maintenance/reasonarrear-orphans. -->
       <!-- ========================= -->
-      <div class="adm-card ra-card">
+      <div class="adm-card ra-card mt-tool" data-panel="ra">
         <div class="ra-head">
           <span class="ra-head-ico"><span class="adm-ico adm-ico-broom" aria-hidden="true"></span></span>
           <div>
@@ -169,10 +178,9 @@
       <!-- /api/maintenance/wipe-locks, one card for both since they're -->
       <!-- two views of the same action. -->
       <!-- ========================= -->
-      <div class="adm-card">
-        <div class="adm-card-label" data-i18n="admin.maintenance.wipeLabel">Wipe Collection by Source</div>
-
-        <p class="adm-modal-message" data-i18n="admin.maintenance.wipeExplain">
+      <div class="adm-card mt-tool" data-panel="wipe">
+        <div class="adm-card-label mt-title" data-i18n="admin.maintenance.wipeLabel">Wipe Collection by Source</div>
+        <p class="adm-modal-message mt-clamp" data-i18n="admin.maintenance.wipeExplain">
           These collections replace their data entirely on every upload, so there's no "old" data to prune by date.
           Choose a collection and a source, then permanently delete all of that source's rows. This can't be undone.
         </p>
@@ -202,20 +210,18 @@
 
         <p class="adm-modal-message" id="wpPreviewResult" hidden></p>
 
-        <div class="adm-modal-footer" style="justify-content:flex-start; gap:12px;">
+        <div class="adm-modal-footer mt-actions">
           <button type="button" class="adm-btn" id="wpBtnPreview" data-i18n="admin.maintenance.preview">Preview</button>
           <button type="button" class="adm-btn adm-btn-danger" id="wpBtnDelete" disabled data-i18n="admin.maintenance.deletePermanently">Delete Permanently</button>
         </div>
 
-        <div style="border-top:1px solid var(--adm-border); margin:18px 0 14px;"></div>
-
-        <div class="adm-card-label" data-i18n="admin.maintenance.lockManagementTitle">Wipe Lock Management</div>
-
-        <p class="adm-modal-message" data-i18n="admin.maintenance.lockManagementExplain">
+        <div class="mt-sep"></div>
+        <div class="adm-card-label mt-title" data-i18n="admin.maintenance.lockManagementTitle">Wipe Lock Management</div>
+        <p class="adm-modal-message mt-clamp" data-i18n="admin.maintenance.lockManagementExplain">
           Sources wiped above are locked against re-upload so an auto-syncing Excel client can't silently undo the wipe.
         </p>
 
-        <div style="overflow-x:auto;">
+        <div class="mt-locks">
           <table class="adm-table">
             <thead>
               <tr>
@@ -240,10 +246,9 @@
       <!-- Productivity charts) for Branch/Officer/Location/Product report -->
       <!-- history snapshots, deleting the rest of that month's daily rows. -->
       <!-- ========================= -->
-      <div class="adm-card">
-        <div class="adm-card-label" data-i18n="admin.maintenance.compactLabel">Compact Report Snapshot History</div>
-
-        <p class="adm-modal-message" data-i18n="admin.maintenance.compactExplain">
+      <div class="adm-card mt-tool" data-panel="compact">
+        <div class="adm-card-label mt-title" data-i18n="admin.maintenance.compactLabel">Compact Report Snapshot History</div>
+        <p class="adm-modal-message mt-clamp" data-i18n="admin.maintenance.compactExplain">
           Daily report-history snapshots (Branch/Officer/Location/Product) and the Credit Portfolio NPL account history grow by one row per day forever.
           This keeps only the last business day of each closed month, and for closed years older than the last 24 months
           only the year's last business day. The current month and the last 24 month-ends are never touched. This can't be undone.
@@ -251,7 +256,7 @@
 
         <p class="adm-modal-message" id="cpPreviewResult" hidden></p>
 
-        <div class="adm-modal-footer" style="justify-content:flex-start; gap:12px;">
+        <div class="adm-modal-footer mt-actions">
           <button type="button" class="adm-btn" id="cpBtnPreview" data-i18n="admin.maintenance.compactPreview">Preview</button>
           <button type="button" class="adm-btn adm-btn-danger" id="cpBtnRun" disabled data-i18n="admin.maintenance.compactRun">Compact Now</button>
         </div>
@@ -273,6 +278,7 @@
 <script src="/CM_Pro/assets/js/admin/admin-ui.js"></script>
 <script src="/CM_Pro/assets/js/admin/admin-nav.js"></script>
 <script src="/CM_Pro/assets/js/admin/admin-maintenance.js"></script>
+<script src="/CM_Pro/assets/js/admin/admin-maintenance-ui.js"></script>
 
 </body>
 </html>
