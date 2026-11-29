@@ -249,6 +249,7 @@ No Internet Connection
 <button id="btnExportPdf"><img src="/CM_Pro/assets/icons/arrear/export_pdf.png" alt="" class="menu-icon"><span data-i18n="arrears.exportPdf">Export PDF</span></button>
 <button id="btnPrint"><img src="/CM_Pro/assets/icons/arrear/print.png" alt="" class="menu-icon"><span data-i18n="arrears.print">Print</span></button>
 <button id="btnFullscreen"><img src="/CM_Pro/assets/icons/arrear/fullscreen.svg" alt="" class="menu-icon"><span data-i18n="arrears.fullscreen">Fullscreen</span></button>
+<button id="btnArrChart"><img src="/CM_Pro/assets/icons/arrear/chart.svg" alt="" class="menu-icon"><span data-i18n="arrears.chart.menu">គំនូសតាង</span></button>
 <button id="btnColumns"><img src="/CM_Pro/assets/icons/arrear/columns.png" alt="" class="menu-icon"><span data-i18n="arrears.menuColumns">លាក់/បង្ហាញជួរឈរ</span></button>
 </div>
 </div>
@@ -525,6 +526,41 @@ No Internet Connection
 </div>
 
 <!-- ========================= -->
+<!-- CHART (⋮ › Chart, arrears-chart.js): the rows shown now, compared by a filter field -->
+<!-- ========================= -->
+<div class="arr-fsheet-dim" id="arrChartDim" hidden></div>
+<div class="arr-fsheet arr-chart-sheet" id="arrChartSheet" role="dialog" aria-modal="true" aria-labelledby="arrChartTitle" hidden>
+<div class="arr-fsheet-grab" aria-hidden="true"></div>
+<div class="arr-fsheet-head">
+<span id="arrChartTitle" data-i18n="arrears.chart.title">គំនូសតាងប្រៀបធៀប</span>
+<span class="arr-chart-head-btns">
+<button type="button" id="arrChartShot" class="arr-chart-shot"><span aria-hidden="true">📷</span> <span data-i18n="arrears.chart.shot">ថតរូប</span></button>
+<button type="button" id="arrChartClose" class="outarea-close-x" aria-label="បិទ" data-i18n-aria-label="common.close">✕</button>
+</span>
+</div>
+<div class="arr-fsheet-body">
+<div id="arrChartShotArea" class="arr-chart-area">
+<div class="arr-chart-shot-title"><b data-i18n="arrears.chart.shotTitle">ឥណទានយឺតយ៉ាវប្រចាំថ្ងៃ</b> <span id="arrChartAsOf"></span><div id="arrChartShotSub" class="arr-chart-shot-sub"></div></div>
+<div id="arrChartBasis" class="arr-chart-basis"></div>
+<div class="arr-chart-noshot">
+<div class="arr-fgroup-title" data-i18n="arrears.chart.compareBy">ប្រៀបធៀបតាម</div>
+<div id="arrChartDims" class="arr-fchips arr-chart-scroll"></div>
+<div id="arrChartOther" class="arr-fchips arr-chart-scroll arr-chart-other" hidden></div>
+</div>
+<div id="arrChartMeasure" class="arr-chart-tabs arr-chart-noshot" role="tablist"></div>
+<div class="arr-chart-noshot">
+<div class="arr-fgroup-title" data-i18n="arrears.chart.splitBy">បំបែកតាម</div>
+<div id="arrChartStack" class="arr-fchips arr-chart-scroll"></div>
+</div>
+<div id="arrChartLegend" class="arr-chart-legend" hidden></div>
+<ul id="arrChartBars" class="arr-chart-bars"></ul>
+<button type="button" id="arrChartShowAll" class="arr-chart-showall arr-chart-noshot" hidden></button>
+<div class="arr-chart-tablewrap"><table id="arrChartTable" class="arr-chart-table"></table></div>
+</div>
+</div>
+</div>
+
+<!-- ========================= -->
 <!-- COLUMN VISIBILITY (show/hide table columns, saved per device) -->
 <!-- ========================= -->
 
@@ -768,6 +804,8 @@ No Internet Connection
 <script src="../../assets/js/arrears-colfilter.js"></script>
 <script src="../../assets/js/arrears-row-actions.js"></script>
 <script src="../../assets/js/arrears-scroll.js"></script>
+<script src="../../assets/js/creditreport/cr-shot.js"></script>
+<script src="../../assets/js/arrears-chart.js"></script>
 
 <!-- PAGE LOADER (component loader, offline, notification badge) -->
 <script src="../../assets/js/arrears-loader.js"></script>
