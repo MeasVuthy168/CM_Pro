@@ -97,7 +97,22 @@
       <button type="button" class="adm-btn" data-page="${page + 1}" ${page >= pages ? "disabled" : ""}>›</button>` : "";
   }
 
+  // "n waiting for your approval — Review": opens the newest pending one.
+  async function renderWaiting(n) {
+    const box = $("aidWaiting");
+    if (!box) return;
+    box.hidden = !n;
+    if (!n) return;
+    box.innerHTML = `<span class="aid-waiting-dot" aria-hidden="true"></span><span>${esc(t("admin.ai.waiting", { n: nf(n) }))}</span><button type="button" class="adm-btn adm-btn-primary" id="aidReviewNext">${esc(t("admin.ai.review"))}</button>`;
+    $("aidReviewNext").addEventListener("click", async () => {
+      const { status, body } = await api("/api/ai/v1/monthly-plans/history?status=PENDING&limit=1").catch(() => ({ status: 0, body: {} }));
+      const first = status === 200 && body.ok && (body.items || [])[0];
+      if (first) openPreview(first.previewId);
+    });
+  }
+
   function renderKpis(counts, unfiltered) {
+    if (unfiltered) renderWaiting(counts.PENDING || 0);
     ["PENDING", "APPROVED", "REJECTED", "EXPIRED"].forEach(s => { $(`aidKpi${s}`).textContent = nf(counts[s] || 0); });
     const other = (counts.STALE || 0) + (counts.FAILED || 0) + (counts.COMMITTING || 0);
     $("aidKpiNote").textContent = [
@@ -143,6 +158,19 @@
           ${i === 0 ? `<td rowspan="${ms.length}">${actBadge(r.action)}</td>` : ""}
         </tr>`).join("");
     }).join("");
+    // The same records as cards (a phone shows these instead of the table).
+    const recordCards = (p.records || []).map(r => {
+      const errs = errsFor(r.key);
+      return `<div class="aid-card aid-rec-${esc(r.action.toLowerCase())}">
+        <div class="aid-card-head"><b>${esc(r.key)}</b>${actBadge(r.action)}</div>
+        ${errs.length ? `<div class="aid-errs">${errs.map(e => `<div class="${e.blocking ? "aid-err" : "aid-warn"}">${esc(errText(e))}</div>`).join("")}</div>` : ""}
+        ${(r.metrics || []).map(m => `<div class="aid-card-row">
+          <span class="aid-card-metric">${esc(metricLabel(m.metric))}</span>
+          <span class="aid-card-vals"><s>${esc(fmtVal(m.metric, m.existing))}</s> → <b>${esc(fmtVal(m.metric, m.proposed))}</b>
+            <em class="${m.diff > 0 ? "aid-up" : m.diff < 0 ? "aid-down" : ""}">${esc(fmtDiff(m.metric, m.diff))}</em></span>
+        </div>`).join("")}
+      </div>`;
+    }).join("");
     // Errors not tied to a submitted row (e.g. a row without a key).
     const loose = (p.validationErrors || []).filter(e => !(p.records || []).some(r => String(r.key) === String(e.key)));
     $("aidDetail").innerHTML = `
@@ -178,6 +206,7 @@
           <tbody>${recordRows || `<tr><td colspan="7" class="adm-table-empty">${esc(t("admin.ai.none"))}</td></tr>`}</tbody>
         </table>
       </div>
+      <div class="aid-cards">${recordCards || `<p class="adm-table-empty">${esc(t("admin.ai.none"))}</p>`}</div>
       <div class="aid-actions">
         ${canReject ? `<button type="button" class="adm-btn adm-btn-danger" id="aidReject">${esc(t("admin.ai.reject"))}</button>` : ""}
         ${APPROVABLE.includes(p.status) ? `<button type="button" class="adm-btn adm-btn-primary" id="aidApprove" ${canApprove ? "" : "disabled"}>${esc(t(p.status === "FAILED" ? "admin.ai.retry" : "admin.ai.approve"))}</button>` : ""}
