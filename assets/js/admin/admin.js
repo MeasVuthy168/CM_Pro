@@ -106,6 +106,7 @@
       state.lastPayload = data;
       pushSparklinePoint(data);
       renderAll(data);
+      document.dispatchEvent(new CustomEvent("adm-bandwidth", { detail: { data, todayMb: state.todayMb } }));
       showError("");
     } catch (e) {
       console.error("bandwidth-stats fetch failed:", e);
@@ -143,6 +144,7 @@
     const liveBytesToday =
       (data.live || []).reduce((s, r) => s + r.bytes, 0) / 1024 / 1024;
     const todayMb = (todayRow ? todayRow.mb : 0) + liveBytesToday;
+    state.todayMb = todayMb;
     const todayGb = todayMb / 1024;
     const pct = Math.min(100, (todayGb / RENDER_FREE_GB) * 100);
 
@@ -403,7 +405,7 @@
       tr.innerHTML = `
         <td class="adm-td-rank">${i + 1}</td>
         <td class="adm-td-route"><span class="adm-route-chip">${escapeHtml(r.route)}</span>${syntheticBadge}</td>
-        <td>${fmtMb(r.mb)}</td>
+        <td class="adm-td-total">${fmtMb(r.mb)}<small class="adm-td-sub">${t("admin.bandwidth.reqAvg", { n: r.count.toLocaleString(), avg: fmtMb(avg / 1024 / 1024) })} · ${pct}%</small></td>
         <td>${r.count.toLocaleString()}</td>
         <td>${fmtMb(avg / 1024 / 1024)}</td>
         <td>
@@ -590,7 +592,12 @@
     });
   });
 
-  el.refreshBtn?.addEventListener("click", fetchStats);
+  // Refresh: the whole page (memory and Render usage too, not only bandwidth).
+  el.refreshBtn?.addEventListener("click", () => {
+    fetchStats();
+    if (document.getElementById("admRenderUsageCard")) fetchRenderUsage();
+    if (window.AdmMemory) window.AdmMemory.load();
+  });
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -670,6 +677,7 @@
         return;
       }
 
+      document.dispatchEvent(new CustomEvent("adm-render-usage", { detail: data }));
       loadingEl.hidden = true;
       setupEl.hidden = true;
       bodyEl.hidden = false;

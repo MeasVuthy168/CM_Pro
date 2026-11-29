@@ -75,6 +75,12 @@ function cmRenderToolCards(containerId, excludeKey) {
 document.addEventListener("DOMContentLoaded", () => {
   const activeKey = document.body.dataset.admPage || "";
   cmRenderAdminNav(activeKey);
+  // On a phone the menu is one sideways row: bring this page's link into view.
+  const active = document.querySelector("#admSidebar .adm-nav-active");
+  if (active && window.matchMedia("(max-width: 860px)").matches) {
+    const bar = active.closest(".adm-sidebar");
+    if (bar) bar.scrollLeft = Math.max(0, active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2);
+  }
   renderTopbarActions();
 
   if (document.getElementById("admToolsGrid")) {

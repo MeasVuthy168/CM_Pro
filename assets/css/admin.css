@@ -157,7 +157,14 @@
     gap: 6px;
   }
   .adm-sidebar-brand { display: none; }
-  .adm-nav-link { flex-shrink: 0; margin-bottom: 0; white-space: nowrap; }
+  /* the links sit in <nav id="admSidebar">: it is the row (it wasn't,
+     so on a phone the 11 links stacked and filled the first screen) */
+  .adm-sidebar { padding: 8px 0; scrollbar-width: none; }
+  .adm-sidebar::-webkit-scrollbar { display: none; }
+  .adm-sidebar nav { display: flex; gap: 6px; padding: 0 12px; }
+  .adm-nav-link { flex-shrink: 0; margin-bottom: 0; white-space: nowrap; padding: 7px 12px; font-size: 0.8rem; border: 1px solid var(--adm-border); }
+  .adm-nav-link.adm-nav-active { border-color: var(--adm-navy-900); }
+  .adm-nav-icon { font-size: 0.9rem; }
 
   /* Without this, .adm-header-right has no width limit of its own, so once it
      wraps below the title it still renders at its full natural content width

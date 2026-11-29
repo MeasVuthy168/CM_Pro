@@ -95,6 +95,7 @@
       $("admMemError").hidden = true;
       $("admMemBody").hidden = false;
       render(d);
+      document.dispatchEvent(new CustomEvent("adm-memory", { detail: d }));
     } catch (e) {
       console.error("server memory failed:", e);
       $("admMemLoading").hidden = true;
@@ -102,6 +103,7 @@
     }
   }
 
+  window.AdmMemory = { load };
   load();
   setInterval(load, 60 * 1000);
   window.addEventListener("cm-language-changed", load);
