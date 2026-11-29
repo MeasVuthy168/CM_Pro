@@ -134,6 +134,8 @@
 
   function renderSummary() {
     el.kpiTotal.textContent = state.items.length;
+    const cnt = document.getElementById("nfListCount");
+    if (cnt) cnt.textContent = `(${state.items.length.toLocaleString()})`;
     const today = new Date().toISOString().slice(0, 10);
     el.kpiToday.textContent = state.items.filter((n) => String(n.createdAt || "").slice(0, 10) === today).length;
   }
@@ -150,16 +152,16 @@
     state.items.forEach((n) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td title="${escapeHtml(n.createdAt)}">${timeAgo(n.createdAt)}</td>
-        <td>
+        <td class="nf-td-time" title="${escapeHtml(n.createdAt)}">${timeAgo(n.createdAt)}</td>
+        <td class="nf-td-title">
           <div class="adm-user-identity-text">
             <span class="adm-user-identity-name">${escapeHtml(n.title)}</span>
             <span class="adm-user-identity-username">${escapeHtml((n.message || "").slice(0, 60))}${(n.message || "").length > 60 ? "…" : ""}</span>
           </div>
         </td>
-        <td><span class="adm-badge ${targetBadgeClass(n)}">${escapeHtml(targetLabel(n))}</span></td>
-        <td>${escapeHtml(n.createdBy || t("admin.notifications.systemFallback"))}</td>
-        <td>
+        <td class="nf-td-target"><span class="adm-badge ${targetBadgeClass(n)}">${escapeHtml(targetLabel(n))}</span></td>
+        <td class="nf-td-by">${escapeHtml(n.createdBy || t("admin.notifications.systemFallback"))}</td>
+        <td class="nf-td-actions">
           <div class="adm-row-actions">
             <button type="button" class="adm-icon-btn" title="${t("admin.notifications.view")}" data-action="view"><span class="adm-ico adm-ico-eye" aria-hidden="true"></span></button>
             <button type="button" class="adm-icon-btn adm-icon-btn-danger" title="${t("admin.notifications.delete")}" data-action="delete"><span class="adm-ico adm-ico-trash" aria-hidden="true"></span></button>
