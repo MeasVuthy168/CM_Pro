@@ -1710,3 +1710,75 @@ input.sa-date {
   opacity: .75;
   cursor: not-allowed;
 }
+
+/* =====================================================
+   Activity Logs (owner, 29/11/2026): tidy filters in one card, KPIs
+   2x2 on a phone, charts that fold, a list head with Export, and each
+   log as a compact card on a phone.
+   ===================================================== */
+.al-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) auto;
+  grid-template-areas: "search range" "fields buttons";
+  gap: 10px 14px; align-items: end; margin-bottom: 16px; padding: 14px;
+}
+.al-f-search { grid-area: search; min-width: 0; width: 100%; }
+.al-f-range { grid-area: range; justify-self: end; }
+.al-filters .al-f-field { display: flex; flex-direction: column; gap: 4px; font-size: .74rem; color: var(--adm-text-muted); min-width: 0; }
+.al-filters .al-f-field .adm-toolbar-select { width: 100%; min-width: 0; }
+.al-filters > .al-f-field { grid-area: auto; }
+.al-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; grid-template-areas: "search search search range range" ". . . . buttons"; }
+.al-f-search { grid-column: 1 / 4; grid-row: 1; }
+.al-f-range { grid-column: 4 / 6; grid-row: 1; }
+.al-filters > .al-f-field:nth-of-type(1) { grid-column: 1; grid-row: 2; }
+.al-filters > .al-f-field:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+.al-filters > .al-f-field:nth-of-type(3) { grid-column: 3; grid-row: 2; }
+.al-filters > .al-f-field:nth-of-type(4) { grid-column: 4; grid-row: 2; }
+.al-f-buttons { grid-column: 5; grid-row: 2; display: flex; gap: 8px; }
+.al-charts { margin-bottom: 16px; }
+.al-charts-head {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px;
+  font-weight: 700; font-size: .95rem; padding: 10px 14px; border-radius: 12px;
+  background: var(--adm-card-bg); border: 1px solid var(--adm-border); margin-bottom: 12px;
+}
+.al-charts-head::-webkit-details-marker { display: none; }
+.al-charts-head::after { content: "▾"; margin-left: auto; opacity: .6; }
+.al-charts[open] > .al-charts-head::after { content: "▴"; }
+.al-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.al-list-head h2 { margin: 0; font-size: 1rem; }
+.al-list-head h2 small { font-weight: 600; color: var(--adm-text-muted); font-size: .8rem; }
+.al-td-time { white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .al-filters {
+    grid-template-columns: 1fr 1fr; grid-template-areas: none; padding: 12px; gap: 10px;
+  }
+  .al-f-search, .al-f-range { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
+  .al-f-range { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .al-f-range .adm-range-btn { padding: 8px 4px; }
+  .al-filters > .al-f-field:nth-of-type(n) { grid-column: auto; grid-row: auto; }
+  .al-f-buttons { grid-column: 1 / -1; grid-row: auto; display: grid; grid-template-columns: 1fr 1fr; }
+  .al-kpis { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  .al-kpis .adm-card { padding: 12px; }
+  .al-kpis .adm-card-value { font-size: 1.5rem; }
+  .al-charts .adm-chart-wrap { height: 220px; }
+
+  /* each log = a compact card: who · when / action · module / result · IP */
+  .al-list-card { padding: 12px; }
+  .al-list-card .adm-users-table-wrap { overflow: visible; }
+  .al-list-card table.adm-table, .al-list-card table.adm-table tbody { display: block; width: 100%; }
+  .al-list-card table.adm-table thead { display: none; }
+  .al-list-card table.adm-table tr.adm-users-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "user time" "action result" "module ip";
+    gap: 4px 10px; padding: 10px 4px; border-bottom: 1px solid var(--adm-border); background: none;
+  }
+  .al-list-card table.adm-table td { padding: 0; border: none; min-width: 0; }
+  .al-td-user { grid-area: user; }
+  .al-td-time { grid-area: time; font-size: .72rem; color: var(--adm-text-muted); text-align: right; }
+  .al-td-action { grid-area: action; font-weight: 600; font-size: .86rem; padding-left: 44px !important; overflow-wrap: anywhere; }
+  .al-td-result { grid-area: result; text-align: right; }
+  .al-list-card table.adm-table td.al-td-module { grid-area: module; font-size: .74rem; color: var(--adm-text-muted); padding-left: 44px; }
+  .al-list-card table.adm-table td.al-td-ip { grid-area: ip; font-size: .72rem; color: var(--adm-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .al-list-card .adm-avatar { width: 32px; height: 32px; font-size: .72rem; }
+}
