@@ -345,6 +345,8 @@ CMI18n.register({
   "admin.activitylogs.chartTopActions": { km: "សកម្មភាពកំពូល 10", en: "Top 10 Actions" },
   "admin.activitylogs.chartTopUsers": { km: "អ្នកប្រើប្រាស់កំពូល 10", en: "Top 10 Users" },
   "admin.activitylogs.exportCsv": { km: "នាំចេញ CSV", en: "Export CSV" },
+  "admin.activitylogs.chartsTitle": { km: "គំនូសតាង", en: "Charts" },
+  "admin.activitylogs.listTitle": { km: "កំណត់ហេតុ", en: "Logs" },
   "admin.activitylogs.colTime": { km: "ពេលវេលា", en: "Time" },
   "admin.activitylogs.colUser": { km: "អ្នកប្រើប្រាស់", en: "User" },
   "admin.activitylogs.colAction": { km: "សកម្មភាព", en: "Action" },

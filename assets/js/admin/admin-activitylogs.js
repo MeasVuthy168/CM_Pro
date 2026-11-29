@@ -368,6 +368,8 @@
   // ---------- render ----------
   function renderSummary() {
     el.kpiTotal.textContent = state.logs.length;
+    const cnt = document.getElementById("alListCount");
+    if (cnt) cnt.textContent = `(${state.logs.length.toLocaleString()})`;
     el.kpiSuccess.textContent = state.logs.filter((l) => l.result === "Success").length;
     el.kpiFailed.textContent = state.logs.filter((l) => l.result === "Failed").length;
     el.kpiUsers.textContent = new Set(state.logs.map((l) => l.username).filter(Boolean)).size;
@@ -393,8 +395,8 @@
       tr.className = "adm-users-row";
       tr.style.cursor = "pointer";
       tr.innerHTML = `
-        <td title="${escapeHtml(log.logAt)}">${timeAgo(log.logAt)}</td>
-        <td>
+        <td class="al-td-time" title="${escapeHtml(log.logAt)}">${timeAgo(log.logAt)}</td>
+        <td class="al-td-user">
           <div class="adm-user-identity">
             <div class="adm-avatar">${escapeHtml(initials(log.fullname, log.username))}</div>
             <div class="adm-user-identity-text">
@@ -403,10 +405,10 @@
             </div>
           </div>
         </td>
-        <td>${escapeHtml(log.action)}</td>
-        <td>${escapeHtml(log.module || "—")}</td>
-        <td><span class="adm-badge ${resultBadgeClass(log.result)}">${escapeHtml(log.result || "—")}</span></td>
-        <td>${escapeHtml(log.ipAddress || "—")}</td>
+        <td class="al-td-action">${escapeHtml(log.action)}</td>
+        <td class="al-td-module">${escapeHtml(log.module || "—")}</td>
+        <td class="al-td-result"><span class="adm-badge ${resultBadgeClass(log.result)}">${escapeHtml(log.result || "—")}</span></td>
+        <td class="al-td-ip">${escapeHtml(log.ipAddress || "—")}</td>
       `;
       tr.addEventListener("click", () => openDetailModal(log));
       el.tableBody.appendChild(tr);
@@ -474,6 +476,9 @@
 
   // ---------- init ----------
   function init() {
+    // The charts: open on a wide screen, folded on a phone (a tap opens them).
+    const charts = document.getElementById("alCharts");
+    if (charts && window.matchMedia("(min-width: 761px)").matches) charts.open = true;
     fetchLogs(true);
   }
 
