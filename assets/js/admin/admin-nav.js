@@ -61,13 +61,13 @@ function cmRenderToolCards(containerId, excludeKey) {
     const tag = isSoon ? "div" : "a";
     const hrefAttr = isSoon ? "" : `href="${tool.href}"`;
 
-    return `<${tag} ${hrefAttr} class="adm-tool-card${isSoon ? " adm-tool-soon" : ""}">
+    return `<${tag} ${hrefAttr} class="adm-tool-card${isSoon ? " adm-tool-soon" : ""}" data-tool="${tool.key}">
       <div class="adm-tool-icon"><span class="adm-ico adm-ico-${tool.icon}" aria-hidden="true"></span></div>
       <div class="adm-tool-label" data-i18n="${tool.labelKey}">${t(tool.labelKey)}</div>
       ${tool.descKey ? `<div class="adm-tool-desc" data-i18n="${tool.descKey}">${t(tool.descKey)}</div>` : ""}
       ${isSoon
         ? `<span class="adm-nav-badge" data-i18n="admin.nav.comingSoonBadge">${t("admin.nav.comingSoonBadge")}</span>`
-        : '<span class="adm-tool-arrow">→</span>'}
+        : '<span class="adm-tool-live" data-live></span><span class="adm-tool-arrow">→</span>'}
     </${tag}>`;
   }).join("");
 }

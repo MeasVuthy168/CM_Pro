@@ -2034,3 +2034,36 @@ input.sa-date {
   .um-card { padding: 10px 12px; grid-template-areas: "main main" "meta meta" "actions actions"; gap: 4px 8px; }
   .um-card > .um-card-actions { justify-content: flex-end; margin-top: -2px; }
 }
+
+/* =====================================================
+   Admin › Overview (admin-hub.js): Needs attention + live tool status
+   ===================================================== */
+.hub-attn { margin: 4px 0 16px; padding: 14px 16px; border-left: 4px solid #D4A017; }
+.hub-attn.is-clear { border-left-color: #1f9d55; }
+.hub-attn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.hub-attn-head b { font-size: .95rem; }
+.hub-attn-head small { font-size: .72rem; color: var(--adm-text-muted); }
+.hub-attn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hub-attn-list li a {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; text-decoration: none; color: var(--adm-text);
+  background: rgba(212,160,23,.10); font-size: .86rem;
+}
+.hub-attn-list li.is-bad a { background: rgba(214,69,69,.12); }
+.hub-attn-list li a i { width: 9px; height: 9px; border-radius: 50%; background: #D4A017; flex: 0 0 auto; }
+.hub-attn-list li.is-bad a i { background: #d64545; }
+.hub-attn-list li a span { flex: 1; min-width: 0; }
+.hub-attn-list li a b { color: var(--adm-text-muted); }
+.hub-attn-ok { color: #1f9d55; font-weight: 700; font-size: .88rem; padding: 4px 2px; }
+.hub-attn-wait { color: var(--adm-text-muted); font-size: .84rem; }
+.adm-tool-live { font-size: .76rem; font-weight: 700; color: var(--adm-text-muted); }
+.adm-tool-live:empty { display: none; }
+.adm-tool-live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--adm-border); vertical-align: middle; }
+.adm-tool-live.is-ok::before { background: #1f9d55; }
+.adm-tool-live.is-warn { color: #B8860B; } .adm-tool-live.is-warn::before { background: #D4A017; }
+.adm-tool-live.is-bad { color: #d64545; } .adm-tool-live.is-bad::before { background: #d64545; }
+[data-theme="dark"] .adm-tool-live.is-warn { color: var(--adm-gold-300); }
+@media (max-width: 760px) {
+  .adm-tools-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .adm-tool-card { padding: 12px; }
+  .adm-tool-desc { display: none; }
+}
