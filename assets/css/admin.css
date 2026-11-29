@@ -1751,7 +1751,7 @@ input.sa-date {
 
 @media (max-width: 760px) {
   .al-filters {
-    grid-template-columns: 1fr 1fr; grid-template-areas: none; padding: 12px; gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: none; padding: 12px; gap: 10px;
   }
   .al-f-search, .al-f-range { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
   .al-f-range { display: grid; grid-template-columns: repeat(4, 1fr); }
@@ -1800,7 +1800,7 @@ input.sa-date {
 .nf-td-time { white-space: nowrap; }
 
 @media (max-width: 760px) {
-  .nf-filters { grid-template-columns: 1fr 1fr; padding: 12px; }
+  .nf-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 12px; }
   .nf-f-search, .nf-filters > .nf-f-field:first-of-type, .nf-f-buttons { grid-column: 1 / -1; }
   .nf-f-buttons { display: grid; grid-template-columns: 1fr 1fr; }
   .nf-list-head { flex-wrap: wrap; }
@@ -1828,3 +1828,17 @@ input.sa-date {
   .nf-list-card table.adm-table td.nf-td-by { grid-area: by; font-size: .74rem; color: var(--adm-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nf-list-card table.adm-table td.nf-td-actions { grid-area: actions; }
 }
+
+/* iPhone Safari: a date box keeps its own minimum width, so in the
+   2-column filter grids (Activity Logs, Notifications) From / To ran past
+   the card. Drop the native minimum and keep it inside its column. */
+.al-filters input[type="date"],
+.nf-filters input[type="date"] {
+  -webkit-appearance: none; appearance: none;
+  display: block; box-sizing: border-box;
+  width: 100%; min-width: 0; max-width: 100%;
+  min-height: 40px; line-height: 1.2;
+}
+.al-filters input[type="date"]::-webkit-date-and-time-value,
+.nf-filters input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.al-filters .al-f-field, .nf-filters .nf-f-field { overflow: hidden; }
