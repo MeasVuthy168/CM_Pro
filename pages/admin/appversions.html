@@ -91,35 +91,38 @@
             <span id="avHeroFilename"></span> · <span id="avHeroSize"></span> · <span id="avHeroReleased"></span>
           </div>
           <p class="adm-modal-message" id="avHeroNotes"></p>
+          <div class="av-hero-actions">
+            <button type="button" class="adm-btn adm-btn-with-ico" id="avBtnHeroDownload"><span class="adm-ico adm-ico-download" aria-hidden="true"></span><span data-i18n="admin.appversions.download">Download</span></button>
+          </div>
         </div>
         <div class="adm-render-setup" id="avHeroEmpty" hidden data-i18n="admin.appversions.noVersionYet">No version has been published yet.</div>
       </div>
 
       <!-- ========================= -->
-      <!-- TOOLBAR -->
+      <!-- DOWNLOADS SWITCH + UPLOAD -->
       <!-- ========================= -->
-      <div class="adm-toolbar">
+      <div class="adm-card av-setting">
+        <div class="av-setting-text">
+          <b data-i18n="admin.appversions.downloadsTitle">Workbook downloads</b>
+          <small data-i18n="admin.appversions.downloadsHint">When off, Excel users can't download or update the workbook.</small>
+        </div>
         <div class="adm-downloads-toggle-wrap">
-          <span data-i18n="admin.appversions.downloadsLabel">Downloads:</span>
+          <span id="avDownloadsToggleLabel" data-i18n="admin.appversions.toggleOn">On</span>
           <button type="button" class="adm-toggle-switch adm-toggle-on" id="avDownloadsToggle" role="switch" aria-checked="true">
             <span class="adm-toggle-knob"></span>
           </button>
-          <span id="avDownloadsToggleLabel" data-i18n="admin.appversions.toggleOn">On</span>
         </div>
-        <div class="adm-toolbar-spacer"></div>
-        <button type="button" class="adm-btn adm-btn-primary" id="avBtnUpload" data-i18n="admin.appversions.uploadNewVersion">+ Upload New Version</button>
-      </div>
-
-      <div class="adm-toolbar" style="margin-top:0;">
-        <div class="adm-toolbar-spacer"></div>
-        <button type="button" class="adm-btn adm-btn-danger adm-btn-with-ico" id="avBtnCleanup"><span class="adm-ico adm-ico-broom" aria-hidden="true"></span><span data-i18n="admin.appversions.cleanupOldVersions">Clean Up Old Versions</span></button>
+        <button type="button" class="adm-btn adm-btn-primary av-upload-btn" id="avBtnUpload" data-i18n="admin.appversions.uploadNewVersion">+ Upload New Version</button>
       </div>
 
       <!-- ========================= -->
       <!-- VERSION HISTORY TABLE -->
       <!-- ========================= -->
-      <div class="adm-card adm-users-list-card">
-        <div class="adm-card-label" style="padding:16px 16px 0;" data-i18n="admin.appversions.versionHistory">Version History</div>
+      <div class="adm-card adm-users-list-card av-list-card">
+        <div class="al-list-head">
+          <h2><span data-i18n="admin.appversions.versionHistory">Version History</span> <small id="avListCount"></small></h2>
+          <button type="button" class="adm-btn adm-btn-danger adm-btn-with-ico av-cleanup" id="avBtnCleanup"><span class="adm-ico adm-ico-broom" aria-hidden="true"></span><span data-i18n="admin.appversions.cleanupOldVersions">Clean Up Old Versions</span></button>
+        </div>
         <div class="adm-users-table-wrap">
           <table class="adm-table">
             <thead>

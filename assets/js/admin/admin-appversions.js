@@ -119,6 +119,9 @@
       el.heroSize.textContent = fmtBytes(data.size);
       el.heroReleased.textContent = timeAgo(data.releasedAt);
       el.heroNotes.textContent = data.notes || t("admin.appversions.noReleaseNotes");
+      state.latestFilename = data.filename;
+      // the history marks this one "Latest" (it may have rendered first)
+      if (state.versions && state.versions.length) renderTable();
     } catch (e) {
       console.error("loadCurrentVersion failed:", e);
       el.heroLoading.hidden = true;
@@ -141,6 +144,8 @@
       if (!data.ok) throw new Error(data.message || "Failed to load version history");
 
       state.versions = data.versions || [];
+      const cnt = document.getElementById("avListCount");
+      if (cnt) cnt.textContent = `(${state.versions.length})`;
       renderTable();
     } catch (e) {
       console.error("loadHistory failed:", e);
@@ -161,13 +166,14 @@
       const tr = document.createElement("tr");
       tr.style.cursor = "pointer";
       const notesPreview = (v.notes || "").slice(0, 40) + ((v.notes || "").length > 40 ? "…" : "");
+      const isLatest = state.latestVersion && v.version === state.latestVersion;
       tr.innerHTML = `
-        <td><strong>v${escapeHtml(v.version)}</strong></td>
-        <td>${fmtBytes(v.size)}</td>
-        <td><span class="adm-badge ${v.mandatory ? "adm-badge-status-failed" : "adm-badge-status-inactive"}">${v.mandatory ? t("admin.appversions.mandatory") : t("admin.appversions.optional")}</span></td>
-        <td>${escapeHtml(notesPreview || "—")}</td>
-        <td title="${escapeHtml(v.releasedAt)}">${timeAgo(v.releasedAt)}</td>
-        <td>
+        <td class="av-td-ver"><strong>v${escapeHtml(v.version)}</strong>${isLatest ? ` <span class="av-latest">${t("admin.appversions.latest")}</span>` : ""}</td>
+        <td class="av-td-size">${fmtBytes(v.size)}</td>
+        <td class="av-td-type"><span class="adm-badge ${v.mandatory ? "adm-badge-status-failed" : "adm-badge-status-inactive"}">${v.mandatory ? t("admin.appversions.mandatory") : t("admin.appversions.optional")}</span></td>
+        <td class="av-td-notes">${escapeHtml(notesPreview || "—")}</td>
+        <td class="av-td-when" title="${escapeHtml(v.releasedAt)}">${timeAgo(v.releasedAt)}</td>
+        <td class="av-td-actions">
           <div class="adm-row-actions">
             <button type="button" class="adm-icon-btn" title="${t("admin.appversions.download")}" data-action="download"><span class="adm-ico adm-ico-download" aria-hidden="true"></span></button>
             <button type="button" class="adm-icon-btn" title="${t("admin.appversions.edit")}" data-action="edit"><span class="adm-ico adm-ico-edit" aria-hidden="true"></span></button>
@@ -413,6 +419,12 @@
   }
 
   el.btnCleanup.addEventListener("click", openCleanupModal);
+
+  // The hero's Download: the current version's workbook.
+  document.getElementById("avBtnHeroDownload")?.addEventListener("click", () => {
+    if (!state.latestVersion) return;
+    downloadWithAuth(`${API_BASE}/api/app/download/${encodeURIComponent(state.latestVersion)}?app=${encodeURIComponent(APP_NAME)}`, state.latestFilename);
+  });
 
   // ---------- downloads kill switch ----------
   async function loadDownloadsToggle() {

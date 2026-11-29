@@ -1919,3 +1919,44 @@ input.sa-date {
   .wp-compare { gap: 8px; }
   .wp-actions { display: grid; grid-template-columns: 1fr 1fr; }
 }
+
+/* =====================================================
+   App Versions (owner, 29/11/2026): hero Download, a Downloads setting
+   row with Upload, Clean Up in the history head, cards on a phone
+   ===================================================== */
+.av-hero-actions { display: flex; gap: 8px; margin-top: 12px; }
+.av-setting { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; padding: 14px 16px; }
+.av-setting-text { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.av-setting-text b { font-size: .92rem; }
+.av-setting-text small { font-size: .76rem; color: var(--adm-text-muted); line-height: 1.45; }
+.av-setting .adm-downloads-toggle-wrap { font-weight: 700; }
+.av-latest { display: inline-block; margin-left: 4px; font-size: .64rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(31,157,85,.16); color: #1f9d55; vertical-align: middle; }
+.av-list-card .al-list-head { padding: 0; }
+.av-td-when, .av-td-size { white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .av-setting { padding: 12px; gap: 10px; }
+  .av-setting .adm-downloads-toggle-wrap { margin-left: auto; }
+  .av-upload-btn { width: 100%; justify-content: center; }
+  .av-hero-actions .adm-btn { flex: 1; justify-content: center; }
+  .av-list-card .al-list-head { flex-wrap: wrap; }
+  .av-cleanup { font-size: .78rem; padding: 8px 10px; }
+
+  /* each version = a card: v · Latest · type · when / notes / size · actions */
+  .av-list-card { padding: 12px; }
+  .av-list-card .adm-users-table-wrap { overflow: visible; }
+  .av-list-card table.adm-table, .av-list-card table.adm-table tbody { display: block; width: 100%; }
+  .av-list-card table.adm-table thead { display: none; }
+  .av-list-card table.adm-table tbody tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "ver type when" "notes notes notes" "size size actions";
+    gap: 6px 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--adm-border); background: none;
+  }
+  .av-list-card table.adm-table td { padding: 0; border: none; min-width: 0; }
+  .av-list-card table.adm-table td.av-td-ver { grid-area: ver; white-space: nowrap; }
+  .av-list-card table.adm-table td.av-td-type { grid-area: type; }
+  .av-list-card table.adm-table td.av-td-when { grid-area: when; font-size: .72rem; color: var(--adm-text-muted); text-align: right; }
+  .av-list-card table.adm-table td.av-td-notes { grid-area: notes; font-size: .8rem; color: var(--adm-text-muted); }
+  .av-list-card table.adm-table td.av-td-size { grid-area: size; font-size: .74rem; color: var(--adm-text-muted); }
+  .av-list-card table.adm-table td.av-td-actions { grid-area: actions; }
+}
