@@ -72,7 +72,17 @@
       <!-- ========================= -->
       <!-- STATUS -->
       <!-- ========================= -->
-      <div class="sa-hero">
+      <!-- ========================= -->
+      <!-- TABS (admin-smartalerts-tabs.js): one section at a time -->
+      <!-- ========================= -->
+      <div class="sa-tabs" role="tablist" id="saTabs">
+        <button type="button" role="tab" data-tab="daily"><span class="adm-ico adm-ico-alert" aria-hidden="true"></span><span data-i18n="admin.smartAlerts.tabDaily">Daily alerts</span></button>
+        <button type="button" role="tab" data-tab="mgmt"><span class="adm-ico adm-ico-trend" aria-hidden="true"></span><span data-i18n="admin.smartAlerts.tabMgmt">Management alerts</span></button>
+        <button type="button" role="tab" data-tab="or"><span class="adm-ico adm-ico-bell" aria-hidden="true"></span><span data-i18n="admin.smartAlerts.tabReminders">Officer reminders</span><b class="sa-tab-state" id="saTabOrState"></b></button>
+        <button type="button" role="tab" data-tab="ai"><span class="adm-ico adm-ico-trend" aria-hidden="true"></span><span data-i18n="admin.smartAlerts.tabAi">CM Pro AI</span></button>
+      </div>
+
+      <div class="sa-hero" data-panel="daily">
         <div class="sa-hero-ico" aria-hidden="true"><span class="adm-ico adm-ico-alert"></span></div>
         <div class="sa-hero-text">
           <div class="sa-hero-title" data-i18n="admin.smartAlerts.heroTitle">Automatic every evening</div>
@@ -84,7 +94,7 @@
       <!-- ========================= -->
       <!-- THRESHOLDS — GET/PUT /api/admin/smart-alerts/settings -->
       <!-- ========================= -->
-      <div class="adm-card sa-card">
+      <div class="adm-card sa-card" data-panel="daily">
         <div class="sa-card-head">
           <div class="adm-card-label">
             <span class="adm-ico adm-ico-alert" aria-hidden="true"></span>
@@ -222,7 +232,7 @@
       <!-- page only (not sent); kept here so every alert rule is set in -->
       <!-- one place. -->
       <!-- ========================= -->
-      <div class="adm-card sa-card" id="maCard">
+      <div class="adm-card sa-card" id="maCard" data-panel="mgmt">
         <div class="sa-card-head">
           <div class="adm-card-label">
             <span class="adm-ico adm-ico-trend" aria-hidden="true"></span>
@@ -309,7 +319,7 @@
       <!-- OFFICER REMINDERS (09:00 / 15:00) — GET/PUT -->
       <!-- /api/admin/officer-reminders/settings, POST .../run -->
       <!-- ========================= -->
-      <div class="adm-card sa-card">
+      <div class="adm-card sa-card" data-panel="or">
         <div class="sa-card-head">
           <div class="adm-card-label">
             <span class="adm-ico adm-ico-bell" aria-hidden="true"></span>
@@ -372,7 +382,7 @@
       <!-- What every user's chat cards compare against by default; users -->
       <!-- can still switch on each card. -->
       <!-- ========================= -->
-      <div class="adm-card sa-card">
+      <div class="adm-card sa-card" data-panel="ai">
         <div class="adm-card-label">
           <span class="adm-ico adm-ico-trend" aria-hidden="true"></span>
           <span data-i18n="admin.smartAlerts.compareLabel">CM Pro AI — Default Comparison</span>
@@ -411,6 +421,7 @@
 <script src="/CM_Pro/assets/js/admin/admin-ui.js"></script>
 <script src="/CM_Pro/assets/js/admin/admin-nav.js"></script>
 <script src="/CM_Pro/assets/js/admin/admin-smartalerts.js"></script>
+<script src="/CM_Pro/assets/js/admin/admin-smartalerts-tabs.js"></script>
 
 </body>
 </html>

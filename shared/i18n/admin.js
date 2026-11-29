@@ -692,6 +692,12 @@ CMI18n.register({
   // SMART ALERTS (pages/admin/smartalerts.html, admin-smartalerts.js)
   // ===================================================
   "admin.smartAlerts.title": { km: "ការជូនដំណឹងឆ្លាតវៃ (Smart Alerts)", en: "Smart Alerts" },
+  "admin.smartAlerts.tabDaily": { km: "Alert ប្រចាំថ្ងៃ", en: "Daily alerts" },
+  "admin.smartAlerts.tabMgmt": { km: "Alert ថ្នាក់គ្រប់គ្រង", en: "Management alerts" },
+  "admin.smartAlerts.tabReminders": { km: "រំលឹក CO", en: "Officer reminders" },
+  "admin.smartAlerts.tabAi": { km: "CM Pro AI", en: "CM Pro AI" },
+  "admin.smartAlerts.stateOn": { km: "បើក", en: "On" },
+  "admin.smartAlerts.stateOff": { km: "បិទ", en: "Off" },
   "admin.smartAlerts.subtitle": { km: "កំណត់កម្រិត Alert និងមើលជាមុននូវ Alert ថ្ងៃនេះ មុនផ្ញើពិតប្រាកដ។", en: "Set alert thresholds and preview today's alerts before they're sent." },
   "admin.mgmtAlerts.label": { km: "Alert ថ្នាក់គ្រប់គ្រង — Portfolio Intelligence", en: "Management Alerts — Portfolio Intelligence" },
   "admin.mgmtAlerts.explain": {
