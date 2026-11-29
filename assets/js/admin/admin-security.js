@@ -233,11 +233,11 @@
     try {
       const d = await api(`/api/security/events?${q}`);
       if (!d.items.length) return empty("events", "admin.security.noEvents");
-      body("events").innerHTML = `<div class="sec-table-wrap"><table class="adm-table"><thead><tr>
+      body("events").innerHTML = `<div class="sec-table-wrap sec-ev-wrap"><table class="adm-table"><thead><tr>
         <th>${esc(t("admin.security.col.time"))}</th><th>${esc(t("admin.security.col.user"))}</th><th>${esc(t("admin.security.col.action"))}</th><th>${esc(t("admin.security.col.result"))}</th><th>IP</th><th>${esc(t("admin.security.col.detail"))}</th></tr></thead><tbody>
-        ${d.items.map(e => `<tr><td>${esc(when(e.at))}</td><td>${esc(e.username || "—")}${e.role ? `<div class="sec-msg">${esc(e.role)}</div>` : ""}</td><td>${esc(e.action)}</td>
-          <td>${badge(e.result || "—", e.result === "Success" ? "ok" : e.result === "Failed" ? "bad" : "")}</td>
-          <td class="sec-mono">${esc(e.ip || "—")}</td><td class="sec-msg">${esc(e.message || "")}</td></tr>`).join("")}
+        ${d.items.map(e => `<tr class="sec-ev"><td class="sec-ev-when">${esc(when(e.at))}</td><td class="sec-ev-user">${esc(e.username || "—")}${e.role ? `<div class="sec-msg">${esc(e.role)}</div>` : ""}</td><td class="sec-ev-act">${esc(e.action)}</td>
+          <td class="sec-ev-res">${badge(e.result || "—", e.result === "Success" ? "ok" : e.result === "Failed" ? "bad" : "")}</td>
+          <td class="sec-mono sec-ev-ip">${esc(e.ip || "—")}</td><td class="sec-msg sec-ev-msg">${esc(e.message || "")}</td></tr>`).join("")}
         </tbody></table></div>`;
       pager("events", d, loadEvents);
     } catch (e) {
