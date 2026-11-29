@@ -82,8 +82,8 @@
         ? entries
             .sort((a, b) => b[1] - a[1])
             .map(([name, mb]) => `
-              <div class="adm-render-source-row">
-                <span>${name}</span>
+              <div class="adm-render-source-row mt-src" data-name="${escapeHtml(name)}" style="--share:${Math.min(100, (mb / (data.totalMb || 1)) * 100).toFixed(1)}%">
+                <span>${escapeHtml(name)}</span>
                 <span>${mb.toFixed(1)} MB</span>
               </div>
             `)
@@ -589,13 +589,13 @@
           : `<button type="button" class="adm-btn wl-lock-btn" ${dataAttrs}>${t("admin.maintenance.lock")}</button>`;
 
         return `
-          <tr>
-            <td>${escapeHtml(l.collectionLabel)}</td>
-            <td>${escapeHtml(l.source)}</td>
-            <td>${modeLabel}</td>
-            <td><span class="adm-badge ${badgeClass}"${statusTitle}>${statusLabel}</span></td>
-            <td>${lockedByText}</td>
-            <td>${action}</td>
+          <tr class="wl-row${l.status === "Locked" ? " wl-locked" : ""}">
+            <td class="wl-td-coll">${escapeHtml(l.collectionLabel)}</td>
+            <td class="wl-td-src">${escapeHtml(l.source)}</td>
+            <td class="wl-td-mode">${modeLabel}</td>
+            <td class="wl-td-status"><span class="adm-badge ${badgeClass}"${statusTitle}>${statusLabel}</span></td>
+            <td class="wl-td-by">${lockedByText}</td>
+            <td class="wl-td-action">${action}</td>
           </tr>
         `;
       }).join("");

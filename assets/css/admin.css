@@ -1960,3 +1960,52 @@ input.sa-date {
   .av-list-card table.adm-table td.av-td-size { grid-area: size; font-size: .74rem; color: var(--adm-text-muted); }
   .av-list-card table.adm-table td.av-td-actions { grid-area: actions; }
 }
+
+/* =====================================================
+   Storage Cleanup (admin-maintenance-ui.js): tabs (the .sa-tabs look),
+   Read more, storage rows with their share and "Clean →", lock cards
+   ===================================================== */
+.mt-tool { margin-bottom: 16px; }
+.mt-tool[hidden] { display: none !important; }
+.mt-title { font-size: .98rem !important; font-weight: 800; color: var(--adm-text) !important; text-transform: none !important; letter-spacing: 0 !important; }
+.mt-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+.mt-clamp.is-open { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.mt-more { border: none; background: none; padding: 0 0 10px; cursor: pointer; font: inherit; font-size: .78rem; font-weight: 700; color: #B8860B; }
+[data-theme="dark"] .mt-more { color: var(--adm-gold-300); }
+.mt-actions { justify-content: flex-start !important; gap: 12px; }
+.mt-sep { border-top: 1px solid var(--adm-border); margin: 18px 0 14px; }
+.mt-index-note { margin-top: 6px; }
+.mt-locks { overflow-x: auto; }
+#mtMongoSources .mt-src { position: relative; align-items: center; gap: 8px; }
+#mtMongoSources .mt-src::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--share, 0%);
+  border-radius: 2px; background: linear-gradient(90deg, #D4A017, #e07b39); opacity: .55;
+}
+#mtMongoSources .mt-src > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mt-go {
+  border: 1px solid var(--adm-border); background: transparent; color: var(--adm-text); cursor: pointer;
+  font: inherit; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.mt-go:hover { border-color: var(--adm-gold-500, #D4AF37); }
+#mtTabLocks { background: rgba(214,69,69,.16); color: #d64545; }
+
+@media (max-width: 760px) {
+  .mt-actions { display: grid !important; grid-template-columns: 1fr 1fr; }
+  /* each lock = a card: collection · status / source · mode / by · action */
+  .mt-locks { overflow: visible; }
+  .mt-locks table.adm-table, .mt-locks table.adm-table tbody { display: block; width: 100%; }
+  .mt-locks table.adm-table thead { display: none; }
+  .mt-locks table.adm-table tr.wl-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "coll status" "src mode" "by action";
+    gap: 4px 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--adm-border); background: none;
+  }
+  .mt-locks table.adm-table td { padding: 0; border: none; min-width: 0; }
+  .mt-locks td.wl-td-coll { grid-area: coll; font-weight: 700; }
+  .mt-locks td.wl-td-status { grid-area: status; text-align: right; }
+  .mt-locks td.wl-td-src { grid-area: src; font-size: .8rem; }
+  .mt-locks td.wl-td-mode { grid-area: mode; font-size: .74rem; color: var(--adm-text-muted); text-align: right; }
+  .mt-locks td.wl-td-by { grid-area: by; font-size: .72rem; color: var(--adm-text-muted); }
+  .mt-locks td.wl-td-action { grid-area: action; text-align: right; }
+  .mt-locks td.wl-td-action .adm-btn { padding: 6px 12px; font-size: .78rem; }
+}

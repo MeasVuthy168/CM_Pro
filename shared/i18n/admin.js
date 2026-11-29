@@ -384,6 +384,14 @@ CMI18n.register({
   // maintenance.html + admin-maintenance.js — Storage Cleanup
   // ===================================================
   "admin.maintenance.title": { km: "សម្អាតទិន្នន័យផ្ទុកក្នុង Server", en: "Storage Cleanup" },
+  "admin.maintenance.tabOld": { km: "ទិន្នន័យចាស់", en: "Old data" },
+  "admin.maintenance.tabRa": { km: "Reason Arrear", en: "Reason Arrear" },
+  "admin.maintenance.tabWipe": { km: "លុបតាម Source", en: "Wipe by source" },
+  "admin.maintenance.tabCompact": { km: "បង្រួមប្រវត្តិ", en: "Compact history" },
+  "admin.maintenance.readMore": { km: "អានបន្ថែម", en: "Read more" },
+  "admin.maintenance.readLess": { km: "បង្រួមវិញ", en: "Show less" },
+  "admin.maintenance.goTool": { km: "សម្អាត →", en: "Clean →" },
+  "admin.maintenance.locksN": { km: "{n} ចាក់សោ", en: "{n} locked" },
   "admin.maintenance.subtitle": { km: "គ្រប់គ្រងទំហំផ្ទុកទិន្នន័យនៅលើ Database ។", en: "Manage database storage usage." },
   "admin.maintenance.cleanupLabel": { km: "សម្អាតទិន្នន័យចាស់", en: "Clean Up Old Data" },
   "admin.maintenance.cleanupExplain": {
