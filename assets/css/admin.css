@@ -1842,3 +1842,37 @@ input.sa-date {
 .al-filters input[type="date"]::-webkit-date-and-time-value,
 .nf-filters input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .al-filters .al-f-field, .nf-filters .nf-f-field { overflow: hidden; }
+
+/* =====================================================
+   Smart Alerts tabs (admin-smartalerts-tabs.js) — one section at a time
+   ===================================================== */
+.sa-tabs {
+  display: flex; gap: 6px; margin-bottom: 16px; padding: 4px;
+  border-radius: 14px; background: var(--adm-card-bg); border: 1px solid var(--adm-border);
+  overflow-x: auto; scrollbar-width: none;
+}
+.sa-tabs::-webkit-scrollbar { display: none; }
+.sa-tabs [data-tab] {
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 14px; border: none; border-radius: 10px; background: transparent; cursor: pointer;
+  font: inherit; font-size: .84rem; font-weight: 700; color: var(--adm-text-muted); white-space: nowrap;
+}
+.sa-tabs [data-tab].is-on { background: var(--adm-navy-900); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+[data-theme="dark"] .sa-tabs [data-tab].is-on { background: var(--adm-gold-300); color: var(--adm-navy-900); }
+.sa-tab-state { font-size: .66rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(31,157,85,.18); color: #1f9d55; }
+.sa-tab-state:empty { display: none; }
+.sa-tab-state.is-off { background: rgba(127,127,127,.18); color: var(--adm-text-muted); }
+[data-tab].is-on .sa-tab-state { background: rgba(255,255,255,.25); color: inherit; }
+.sa-savebar.sa-savebar-away { display: none !important; }
+.sa-card[hidden], .sa-hero[hidden] { display: none !important; }
+
+/* section headings: a real title, not a small grey label */
+.sa-card > .adm-card-label, .sa-card-head > .adm-card-label {
+  font-size: .98rem; font-weight: 800; color: var(--adm-text); text-transform: none; letter-spacing: 0;
+}
+.sa-card-head > .adm-card-label { flex: 1 1 220px; min-width: 0; }
+.sa-card-head > .sa-link, .sa-card-head > .adm-toggle-switch { flex: 0 0 auto; margin-left: auto; }
+@media (max-width: 760px) {
+  .sa-tabs [data-tab] { padding: 8px 11px; font-size: .78rem; }
+  .sa-card-head > .adm-card-label { flex-basis: 0; flex-grow: 1; }
+}
