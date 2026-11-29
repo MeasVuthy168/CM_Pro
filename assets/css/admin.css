@@ -2009,3 +2009,28 @@ input.sa-date {
   .mt-locks td.wl-td-action { grid-area: action; text-align: right; }
   .mt-locks td.wl-td-action .adm-btn { padding: 6px 12px; font-size: .78rem; }
 }
+
+/* =====================================================
+   User Management, tighter (owner, 29/11/2026): the card's meta and its
+   Edit / Reset / Delete share one row (no separate action row), and on a
+   phone Status + Sort share a row and the toolbar is shorter.
+   ===================================================== */
+.um-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "main main" "meta actions"; gap: 6px 8px; align-items: end;
+}
+.um-card > .um-card-main { grid-area: main; }
+.um-card > .um-card-meta { grid-area: meta; align-self: center; }
+.um-card > .um-card-actions { grid-area: actions; border-top: none; padding-top: 0; gap: 2px; }
+.um-card-actions .adm-icon-btn { width: 34px; height: 34px; }
+@media (max-width: 760px) {
+  .um-toolbar { padding: 12px; gap: 8px; }
+  .um-toolbar-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 8px; flex-wrap: nowrap; }
+  .um-seg { flex: none; }
+  .um-seg button { font-size: .74rem; padding: 7px 2px; }
+  .um-sort { width: 100%; min-width: 0; font-size: .78rem; }
+  .um-toolbar-foot { gap: 6px 10px; }
+  .um-toolbar-foot .adm-btn-primary { width: 100%; justify-content: center; }
+  .um-card { padding: 10px 12px; grid-template-areas: "main main" "meta meta" "actions actions"; gap: 4px 8px; }
+  .um-card > .um-card-actions { justify-content: flex-end; margin-top: -2px; }
+}
