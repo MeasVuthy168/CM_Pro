@@ -942,6 +942,8 @@ CMI18n.register({
   "admin.ai.cAction": { km: "សកម្មភាព", en: "Action" },
   "admin.ai.cRecord": { km: "ជួរ", en: "Row" },
   "admin.ai.view": { km: "មើល", en: "View" },
+  "admin.ai.waiting": { km: "{n} កំពុងរង់ចាំការអនុម័តរបស់អ្នក", en: "{n} waiting for your approval" },
+  "admin.ai.review": { km: "ពិនិត្យ", en: "Review" },
   "admin.ai.none": { km: "គ្មានទិន្នន័យ", en: "Nothing to show" },
   "admin.ai.loading": { km: "កំពុងផ្ទុក…", en: "Loading…" },
   "admin.ai.loadFailed": { km: "មិនអាចផ្ទុកបានទេ — សូមសាកម្តងទៀត។", en: "Couldn't load — please try again." },
