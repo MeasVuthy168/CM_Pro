@@ -64,9 +64,12 @@ window.CRTable = (() => {
             const runs = [];
             g.fields.forEach(f => { if (!f.planCol || !runs.length) runs.push([f]); else runs[runs.length - 1].push(f); });
             const name = run => run[0].label;
-            const plans = runs.map(r => ({ ...r[1], label: r[1].label === yearPlan ? yearPlan : name(r) }));
+            // A figure with no plan (e.g. NBC Overdue's # loans / value next
+            // to its planned PAR %) shows in the Actual lane only.
+            const planned = runs.filter(r => r.length > 2);
+            const plans = planned.map(r => ({ ...r[1], label: r[1].label === yearPlan ? yearPlan : name(r) }));
             const actuals = runs.map(r => ({ ...r[0], pvCur: true }));
-            const ratios = runs.map(r => ({ ...r[2], label: name(r) }));
+            const ratios = planned.map(r => ({ ...r[2], label: name(r) }));
             const kinds = new Set(ratios.map(f => (f.pv === "diffMoney" ? "diff" : f.pv)));
             const ratioHead = kinds.size > 1 ? "% / ±" : kinds.has("diff") ? opts.ratioLabel || "±" : "%";
             const first = fields => fields.map((f, i) => (i ? f : { ...f, grpStart: true }));
@@ -74,7 +77,7 @@ window.CRTable = (() => {
                 { ...g, pvBlock: "plan", sectionLabel: g.label, label: opts.planLabel || t("creditreport.plan.plan"), fields: first(plans) },
                 { ...g, pvBlock: "cur", sectionLabel: g.label, label: t("creditreport.plan.actual"), fields: first(actuals) },
                 { ...g, pvBlock: "ratio", sectionLabel: g.label, label: ratioHead, fields: first(ratios) }
-            ];
+            ].filter(b => b.fields.length);
         });
         return { ...section, groups };
     }
