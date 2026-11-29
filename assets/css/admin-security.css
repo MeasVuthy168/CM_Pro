@@ -82,3 +82,54 @@
 .sec-lock-state .adm-btn { margin-left: auto; }
 .sec-live { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--adm-text-muted); }
 .sec-yours { min-width: 180px; margin-top: 4px; }
+
+/* ---------- tabs (admin-security-tabs.js; the .sa-tabs look) ---------- */
+.sec-jump.sec-tabs { padding: 4px; margin-bottom: 16px; }
+.sec-jump.sec-tabs a {
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 13px; border: none; border-radius: 10px; background: transparent;
+  color: var(--adm-text-muted); font-size: .82rem; font-weight: 700;
+}
+.sec-jump.sec-tabs a.is-on { background: var(--adm-navy-900); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+[data-theme="dark"] .sec-jump.sec-tabs a.is-on, [data-theme="darkgray"] .sec-jump.sec-tabs a.is-on { background: var(--adm-gold-300); color: var(--adm-navy-900); }
+.sec-tabs .sa-tab-state { background: rgba(127,127,127,.18); color: var(--adm-text-muted); }
+.sec-tabs .sa-tab-state.is-warn { background: rgba(212,160,23,.18); color: #B8860B; }
+.sec-tabs .sa-tab-state.is-bad { background: rgba(214,69,69,.16); color: #d64545; }
+.sec-tabs a.is-on .sa-tab-state { background: rgba(255,255,255,.28); color: inherit; }
+section.sec-section[hidden] { display: none !important; }
+.sec-num { display: none; }
+
+/* ---------- phone: each security event is a card ---------- */
+@media (max-width: 760px) {
+  .sec-jump.sec-tabs a { padding: 8px 10px; font-size: .76rem; }
+  .sec-ev-wrap { overflow: visible; }
+  .sec-ev-wrap .adm-table { min-width: 0; display: block; width: 100%; }
+  .sec-ev-wrap .adm-table thead { display: none; }
+  .sec-ev-wrap .adm-table tbody { display: block; }
+  .sec-ev-wrap .adm-table tr.sec-ev {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "user res" "act when" "msg ip";
+    gap: 3px 10px; padding: 9px 2px; border-bottom: 1px solid var(--adm-border); background: none;
+  }
+  .sec-ev-wrap .adm-table td { padding: 0; border: none; min-width: 0; }
+  .sec-ev-wrap td.sec-ev-user { grid-area: user; font-weight: 700; }
+  .sec-ev-wrap td.sec-ev-user .sec-msg { display: inline; margin-left: 6px; font-weight: 400; }
+  .sec-ev-wrap td.sec-ev-res { grid-area: res; text-align: right; }
+  .sec-ev-wrap td.sec-ev-act { grid-area: act; font-size: .82rem; }
+  .sec-ev-wrap td.sec-ev-when { grid-area: when; font-size: .72rem; color: var(--adm-text-muted); text-align: right; white-space: nowrap; }
+  .sec-ev-wrap td.sec-ev-msg { grid-area: msg; max-width: none; }
+  .sec-ev-wrap td.sec-ev-ip { grid-area: ip; font-size: .72rem; color: var(--adm-text-muted); text-align: right; }
+}
+@media (max-width: 760px) {
+  .sec-cards { overflow: visible; }
+  .sec-cards .adm-table { min-width: 0; display: block; width: 100%; }
+  .sec-cards .adm-table thead { display: none; }
+  .sec-cards .adm-table tbody { display: block; }
+  .sec-cards .adm-table tr { display: block; padding: 8px 2px; border-bottom: 1px solid var(--adm-border); background: none; }
+  .sec-cards .adm-table td { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; padding: 3px 0; border: none; min-width: 0; text-align: right; }
+  .sec-cards .adm-table td::before { content: attr(data-label); flex: 0 0 auto; max-width: 42%; text-align: left; font-size: .72rem; font-weight: 700; color: var(--adm-text-muted); }
+  .sec-cards .adm-table td[data-label=""]::before, .sec-cards .adm-table td:not([data-label])::before { content: none; }
+  .sec-cards .adm-table td:first-child { font-weight: 700; }
+  .sec-cards .adm-table td > * { min-width: 0; }
+  .sec-cards .sec-msg { max-width: none; }
+}
