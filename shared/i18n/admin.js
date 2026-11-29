@@ -269,6 +269,7 @@ CMI18n.register({
   "admin.notifications.reset": { km: "កំណត់ឡើងវិញ", en: "Reset" },
   "admin.notifications.search": { km: "ស្វែងរក", en: "Search" },
   "admin.notifications.sendNotification": { km: "+ ផ្ញើការជូនដំណឹង", en: "+ Send Notification" },
+  "admin.notifications.listTitle": { km: "ប្រវត្តិការជូនដំណឹង", en: "History" },
   "admin.notifications.pruneDeadSubs": { km: "សម្អាត Subscription ដែលស្លាប់", en: "Prune Dead Subscriptions" },
   "admin.notifications.colTime": { km: "ពេលវេលា", en: "Time" },
   "admin.notifications.colTitle": { km: "ចំណងជើង", en: "Title" },

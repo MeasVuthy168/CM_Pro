@@ -77,7 +77,7 @@
       <!-- ========================= -->
       <!-- SUMMARY STRIP -->
       <!-- ========================= -->
-      <div class="adm-kpi-grid">
+      <div class="adm-kpi-grid al-kpis">
         <div class="adm-card">
           <div class="adm-card-label" data-i18n="admin.notifications.kpiTotal">Total Notifications</div>
           <div class="adm-card-value" id="nfKpiTotal">0</div>
@@ -99,42 +99,43 @@
       <!-- ========================= -->
       <!-- TOOLBAR -->
       <!-- ========================= -->
-      <div class="adm-toolbar">
-        <input type="text" class="adm-search-input" id="nfKeyword" placeholder="Search title, message, sender…" data-i18n-placeholder="admin.notifications.searchPlaceholder">
-
-        <select class="adm-toolbar-select" id="nfType">
-          <option value="all" data-i18n="admin.notifications.allTypes">All Types</option>
-          <option value="system" data-i18n="admin.notifications.typeSystem">System</option>
-          <option value="upload" data-i18n="admin.notifications.typeUpload">Upload</option>
-          <option value="backup" data-i18n="admin.notifications.typeBackup">Backup</option>
-          <option value="app" data-i18n="admin.notifications.typeApp">App</option>
-        </select>
-
-        <label class="adm-field" style="flex-direction:row; align-items:center; gap:6px;">
+      <div class="adm-card nf-filters">
+        <input type="text" class="adm-search-input nf-f-search" id="nfKeyword" placeholder="Search title, message, sender…" data-i18n-placeholder="admin.notifications.searchPlaceholder">
+        <label class="nf-f-field">
+          <span data-i18n="admin.notifications.detailType">Type</span>
+          <select class="adm-toolbar-select" id="nfType">
+            <option value="all" data-i18n="admin.notifications.allTypes">All Types</option>
+            <option value="system" data-i18n="admin.notifications.typeSystem">System</option>
+            <option value="upload" data-i18n="admin.notifications.typeUpload">Upload</option>
+            <option value="backup" data-i18n="admin.notifications.typeBackup">Backup</option>
+            <option value="app" data-i18n="admin.notifications.typeApp">App</option>
+          </select>
+        </label>
+        <label class="nf-f-field">
           <span data-i18n="admin.notifications.from">From</span>
           <input type="date" class="adm-toolbar-select" id="nfDateFrom">
         </label>
-        <label class="adm-field" style="flex-direction:row; align-items:center; gap:6px;">
+        <label class="nf-f-field">
           <span data-i18n="admin.notifications.to">To</span>
           <input type="date" class="adm-toolbar-select" id="nfDateTo">
         </label>
-
-        <div class="adm-toolbar-spacer"></div>
-
-        <button type="button" class="adm-btn" id="nfBtnReset" data-i18n="admin.notifications.reset">Reset</button>
-        <button type="button" class="adm-btn" id="nfBtnSearch" data-i18n="admin.notifications.search">Search</button>
-        <button type="button" class="adm-btn adm-btn-primary" id="nfBtnSend" data-i18n="admin.notifications.sendNotification">+ Send Notification</button>
-      </div>
-
-      <div class="adm-toolbar" style="margin-top:0;">
-        <div class="adm-toolbar-spacer"></div>
-        <button type="button" class="adm-btn adm-btn-with-ico" id="nfBtnPrune"><span class="adm-ico adm-ico-antenna" aria-hidden="true"></span><span id="nfBtnPruneLabel" data-i18n="admin.notifications.pruneDeadSubs">Prune Dead Subscriptions</span></button>
+        <div class="nf-f-buttons">
+          <button type="button" class="adm-btn" id="nfBtnReset" data-i18n="admin.notifications.reset">Reset</button>
+          <button type="button" class="adm-btn adm-btn-primary" id="nfBtnSearch" data-i18n="admin.notifications.search">Search</button>
+        </div>
       </div>
 
       <!-- ========================= -->
       <!-- TABLE -->
       <!-- ========================= -->
-      <div class="adm-card adm-users-list-card">
+      <div class="adm-card adm-users-list-card nf-list-card">
+        <div class="al-list-head nf-list-head">
+          <h2><span data-i18n="admin.notifications.listTitle">History</span> <small id="nfListCount"></small></h2>
+          <div class="nf-list-actions">
+            <button type="button" class="adm-btn adm-btn-with-ico nf-prune" id="nfBtnPrune"><span class="adm-ico adm-ico-antenna" aria-hidden="true"></span><span id="nfBtnPruneLabel" data-i18n="admin.notifications.pruneDeadSubs">Prune Dead Subscriptions</span></button>
+            <button type="button" class="adm-btn adm-btn-primary" id="nfBtnSend" data-i18n="admin.notifications.sendNotification">+ Send Notification</button>
+          </div>
+        </div>
         <div class="adm-users-table-wrap">
           <table class="adm-table">
             <thead>

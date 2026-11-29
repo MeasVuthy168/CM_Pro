@@ -1782,3 +1782,49 @@ input.sa-date {
   .al-list-card table.adm-table td.al-td-ip { grid-area: ip; font-size: .72rem; color: var(--adm-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
   .al-list-card .adm-avatar { width: 32px; height: 32px; font-size: .72rem; }
 }
+
+/* =====================================================
+   Notifications (owner, 29/11/2026): filters in one card, KPIs 2x2 on a
+   phone (.al-kpis), Send / Prune in the list head, and each
+   notification as a compact card on a phone.
+   ===================================================== */
+.nf-filters {
+  display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(0, 1fr)) auto;
+  gap: 10px 12px; align-items: end; margin-bottom: 16px; padding: 14px;
+}
+.nf-f-search { min-width: 0; width: 100%; }
+.nf-f-field { display: flex; flex-direction: column; gap: 4px; font-size: .74rem; color: var(--adm-text-muted); min-width: 0; }
+.nf-f-field .adm-toolbar-select { width: 100%; min-width: 0; }
+.nf-f-buttons { display: flex; gap: 8px; }
+.nf-list-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.nf-td-time { white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .nf-filters { grid-template-columns: 1fr 1fr; padding: 12px; }
+  .nf-f-search, .nf-filters > .nf-f-field:first-of-type, .nf-f-buttons { grid-column: 1 / -1; }
+  .nf-f-buttons { display: grid; grid-template-columns: 1fr 1fr; }
+  .nf-list-head { flex-wrap: wrap; }
+  .nf-list-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .nf-list-actions .adm-btn { justify-content: center; font-size: .78rem; padding: 9px 8px; }
+
+  /* each notification = a compact card: title · when / message / target · by · actions */
+  .nf-list-card { padding: 12px; }
+  .nf-list-card .adm-users-table-wrap { overflow: visible; }
+  .nf-list-card table.adm-table, .nf-list-card table.adm-table tbody { display: block; width: 100%; }
+  .nf-list-card table.adm-table thead { display: none; }
+  .nf-list-card table.adm-table tbody tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "title title time" "target by actions";
+    gap: 6px 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--adm-border); background: none;
+  }
+  .nf-list-card table.adm-table td { padding: 0; border: none; min-width: 0; }
+  .nf-list-card table.adm-table td.nf-td-title { grid-area: title; }
+  .nf-list-card table.adm-table td.nf-td-title .adm-user-identity-name { font-size: .88rem; }
+  .nf-list-card table.adm-table td.nf-td-title .adm-user-identity-username {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: .76rem;
+  }
+  .nf-list-card table.adm-table td.nf-td-time { grid-area: time; align-self: start; font-size: .72rem; color: var(--adm-text-muted); text-align: right; }
+  .nf-list-card table.adm-table td.nf-td-target { grid-area: target; }
+  .nf-list-card table.adm-table td.nf-td-by { grid-area: by; font-size: .74rem; color: var(--adm-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nf-list-card table.adm-table td.nf-td-actions { grid-area: actions; }
+}
