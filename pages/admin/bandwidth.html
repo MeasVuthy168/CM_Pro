@@ -80,12 +80,6 @@
         <div class="adm-header-right">
           <span class="adm-user-chip" id="admUserLabel" data-i18n="admin.common.adminFallback">Admin</span>
 
-          <div class="adm-range-group">
-            <button class="adm-range-btn adm-active" data-range="1" data-i18n="admin.bandwidth.rangeToday">Today</button>
-            <button class="adm-range-btn" data-range="7" data-i18n="admin.bandwidth.range7Days">7 Days</button>
-            <button class="adm-range-btn" data-range="30" data-i18n="admin.bandwidth.range30Days">30 Days</button>
-          </div>
-
           <span class="adm-bw-updated" id="admLastUpdated">—</span>
           <button class="adm-btn adm-btn-primary adm-bw-refresh" id="admRefreshBtn"><span class="adm-bw-refresh-icon"><span class="adm-ico adm-ico-refresh" aria-hidden="true"></span></span> <span data-i18n="admin.bandwidth.refresh">Refresh</span></button>
           <div class="adm-topbar-actions" id="admTopbarActions"></div>
@@ -93,6 +87,16 @@
       </div>
 
       <div class="adm-error-banner" id="admErrorBanner" hidden></div>
+
+      <!-- ========================= -->
+      <!-- AT A GLANCE (admin-server-summary.js): tap a tile → its section -->
+      <!-- ========================= -->
+      <div class="adm-sum-grid" id="admSummary">
+        <button type="button" class="adm-sum-tile" data-go="admMemCard" id="admSumMem"><span class="adm-sum-k" data-i18n="admin.summary.memory">Memory</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
+        <button type="button" class="adm-sum-tile" data-go="admMemCard" id="admSumRestarts"><span class="adm-sum-k" data-i18n="admin.summary.restarts">Restarts · 7 days</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
+        <button type="button" class="adm-sum-tile" data-go="admRenderUsageCard" id="admSumMonth"><span class="adm-sum-k" data-i18n="admin.summary.month">Bandwidth · this month</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
+        <button type="button" class="adm-sum-tile" data-go="admBwSection" id="admSumToday"><span class="adm-sum-k" data-i18n="admin.summary.today">Today's usage</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
+      </div>
 
       <!-- ========================= -->
       <!-- SERVER MEMORY (owner, 28/11/2026) — admin-server-memory.js -->
@@ -170,6 +174,18 @@
       </div>
 
       <!-- ========================= -->
+      <!-- BANDWIDTH (HTTP): the range picks only this part -->
+      <!-- ========================= -->
+      <div class="adm-bw-section-head" id="admBwSection">
+        <h2><span class="adm-chart-card-icon" aria-hidden="true"><span class="adm-ico adm-ico-signal" aria-hidden="true"></span></span><span data-i18n="admin.bandwidth.sectionTitle">Bandwidth · HTTP routes</span></h2>
+        <div class="adm-range-group">
+          <button class="adm-range-btn adm-active" data-range="1" data-i18n="admin.bandwidth.rangeToday">Today</button>
+          <button class="adm-range-btn" data-range="7" data-i18n="admin.bandwidth.range7Days">7 Days</button>
+          <button class="adm-range-btn" data-range="30" data-i18n="admin.bandwidth.range30Days">30 Days</button>
+        </div>
+      </div>
+
+      <!-- ========================= -->
       <!-- KPI CARDS -->
       <!-- ========================= -->
       <div class="adm-kpi-grid">
@@ -205,8 +221,8 @@
 
       </div>
 
-      <p class="adm-tracking-note">
-        <span class="adm-tracking-note-icon" aria-hidden="true">ℹ️</span>
+      <details class="adm-tracking-note">
+        <summary><span class="adm-tracking-note-icon" aria-hidden="true">ℹ️</span> <span data-i18n="admin.bandwidth.howMeasured">How is this measured?</span></summary>
         <span data-i18n-html="admin.bandwidth.trackingNote">
           <strong>"Today's Usage"</strong> និង <strong>"Range Total"</strong> គ្របដណ្ដប់លើ HTTP
           routes ដែលម៉ាស៊ីនមេនេះដោះស្រាយ — ទាំងទិន្នន័យ request-body ដែលវាទទួល (ការផ្ទុកឡើង
@@ -225,7 +241,7 @@
           Render's own billing API ដោយផ្ទាល់ ហើយបានគណនារួចរាល់នូវអ្វីៗគ្រប់យ៉ាង
           រួមទាំងចរាចរណ៍ទិន្នន័យ database ទាំងអស់។
         </span>
-      </p>
+      </details>
 
       <!-- ========================= -->
       <!-- CHARTS -->
@@ -292,6 +308,7 @@
 <script src="/CM_Pro/assets/js/admin/admin-nav.js"></script>
 <script src="/CM_Pro/assets/js/admin/admin.js"></script>
 <script src="/CM_Pro/assets/js/admin/admin-server-memory.js"></script>
+<script src="/CM_Pro/assets/js/admin/admin-server-summary.js"></script>
 <script src="/CM_Pro/shared/logout.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 

@@ -346,3 +346,66 @@ table.adm-table tbody tr:nth-child(even) { background-color: rgba(14, 27, 60, 0.
 .adm-mem-list li small { opacity: .7; }
 .adm-mem-list li.adm-mem-bad { background: rgba(214,69,69,.10); }
 .adm-mem-list li.adm-mem-none { opacity: .7; }
+
+/* ---------- at a glance (admin-server-summary.js) ---------- */
+.adm-sum-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+@media (max-width: 760px) { .adm-sum-grid { grid-template-columns: 1fr 1fr; gap: 8px; } }
+.adm-sum-tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer;
+  padding: 10px 12px; border-radius: 14px; border: 1px solid var(--adm-border);
+  background: var(--adm-card-bg); color: var(--adm-text); font: inherit; min-width: 0;
+  border-left: 4px solid var(--adm-border);
+}
+.adm-sum-tile[data-level="ok"] { border-left-color: #1f9d55; }
+.adm-sum-tile[data-level="warn"] { border-left-color: #D4A017; }
+.adm-sum-tile[data-level="bad"] { border-left-color: #d64545; background: rgba(214,69,69,.07); }
+.adm-sum-k { font-size: .72rem; color: var(--adm-text-muted); font-weight: 600; }
+.adm-sum-v { font-size: 1.35rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.adm-sum-tile[data-level="bad"] .adm-sum-v { color: #d64545; }
+.adm-sum-s { font-size: .72rem; color: var(--adm-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* ---------- the bandwidth section's own head (the range picks only it) ---------- */
+.adm-bw-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 0 12px; }
+.adm-bw-section-head h2 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- big figures stay on one line ---------- */
+.adm-render-value { font-size: clamp(1.45rem, 7.2vw, 2.3rem); white-space: nowrap; }
+
+/* ---------- "How is this measured?" opens on tap ---------- */
+details.adm-tracking-note > summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; align-items: center; gap: 6px; }
+details.adm-tracking-note > summary::-webkit-details-marker { display: none; }
+details.adm-tracking-note > summary::after { content: "▾"; margin-left: auto; opacity: .6; }
+details.adm-tracking-note[open] > summary::after { content: "▴"; }
+details.adm-tracking-note[open] > summary { margin-bottom: 8px; }
+
+/* ---------- the raw-response button: a quiet link-sized control ---------- */
+.adm-render-debug-btn { padding: 4px 10px !important; font-size: .7rem !important; opacity: .75; background: transparent !important; }
+
+/* ---------- phone ---------- */
+.adm-td-sub { display: none; }
+.adm-td-total { white-space: nowrap; }
+@media (max-width: 760px) {
+  .adm-kpi-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  .adm-kpi-card { padding: 12px !important; }
+  .adm-kpi-card .adm-card-value { font-size: 1.15rem; }
+  .adm-kpi-card .adm-card-sub { font-size: .68rem; }
+  .adm-kpi-icon { display: none; }
+  .adm-kpi-route-value { font-size: .78rem !important; word-break: break-all; }
+  .adm-chart-wrap { height: 240px; }
+  /* routes table: #, Requests and Avg go under Total */
+  .adm-table th:nth-child(1), .adm-table td:nth-child(1),
+  .adm-table th:nth-child(4), .adm-table td:nth-child(4),
+  .adm-table th:nth-child(5), .adm-table td:nth-child(5),
+  .adm-table th:nth-child(6), .adm-table td:nth-child(6) { display: none; }
+  .adm-td-route { max-width: 98px; }
+  .adm-td-sub { display: block; font-size: .64rem; opacity: .7; white-space: normal; max-width: 96px; margin-top: 2px; }
+  .adm-td-total { white-space: nowrap; }
+  .adm-route-chip { font-size: .66rem; word-break: break-all; white-space: normal; }
+  .adm-td-route .adm-badge { font-size: .6rem; }
+  .adm-roles-btn { font-size: .7rem; padding: 4px 8px; }
+  /* header: Back to app / Log out as icons */
+  .adm-topbar-btn-text { display: none; }
+  .adm-table td, .adm-table th { padding: 8px 4px; }
+  .adm-table th { font-size: .66rem; }
+  .adm-table-card { padding-left: 10px !important; padding-right: 10px !important; }
+}
