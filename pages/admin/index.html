@@ -72,10 +72,11 @@
         </div>
       </div>
 
-      <p class="adm-hub-welcome" data-i18n="admin.hub.description">
-        This is the central hub for CM_Pro admin tools — each tool below opens its own
-        dashboard, no bookmark changes needed as new ones are added.
-      </p>
+      <!-- Needs attention (admin-hub.js): only what is wrong now, else "All good" -->
+      <div class="adm-card hub-attn" id="hubAttn">
+        <div class="hub-attn-head"><b data-i18n="admin.hub.attnTitle">Needs attention</b><small id="hubAttnTime"></small></div>
+        <ul class="hub-attn-list" id="hubAttnList"><li class="hub-attn-wait" data-i18n="admin.hub.checking">Checking…</li></ul>
+      </div>
 
       <div class="adm-tools-grid" id="admToolsGrid"></div>
 
@@ -92,6 +93,7 @@
 
 <script src="/CM_Pro/assets/js/admin/admin-ui.js"></script>
 <script src="/CM_Pro/assets/js/admin/admin-nav.js"></script>
+<script src="/CM_Pro/assets/js/admin/admin-hub.js"></script>
 <script src="/CM_Pro/shared/logout.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 
