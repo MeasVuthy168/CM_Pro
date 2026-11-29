@@ -687,6 +687,18 @@ CMI18n.register({
   "admin.wallpaper.uploadFailed": { km: "ផ្ទុកឡើងបានបរាជ័យ។", en: "Upload failed." },
   "admin.wallpaper.updated": { km: "ផ្ទាំងផ្ទៃខាងក្រោយត្រូវបានធ្វើបច្ចុប្បន្នភាព។", en: "Wallpaper updated." },
   "admin.wallpaper.uploadFailedServer": { km: "ផ្ទុកឡើងបានបរាជ័យ — មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។", en: "Upload failed — could not reach the server." },
+  "admin.wallpaper.dropTitle": { km: "ចុចដើម្បីជ្រើសរូបភាព ឬទម្លាក់វានៅទីនេះ", en: "Tap to choose an image, or drop it here" },
+  "admin.wallpaper.dropHint": { km: "JPG ឬ PNG។ រូបនឹងត្រូវបង្រួមមកទទឹងអតិបរមា 1920 px ហើយរក្សាទុកជា JPEG ដើម្បីឱ្យតូចសម្រាប់អ្នកប្រើគ្រប់គ្នា។", en: "JPG or PNG. Made at most 1920 px wide and saved as JPEG, so it stays small for every user." },
+  "admin.wallpaper.now": { km: "បច្ចុប្បន្ន", en: "Now" },
+  "admin.wallpaper.new": { km: "ថ្មី", en: "New" },
+  "admin.wallpaper.cancel": { km: "បោះបង់", en: "Cancel" },
+  "admin.wallpaper.info": { km: "ដើម {w}×{h} · {size} → នឹងផ្ទុកឡើង {nw}×{nh} · {nsize} (JPEG)", en: "Original {w}×{h} · {size} → uploads as {nw}×{nh} · {nsize} (JPEG)" },
+  "admin.wallpaper.preparing": { km: "កំពុងរៀបចំរូបភាព…", en: "Preparing the image…" },
+  "admin.wallpaper.notImage": { km: "ឯកសារនេះមិនមែនជារូបភាពដែលអាចបើកបានទេ។", en: "This file isn't an image that can be opened." },
+  "admin.wallpaper.confirmTitle": { km: "ជំនួសផ្ទាំងផ្ទៃខាងក្រោយ?", en: "Replace the wallpaper?" },
+  "admin.wallpaper.confirmMessage": { km: "រូបថ្មីនឹងជំនួសរូបបច្ចុប្បន្ន សម្រាប់អ្នកប្រើទាំងអស់។", en: "The new image replaces the current one for every user." },
+  "admin.wallpaper.metaUpdated": { km: "ធ្វើបច្ចុប្បន្នភាព {time}", en: "Updated {time}" },
+  "admin.wallpaper.metaBy": { km: "ដោយ {by}", en: "by {by}" },
 
   // ===================================================
   // SMART ALERTS (pages/admin/smartalerts.html, admin-smartalerts.js)

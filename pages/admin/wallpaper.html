@@ -77,38 +77,43 @@
       <!-- ========================= -->
       <!-- CURRENT WALLPAPER -->
       <!-- ========================= -->
-      <div class="adm-card adm-wallpaper-card">
-        <div class="adm-card-label" data-i18n="admin.wallpaper.currentWallpaper">Current Wallpaper</div>
-
-        <div class="adm-wallpaper-preview" style="height:400px; width:100%; overflow:hidden; border-radius:14px; border:1px solid var(--adm-border); display:flex; align-items:center; justify-content:center;">
-          <img id="wpCurrentImg" alt="Current wallpaper" style="width:100%; height:100%; object-fit:contain; display:block;">
+      <div class="adm-card wp-card">
+        <div class="wp-card-head">
+          <h2 data-i18n="admin.wallpaper.currentWallpaper">Current Wallpaper</h2>
+          <span class="wp-dims" id="wpCurrentDims"></span>
         </div>
-
+        <div class="wp-frame"><img id="wpCurrentImg" alt="Current wallpaper"></div>
         <div class="adm-render-loading" id="wpStatusLoading" data-i18n="admin.wallpaper.loadingStatus">Loading status…</div>
-        <div class="adm-version-hero-meta" id="wpStatusMeta" hidden></div>
+        <div class="wp-meta" id="wpStatusMeta" hidden></div>
         <div class="adm-render-setup" id="wpStatusError" hidden></div>
       </div>
 
       <!-- ========================= -->
       <!-- UPLOAD NEW WALLPAPER -->
       <!-- ========================= -->
-      <div class="adm-card">
-        <div class="adm-card-label" data-i18n="admin.wallpaper.uploadNewWallpaper">Upload New Wallpaper</div>
-
-        <div class="adm-photo-row" style="margin-top:12px;">
-          <div class="adm-photo-preview" id="wpNewPreviewBox" style="width:120px; height:80px; border-radius:10px;">
-            <span id="wpNewPlaceholder" data-i18n="admin.wallpaper.noFileSelected">No file selected</span>
-            <img id="wpNewImg" alt="New wallpaper preview" hidden>
-          </div>
-          <div class="adm-photo-actions">
-            <button type="button" class="adm-btn" id="wpBtnSelect" data-i18n="admin.wallpaper.selectImage">Select Image…</button>
-            <input type="file" id="wpFileInput" accept="image/*" hidden>
-          </div>
+      <div class="adm-card wp-card">
+        <div class="wp-card-head">
+          <h2 data-i18n="admin.wallpaper.uploadNewWallpaper">Upload New Wallpaper</h2>
         </div>
 
+        <label class="wp-drop" id="wpDrop">
+          <input type="file" id="wpFileInput" accept="image/*">
+          <span class="wp-drop-ico" aria-hidden="true"><span class="adm-ico adm-ico-image"></span></span>
+          <b data-i18n="admin.wallpaper.dropTitle">Tap to choose an image, or drop it here</b>
+          <small data-i18n="admin.wallpaper.dropHint">JPG or PNG. Made at most 1920 px wide and saved as JPEG, so it stays small for every user.</small>
+        </label>
+
+        <div class="wp-compare" id="wpCompare" hidden>
+          <figure><figcaption data-i18n="admin.wallpaper.now">Now</figcaption><div class="wp-frame"><img id="wpCompareNow" alt=""></div></figure>
+          <figure><figcaption data-i18n="admin.wallpaper.new">New</figcaption><div class="wp-frame wp-frame-new"><img id="wpNewImg" alt="New wallpaper preview"></div></figure>
+        </div>
+        <p class="wp-info" id="wpInfo" hidden></p>
         <p class="adm-modal-message" id="wpUploadStatus" hidden></p>
 
-        <button type="button" class="adm-btn adm-btn-primary" id="wpBtnUpload" disabled data-i18n="admin.wallpaper.uploadReplace">Upload &amp; Replace</button>
+        <div class="wp-actions" id="wpActions" hidden>
+          <button type="button" class="adm-btn" id="wpBtnCancel" data-i18n="admin.wallpaper.cancel">Cancel</button>
+          <button type="button" class="adm-btn adm-btn-primary" id="wpBtnUpload" disabled data-i18n="admin.wallpaper.uploadReplace">Upload &amp; Replace</button>
+        </div>
       </div>
 
     </main>
