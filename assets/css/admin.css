@@ -162,8 +162,14 @@
   .adm-sidebar { padding: 8px 0; scrollbar-width: none; }
   .adm-sidebar::-webkit-scrollbar { display: none; }
   .adm-sidebar nav { display: flex; gap: 6px; padding: 0 12px; }
-  .adm-nav-link { flex-shrink: 0; margin-bottom: 0; white-space: nowrap; padding: 7px 12px; font-size: 0.8rem; border: 1px solid var(--adm-border); }
+  .adm-sidebar { padding-top: 10px; }
+  .adm-nav-link {
+    flex-shrink: 0; margin-bottom: 0; white-space: nowrap; padding: 8px 13px; font-size: 0.82rem;
+    border: 1px solid var(--adm-border); background-color: var(--adm-bg);
+    color: var(--adm-text); /* clear text, not the faded grey */
+  }
   .adm-nav-link.adm-nav-active { border-color: var(--adm-navy-900); }
+  [data-theme="dark"] .adm-nav-link.adm-nav-active { border-color: var(--adm-gold-300); }
   .adm-nav-icon { font-size: 0.9rem; }
 
   /* Without this, .adm-header-right has no width limit of its own, so once it
@@ -171,6 +177,13 @@
      (sum of every button) instead of the screen width — flex-wrap on it then
      has nothing to wrap against, and it silently overflows past the edge. */
   .adm-header-right { width: 100%; }
+}
+
+/* The current page in the menu: navy on a dark page barely showed —
+   gold there (desktop sidebar and the phone's chip row alike). */
+[data-theme="dark"] .adm-nav-link.adm-nav-active {
+  background-color: var(--adm-gold-300);
+  color: var(--adm-navy-900);
 }
 
 /* ---------- topbar actions: back to app / logout ---------- */
@@ -190,6 +203,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  text-decoration: none; /* "Back to app" is a link: no underline */
+}
+/* Phone, every admin page alike: Back to app / Log out as icons
+   (their names stay as the title and for screen readers). */
+@media (max-width: 760px) {
+  .adm-topbar-btn { min-width: 44px; justify-content: center; }
+  .adm-topbar-btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 .adm-topbar-logout {

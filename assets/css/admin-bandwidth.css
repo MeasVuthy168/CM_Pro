@@ -403,8 +403,7 @@ details.adm-tracking-note[open] > summary { margin-bottom: 8px; }
   .adm-route-chip { font-size: .66rem; word-break: break-all; white-space: normal; }
   .adm-td-route .adm-badge { font-size: .6rem; }
   .adm-roles-btn { font-size: .7rem; padding: 4px 8px; }
-  /* header: Back to app / Log out as icons */
-  .adm-topbar-btn-text { display: none; }
+
   .adm-table td, .adm-table th { padding: 8px 4px; }
   .adm-table th { font-size: .66rem; }
   .adm-table-card { padding-left: 10px !important; padding-right: 10px !important; }
