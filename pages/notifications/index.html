@@ -159,8 +159,16 @@ No Internet Connection
         <div class="pull-refresh-spinner"></div>
     </div>
 
-    <!-- TODAY'S REASON ARREAR SUBMITS (notification.js renderReasonFeed) -->
-    <section class="reason-feed" id="reasonFeed" hidden aria-live="polite"></section>
+    <!-- TWO VIEWS (owner, 30/11/2026): the notifications, and the
+         Reason Arrear submits on their own (notification.js currentView) -->
+    <div class="notify-view-tabs" id="notifyViewTabs" role="tablist" data-i18n-aria-label="notifications.viewTabs">
+        <button type="button" class="notify-filter-tab notify-view-tab active" data-view="notif" role="tab" aria-selected="true">
+            <span data-i18n="notifications.tabNotif">ការជូនដំណឹង</span><span class="tab-count" data-vcount="notif">0</span>
+        </button>
+        <button type="button" class="notify-filter-tab notify-view-tab" data-view="reason" role="tab" aria-selected="false">
+            <span data-i18n="notifications.tabReason">ដាក់ស្នើ Reason</span><span class="tab-count" data-vcount="reason">0</span>
+        </button>
+    </div>
 
     <!-- STATUS FILTER (All / Unread / Read, with counts — these are the
          page's only counters; "Today" shows on its group heading) -->
@@ -205,6 +213,9 @@ No Internet Connection
         <button type="button" class="notify-chip" data-cat="userActivity" role="tab" aria-selected="false"><span data-i18n="notifications.userActivity">សកម្មភាពអ្នកប្រើ</span><span class="notify-chip-count">0</span></button>
         <button type="button" class="notify-chip" data-cat="other" role="tab" aria-selected="false"><span data-i18n="notifications.other">ផ្សេងៗ</span><span class="notify-chip-count">0</span></button>
     </div>
+
+    <!-- REASON ARREAR SUBMITS VIEW (notification.js renderReasonFeed) -->
+    <section class="reason-feed" id="reasonFeed" hidden aria-live="polite"></section>
 
     <!-- LIST -->
 

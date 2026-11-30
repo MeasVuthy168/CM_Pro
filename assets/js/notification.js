@@ -108,6 +108,19 @@ let currentFilter="all"; // status: "all" | "unread" | "read"
 let currentCategory="all"; // "all" | one of NOTIF_CATEGORIES
 let currentSearch=""; // raw text typed in the search box
 let currentSort="newest"; // "newest" | "oldest" | "unread"
+// Which view: "notif" (everything else) or "reason" (Reason Arrear
+// submits). ?tab=reason opens the second; the pick is kept for the
+// app session.
+const isSubmit=n=>!!n && n.eventKey==="reasonarrear_submit";
+let currentView=(()=>{
+    try{
+        const q=new URLSearchParams(location.search).get("tab");
+        if(q==="reason" || q==="notif") return q;
+        return sessionStorage.getItem("cm_notif_view")==="reason" ? "reason" : "notif";
+    }catch(err){ return "notif"; }
+})();
+// The "notif" view's list: every notification but the submits.
+const notifPool=()=>allNotifications.filter(x=>!isSubmit(x));
 let hasLoadedOnce=false;
 let lastRenderSignature=null;
 // Cards whose long message the user opened — kept across re-renders.
@@ -179,7 +192,9 @@ async function loadNotifications(){
 
         const response = await fetch(
 
-            `${API.BASE_URL}/api/notifications/my`,
+            // split=1: the list's cap counts submits and the rest on
+            // their own, so a busy submit day can't push the rest out.
+            `${API.BASE_URL}/api/notifications/my?split=1`,
 
             {
                 headers:{
@@ -446,7 +461,7 @@ function groupNotifications(list,mode,now){
 }
 
 function getVisibleList(){
-    const byStatus=filterByStatus(allNotifications,currentFilter);
+    const byStatus=filterByStatus(notifPool(),currentFilter);
     const byCat=filterByCategory(byStatus,currentCategory);
     const bySearch=filterBySearch(byCat,currentSearch);
     return sortNotifications(bySearch,currentSort);
@@ -454,7 +469,7 @@ function getVisibleList(){
 
 function viewConfigKey(){
     const lang=window.CMI18n && CMI18n.lang ? CMI18n.lang() : "";
-    return [currentFilter,currentCategory,normalizeText(currentSearch),currentSort,lang,localDayKey(new Date())].join("|");
+    return [currentView,currentFilter,currentCategory,normalizeText(currentSearch),currentSort,lang,localDayKey(new Date())].join("|");
 }
 
 function computeSignature(list){
@@ -487,7 +502,12 @@ function renderList(){
     }
 
     updateSummaryFromState();
-    renderReasonFeed();
+    applyViewChrome();
+
+    if(currentView==="reason"){
+        renderReasonFeed();
+        return;
+    }
 
     const visible=getVisibleList();
     const signature=computeSignature(visible);
@@ -544,6 +564,40 @@ function setActive(selector,attr,value){
         el.setAttribute("aria-selected",on ? "true" : "false");
     });
 }
+
+// Shows the controls of the current view (the status tabs, chips and
+// sort belong to the notifications view; search serves both).
+function applyViewChrome(){
+    const reason=currentView==="reason";
+    document.body.classList.toggle("notif-view-reason",reason);
+    setActive(".notify-view-tab[data-view]","view",currentView);
+    const feed=document.getElementById("reasonFeed");
+    if(feed && !reason){ feed.hidden=true; feed.innerHTML=""; }
+    notifyList.hidden=reason;
+    if(reason) emptyBox.style.display="none";
+    const si=document.getElementById("notifySearch");
+    const key=reason ? "notifications.searchSubmits" : "notifications.searchPlaceholder";
+    if(si && si.getAttribute("data-i18n-placeholder")!==key){
+        si.setAttribute("data-i18n-placeholder",key);
+        si.setAttribute("data-i18n-aria-label",key);
+        si.placeholder=tr(key);
+        si.setAttribute("aria-label",tr(key));
+    }
+}
+
+document.getElementById("notifyViewTabs")?.addEventListener("click",(e)=>{
+    const tab=e.target.closest(".notify-view-tab[data-view]");
+    if(!tab || tab.dataset.view===currentView) return;
+    currentView=tab.dataset.view==="reason" ? "reason" : "notif";
+    try{ sessionStorage.setItem("cm_notif_view",currentView); }catch(err){}
+    try{
+        const u=new URL(location.href);
+        if(currentView==="reason") u.searchParams.set("tab","reason"); else u.searchParams.delete("tab");
+        history.replaceState(history.state,"",u.pathname+u.search+u.hash);
+    }catch(err){}
+    window.scrollTo(0,0);
+    applyViewChange();
+});
 
 function applyViewChange(){
     // Force a rebuild — a view change always needs a repaint, and it
@@ -623,17 +677,29 @@ function setCount(el,n){
 
 function updateSummaryFromState(){
 
+    const pool=notifPool();
     let unread=0;
-    allNotifications.forEach(x=>{ if(!x.isRead) unread++; });
+    pool.forEach(x=>{ if(!x.isRead) unread++; });
+    let submitUnread=0;
+    allNotifications.forEach(x=>{ if(isSubmit(x) && !x.isRead) submitUnread++; });
+
+    // View tabs: how many unread in each.
+    const setV=(v,n)=>{
+        const el=document.querySelector(`[data-vcount="${v}"]`);
+        setCount(el,n);
+        if(el) el.hidden=n===0;
+    };
+    setV("notif",unread);
+    setV("reason",submitUnread);
 
     // Status tab counts: always the whole list, whatever the filters.
-    setCount(document.querySelector('[data-count="all"]'),allNotifications.length);
+    setCount(document.querySelector('[data-count="all"]'),pool.length);
     setCount(document.querySelector('[data-count="unread"]'),unread);
-    setCount(document.querySelector('[data-count="read"]'),allNotifications.length-unread);
+    setCount(document.querySelector('[data-count="read"]'),pool.length-unread);
 
     // Chip counts: within the picked status, so "Unread" + a chip shows
     // where the unread ones are.
-    const byStatus=filterByStatus(allNotifications,currentFilter);
+    const byStatus=filterByStatus(pool,currentFilter);
     const perCat={ all:byStatus.length };
     NOTIF_CATEGORIES.forEach(c=>{ perCat[c]=0; });
     byStatus.forEach(x=>{ perCat[getNotificationCategory(x)]++; });
@@ -699,48 +765,88 @@ notifyList.addEventListener("keydown",(e)=>{
 });
 
 // =========================================================
-// TODAY'S REASON ARREAR SUBMITS (owner, 30/11/2026)
-// Routine submits no longer pop up; this card shows each one of today,
-// as it arrives (the page adds pushes to the list live), from the list
-// already loaded — no extra request. Tap a row: its detail.
+// REASON ARREAR SUBMITS VIEW (owner, 30/11/2026)
+// Routine submits don't pop up; this view lists every one (today's
+// first, with today's totals), as they arrive (the page adds pushes to
+// the list live), from the list already loaded — no extra request.
+// Tap a row: its detail. The search box filters it too.
 // =========================================================
+let markingSubmits=false;
+
 function renderReasonFeed(){
     const box=document.getElementById("reasonFeed");
     if(!box) return;
     const now=new Date();
-    const sameDay=d=>d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth() && d.getDate()===now.getDate();
-    const rows=allNotifications
-        .filter(n=>n.eventKey==="reasonarrear_submit" && n.createdAt && sameDay(new Date(n.createdAt)))
-        .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-    if(!rows.length){ box.hidden=true; box.innerHTML=""; return; }
+    const all=sortNotifications(allNotifications.filter(isSubmit),"newest");
+    const rows=filterBySearch(all,currentSearch);
     const ex=n=>(n.extra && typeof n.extra==="object") ? n.extra : {};
-    const reasons=rows.reduce((s,n)=>s+(Number(ex(n).count)||0),0);
-    const people=new Set(rows.map(n=>ex(n).submittedBy||n.createdBy||"")).size;
-    const hm=d=>`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-    const SHOW=4;
-    const open=box.dataset.open==="1";
-    const list=(open?rows:rows.slice(0,SHOW)).map(n=>{
+    const today=all.filter(n=>dateGroupOf(n,now)==="today");
+    const reasons=today.reduce((s,n)=>s+(Number(ex(n).count)||0),0);
+    const people=new Set(today.map(n=>ex(n).submittedBy||n.createdBy||"")).size;
+    const unread=all.filter(n=>!n.isRead).length;
+    const p2=x=>String(x).padStart(2,"0");
+    const fmt=n=>{
+        const d=new Date(n.createdAt);
+        const hm=`${p2(d.getHours())}:${p2(d.getMinutes())}`;
+        return dateGroupOf(n,now)==="earlier" ? `${hm}<small>${p2(d.getDate())}/${p2(d.getMonth()+1)}</small>` : hm;
+    };
+    const row=n=>{
         const e=ex(n);
         const who=e.submittedByName||e.submittedBy||n.createdBy||"—";
+        const sub=[e.submittedBy && e.submittedBy!==who ? e.submittedBy : "", e.branches||""].filter(Boolean).join(" · ");
         return `<button type="button" class="rf-row${n.isRead?"":" unread"}" data-rf-id="${escapeHtml(String(n._id))}">
-            <span class="rf-time">${hm(new Date(n.createdAt))}</span>
-            <span class="rf-who"><b>${escapeHtml(who)}</b><small>${escapeHtml(e.branches||"")}</small></span>
+            <span class="rf-time">${fmt(n)}</span>
+            <span class="rf-who"><b>${escapeHtml(who)}</b><small>${escapeHtml(sub)}</small></span>
             <span class="rf-n">${escapeHtml(String(e.count||""))}</span>
         </button>`;
-    }).join("");
-    const more=rows.length>SHOW
-        ? `<button type="button" class="rf-more" data-rf-toggle>${escapeHtml(open?tr("notifications.feedLess"):tr("notifications.feedAll").replace("{n}",rows.length))}</button>`
-        : "";
+    };
+    const stat=(n,key)=>`<div class="rf-stat"><b>${n}</b><span>${escapeHtml(tr(key))}</span></div>`;
+    const head=`<div class="rf-summary">
+        <div class="rf-head"><b>${escapeHtml(tr("notifications.feedTitle"))}</b>${unread
+            ? `<button type="button" class="rf-readall" data-rf-readall${markingSubmits?" disabled":""}>${escapeHtml(tr("notifications.markSubmitsRead").replace("{n}",unread))}</button>` : ""}</div>
+        <div class="rf-stats">${stat(today.length,"notifications.statSubmits")}${stat(people,"notifications.statPeople")}${stat(reasons,"notifications.statReasons")}</div>
+    </div>`;
+    let body;
+    if(!rows.length){
+        const searching=!!normalizeText(currentSearch);
+        body=`<div class="rf-empty">${escapeHtml(searching ? tr("notifications.noSearchResults") : tr("notifications.feedEmpty"))}${searching ? `<small>“${escapeHtml(currentSearch.trim())}”</small>` : ""}</div>`;
+    }else{
+        body=groupNotifications(rows,"newest",now).map(g=>
+            `<section class="notify-group" data-group="${g.key}">`+
+            `<div class="notify-group-head" role="heading" aria-level="2">`+
+            `<span>${escapeHtml(tr(`notifications.${g.key}`))}</span>`+
+            `<span class="notify-group-count">${g.items.length}</span></div>`+
+            `<div class="rf-card">${g.items.map(row).join("")}</div></section>`
+        ).join("");
+    }
     box.hidden=false;
-    box.innerHTML=`<div class="rf-head"><b>${escapeHtml(tr("notifications.feedTitle"))}</b>
-        <span>${escapeHtml(tr("notifications.feedSummary").replace("{s}",rows.length).replace("{p}",people).replace("{r}",reasons))}</span></div>
-        <div class="rf-list">${list}</div>${more}`;
+    box.innerHTML=head+body;
 }
 
-document.addEventListener("click",e=>{
-    const box=document.getElementById("reasonFeed");
-    if(!box || !box.contains(e.target)) return;
-    if(e.target.closest("[data-rf-toggle]")){ box.dataset.open=box.dataset.open==="1"?"0":"1"; renderReasonFeed(); return; }
+async function markSubmitsRead(){
+    if(markingSubmits) return;
+    markingSubmits=true;
+    renderReasonFeed();
+    try{
+        const r=await fetch(`${API.BASE_URL}/api/notifications/mark-all-read`,{
+            method:"POST",
+            headers:{ Authorization:`Bearer ${notificationToken}`, "Content-Type":"application/json" },
+            body:JSON.stringify({ eventKey:"reasonarrear_submit" })
+        });
+        const d=await r.json().catch(()=>({}));
+        if(r.ok && d.ok){
+            allNotifications=allNotifications.map(n=>isSubmit(n) && !n.isRead ? { ...n, isRead:true } : n);
+            writeNotifCache(allNotifications);
+            if(typeof loadNotificationBadge==="function") loadNotificationBadge();
+        }
+    }catch(err){ console.error(err); }
+    markingSubmits=false;
+    lastRenderSignature=null;
+    renderList();
+}
+
+document.getElementById("reasonFeed")?.addEventListener("click",e=>{
+    if(e.target.closest("[data-rf-readall]")){ markSubmitsRead(); return; }
     const row=e.target.closest("[data-rf-id]");
     if(!row) return;
     const id=row.dataset.rfId;
@@ -1503,10 +1609,10 @@ function showEmpty(){
         setEmptyText(emptyTitle,"notifications.noSearchResults");
         emptySubtitle.removeAttribute("data-i18n");
         emptySubtitle.textContent=`“${currentSearch.trim()}”`;
-    }else if(allNotifications.length && currentFilter==="unread" && currentCategory==="all"){
+    }else if(notifPool().length && currentFilter==="unread" && currentCategory==="all"){
         setEmptyText(emptyTitle,"notifications.emptyUnreadTitle");
         setEmptyText(emptySubtitle,"notifications.emptyUnreadSubtitle");
-    }else if(allNotifications.length){
+    }else if(notifPool().length){
         setEmptyText(emptyTitle,"notifications.noFilterResults");
         setEmptyText(emptySubtitle,"notifications.noFilterResultsSub");
     }else{
