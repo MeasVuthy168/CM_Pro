@@ -230,7 +230,7 @@
             const handed = JSON.parse(sessionStorage.getItem("cm_notif_detail") || "null");
             if (handed && String(handed._id) === id) return handed;
         } catch (e) {}
-        const res = await fetch(`${API.BASE_URL}/api/notifications/my?limit=200`, {
+        const res = await fetch(`${API.BASE_URL}/api/notifications/my?limit=200&split=1`, {
             headers: { Authorization: `Bearer ${token}` }
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

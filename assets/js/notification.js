@@ -775,6 +775,10 @@ notifyList.addEventListener("keydown",(e)=>{
 // Tap a row: its detail. The search box filters it too.
 // =========================================================
 let markingSubmits=false;
+// Which person cards are open ("day|user"), kept for the app session so
+// coming back from a submit's detail finds them as they were.
+const rfOpen=(()=>{ try{ return new Set(JSON.parse(sessionStorage.getItem("cm_rf_open")||"[]")); }catch(err){ return new Set(); } })();
+function saveRfOpen(){ try{ sessionStorage.setItem("cm_rf_open",JSON.stringify([...rfOpen].slice(-50))); }catch(err){} }
 
 function renderReasonFeed(){
     const box=document.getElementById("reasonFeed");
@@ -796,10 +800,9 @@ function renderReasonFeed(){
     const row=n=>{
         const e=ex(n);
         const who=e.submittedByName||e.submittedBy||n.createdBy||"—";
-        const sub=[e.submittedBy && e.submittedBy!==who ? e.submittedBy : "", e.branches||""].filter(Boolean).join(" · ");
         return `<button type="button" class="rf-row${n.isRead?"":" unread"}" data-rf-id="${escapeHtml(String(n._id))}">
             <span class="rf-time">${fmt(n)}</span>
-            <span class="rf-who"><b>${escapeHtml(who)}</b><small>${escapeHtml(sub)}</small></span>
+            <span class="rf-who"><b>${escapeHtml(e.branches||who)}</b></span>
             <span class="rf-n">${escapeHtml(String(e.count||""))}</span>
         </button>`;
     };
@@ -814,16 +817,50 @@ function renderReasonFeed(){
         const searching=!!normalizeText(currentSearch);
         body=`<div class="rf-empty">${escapeHtml(searching ? tr("notifications.noSearchResults") : tr("notifications.feedEmpty"))}${searching ? `<small>“${escapeHtml(currentSearch.trim())}”</small>` : ""}</div>`;
     }else{
-        body=groupNotifications(rows,"newest",now).map(g=>
-            `<section class="notify-group" data-group="${g.key}">`+
-            `<div class="notify-group-head" role="heading" aria-level="2">`+
-            `<span>${escapeHtml(tr(`notifications.${g.key}`))}</span>`+
-            `<span class="notify-group-count">${g.items.length}</span></div>`+
-            `<div class="rf-card">${g.items.map(row).join("")}</div></section>`
-        ).join("");
+        // Per day (Today / Yesterday / Earlier), one card per person, the
+        // latest first; a tap opens their submits.
+        body=groupNotifications(rows,"newest",now).map(g=>{
+            const byUser=new Map();
+            g.items.forEach(n=>{
+                const e=ex(n);
+                const u=String(e.submittedBy||n.createdBy||"—");
+                if(!byUser.has(u)) byUser.set(u,[]);
+                byUser.get(u).push(n);
+            });
+            const cards=[...byUser.entries()].map(([u,list])=>{
+                const key=`${g.key}|${u}`;
+                const open=rfOpen.has(key);
+                const e0=ex(list[0]);
+                const name=e0.submittedByName||u;
+                const branches=[...new Set(list.map(n=>ex(n).branches).filter(Boolean).join(", ").split(/\s*,\s*/).filter(Boolean))];
+                const total=list.reduce((t,n)=>t+(Number(ex(n).count)||0),0);
+                const unreadN=list.filter(n=>!n.isRead).length;
+                const sub=[u!==name ? u : "", branches.join(", ")].filter(Boolean).join(" · ");
+                return `<article class="notify-card rf-user${unreadN?" unread":""}${open?" rf-open":""}">`+
+                    `<div class="notify-icon rf-avatar"><img class="notify-user-avatar" alt="" data-avatar-user="${escapeHtml(u)}" src="${AVATAR_PLACEHOLDER}"></div>`+
+                    `<div class="notify-content">`+
+                    `<div class="rf-user-head" role="button" tabindex="0" aria-expanded="${open}" data-rf-group="${escapeHtml(key)}">`+
+                    `<div class="notify-top"><div class="notify-card-title">${escapeHtml(name)}</div>`+
+                    `<div class="notify-time">${unreadN?`<span class="notify-dot" aria-hidden="true"></span>`:""}${fmt(list[0])}</div></div>`+
+                    `<div class="notify-message">${escapeHtml(tr("notifications.userSummary").replace("{s}",list.length).replace("{r}",total))}</div>`+
+                    `<div class="notify-meta-row">`+
+                    (sub ? `<span class="notify-type notify-type-reasonArrear rf-sub-tag">${escapeHtml(sub)}</span>` : "")+
+                    (unreadN ? `<span class="rf-new">${escapeHtml(tr("notifications.newCount").replace("{n}",unreadN))}</span>` : "")+
+                    `<span class="rf-chev">${escapeHtml(tr(open?"notifications.collapse":"notifications.expand"))}<span aria-hidden="true">▾</span></span>`+
+                    `</div></div>`+
+                    (open ? `<div class="rf-card">${list.map(row).join("")}</div>` : "")+
+                    `</div></article>`;
+            }).join("");
+            return `<section class="notify-group" data-group="${g.key}">`+
+                `<div class="notify-group-head" role="heading" aria-level="2">`+
+                `<span>${escapeHtml(tr(`notifications.${g.key}`))}</span>`+
+                `<span class="notify-group-count">${byUser.size} · ${g.items.length}</span></div>`+
+                cards+`</section>`;
+        }).join("");
     }
     box.hidden=false;
     box.innerHTML=head+body;
+    hydrateAvatars(box);
 }
 
 async function markSubmitsRead(){
@@ -848,16 +885,47 @@ async function markSubmitsRead(){
     renderList();
 }
 
-document.getElementById("reasonFeed")?.addEventListener("click",e=>{
+function toggleRfGroup(key){
+    if(rfOpen.has(key)) rfOpen.delete(key); else rfOpen.add(key);
+    saveRfOpen();
+    renderReasonFeed();
+}
+
+const reasonFeedBox=document.getElementById("reasonFeed");
+reasonFeedBox?.addEventListener("click",e=>{
     if(e.target.closest("[data-rf-readall]")){ markSubmitsRead(); return; }
+    const head=e.target.closest("[data-rf-group]");
+    if(head){ toggleRfGroup(head.dataset.rfGroup); return; }
     const row=e.target.closest("[data-rf-id]");
     if(!row) return;
     const id=row.dataset.rfId;
     const item=allNotifications.find(n=>String(n._id)===id);
     if(!item) return;
+    // The detail page tells the server; this page shows it read at once,
+    // so Back doesn't find the dot still there.
+    // Handed over first, still unread, so the detail page marks it read
+    // on the server.
     try{ sessionStorage.setItem("cm_notif_detail",JSON.stringify(item)); }catch(err){}
+    markReadLocally(item);
+    renderReasonFeed();
     location.href=`/CM_Pro/pages/notifications/detail.html?id=${encodeURIComponent(id)}`;
 });
+reasonFeedBox?.addEventListener("keydown",e=>{
+    if(e.key!=="Enter" && e.key!==" ") return;
+    const head=e.target.closest("[data-rf-group]");
+    if(!head || e.target!==head) return;
+    e.preventDefault();
+    toggleRfGroup(head.dataset.rfGroup);
+});
+
+// Read here and in this session's cached list (painted first on Back).
+function markReadLocally(item){
+    if(!item || item.isRead) return;
+    item.isRead=true;
+    writeNotifCache(allNotifications);
+    updateSummaryFromState();
+    updateBadgeDisplay(bellCount());
+}
 
 function openCardDetail(card){
     if(!card || card.classList.contains("swiping")) return;
@@ -880,6 +948,8 @@ function openCardDetail(card){
         return;
     }
     try{ sessionStorage.setItem("cm_notif_detail",JSON.stringify(item)); }catch(err){}
+    if(!item.isRead) markCardRead(card);
+    writeNotifCache(allNotifications);
     location.href=`/CM_Pro/pages/notifications/detail.html?id=${encodeURIComponent(id)}`;
 }
 
@@ -1885,6 +1955,10 @@ if("BroadcastChannel" in window){
 // =========================================================
 
 loadNotifications();
+
+// Back from a detail page restored from the back/forward cache: the
+// list may have changed meanwhile (read there, new ones).
+window.addEventListener("pageshow",e=>{ if(e.persisted) loadNotifications(); });
 
 function toggleNotificationMenu(){
 
