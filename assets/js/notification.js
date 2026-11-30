@@ -487,6 +487,7 @@ function renderList(){
     }
 
     updateSummaryFromState();
+    renderReasonFeed();
 
     const visible=getVisibleList();
     const signature=computeSignature(visible);
@@ -695,6 +696,58 @@ notifyList.addEventListener("keydown",(e)=>{
     if(!card || e.target!==card) return;
     e.preventDefault();
     openCardDetail(card);
+});
+
+// =========================================================
+// TODAY'S REASON ARREAR SUBMITS (owner, 30/11/2026)
+// Routine submits no longer pop up; this card shows each one of today,
+// as it arrives (the page adds pushes to the list live), from the list
+// already loaded — no extra request. Tap a row: its detail.
+// =========================================================
+function renderReasonFeed(){
+    const box=document.getElementById("reasonFeed");
+    if(!box) return;
+    const now=new Date();
+    const sameDay=d=>d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth() && d.getDate()===now.getDate();
+    const rows=allNotifications
+        .filter(n=>n.eventKey==="reasonarrear_submit" && n.createdAt && sameDay(new Date(n.createdAt)))
+        .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+    if(!rows.length){ box.hidden=true; box.innerHTML=""; return; }
+    const ex=n=>(n.extra && typeof n.extra==="object") ? n.extra : {};
+    const reasons=rows.reduce((s,n)=>s+(Number(ex(n).count)||0),0);
+    const people=new Set(rows.map(n=>ex(n).submittedBy||n.createdBy||"")).size;
+    const hm=d=>`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    const SHOW=4;
+    const open=box.dataset.open==="1";
+    const list=(open?rows:rows.slice(0,SHOW)).map(n=>{
+        const e=ex(n);
+        const who=e.submittedByName||e.submittedBy||n.createdBy||"—";
+        return `<button type="button" class="rf-row${n.isRead?"":" unread"}" data-rf-id="${escapeHtml(String(n._id))}">
+            <span class="rf-time">${hm(new Date(n.createdAt))}</span>
+            <span class="rf-who"><b>${escapeHtml(who)}</b><small>${escapeHtml(e.branches||"")}</small></span>
+            <span class="rf-n">${escapeHtml(String(e.count||""))}</span>
+        </button>`;
+    }).join("");
+    const more=rows.length>SHOW
+        ? `<button type="button" class="rf-more" data-rf-toggle>${escapeHtml(open?tr("notifications.feedLess"):tr("notifications.feedAll").replace("{n}",rows.length))}</button>`
+        : "";
+    box.hidden=false;
+    box.innerHTML=`<div class="rf-head"><b>${escapeHtml(tr("notifications.feedTitle"))}</b>
+        <span>${escapeHtml(tr("notifications.feedSummary").replace("{s}",rows.length).replace("{p}",people).replace("{r}",reasons))}</span></div>
+        <div class="rf-list">${list}</div>${more}`;
+}
+
+document.addEventListener("click",e=>{
+    const box=document.getElementById("reasonFeed");
+    if(!box || !box.contains(e.target)) return;
+    if(e.target.closest("[data-rf-toggle]")){ box.dataset.open=box.dataset.open==="1"?"0":"1"; renderReasonFeed(); return; }
+    const row=e.target.closest("[data-rf-id]");
+    if(!row) return;
+    const id=row.dataset.rfId;
+    const item=allNotifications.find(n=>String(n._id)===id);
+    if(!item) return;
+    try{ sessionStorage.setItem("cm_notif_detail",JSON.stringify(item)); }catch(err){}
+    location.href=`/CM_Pro/pages/notifications/detail.html?id=${encodeURIComponent(id)}`;
 });
 
 function openCardDetail(card){

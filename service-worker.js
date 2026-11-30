@@ -6,7 +6,7 @@ console.log("🔥 SERVICE WORKER LOADED");
    CM_Pro – Production Service Worker
 ========================================================= */
 
-const SW_VERSION = "v961";
+const SW_VERSION = "v962";
 
 const CACHE_NAME = `cm-pro-cache-${SW_VERSION}`;
 
@@ -700,7 +700,14 @@ self.addEventListener(
 
                 data.url ||
 
-                "/CM_Pro/pages/notifications/"
+                "/CM_Pro/pages/notifications/",
+
+            // "normal" (routine activity): the app shows no pop-up for
+            // it, only the bell's count; anything else pops up. An older
+            // server sends none: treat it as before (pop-up).
+            priority:
+
+                data.priority === "normal" ? "normal" : "urgent"
 
         };
 

@@ -665,11 +665,39 @@ async function cmFlushPendingNotifications() {
 
   console.log(`📬 Flushing ${pending.length} missed notification(s) from IndexedDB`);
 
+  // Missed while the app was closed: they are all in the list and the
+  // bell's count already. Pop up only urgent ones from the last 24 hours
+  // — one by one when there are two at most, else one summary — and
+  // drop the rest (a stack of old toasts on opening the app helped
+  // nobody). (Owner, 30/11/2026.)
+  const DAY = 24 * 60 * 60 * 1000;
+  const fresh = [];
+  for (const n of pending) {
+    const recent = !n.createdAt || Date.now() - new Date(n.createdAt).getTime() < DAY;
+    if (n.priority !== "normal" && recent && !(n.id && cmShownNotificationIds.has(n.id))) fresh.push(n);
+    else await cmIdbDeletePending(n.id);
+  }
+  if (fresh.length > 2) {
+    fresh.forEach(n => { if (n.id) cmShownNotificationIds.add(n.id); });
+    const km = (localStorage.getItem("cm_language") || "km") !== "en";
+    await CMToast.show({
+      type: "info",
+      title: km ? `ការជូនដំណឹងសំខាន់ ${fresh.length} ថ្មី` : `${fresh.length} new important notifications`,
+      message: fresh.slice(-2).map(n => n.title).join(" · "),
+      uploadedBy: "System",
+      createdAt: fresh[fresh.length - 1].createdAt,
+      duration: 6000,
+      onDetail() { location.href = "/CM_Pro/pages/notifications/"; }
+    });
+    for (const n of fresh) await cmIdbDeletePending(n.id);
+    return;
+  }
+
   // Oldest first, so they appear in the order they were sent.
 
-  pending.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  fresh.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
-  for (const n of pending) {
+  for (const n of fresh) {
 
     if (n.id && cmShownNotificationIds.has(n.id)) {
 
@@ -773,6 +801,19 @@ function handleSWMessage(msg) {
   if (msg.type === "NEW_NOTIFICATION") {
 
     const n = msg.notification || {};
+
+    // Routine activity (someone submitted Reason Arrear, an upload …):
+    // no pop-up — it is in the list and the bell's count. Only urgent
+    // ones (problems, things to act on) pop up. (Owner, 30/11/2026.)
+    if (n.priority === "normal") {
+
+      if (n.id) cmShownNotificationIds.add(n.id);
+
+      cmIdbDeletePending(n.id);
+
+      return;
+
+    }
 
     if (n.id) {
 
