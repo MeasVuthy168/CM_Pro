@@ -121,6 +121,9 @@ let currentView=(()=>{
 })();
 // The "notif" view's list: every notification but the submits.
 const notifPool=()=>allNotifications.filter(x=>!isSubmit(x));
+// The bell counts only unread urgent ones; routine activity (priority
+// "normal", e.g. Reason Arrear submits) stays in the list, uncounted.
+const bellCount=()=>allNotifications.filter(x=>!x.isRead && x.priority!=="normal").length;
 let hasLoadedOnce=false;
 let lastRenderSignature=null;
 // Cards whose long message the user opened — kept across re-renders.
@@ -240,7 +243,7 @@ async function loadNotifications(){
         const unread =
             typeof data.unreadCount === "number"
             ? data.unreadCount
-            : notifications.filter(x=>!x.isRead).length;
+            : bellCount();
 
         updateBadgeDisplay(unread);
 
@@ -969,7 +972,7 @@ function markCardRead(card){
     const st=card.querySelector(".notify-status");
     if(st){ st.setAttribute("data-i18n","notifications.read"); st.textContent=tr("notifications.read"); }
     updateSummaryFromState();
-    updateBadgeDisplay(allNotifications.filter(x=>!x.isRead).length);
+    updateBadgeDisplay(bellCount());
 }
 
 // Shared by the swipe-left gesture and the bin button: slide the card
@@ -989,7 +992,7 @@ function removeCardAnimated(card,direction){
             else{ const c=section.querySelector(".notify-group-count"); if(c) c.textContent=left; }
         }
         updateSummaryFromState();
-        updateBadgeDisplay(allNotifications.filter(x=>!x.isRead).length);
+        updateBadgeDisplay(bellCount());
         if(!notifyList.querySelector(".notify-card")){
             lastRenderSignature=null;
             renderList();
@@ -1822,6 +1825,8 @@ if("BroadcastChannel" in window){
             moduleCode:notification.moduleCode,
 
             eventKey:notification.eventKey,
+
+            priority:notification.priority==="normal" ? "normal" : "urgent",
 
             extra:notification.extra,
 
