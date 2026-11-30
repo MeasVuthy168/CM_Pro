@@ -419,6 +419,8 @@ CMI18n.register({
   "notifications.statReasons": { km: "Reasons", en: "Reasons" },
   "notifications.markSubmitsRead": { km: "អានទាំងអស់ ({n})", en: "Mark all read ({n})" },
   "notifications.searchSubmits": { km: "ស្វែងរកឈ្មោះ លេខ ឬសាខា…", en: "Search name, ID or branch…" },
+  "notifications.userSummary": { km: "ដាក់ស្នើ {s} ដង · {r} Reasons", en: "{s} submits · {r} reasons" },
+  "notifications.newCount": { km: "{n} ថ្មី", en: "{n} new" },
   "notifications.feedEmpty": { km: "មិនទាន់មានការដាក់ស្នើទេ", en: "No submits yet" },
   "notifications.system": { km: "ប្រព័ន្ធ", en: "System" },
   "notifications.reports": { km: "របាយការណ៍", en: "Reports" },
