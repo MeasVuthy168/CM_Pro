@@ -52,6 +52,24 @@ No Internet Connection
 
 </div>
 
+<!-- ADMIN (owner, 01/12/2026): only for an admin (server-signed token
+     role; assets/js/settings-admin.js). The admin page asks the PIN /
+     fingerprint again (config/session.js). -->
+<div id="settingsAdminSection" hidden>
+<div class="setting-section-label" data-i18n="settings.adminSectionTitle">Admin</div>
+<div class="setting-list">
+<div class="setting-item" id="settingsAdminLink" role="link" tabindex="0" onclick="location.href='/CM_Pro/pages/admin/index.html'">
+<div class="setting-left">
+<span class="setting-icon-emoji">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>
+</span>
+<span data-i18n="settings.adminRow">ផ្ទាំងគ្រប់គ្រង Admin</span>
+</div>
+<span class="setting-arrow">›</span>
+</div>
+</div>
+</div>
+
 <div class="setting-section-label" data-i18n="settings.preferencesSectionTitle">ចំណូលចិត្ត</div>
 
 <div class="setting-list">
@@ -233,6 +251,7 @@ No Internet Connection
 
 <script src="../../assets/js/settings.js"></script>
 <script src="../../assets/js/settings-account.js"></script>
+<script src="../../assets/js/settings-admin.js"></script>
 
 </body>
 </html>

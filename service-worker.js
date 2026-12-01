@@ -6,7 +6,7 @@ console.log("🔥 SERVICE WORKER LOADED");
    CM_Pro – Production Service Worker
 ========================================================= */
 
-const SW_VERSION = "v970";
+const SW_VERSION = "v971";
 
 const CACHE_NAME = `cm-pro-cache-${SW_VERSION}`;
 
@@ -74,6 +74,7 @@ const STATIC_ASSETS = [
     "/CM_Pro/assets/js/notification.js",
     "/CM_Pro/assets/js/notification-loader.js",
     "/CM_Pro/assets/js/settings.js",
+    "/CM_Pro/assets/js/settings-admin.js",
     "/CM_Pro/assets/js/assistant-box.js",
     "/CM_Pro/assets/js/robot-embed.js",
 

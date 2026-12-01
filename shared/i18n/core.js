@@ -201,5 +201,7 @@ CMI18n.register({
   // Own copy of "Log Out" rather than reusing settings.logout — that
   // key only loads on Settings pages (shared/i18n/settings.js), but
   // this overlay can appear on every protected page.
-  "applock.logout": { km: "ចាកចេញ", en: "Log Out" }
+  "applock.logout": { km: "ចាកចេញ", en: "Log Out" },
+  "applock.adminTitle": { km: "បញ្ចូល PIN ដើម្បីបើក Admin", en: "Enter your PIN to open Admin" },
+  "applock.cancel": { km: "បោះបង់", en: "Cancel" }
 });

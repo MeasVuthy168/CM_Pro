@@ -14,6 +14,8 @@ CMI18n.register({
   "settings.contactRow": { km: "ទំនាក់ទំនង", en: "Contact" },
   "settings.notification": { km: "ការជូនដំណឹង", en: "Notification" },
   "settings.logout": { km: "ចាកចេញ", en: "Log Out" },
+  "settings.adminSectionTitle": { km: "Admin", en: "Admin" },
+  "settings.adminRow": { km: "ផ្ទាំងគ្រប់គ្រង Admin", en: "Admin dashboard" },
   "settings.logoutConfirm": { km: "តើអ្នកពិតជាចង់ចាកចេញមែនទេ?", en: "Are you sure you want to log out?" },
 
   // Settings main list — section labels
