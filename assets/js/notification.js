@@ -692,7 +692,9 @@ function updateSummaryFromState(){
         setCount(el,n);
         if(el) el.hidden=n===0;
     };
-    setV("notif",unread);
+    // Same rule as the bell: unread urgent ones (routine ones such as
+    // "OS Updated" stay in the list and the Unread filter, uncounted).
+    setV("notif",pool.filter(x=>!x.isRead && x.priority!=="normal").length);
     setV("reason",submitUnread);
 
     // Status tab counts: always the whole list, whatever the filters.
