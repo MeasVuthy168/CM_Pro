@@ -322,6 +322,19 @@ if (!cmEnsureSessionValid()) {
 
 let cmNeedsImmediateLock = cmShouldBeLocked();
 
+// ADMIN STEP-UP (owner, 01/12/2026): the Admin pages ask the PIN /
+// fingerprint again before showing, once per app session (until the
+// app is closed or locks). A password login straight onto an Admin page
+// counts, as does unlocking the app lock on one. Like the app lock,
+// this is a UX layer on top of the real boundary (the server refuses
+// /api/admin/* to anyone who isn't an admin); without a PIN set it does
+// nothing, as the app lock does.
+const ADMIN_OK_KEY = "cm_admin_ok";
+const cmOnAdminPage = location.pathname.startsWith("/CM_Pro/pages/admin/");
+let cmAdminStepUp = false;
+function cmAdminOk() { try { return sessionStorage.getItem(ADMIN_OK_KEY) === "1"; } catch { return true; } }
+function cmSetAdminOk(on) { try { if (on) sessionStorage.setItem(ADMIN_OK_KEY, "1"); else sessionStorage.removeItem(ADMIN_OK_KEY); } catch {} }
+
 // Closing the app fully and reopening it must always land on the PIN
 // screen, regardless of how little time has passed — the inactivity
 // timeout above is a separate policy for backgrounding without a real
@@ -334,9 +347,14 @@ if (cmMarkAndCheckFreshProcessStart()) {
     if (!justAuthenticated && cmGetStoredUser().hasPin) {
         cmNeedsImmediateLock = true;
     }
+    if (justAuthenticated && cmOnAdminPage) cmSetAdminOk(true);
 }
 
-if (cmNeedsImmediateLock) {
+if (cmOnAdminPage && !cmNeedsImmediateLock && cmCanUnlock() && !cmAdminOk()) {
+    cmAdminStepUp = true;
+}
+
+if (cmNeedsImmediateLock || cmAdminStepUp) {
     cmShowImmediateBlock();
 }
 
@@ -398,6 +416,8 @@ function cmInjectStyles() {
 .cm-lock-links{display:flex;gap:22px;margin-top:26px;}
 .cm-lock-link{color:#b9c6e0;font-size:13.5px;font-weight:600;cursor:pointer;}
 .cm-lock-link:active{opacity:.7;}
+.cm-lock-cancel{display:none;}
+#cmLockOverlay.cm-stepup .cm-lock-cancel{display:inline;}
 @keyframes cmLockShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
 .cm-lock-dots.shake{animation:cmLockShake .4s ease;}
 :root:not([data-theme="dark"]):not([data-theme="darkgray"]) #cmLockOverlay{background:#F5F7FA;}
@@ -592,6 +612,7 @@ function cmBuildLockOverlay() {
                 <button type="button" class="cm-lock-key cm-lock-key-back" id="cmLockBackspace" aria-label="Backspace"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button>
             </div>
             <div class="cm-lock-links">
+                <span class="cm-lock-link cm-lock-cancel" id="cmLockCancel"></span>
                 <span class="cm-lock-link" id="cmLockForgot"></span>
                 <span class="cm-lock-link" id="cmLockLogout"></span>
             </div>
@@ -605,6 +626,7 @@ function cmBuildLockOverlay() {
     el.querySelector(".cm-lock-title").innerText = t("login.pin.enterTitle");
     el.querySelector("#cmLockForgot").innerText = t("login.pin.forgot");
     el.querySelector("#cmLockLogout").innerText = t("applock.logout");
+    el.querySelector("#cmLockCancel").innerText = t("applock.cancel");
 
     const greetingEl = el.querySelector("#cmLockGreeting");
     if (user.fullname) {
@@ -713,6 +735,10 @@ function cmBuildLockOverlay() {
     el.querySelector("#cmLockLogout").addEventListener("click", () => {
         cmClearAuthAndRedirect(null);
     });
+    // Admin step-up only: back to the app, nothing unlocked.
+    el.querySelector("#cmLockCancel").addEventListener("click", () => {
+        location.replace("/CM_Pro/index.html");
+    });
 
     if (immediateBlock) immediateBlock.remove();
 
@@ -720,17 +746,24 @@ function cmBuildLockOverlay() {
 
 }
 
-function cmShowLock() {
+function cmShowLock(stepUp) {
 
     cmBuildLockOverlay();
     cmResetPinEntry();
     overlayEl.classList.add("show");
+    overlayEl.classList.toggle("cm-stepup", !!stepUp);
+    overlayEl.querySelector(".cm-lock-title").innerText = t(stepUp ? "applock.adminTitle" : "login.pin.enterTitle");
 
-    try {
-        localStorage.setItem(LOCK_ACTIVE_KEY, "1");
-    } catch {
-        // worst case the lock just doesn't persist across a reload —
-        // the overlay is still showing right now regardless.
+    // The Admin step-up isn't an app lock: nothing persists, Cancel goes
+    // back to the app. A real lock clears the Admin pass (asked again).
+    if (!stepUp) {
+        cmSetAdminOk(false);
+        try {
+            localStorage.setItem(LOCK_ACTIVE_KEY, "1");
+        } catch {
+            // worst case the lock just doesn't persist across a reload —
+            // the overlay is still showing right now regardless.
+        }
     }
 
     // Auto-trigger biometric unlock once, if available — saves a tap
@@ -747,9 +780,13 @@ function cmShowLock() {
 function cmHideLock() {
 
     if (overlayEl) {
-        overlayEl.classList.remove("show");
+        overlayEl.classList.remove("show", "cm-stepup");
         delete overlayEl.dataset.fpAttempted;
     }
+    // Unlocked (PIN / fingerprint) on an Admin page: Admin is open for
+    // this app session.
+    if (cmOnAdminPage) cmSetAdminOk(true);
+    cmAdminStepUp = false;
 
     try {
         localStorage.removeItem(LOCK_ACTIVE_KEY);
@@ -885,6 +922,8 @@ window.addEventListener("load", () => {
 
     if (cmNeedsImmediateLock) {
         cmShowLock();
+    } else if (cmAdminStepUp) {
+        cmShowLock(true);
     } else {
         // Build the (hidden) overlay now so showing it later is instant
         // rather than waiting on i18n/DOM work at the moment of locking.
