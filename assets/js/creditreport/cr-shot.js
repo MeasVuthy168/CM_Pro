@@ -38,8 +38,12 @@ window.CRShot = (() => {
                 scale: 2,
                 backgroundColor: bg,
                 windowWidth: Math.max(document.documentElement.clientWidth, el.scrollWidth + 80),
-                // Controls aren't part of the picture (the button, the name search).
-                ignoreElements: n => n.classList && ["cr-shot-btn", "cr-skeleton", "cr-search-wrap", ...(opts.ignore || [])].some(c => n.classList.contains(c)),
+                // Controls aren't part of the picture (the button, the name search),
+                // nor the explanation notes under the table (Last Month, Plan /
+                // Projection): the title over the table already says what is
+                // compared and the dates (owner, 01/12/2026). The T24 Reclass
+                // note stays — it is a figure, not an explanation.
+                ignoreElements: n => n.classList && ["cr-shot-btn", "cr-skeleton", "cr-search-wrap", "cr-lm-note", "cr-plan-note", ...(opts.ignore || [])].some(c => n.classList.contains(c)),
                 // In html2canvas's own copy of the page: as wide as the
                 // whole table there (the notes wrap under it), at least a
                 // phone's width.
