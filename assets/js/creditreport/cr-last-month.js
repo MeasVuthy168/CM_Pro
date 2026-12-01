@@ -292,7 +292,7 @@ window.CRLastMonth = (() => {
     //   active()  true while Comparison = Last Month (Current mode)
     //   data()    the loaded report: { toDate, items, total }
     //   keyOf(it) a row's match key, the same for live and saved rows
-    //   sectionFilters()  { t24Class, t24Product, nbcProduct } picked
+    //   sectionFilters()  { t24Class, t24Product, nbcProduct, teams } picked
     //   blockedBy()  names of picked filters that change every figure and
     //             the snapshot lacks ([] = none) — all Last Month is "—"
     //   sumSubset   with totalBlocked(): Last Month's Total = the shown
@@ -307,7 +307,10 @@ window.CRLastMonth = (() => {
         let baseInfo = null, baseMsg = "", baseSummed = false;
         const filters = () => {
             const f = (opts.sectionFilters && opts.sectionFilters()) || {};
-            return { t24Class: f.t24Class || [], t24Product: f.t24Product || [], nbcProduct: f.nbcProduct || [] };
+            // teams: By Branch's Team filter (CO / FSRO / Digital) — scopeSaved
+            // adds up the saved row's picked teams. It was dropped here, so
+            // Last Month / a saved day ignored the Team filter (01/12/2026).
+            return { t24Class: f.t24Class || [], t24Product: f.t24Product || [], nbcProduct: f.nbcProduct || [], teams: f.teams || [] };
         };
         const byKey = () => new Map(((info && info.day && info.day.items) || []).map(it => [opts.keyOf(it), it]));
 
