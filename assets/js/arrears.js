@@ -156,6 +156,12 @@ let arrearsSortState = loadSortState("arr_sort_ld");
 
 function arrearsCompareForSort(a, b, type) {
     const blank = v => v === "" || v == null;
+    // Class: by severity (blank, Normal, Special Mention, Sub Standard,
+    // Doubtful, Loss), not A-Z.
+    if (type === "class") {
+        const rank = v => (blank(v) ? 0 : (CLASS_RANK[String(v).trim()] || 1));
+        return rank(a) - rank(b);
+    }
     if (type === "number") {
         const na = blank(a) ? -Infinity : parseFloat(String(a).replace(/,/g, ""));
         const nb = blank(b) ? -Infinity : parseFloat(String(b).replace(/,/g, ""));
@@ -1026,6 +1032,7 @@ function buildRowElement(row, index) {
         <td>${escapeHtml(row.penalty)}</td>
         <td class="${arreaClass}">${escapeHtml(row.arreas)}</td>
         <td>${escapeHtml(row.day)}</td>
+        <td>${escapeHtml(row.class)}</td>
         <td class="${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
         <td class="arr-num">${escapeHtml(balanceDgText(row.balanceDg))}</td>
         <td>${escapeHtml(row.accountLoan)}</td>
@@ -1063,7 +1070,7 @@ const ldVirtual = new ArrVirtualList({
         const tr = document.createElement("tr");
         tr.className = "arr-vspace";
         tr.setAttribute("aria-hidden", "true");
-        tr.innerHTML = `<td colspan="33"></td>`;
+        tr.innerHTML = `<td colspan="34"></td>`;
         return tr;
     },
     build: i => {
@@ -1159,7 +1166,7 @@ function renderTableView(rows) {
     if (!rows.length) {
         tbodyArrears.innerHTML = `
             <tr class="row-empty">
-                <td colspan="33">No data found</td>
+                <td colspan="34">No data found</td>
             </tr>
         `;
         updateRenderedNote(); // else the last result's count stays
@@ -1666,7 +1673,7 @@ function renderCifCards(rows) {
 // its LD rows show each loan in full.
 const arrCifTable = document.getElementById("arrCifTable");
 const CIF_AMOUNT_KEYS = ["prnOS", "intOS", "prnDue", "intDue", "penalty", "arreas", "balance"];
-const CIF_COLS = 33;
+const CIF_COLS = 35;
 
 // Column header sort for the CIF table — same ▲ / ▼ / default cycle as
 // the LD table. Sorts the customers, and the LDs inside each customer.
@@ -1733,6 +1740,7 @@ function cifGroupSortValue(g, key, type) {
     if (key === "loanNumber") return g.rows.length;
     if (key === "osUsd") return g.osUsd;
     if (key === "day") return g.maxDay;
+    if (key === "class") return g.worstClass || cifSharedValue(g.rows, "class") || "";
     if (key === "balanceDg") return g.rows[0]?.balanceDg ?? "";
     if (key === "promiseStatus") return g.promise;
     if (key === "promiseRank") return g.promiseRank;
@@ -1834,6 +1842,7 @@ function buildGroupTbody(g, no) {
             <td class="arr-num">${amount("penalty")}</td>
             <td class="arr-num ${arrearsBad}">${amount("arreas")}</td>
             <td class="arr-num ${classCss}">${g.maxDay !== null ? g.maxDay.toLocaleString() : "-"}</td>
+            <td>${escapeHtml(g.worstClass || cifSharedValue(g.rows, "class") || "")}</td>
             <td class="arr-num">${amount("balance")}</td>
             <td class="arr-num">${escapeHtml(balanceDgText(g.rows[0]?.balanceDg))}</td>
             <td>${shared("accountLoan")}</td>
@@ -1876,6 +1885,7 @@ function buildGroupTbody(g, no) {
                 <td class="arr-num">${escapeHtml(row.penalty)}</td>
                 <td class="arr-num ${arreaClass}">${escapeHtml(row.arreas)}</td>
                 <td class="arr-num ${rowClass}">${escapeHtml(row.day)}</td>
+                <td>${escapeHtml(row.class)}</td>
                 <td class="arr-num ${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
                 <td class="arr-num">${escapeHtml(balanceDgText(row.balanceDg))}</td>
                 <td>${escapeHtml(row.accountLoan)}</td>
@@ -2186,27 +2196,31 @@ function updateRowInTable(row) {
     if (!tr) return false;
 
     const cells = tr.children;
-    if (cells.length < 31) return false; // sanity check — fall back to full render if structure looks unexpected
+    // Cells by their column's header key (stays right when columns move).
+    const ix = {};
+    document.querySelectorAll("#arrearsHeadRow th").forEach((th, i) => { if (th.dataset.sortKey) ix[th.dataset.sortKey] = i; });
+    const need = ["promiseStatus", "rOccLoan", "rOccNow", "rPurpose", "rReason", "rSolution", "alFollowup", "user", "dateBackup"];
+    if (need.some(k => ix[k] == null || !cells[ix[k]])) return false; // structure looks unexpected: full render
 
     const promiseCss = promiseCellCssClass(row.promiseStatus);
     const followupCss = promiseCss || "cell-followup-default";
     const pendingCss = row.__pendingSubmit ? " cell-pending-local" : "";
 
-    cells[19].textContent = row.promiseStatus; // Promise Status
-    cells[19].className = promiseCss;
+    cells[ix.promiseStatus].textContent = row.promiseStatus;
+    cells[ix.promiseStatus].className = promiseCss;
 
-    // 23..27: មុខរបរពេលខ្ចី, មុខរបរបច្ចុប្បន្ន, គោលបំណង, មូលហេតុ, ដំណោះស្រាយ
-    ["rOccLoan", "rOccNow", "rPurpose", "rReason", "rSolution"].forEach((k, i) => {
-        cells[23 + i].textContent = row[k] || "";
-        cells[23 + i].className = followupCss + pendingCss;
+    // មុខរបរពេលខ្ចី, មុខរបរបច្ចុប្បន្ន, គោលបំណង, មូលហេតុ, ដំណោះស្រាយ
+    ["rOccLoan", "rOccNow", "rPurpose", "rReason", "rSolution"].forEach(k => {
+        cells[ix[k]].textContent = row[k] || "";
+        cells[ix[k]].className = followupCss + pendingCss;
     });
 
-    cells[28].textContent = formatRowDateDMY(row.alFollowup); // ថ្ងៃសន្យាសង
-    cells[28].className = followupCss + pendingCss;
+    cells[ix.alFollowup].textContent = formatRowDateDMY(row.alFollowup); // ថ្ងៃសន្យាសង
+    cells[ix.alFollowup].className = followupCss + pendingCss;
 
-    cells[29].textContent = row.user;          // User
+    cells[ix.user].textContent = row.user;
 
-    cells[30].textContent = formatRowDateTime12h(row.dateBackup); // DateBackUpReasonArrear
+    cells[ix.dateBackup].textContent = formatRowDateTime12h(row.dateBackup); // DateBackUpReasonArrear
 
     return true;
 }
@@ -2495,7 +2509,7 @@ async function refreshArrears() {
     } catch (err) {
         console.error(err);
         notify(err.message || "Failed to load arrears data.", "error");
-        tbodyArrears.innerHTML = `<tr class="row-empty"><td colspan="33">Failed to load data</td></tr>`;
+        tbodyArrears.innerHTML = `<tr class="row-empty"><td colspan="34">Failed to load data</td></tr>`;
         arrCardList.innerHTML = `<div class="arr-card-empty">Failed to load data</div>`;
         if (typeof hideAppLoading === "function") hideAppLoading();
         return;
@@ -2651,6 +2665,7 @@ function ldExportCols(rows) {
         { label: "Penalty", ...amount("penalty") },
         { label: "Arreas", ...amount("arreas"), style: r => (parseFloat(r.arreas) || 0) > 0 ? { color: "#C0392B", bold: true } : null },
         { label: "Day", type: "int", align: "center", value: r => exportNum(r.day), text: r => exportIntText(r.day), style: r => exportClassStyle(r.class) },
+        { label: "Class", type: "text", value: r => r.class || null },
         {
             label: "Balnce", ...amount("balance"),
             style: r => r.pd === "Balanced_PD" ? { fill: "#C6EFCE", color: "#FF0000", bold: true }
@@ -2716,6 +2731,7 @@ function cifExportCols() {
         { label: "Penalty", ...amount("penalty") },
         { label: "Arreas", ...amount("arreas"), style: g => (anyAmount(g, "arreas", v => v > 0) ? { color: "#C0392B", bold: true } : null) },
         { label: "Day", type: "int", align: "center", value: g => g.maxDay, text: g => g.maxDay ?? "-", style: g => exportClassStyle(g.worstClass) },
+        { label: "Class", type: "text", value: g => g.worstClass || cifSharedValue(g.rows, "class") || null },
         { label: "Balnce", ...amount("balance"), style: g => (anyAmount(g, "balance", v => v < 0) ? { color: "#C0392B", bold: true } : null) },
         { label: "Balance DG", type: "num", value: g => g.rows[0]?.balanceDg ?? "-", text: g => balanceDgText(g.rows[0]?.balanceDg) },
         { label: "Account Loan", ...shared("accountLoan") },
@@ -2747,7 +2763,7 @@ function cifExportCols() {
 }
 
 // The columns up to and including Ministry (what the PDFs show).
-const upToMinistry = cols => cols.slice(0, cols.findIndex(c => c.label === LD_PDF_LAST) + 1);
+const upToMinistry = cols => cols.slice(0, cols.findIndex(c => c.label === LD_PDF_LAST) + 1).filter(c => c.label !== "Class");
 
 // Data date, totals and the filters in use — under the title.
 function exportInfoLines(rows) {
@@ -3854,6 +3870,12 @@ try {
         hiddenColumns = next;
         saveHiddenColumns(hiddenColumns);
         localStorage.setItem("arrears_hidden_columns_v5", "1");
+    }
+    // Class went in as column 13 (after Day): picks for 13 and after move one, once.
+    if (!localStorage.getItem("arrears_hidden_columns_v6")) {
+        hiddenColumns = new Set(Array.from(hiddenColumns).map(n => (n >= 13 ? n + 1 : n)));
+        saveHiddenColumns(hiddenColumns);
+        localStorage.setItem("arrears_hidden_columns_v6", "1");
     }
 } catch (e) {}
 
