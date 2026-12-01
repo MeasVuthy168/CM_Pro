@@ -743,7 +743,7 @@ const isPendingAlert=item=>item.eventKey==="reasonarrear_pending";
 
 function hasDetail(item){
 return DETAIL_TYPES.includes(item.type) || item.type==="lgs_alert" || isPendingAlert(item) ||
-(item.moduleCode==="ReasonArrear_Submit" && Array.isArray(item.extra && item.extra.clients) && item.extra.clients.length>0);
+(item.moduleCode==="ReasonArrear_Submit" && !!item.extra && ((Array.isArray(item.extra.clients) && item.extra.clients.length>0) || Number(item.extra.clientCount)>0));
 }
 
 // A plain tap on such a card opens it. A swipe never fires click on

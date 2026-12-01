@@ -225,11 +225,34 @@
     }
 
     // ---------- data ----------
-    async function findNotification() {
+    // The list leaves a submit's client list out (it carries
+    // extra.clientCount), so a submit is loaded in full here; so is one
+    // not handed over (push tap, reload). Older servers without the item
+    // endpoint: the list, as before.
+    async function fetchItem() {
         try {
-            const handed = JSON.parse(sessionStorage.getItem("cm_notif_detail") || "null");
-            if (handed && String(handed._id) === id) return handed;
+            const res = await fetch(`${API.BASE_URL}/api/notifications/item/${encodeURIComponent(id)}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            return data && data.ok && data.item ? data.item : null;
+        } catch (e) { return null; }
+    }
+
+    async function findNotification() {
+        let handed = null;
+        try {
+            const h = JSON.parse(sessionStorage.getItem("cm_notif_detail") || "null");
+            if (h && String(h._id) === id) handed = h;
         } catch (e) {}
+        const needsFull = !handed || (isSubmit(handed) && !Array.isArray(handed.extra && handed.extra.clients));
+        if (!needsFull) return handed;
+        const full = await fetchItem();
+        // keep the read state the list page handed over (it may already
+        // show it read; the server is told below as before)
+        if (full) return handed ? { ...full, isRead: handed.isRead } : full;
+        if (handed) return handed;
         const res = await fetch(`${API.BASE_URL}/api/notifications/my?limit=200&split=1`, {
             headers: { Authorization: `Bearer ${token}` }
         });

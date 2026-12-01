@@ -97,30 +97,63 @@ async function fetchRecords(extra) {
     return data;
 }
 
+// Owner, 01/12/2026: opening the page paints the first view (all
+// records, no filters) as it was last seen this app session at once, and
+// refreshes it quietly; only a first open waits behind the loading box.
+const RR_FIRST_KEY = "cm_rr_first_view";
+const isDefaultView = () => rrCard === "all" && !Object.values(filters()).some(Boolean);
+function readFirstView() {
+    try { const d = JSON.parse(sessionStorage.getItem(RR_FIRST_KEY) || "null"); return d && d.ok && Array.isArray(d.rows) ? d : null; }
+    catch (e) { return null; }
+}
+function saveFirstView(data) {
+    try { sessionStorage.setItem(RR_FIRST_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+function applyPage(data, first) {
+    rrPage = data.page;
+    rrPages = data.pages;
+    rrTotal = data.total;
+    rrRows = first ? data.rows : rrRows.concat(data.rows);
+    if (first) { rrSel.clear(); rrAllSelected = false; }   // new card / filters: start over
+    renderCounts(data);
+    renderFacets(data.facets);
+    renderList();
+    loadStaffNames();
+}
+
 // page 1 replaces the list; later pages append ("Show more").
-async function load(page = 1) {
-    if (rrBusy) return;
+// opening: the page's first load (may paint the saved first view).
+let rrQueued = null;   // a load asked for while one ran: { page }
+async function load(page = 1, { opening = false } = {}) {
+    if (rrBusy) { rrQueued = { page }; return; }
     rrBusy = true;
+    const viewAtStart = query({});
     const first = page === 1;
-    if (first && typeof showAppLoading === "function") showAppLoading(t("common.loading"));
+    const cached = opening && first && isDefaultView() ? readFirstView() : null;
+    if (cached) applyPage(cached, true);
+    const blocking = first && !cached;
+    if (blocking && typeof showAppLoading === "function") showAppLoading(t("common.loading"));
     try {
         const data = await fetchRecords({ page, limit: 50 });
-        rrPage = data.page;
-        rrPages = data.pages;
-        rrTotal = data.total;
-        rrRows = first ? data.rows : rrRows.concat(data.rows);
-        if (first) { rrSel.clear(); rrAllSelected = false; }   // new card / filters: start over
-        renderCounts(data);
-        renderFacets(data.facets);
-        renderList();
-        loadStaffNames();
+        // The view changed while this ran (a card / filter picked over the
+        // painted copy): its own load follows, so this answer is dropped.
+        if (query({}) !== viewAtStart) return;
+        const wasDefault = first && isDefaultView();
+        // keep what was picked from the painted copy, unless the list changed
+        const keepSel = cached && rrSel.size && !rrAllSelected ? new Map(rrSel) : null;
+        applyPage(data, first);
+        if (keepSel) { keepSel.forEach((v, k) => { if (rrRows.some(r => r.cif === k)) rrSel.set(k, v); }); renderList(); }
+        if (wasDefault) saveFirstView(data);
     } catch (err) {
         console.error("[reasons] load failed:", err);
+        // a painted copy stays on screen; say the refresh failed
         notify(t("rr.loadFailed"), "error");
-        if (first) $("rrList").innerHTML = `<div class="oa-empty">${escapeHtml(t("rr.loadFailed"))}</div>`;
+        if (first && !cached) $("rrList").innerHTML = `<div class="oa-empty">${escapeHtml(t("rr.loadFailed"))}</div>`;
     } finally {
         rrBusy = false;
-        if (first && typeof hideAppLoading === "function") hideAppLoading();
+        if (blocking && typeof hideAppLoading === "function") hideAppLoading();
+        if (rrQueued) { const q = rrQueued; rrQueued = null; load(q.page); }
     }
 }
 
@@ -703,6 +736,6 @@ $("btnRrSelAll").addEventListener("click", () => {
 $("btnRrSelCancel").addEventListener("click", clearSelection);
 $("btnRrOpenWork").addEventListener("click", openSelected);
 
-load(1);
+load(1, { opening: true });
 // From the "Waiting for Approval" notification: open that list.
 if (rrIsAdmin && new URLSearchParams(location.search).get("view") === "pending") loadPending();
