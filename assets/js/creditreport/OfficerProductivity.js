@@ -237,7 +237,7 @@ function opReadHandoff() {
 
     if (handoff && handoff.officer && handoff.officer.name === name) {
         opFsroOnly = handoff.staffScope === "fsro";
-        return { officer: handoff.officer, meta: handoff.meta || urlMeta, name };
+        return { officer: handoff.officer, meta: handoff.meta || urlMeta, name, exact: handoff.exact === true };
     }
     return { officer: null, meta: urlMeta, name };
 }
@@ -1178,7 +1178,8 @@ function opSwitchOfficer(item) {
     opCloseChartFullscreen();
 
     try {
-        sessionStorage.setItem("cr_officer_detail", JSON.stringify({ officer: item, meta: opState.meta }));
+        // from this page's own unfiltered roster: the live figures
+        sessionStorage.setItem("cr_officer_detail", JSON.stringify({ officer: item, meta: opState.meta, exact: true }));
     } catch (e) { /* storage unavailable/full — non-fatal, a refresh just re-fetches instead */ }
     const url = new URL(location.href);
     url.searchParams.set("name", item.name || "");
@@ -1247,7 +1248,10 @@ async function opInit() {
     const handoff = opReadHandoff();
     opState.meta = handoff.meta;
 
-    if (handoff.officer) {
+    // Only the live, unfiltered figures are reused (exact, set by the
+    // By Officer report): filtered or saved-day ones wouldn't match the
+    // client lists, which are always the live, whole ones.
+    if (handoff.officer && handoff.exact === true) {
         opState.officer = handoff.officer;
         opFinishLoad();
         return;

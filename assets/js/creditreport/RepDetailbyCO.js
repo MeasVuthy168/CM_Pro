@@ -1080,7 +1080,15 @@ document.getElementById("crTbody").addEventListener("click", (e) => {
         woFromDate: crData?.woFromDate || "",
         woToDate: crData?.woToDate || ""
     };
-    sessionStorage.setItem("cr_officer_detail", JSON.stringify({ officer: item, meta, staffScope: crData?.staffScope || "" }));
+    // exact: this row's figures are the live, unfiltered ones Officer
+    // Productivity shows (and its client lists list). A T24 / NBC / Area
+    // product or class filter narrows them, and Saved & Compare swaps in
+    // a saved day's — then that page loads the officer's figures itself
+    // rather than showing ones its lists won't match (owner, 02/12/2026:
+    // "កម្ចី 24" against 34 in the Own client list).
+    const exact = !["crClass", "crProduct", "crNbcProduct", "crAreaProduct"].some(id => crPicks(id).length)
+        && !CRLastMonth.isSavedCompare(document.getElementById("crCompare")?.value);
+    sessionStorage.setItem("cr_officer_detail", JSON.stringify({ officer: item, meta, staffScope: crData?.staffScope || "", exact }));
 
     const q = new URLSearchParams({
         name: item.name,
