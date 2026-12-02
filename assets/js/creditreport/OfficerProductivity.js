@@ -260,6 +260,7 @@ async function opFetchAndFindOfficer(meta, name) {
     const data = await res.json();
     if (!data.ok) throw new Error(data.message || t("creditreport.detail.failedLoadReport"));
     opFsroOnly = data.staffScope === "fsro";
+    if (meta) meta.overdueAsOf = (data.meta && data.meta.overdueGridMergeText) || "";
     const item = (data.items || []).find(it => it.name === name);
     // This is the exact same roster opEnsureOfficerRoster() would fetch
     // for the search box — cache it now so a search shortly after this
@@ -286,6 +287,8 @@ function opRenderHeader() {
     if (meta.fromDate && meta.toDate) {
         chips.push(`${opFmtDateDMY(meta.fromDate)} – ${opFmtDateDMY(meta.toDate)}`);
     }
+    // The NBC Overdue day the cards' figures are of (owner, 02/12/2026).
+    if (opAsOfDay(meta.overdueAsOf)) chips.push(t("creditreport.productivity.overdueChip", { date: opAsOfDay(meta.overdueAsOf) }));
     document.getElementById("opOfficerMeta").innerHTML =
         chips.map(c => `<span class="op-meta-chip">${opEscapeHtml(c)}</span>`).join("");
 
@@ -495,7 +498,31 @@ async function opFetchClientListRows(sectionKey) {
     if (!res.ok) throw new Error(t("creditreport.productivity.clientListLoadFailedRetry"));
     const data = await res.json();
     if (!data.ok) throw new Error(data.message || t("creditreport.productivity.clientListLoadFailed"));
-    return data.items || [];
+    const rows = data.items || [];
+    // NBC Overdue lists: the Overdue day they are of (opOverdueNoteHtml).
+    if (sectionKey === "nbcOverdue" || sectionKey === "nbcOverdueArea") rows.overdueAsOf = data.overdueAsOf || "";
+    return rows;
+}
+
+// "dd/mm/yyyy" of an "as of" text ("-" / "" = none).
+function opAsOfDay(v) {
+    const m = String(v || "").match(/\d{1,2}\/\d{1,2}\/\d{4}/);
+    return m ? m[0] : "";
+}
+
+// Over an NBC Overdue list: the day it is of, and — when the cards'
+// figures are of another day (the Overdue file was uploaded again since)
+// — a warning with a button that loads the figures again.
+function opOverdueNoteHtml(rows) {
+    const list = opAsOfDay(rows && rows.overdueAsOf);
+    if (!list) return "";
+    const card = opAsOfDay(opState.meta && opState.meta.overdueAsOf);
+    if (card && card !== list) {
+        return `<div class="op-asof op-asof-warn" role="status"><span class="cr-ico cr-ico-warning" aria-hidden="true"></span>`
+            + `<span>${opEscapeHtml(t("creditreport.productivity.asOfMismatch", { card, list }))}</span>`
+            + `<button type="button" class="op-asof-refresh" data-op-refresh>${opEscapeHtml(t("creditreport.productivity.refreshFigures"))}</button></div>`;
+    }
+    return `<div class="op-asof">${opEscapeHtml(t("creditreport.productivity.overdueAsOf", { date: list }))}</div>`;
 }
 
 // ---- Column specs ----
@@ -677,7 +704,8 @@ function opRenderClientListInto(container, rows, { arrears = false, showDate = t
     const exportBtnHtml = rows.length
         ? `<div class="op-list-actions"><button type="button" class="op-list-export-btn"><span class="cr-ico cr-ico-download" aria-hidden="true"></span> ${t("creditreport.menu.exportExcel")}</button></div>`
         : "";
-    container.innerHTML = exportBtnHtml + buildTableHtml(rows);
+    container.innerHTML = opOverdueNoteHtml(rows) + exportBtnHtml + buildTableHtml(rows);
+    container.querySelector("[data-op-refresh]")?.addEventListener("click", opReloadOfficer);
 
     if (!rows.length) return;
     const getDisplayRows = opWireSortableTable(container, rows, buildTableHtml);
@@ -1234,6 +1262,28 @@ function opFinishLoad() {
     document.getElementById("opSearchWrap").style.display = "block";
     opRenderHeader();
     opRenderCards();
+}
+
+// "Load the figures again": the officer's live figures (and their Overdue
+// day), the cards drawn again.
+async function opReloadOfficer(e) {
+    const name = opState.officer && opState.officer.name;
+    if (!name) return;
+    if (e && e.currentTarget) e.currentTarget.disabled = true;
+    try {
+        const { item } = await opFetchAndFindOfficer(opState.meta, name);
+        if (item) {
+            opState.officer = item;
+            try { sessionStorage.setItem("cr_officer_detail", JSON.stringify({ officer: item, meta: opState.meta, exact: true })); } catch (e) {}
+        }
+    } catch (err) {
+        console.error(err);
+        notifyOp(t("creditreport.productivity.networkErrorOfficerData"));
+    }
+    opFinishLoad();
+}
+function notifyOp(msg) {
+    if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type: "error", title: msg, message: "", duration: 3000 });
 }
 
 function opShowEmpty(msg) {

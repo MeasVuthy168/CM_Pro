@@ -1078,7 +1078,9 @@ document.getElementById("crTbody").addEventListener("click", (e) => {
         fromDate: crData?.fromDate || "",
         toDate: crData?.toDate || "",
         woFromDate: crData?.woFromDate || "",
-        woToDate: crData?.woToDate || ""
+        woToDate: crData?.woToDate || "",
+        // the Overdue day these figures are of (Officer Productivity shows it)
+        overdueAsOf: crData?.meta?.overdueGridMergeText || ""
     };
     sessionStorage.setItem("cr_officer_detail", JSON.stringify({ officer: item, meta, staffScope: crData?.staffScope || "" }));
 
