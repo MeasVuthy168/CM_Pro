@@ -237,7 +237,9 @@ async function crHubLoadUploads() {
             const el = row.querySelector(".cr-hd-up");
             if (el && s) el.textContent = crHubUploadLine(s);
         });
-        const others = (d.sources || []).filter(s => !CR_HUB_FIXED.has(s.key));
+        // Newest upload first; datasets with no data last (owner, 02/12/2026).
+        const ms = s => (s.at ? Date.parse(s.at) || 0 : 0);
+        const others = (d.sources || []).filter(s => !CR_HUB_FIXED.has(s.key)).sort((a, b) => ms(b) - ms(a));
         if (!others.length) return;
         const extra = document.getElementById("crHubDatesExtra");
         const more = document.getElementById("crHubDatesMore");
