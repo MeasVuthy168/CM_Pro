@@ -190,6 +190,59 @@ function crHubWireMeetingButton(btnId) {
     } catch (e) { /* the hub works without it */ }
 })();
 
+// Uploads (owner, 02/12/2026): under each of the three, when it was last
+// uploaded and by whom; every other dataset under "more" (name · when ·
+// who), from GET /api/creditreport/upload-status.
+const CR_HUB_UPLOAD_LABELS = {
+    OverdueDG: "Overdue Digital", WO: "WO", WO_Col_GB: "WO Collect (GB)", WO_Col_CL: "WO Collect (CL)", WO_CL: "WO CL",
+    ScheduleRepayments: "Schedule Repayments", ListBlocked: "List Blocked", ODOverdue: "OD Overdue",
+    LoanPayoffReport: "Loan Payoff Report", CreditOfficer: "Credit Officer", Address: "Address",
+    WrongAddress: "Wrong Address", Acc_Payroll: "Acc Payroll", NewRegister: "New Register",
+    ListPartner: "List Partner", ListActiveOD: "List Active OD", DebitTurnOver: "Debit Turn Over", Prev_OS: "Prev OS"
+};
+const CR_HUB_FIXED = new Set(["OS", "Overdue", "ArreasT24ByCO"]);
+function crHubFmtUpload(iso) {
+    const d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d)) return "";
+    const p = n => String(n).padStart(2, "0");
+    let h = d.getHours(); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${h}:${p(d.getMinutes())} ${ap}`;
+}
+const crHubEsc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function crHubUploadLine(s) {
+    if (!s || !s.at) return t("creditreport.hub.noUpload");
+    return t(s.by ? "creditreport.hub.uploadedAtBy" : "creditreport.hub.uploadedAt", { at: crHubFmtUpload(s.at), by: s.by || "" });
+}
+(async () => {
+    try {
+        const res = await fetch(`${API.BASE_URL}/api/creditreport/upload-status`, { headers: { Authorization: `Bearer ${crHubToken}` } });
+        const d = await res.json();
+        if (!res.ok || !d.ok) return;
+        const byKey = new Map((d.sources || []).map(s => [s.key, s]));
+        document.querySelectorAll("#crHubDates .cr-hd-row[data-up]").forEach(row => {
+            const s = byKey.get(row.dataset.up);
+            const el = row.querySelector(".cr-hd-up");
+            if (el && s) el.textContent = crHubUploadLine(s);
+        });
+        const others = (d.sources || []).filter(s => !CR_HUB_FIXED.has(s.key));
+        if (!others.length) return;
+        const extra = document.getElementById("crHubDatesExtra");
+        const more = document.getElementById("crHubDatesMore");
+        extra.innerHTML = others.map(s => `<div class="cr-hd-row cr-hd-sub${s.at ? "" : " cr-hd-empty"}"><span class="cr-hd-name">${crHubEsc(CR_HUB_UPLOAD_LABELS[s.key] || s.key)}</span><small class="cr-hd-up">${crHubEsc(crHubUploadLine(s))}</small></div>`).join("");
+        const label = open => `${t(open ? "creditreport.hub.lessData" : "creditreport.hub.moreData", { n: others.length })} <span aria-hidden="true">▾</span>`;
+        more.innerHTML = label(false);
+        more.hidden = false;
+        more.addEventListener("click", () => {
+            const open = extra.hidden;
+            extra.hidden = !open;
+            more.setAttribute("aria-expanded", String(open));
+            more.classList.toggle("open", open);
+            more.innerHTML = label(open);
+        });
+        document.getElementById("crHubDates").hidden = false;
+    } catch (e) { /* the hub works without it */ }
+})();
+
 // Credit Portfolio, Branch Meeting Report and Export All: admin and user
 // only (owner, 31/10/2026); the server refuses every other role too.
 // Snapshot All: admin only.
