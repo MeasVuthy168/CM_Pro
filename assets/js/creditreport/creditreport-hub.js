@@ -188,7 +188,13 @@ async function crHubLoadDates() {
         if (!res.ok || !d.ok) return;
         const has = v => v && v !== "-";
         const card = document.getElementById("crHubDates");
-        const set = (id, v) => { document.getElementById(id).textContent = has(v) ? v : (d.pending ? "…" : "-"); };
+        // "02/12/2026 08:22" (T24) → the time on a small second line.
+        const set = (id, v) => {
+            const el = document.getElementById(id);
+            if (!has(v)) { el.textContent = d.pending ? "…" : "-"; return; }
+            const [day, ...rest] = String(v).split(" ");
+            el.innerHTML = crHubEsc(day) + (rest.length ? `<small class="cr-hd-time">${crHubEsc(rest.join(" "))}</small>` : "");
+        };
         set("crHubDateOs", d.os);
         set("crHubDateOd", d.overdue);
         set("crHubDateT24", d.t24);
@@ -203,9 +209,10 @@ async function crHubLoadDates() {
 }
 crHubLoadDates();
 
-// Uploads (owner, 02/12/2026): under each of the three, when it was last
-// uploaded and by whom; every other dataset under "more" (name · when ·
-// who), from GET /api/creditreport/upload-status.
+// Uploads (owner, 02/12/2026): for each of the three, when it was last
+// uploaded and by whom; every other dataset under "more" as a table
+// (name · freshness pill · when / who), newest first, from
+// GET /api/creditreport/upload-status.
 const CR_HUB_UPLOAD_LABELS = {
     OverdueDG: "Overdue Digital", WO: "WO", WO_Col_GB: "WO Collect (GB)", WO_Col_CL: "WO Collect (CL)", WO_CL: "WO CL",
     ScheduleRepayments: "Schedule Repayments", ListBlocked: "List Blocked", ODOverdue: "OD Overdue",
@@ -214,17 +221,45 @@ const CR_HUB_UPLOAD_LABELS = {
     ListPartner: "List Partner", ListActiveOD: "List Active OD", DebitTurnOver: "Debit Turn Over", Prev_OS: "Prev OS"
 };
 const CR_HUB_FIXED = new Set(["OS", "Overdue", "ArreasT24ByCO"]);
-function crHubFmtUpload(iso) {
+const crHubP2 = n => String(n).padStart(2, "0");
+function crHubClock(d) {
+    let h = d.getHours(); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+    return `${h}:${crHubP2(d.getMinutes())} ${ap}`;
+}
+// Whole calendar days between the upload and today (device clock).
+function crHubDaysAgo(d) {
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    return Math.round((day(new Date()) - day(d)) / 86400000);
+}
+// Upload time in words: "ថ្ងៃនេះ 9:34 AM" / "ម្សិលមិញ 9:12 PM" /
+// "28/11 4:05 PM" (this week) / "17/11/2026" (older).
+function crHubWhen(iso, withDay) {
     const d = iso ? new Date(iso) : null;
     if (!d || isNaN(d)) return "";
-    const p = n => String(n).padStart(2, "0");
-    let h = d.getHours(); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
-    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${h}:${p(d.getMinutes())} ${ap}`;
+    const n = crHubDaysAgo(d);
+    const dm = `${crHubP2(d.getDate())}/${crHubP2(d.getMonth() + 1)}`;
+    if (withDay && n <= 0) return t("creditreport.hub.today", { time: crHubClock(d) });
+    if (withDay && n === 1) return t("creditreport.hub.yesterday", { time: crHubClock(d) });
+    if (n <= 0) return crHubClock(d);
+    if (n <= 7) return `${dm} ${crHubClock(d)}`;
+    return `${dm}/${d.getFullYear()}`;
+}
+// Freshness pill for the "more" table: green today, amber up to 7
+// days, grey older.
+function crHubPill(iso) {
+    const d = new Date(iso);
+    const n = crHubDaysAgo(d);
+    if (n <= 0) return { cls: "g", text: t("creditreport.hub.pillToday") };
+    if (n === 1) return { cls: "a", text: t("creditreport.hub.pillYesterday") };
+    if (n < 30) return { cls: n <= 7 ? "a" : "o", text: t("creditreport.hub.pillDays", { n }) };
+    const m = Math.max(1, Math.floor(n / 30));
+    return m < 12 ? { cls: "o", text: t("creditreport.hub.pillMonths", { n: m }) } : { cls: "o", text: t("creditreport.hub.pillYears", { n: Math.floor(m / 12) }) };
 }
 const crHubEsc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function crHubUploadLine(s) {
-    if (!s || !s.at) return t("creditreport.hub.noUpload");
-    return t(s.by ? "creditreport.hub.uploadedAtBy" : "creditreport.hub.uploadedAt", { at: crHubFmtUpload(s.at), by: s.by || "" });
+// "Last upload" cell: when on the first line, who (smaller) below.
+function crHubUploadCell(s, withDay) {
+    if (!s || !s.at) return `<span class="cr-hd-none">${crHubEsc(t("creditreport.hub.noUpload"))}</span>`;
+    return `<span class="cr-hd-when">${crHubEsc(crHubWhen(s.at, withDay))}</span>` + (s.by ? `<small class="cr-hd-by">${crHubEsc(s.by)}</small>` : "");
 }
 async function crHubLoadUploads() {
     try {
@@ -235,7 +270,7 @@ async function crHubLoadUploads() {
         document.querySelectorAll("#crHubDates .cr-hd-row[data-up]").forEach(row => {
             const s = byKey.get(row.dataset.up);
             const el = row.querySelector(".cr-hd-up");
-            if (el && s) el.textContent = crHubUploadLine(s);
+            if (el && s) el.innerHTML = crHubUploadCell(s, true);
         });
         // Newest upload first; datasets with no data last (owner, 02/12/2026).
         const ms = s => (s.at ? Date.parse(s.at) || 0 : 0);
@@ -243,7 +278,13 @@ async function crHubLoadUploads() {
         if (!others.length) return;
         const extra = document.getElementById("crHubDatesExtra");
         const more = document.getElementById("crHubDatesMore");
-        extra.innerHTML = others.map(s => `<div class="cr-hd-row cr-hd-sub${s.at ? "" : " cr-hd-empty"}"><span class="cr-hd-name">${crHubEsc(CR_HUB_UPLOAD_LABELS[s.key] || s.key)}</span><small class="cr-hd-up">${crHubEsc(crHubUploadLine(s))}</small></div>`).join("");
+        const head = `<div class="cr-hd-head" aria-hidden="true"><span>${crHubEsc(t("creditreport.hub.colData"))}</span><span>${crHubEsc(t("creditreport.hub.colStatus"))}</span><span>${crHubEsc(t("creditreport.hub.colUpload"))}</span></div>`;
+        extra.innerHTML = head + others.map(s => {
+            const name = `<span class="cr-hd-name">${crHubEsc(CR_HUB_UPLOAD_LABELS[s.key] || s.key)}</span>`;
+            if (!s.at) return `<div class="cr-hd-row cr-hd-sub cr-hd-empty">${name}<span class="cr-hd-up cr-hd-wide">${crHubUploadCell(s)}</span></div>`;
+            const p = crHubPill(s.at);
+            return `<div class="cr-hd-row cr-hd-sub">${name}<span><span class="cr-hd-pill cr-hd-pill-${p.cls}">${crHubEsc(p.text)}</span></span><span class="cr-hd-up">${crHubUploadCell(s)}</span></div>`;
+        }).join("");
         const label = open => `${t(open ? "creditreport.hub.lessData" : "creditreport.hub.moreData", { n: others.length })} <span aria-hidden="true">▾</span>`;
         more.innerHTML = label(!extra.hidden);
         more.hidden = false;

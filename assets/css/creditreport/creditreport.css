@@ -482,23 +482,40 @@
 .page-container > .cr-hub-meeting-card{ flex:0 0 auto; box-sizing:border-box; width:calc(100% - 32px); max-width:728px; margin-left:auto; margin-right:auto; padding-left:12px; padding-right:12px; }
 .page-container > .cr-hub-tools{ flex:0 0 auto; box-sizing:border-box; width:100%; }
 
-/* ===== Data card: day + last upload per dataset (owner, 02/12/2026) ===== */
-.cr-hub-dates{ flex-direction:column; flex-wrap:nowrap; gap:0; padding:6px 12px; }
-.cr-hd-row{ display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px; align-items:baseline; padding:6px 0; border-top:1px solid var(--cr-border); }
-.cr-hd-row:first-child{ border-top:none; }
+/* ===== Data card: table layout "ខ" (owner, 02/12/2026) =====
+   ទិន្នន័យ | ថ្ងៃទិន្នន័យ | Upload ចុងក្រោយ — name bold, data day in
+   gold (the figure people look for), when / who smaller and muted. */
+.cr-hub-dates{ flex-direction:column; flex-wrap:nowrap; gap:0; padding:10px 14px 6px; --cr-hd-day:#9A7300; }
+[data-theme="dark"] .cr-hub-dates{ --cr-hd-day:#FFD700; }
+.cr-hd-title{ font-size:15px; font-weight:700; color:var(--cr-text); margin-bottom:4px; }
+.cr-hd-head, .cr-hd-row{ display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.25fr); column-gap:10px; }
+.cr-hd-head{ padding:6px 0; border-bottom:1px solid var(--cr-border); font-size:11.5px; font-weight:600; color:var(--cr-text-muted); }
+.cr-hd-head > :last-child, .cr-hd-up{ text-align:right; }
+.cr-hd-row{ align-items:start; padding:9px 0; border-bottom:1px solid var(--cr-border); }
 .cr-hd-row[hidden]{ display:none; }
-.cr-hd-name{ font-size:13px; color:var(--cr-text-muted); }
-.cr-hd-date{ font-size:13.5px; color:var(--cr-text); font-weight:700; font-variant-numeric:tabular-nums; text-align:right; }
-.cr-hd-up{ grid-column:1 / -1; font-size:11.5px; color:var(--cr-text-muted); opacity:.85; }
+.cr-hd-name{ font-size:14px; font-weight:700; color:var(--cr-text); overflow-wrap:anywhere; }
+.cr-hub-dates .cr-hd-date{ font-size:14px; font-weight:700; color:var(--cr-hd-day); font-variant-numeric:tabular-nums; line-height:1.35; }
+.cr-hd-time{ display:block; font-size:11.5px; font-weight:600; opacity:.85; }
+.cr-hd-up{ font-size:12.5px; color:var(--cr-text); font-variant-numeric:tabular-nums; line-height:1.35; }
 .cr-hd-up:empty{ display:none; }
-.cr-hd-sub{ grid-template-columns:minmax(0,1fr); }
-.cr-hd-sub .cr-hd-name{ color:var(--cr-text); font-weight:600; font-size:12.5px; }
+.cr-hd-by{ display:block; margin-top:2px; font-size:11px; color:var(--cr-text-muted); overflow-wrap:anywhere; }
+.cr-hd-none{ font-size:12px; color:var(--cr-text-muted); }
+.cr-hd-sub .cr-hd-name{ font-weight:500; font-size:13.5px; }
+.cr-hd-wide{ grid-column:2 / -1; }
 .cr-hd-empty .cr-hd-name, .cr-hd-empty .cr-hd-up{ opacity:.55; }
-.cr-hd-more{ display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:2px; padding:8px 0 4px; border:none; border-top:1px solid var(--cr-border); background:none; color:var(--cr-gold, #b8860b); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+.cr-hd-pill{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; }
+.cr-hd-pill-g{ background:rgba(22,163,74,.12); color:#15803D; }
+.cr-hd-pill-a{ background:rgba(217,119,6,.12); color:#B45309; }
+.cr-hd-pill-o{ background:rgba(100,116,139,.14); color:#64748B; }
+[data-theme="dark"] .cr-hd-pill-g{ background:rgba(74,222,128,.15); color:#4ADE80; }
+[data-theme="dark"] .cr-hd-pill-a{ background:rgba(251,191,36,.15); color:#FBBF24; }
+[data-theme="dark"] .cr-hd-pill-o{ background:rgba(148,163,184,.16); color:#94A3B8; }
+.cr-hd-more{ display:flex; align-items:center; justify-content:center; gap:6px; width:100%; padding:10px 0 6px; border:none; background:none; color:var(--cr-gold, #b8860b); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
 .cr-hd-more[hidden]{ display:none; }
 .cr-hd-more span{ transition:transform .2s; }
 .cr-hd-more.open span{ transform:rotate(180deg); }
 .cr-hd-extra[hidden]{ display:none; }
+.cr-hd-extra .cr-hd-row:last-child{ border-bottom:none; }
 
 /* Data being prepared after an upload (owner, 02/12/2026) */
 .cr-hd-pending-note{ display:flex; align-items:center; gap:8px; padding:7px 0 6px; font-size:12px; font-weight:600; color:var(--cr-gold, #b8860b); }
@@ -506,4 +523,3 @@
 .cr-hd-spin{ width:12px; height:12px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:crHdSpin .9s linear infinite; flex:0 0 auto; }
 @keyframes crHdSpin{ to{ transform:rotate(360deg); } }
 .cr-hd-pending .cr-hd-date{ opacity:.55; }
-.cr-hd-pending-note[hidden] + .cr-hd-row{ border-top:none; }
