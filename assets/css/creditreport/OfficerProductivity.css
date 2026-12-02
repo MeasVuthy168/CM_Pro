@@ -705,3 +705,10 @@
     color:var(--cr-text-muted);
     font-size:13.5px;
 }
+
+/* The NBC Overdue day of a client list (owner, 02/12/2026) */
+.op-asof{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px; font-size:12.5px; color:var(--op-text-muted, #8FA0C7); }
+.op-asof-warn{ padding:8px 10px; border-radius:10px; border:1px solid rgba(234,179,8,.45); background:rgba(234,179,8,.12); color:inherit; }
+.op-asof-warn .cr-ico{ color:#D4A017; }
+.op-asof-refresh{ margin-left:auto; padding:5px 12px; border-radius:999px; border:1px solid #D4AF37; background:transparent; color:inherit; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.op-asof-warn > span:not(.cr-ico){ flex:1 1 180px; min-width:0; }
