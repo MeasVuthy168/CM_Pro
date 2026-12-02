@@ -77,10 +77,15 @@ No Internet Connection
 <!-- Hub, phase 3a (approved 24/11/2026): the data's day on top, a compact
      Tools row, then Daily Monitoring → Credit Portfolio → Branch Meeting
      Report. -->
+<!-- Data card (owner, 02/12/2026): NBC OS / NBC Overdue / T24 always
+     shown — the data's day, then when it was last uploaded and by whom;
+     every other dataset under "more" (creditreport-hub.js). -->
 <div class="cr-hub-dates" id="crHubDates" hidden>
-<span class="cr-hub-dates-item"><span data-i18n="creditreport.ci.dataOs">NBC OS</span> <b id="crHubDateOs">-</b></span>
-<span class="cr-hub-dates-item"><span data-i18n="creditreport.ci.dataOd">NBC Overdue</span> <b id="crHubDateOd">-</b></span>
-<span class="cr-hub-dates-item" id="crHubDateT24Item">T24 <b id="crHubDateT24">-</b></span>
+<div class="cr-hd-row" data-up="OS"><span class="cr-hd-name" data-i18n="creditreport.ci.dataOs">NBC OS</span><b class="cr-hd-date" id="crHubDateOs">-</b><small class="cr-hd-up"></small></div>
+<div class="cr-hd-row" data-up="Overdue"><span class="cr-hd-name" data-i18n="creditreport.ci.dataOd">NBC Overdue</span><b class="cr-hd-date" id="crHubDateOd">-</b><small class="cr-hd-up"></small></div>
+<div class="cr-hd-row" data-up="ArreasT24ByCO" id="crHubDateT24Item"><span class="cr-hd-name">T24</span><b class="cr-hd-date" id="crHubDateT24">-</b><small class="cr-hd-up"></small></div>
+<button type="button" class="cr-hd-more" id="crHubDatesMore" aria-expanded="false" aria-controls="crHubDatesExtra" hidden></button>
+<div class="cr-hd-extra" id="crHubDatesExtra" hidden></div>
 </div>
 
 <!-- Tools: Export All (admin, user) · Snapshot All (admin) -->
