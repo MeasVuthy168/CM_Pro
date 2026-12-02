@@ -176,19 +176,32 @@ function crHubWireMeetingButton(btnId) {
 
 // Data dates (hub 3a, approved 24/11/2026): the latest NBC OS, NBC
 // Overdue and T24 days, as the reports' own header shows them.
-(async () => {
+// Right after a big upload the server re-reads the data (minutes): it
+// answers pending with the last days it knew; the card shows them with
+// "preparing" and asks again every 15 s (owner, 02/12/2026).
+const CR_HUB_DATES_POLL_MS = 15000;
+let crHubDatesTries = 0;
+async function crHubLoadDates() {
     try {
         const res = await fetch(`${API.BASE_URL}/api/creditreport/data-dates`, { headers: { Authorization: `Bearer ${crHubToken}` } });
         const d = await res.json();
         if (!res.ok || !d.ok) return;
         const has = v => v && v !== "-";
-        document.getElementById("crHubDateOs").textContent = d.os || "-";
-        document.getElementById("crHubDateOd").textContent = d.overdue || "-";
-        document.getElementById("crHubDateT24").textContent = d.t24 || "-";
-        document.getElementById("crHubDateT24Item").hidden = !has(d.t24);
-        document.getElementById("crHubDates").hidden = !(has(d.os) || has(d.overdue));
+        const card = document.getElementById("crHubDates");
+        const set = (id, v) => { document.getElementById(id).textContent = has(v) ? v : (d.pending ? "…" : "-"); };
+        set("crHubDateOs", d.os);
+        set("crHubDateOd", d.overdue);
+        set("crHubDateT24", d.t24);
+        document.getElementById("crHubDateT24Item").hidden = !has(d.t24) && !d.pending;
+        card.classList.toggle("cr-hd-pending", !!d.pending);
+        document.getElementById("crHubDatesPending").hidden = !d.pending;
+        card.hidden = !(d.pending || has(d.os) || has(d.overdue));
+        if (d.pending && ++crHubDatesTries <= 40) {
+            setTimeout(() => { crHubLoadDates(); crHubLoadUploads(); }, CR_HUB_DATES_POLL_MS);
+        }
     } catch (e) { /* the hub works without it */ }
-})();
+}
+crHubLoadDates();
 
 // Uploads (owner, 02/12/2026): under each of the three, when it was last
 // uploaded and by whom; every other dataset under "more" (name · when ·
@@ -213,7 +226,7 @@ function crHubUploadLine(s) {
     if (!s || !s.at) return t("creditreport.hub.noUpload");
     return t(s.by ? "creditreport.hub.uploadedAtBy" : "creditreport.hub.uploadedAt", { at: crHubFmtUpload(s.at), by: s.by || "" });
 }
-(async () => {
+async function crHubLoadUploads() {
     try {
         const res = await fetch(`${API.BASE_URL}/api/creditreport/upload-status`, { headers: { Authorization: `Bearer ${crHubToken}` } });
         const d = await res.json();
@@ -230,18 +243,22 @@ function crHubUploadLine(s) {
         const more = document.getElementById("crHubDatesMore");
         extra.innerHTML = others.map(s => `<div class="cr-hd-row cr-hd-sub${s.at ? "" : " cr-hd-empty"}"><span class="cr-hd-name">${crHubEsc(CR_HUB_UPLOAD_LABELS[s.key] || s.key)}</span><small class="cr-hd-up">${crHubEsc(crHubUploadLine(s))}</small></div>`).join("");
         const label = open => `${t(open ? "creditreport.hub.lessData" : "creditreport.hub.moreData", { n: others.length })} <span aria-hidden="true">▾</span>`;
-        more.innerHTML = label(false);
+        more.innerHTML = label(!extra.hidden);
         more.hidden = false;
-        more.addEventListener("click", () => {
-            const open = extra.hidden;
-            extra.hidden = !open;
-            more.setAttribute("aria-expanded", String(open));
-            more.classList.toggle("open", open);
-            more.innerHTML = label(open);
-        });
+        if (!more.dataset.wired) {
+            more.dataset.wired = "1";
+            more.addEventListener("click", () => {
+                const open = extra.hidden;
+                extra.hidden = !open;
+                more.setAttribute("aria-expanded", String(open));
+                more.classList.toggle("open", open);
+                more.innerHTML = label(open);
+            });
+        }
         document.getElementById("crHubDates").hidden = false;
     } catch (e) { /* the hub works without it */ }
-})();
+}
+crHubLoadUploads();
 
 // Credit Portfolio, Branch Meeting Report and Export All: admin and user
 // only (owner, 31/10/2026); the server refuses every other role too.

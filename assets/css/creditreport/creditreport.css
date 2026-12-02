@@ -499,3 +499,11 @@
 .cr-hd-more span{ transition:transform .2s; }
 .cr-hd-more.open span{ transform:rotate(180deg); }
 .cr-hd-extra[hidden]{ display:none; }
+
+/* Data being prepared after an upload (owner, 02/12/2026) */
+.cr-hd-pending-note{ display:flex; align-items:center; gap:8px; padding:7px 0 6px; font-size:12px; font-weight:600; color:var(--cr-gold, #b8860b); }
+.cr-hd-pending-note[hidden]{ display:none; }
+.cr-hd-spin{ width:12px; height:12px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:crHdSpin .9s linear infinite; flex:0 0 auto; }
+@keyframes crHdSpin{ to{ transform:rotate(360deg); } }
+.cr-hd-pending .cr-hd-date{ opacity:.55; }
+.cr-hd-pending-note[hidden] + .cr-hd-row{ border-top:none; }
