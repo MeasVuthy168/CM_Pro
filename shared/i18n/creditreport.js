@@ -1517,6 +1517,7 @@ CMI18n.register({
   "creditreport.ci.dataOs": { km: "NBC OS", en: "NBC OS" },
   "creditreport.hub.uploadedAtBy": { km: "Upload ចុងក្រោយ {at} · ដោយ {by}", en: "Last upload {at} · by {by}" },
   "creditreport.hub.uploadedAt": { km: "Upload ចុងក្រោយ {at}", en: "Last upload {at}" },
+  "creditreport.hub.datesPending": { km: "ទិន្នន័យថ្មីកំពុងរៀបចំ… នឹងបង្ហាញក្នុងពេលបន្តិចទៀត", en: "New data is being prepared… it will show shortly" },
   "creditreport.hub.noUpload": { km: "មិនមានទិន្នន័យ", en: "No data" },
   "creditreport.hub.moreData": { km: "ទិន្នន័យផ្សេងទៀត ({n})", en: "Other data ({n})" },
   "creditreport.hub.lessData": { km: "បង្រួម", en: "Show less" },
