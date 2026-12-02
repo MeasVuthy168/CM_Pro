@@ -205,6 +205,9 @@ function bpRenderHeader() {
     if (meta.fromDate && meta.toDate) {
         chips.push(`${bpFmtDateDMY(meta.fromDate)} – ${bpFmtDateDMY(meta.toDate)}`);
     }
+    // The NBC Overdue day the cards' figures are of (owner, 02/12/2026).
+    const odDay = bpAsOfDay(bpState.data && bpState.data.meta && bpState.data.meta.overdueGridMergeText);
+    if (odDay) chips.push(t("creditreport.productivity.overdueChip", { date: odDay }));
     document.getElementById("bpBranchMeta").innerHTML =
         chips.map(c => `<span class="op-meta-chip">${bpEscapeHtml(c)}</span>`).join("");
 
@@ -403,7 +406,42 @@ async function bpFetchClientListRows(section, bucket) {
     if (!res.ok) throw new Error(t("creditreport.productivity.clientListLoadFailedRetry"));
     const data = await res.json();
     if (!data.ok) throw new Error(data.message || t("creditreport.productivity.clientListLoadFailed"));
-    return data.items || [];
+    const rows = data.items || [];
+    // NBC Overdue lists: the Overdue day they are of (bpOverdueNoteHtml).
+    if (section === "nbcOverdue") rows.overdueAsOf = data.overdueAsOf || "";
+    return rows;
+}
+
+// "dd/mm/yyyy" of an "as of" text ("-" / "" = none).
+function bpAsOfDay(v) {
+    const m = String(v || "").match(/\d{1,2}\/\d{1,2}\/\d{4}/);
+    return m ? m[0] : "";
+}
+
+// Over an NBC Overdue list: the day it is of, and — when the cards'
+// figures are of another day (the Overdue file was uploaded again since
+// the page opened) — a warning with a button that loads them again.
+function bpOverdueNoteHtml(rows) {
+    const list = bpAsOfDay(rows && rows.overdueAsOf);
+    if (!list) return "";
+    const card = bpAsOfDay(bpState.data && bpState.data.meta && bpState.data.meta.overdueGridMergeText);
+    if (card && card !== list) {
+        return `<div class="op-asof op-asof-warn" role="status"><span class="cr-ico cr-ico-warning" aria-hidden="true"></span>`
+            + `<span>${bpEscapeHtml(t("creditreport.productivity.asOfMismatch", { card, list }))}</span>`
+            + `<button type="button" class="op-asof-refresh" data-op-refresh>${bpEscapeHtml(t("creditreport.productivity.refreshFigures"))}</button></div>`;
+    }
+    return `<div class="op-asof">${bpEscapeHtml(t("creditreport.productivity.overdueAsOf", { date: list }))}</div>`;
+}
+
+// "Update the figures": this page's summary again, the cards drawn again.
+async function bpReloadSummary(e) {
+    if (e && e.currentTarget) e.currentTarget.disabled = true;
+    try {
+        bpState.data = await bpFetchSummary(bpState.branch, bpState.meta);
+    } catch (err) {
+        console.error(err);
+    }
+    bpFinishLoad();
 }
 
 // ---- Column specs (same shape as Officer Productivity's own) ----
@@ -531,7 +569,8 @@ function bpRenderClientListInto(container, rows, { arrears = false, showDate = t
         const moreHtml = visibleCount < rows.length
             ? `<div class="op-list-more-wrap"><button type="button" class="op-list-more-btn">${t("creditreport.productivity.showMore")}</button></div>`
             : "";
-        container.innerHTML = exportBtnHtml + buildTableHtml(visibleRows) + countHtml + moreHtml;
+        container.innerHTML = bpOverdueNoteHtml(rows) + exportBtnHtml + buildTableHtml(visibleRows) + countHtml + moreHtml;
+        container.querySelector("[data-op-refresh]")?.addEventListener("click", bpReloadSummary);
         if (!rows.length) return;
 
         const thead = container.querySelector("thead");

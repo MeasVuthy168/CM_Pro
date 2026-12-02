@@ -187,6 +187,9 @@ function lpRenderHeader() {
     if (meta.fromDate && meta.toDate) {
         chips.push(`${lpFmtDateDMY(meta.fromDate)} – ${lpFmtDateDMY(meta.toDate)}`);
     }
+    // The NBC Overdue day the cards' figures are of (owner, 02/12/2026).
+    const odDay = lpAsOfDay(lpState.data && lpState.data.meta && lpState.data.meta.overdueGridMergeText);
+    if (odDay) chips.push(t("creditreport.productivity.overdueChip", { date: odDay }));
     document.getElementById("lpLocationMeta").innerHTML =
         chips.map(c => `<span class="op-meta-chip">${lpEscapeHtml(c)}</span>`).join("");
 
@@ -371,7 +374,42 @@ async function lpFetchClientListRows(section, bucket) {
     if (!res.ok) throw new Error(t("creditreport.productivity.clientListLoadFailedRetry"));
     const data = await res.json();
     if (!data.ok) throw new Error(data.message || t("creditreport.productivity.clientListLoadFailed"));
-    return data.items || [];
+    const rows = data.items || [];
+    // NBC Overdue lists: the Overdue day they are of (lpOverdueNoteHtml).
+    if (section === "nbcOverdue") rows.overdueAsOf = data.overdueAsOf || "";
+    return rows;
+}
+
+// "dd/mm/yyyy" of an "as of" text ("-" / "" = none).
+function lpAsOfDay(v) {
+    const m = String(v || "").match(/\d{1,2}\/\d{1,2}\/\d{4}/);
+    return m ? m[0] : "";
+}
+
+// Over an NBC Overdue list: the day it is of, and — when the cards'
+// figures are of another day (the Overdue file was uploaded again since
+// the page opened) — a warning with a button that loads them again.
+function lpOverdueNoteHtml(rows) {
+    const list = lpAsOfDay(rows && rows.overdueAsOf);
+    if (!list) return "";
+    const card = lpAsOfDay(lpState.data && lpState.data.meta && lpState.data.meta.overdueGridMergeText);
+    if (card && card !== list) {
+        return `<div class="op-asof op-asof-warn" role="status"><span class="cr-ico cr-ico-warning" aria-hidden="true"></span>`
+            + `<span>${lpEscapeHtml(t("creditreport.productivity.asOfMismatch", { card, list }))}</span>`
+            + `<button type="button" class="op-asof-refresh" data-op-refresh>${lpEscapeHtml(t("creditreport.productivity.refreshFigures"))}</button></div>`;
+    }
+    return `<div class="op-asof">${lpEscapeHtml(t("creditreport.productivity.overdueAsOf", { date: list }))}</div>`;
+}
+
+// "Update the figures": this page's summary again, the cards drawn again.
+async function lpReloadSummary(e) {
+    if (e && e.currentTarget) e.currentTarget.disabled = true;
+    try {
+        lpState.data = await lpFetchSummary(lpState.location, lpState.meta);
+    } catch (err) {
+        console.error(err);
+    }
+    lpFinishLoad();
 }
 
 // ---- Column specs (same shape as Branch/Product Performance's own) ----
@@ -491,7 +529,8 @@ function lpRenderClientListInto(container, rows, { arrears = false, showDate = t
         const moreHtml = visibleCount < rows.length
             ? `<div class="op-list-more-wrap"><button type="button" class="op-list-more-btn">${t("creditreport.productivity.showMore")}</button></div>`
             : "";
-        container.innerHTML = exportBtnHtml + buildTableHtml(visibleRows) + countHtml + moreHtml;
+        container.innerHTML = lpOverdueNoteHtml(rows) + exportBtnHtml + buildTableHtml(visibleRows) + countHtml + moreHtml;
+        container.querySelector("[data-op-refresh]")?.addEventListener("click", lpReloadSummary);
         if (!rows.length) return;
 
         const thead = container.querySelector("thead");
