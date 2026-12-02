@@ -77,14 +77,17 @@ No Internet Connection
 <!-- Hub, phase 3a (approved 24/11/2026): the data's day on top, a compact
      Tools row, then Daily Monitoring → Credit Portfolio → Branch Meeting
      Report. -->
-<!-- Data card (owner, 02/12/2026): NBC OS / NBC Overdue / T24 always
-     shown — the data's day, then when it was last uploaded and by whom;
-     every other dataset under "more" (creditreport-hub.js). -->
+<!-- Data card (owner, 02/12/2026; table layout "ខ"): NBC OS / NBC
+     Overdue / T24 always shown — the data's day, when it was last
+     uploaded and by whom; every other dataset under "more" with a
+     freshness pill (creditreport-hub.js). -->
 <div class="cr-hub-dates" id="crHubDates" hidden>
+<div class="cr-hd-title" data-i18n="creditreport.hub.datesTitle">ទិន្នន័យរបាយការណ៍</div>
 <div class="cr-hd-pending-note" id="crHubDatesPending" role="status" hidden><span class="cr-hd-spin" aria-hidden="true"></span><span data-i18n="creditreport.hub.datesPending">ទិន្នន័យថ្មីកំពុងរៀបចំ… នឹងបង្ហាញក្នុងពេលបន្តិចទៀត</span></div>
-<div class="cr-hd-row" data-up="OS"><span class="cr-hd-name" data-i18n="creditreport.ci.dataOs">NBC OS</span><b class="cr-hd-date" id="crHubDateOs">-</b><small class="cr-hd-up"></small></div>
-<div class="cr-hd-row" data-up="Overdue"><span class="cr-hd-name" data-i18n="creditreport.ci.dataOd">NBC Overdue</span><b class="cr-hd-date" id="crHubDateOd">-</b><small class="cr-hd-up"></small></div>
-<div class="cr-hd-row" data-up="ArreasT24ByCO" id="crHubDateT24Item"><span class="cr-hd-name">T24</span><b class="cr-hd-date" id="crHubDateT24">-</b><small class="cr-hd-up"></small></div>
+<div class="cr-hd-head" aria-hidden="true"><span data-i18n="creditreport.hub.colData">ទិន្នន័យ</span><span data-i18n="creditreport.hub.colDate">ថ្ងៃទិន្នន័យ</span><span data-i18n="creditreport.hub.colUpload">Upload ចុងក្រោយ</span></div>
+<div class="cr-hd-row" data-up="OS"><span class="cr-hd-name" data-i18n="creditreport.ci.dataOs">NBC OS</span><b class="cr-hd-date" id="crHubDateOs">-</b><span class="cr-hd-up"></span></div>
+<div class="cr-hd-row" data-up="Overdue"><span class="cr-hd-name" data-i18n="creditreport.ci.dataOd">NBC Overdue</span><b class="cr-hd-date" id="crHubDateOd">-</b><span class="cr-hd-up"></span></div>
+<div class="cr-hd-row" data-up="ArreasT24ByCO" id="crHubDateT24Item"><span class="cr-hd-name">T24</span><b class="cr-hd-date" id="crHubDateT24">-</b><span class="cr-hd-up"></span></div>
 <button type="button" class="cr-hd-more" id="crHubDatesMore" aria-expanded="false" aria-controls="crHubDatesExtra" hidden></button>
 <div class="cr-hd-extra" id="crHubDatesExtra" hidden></div>
 </div>
