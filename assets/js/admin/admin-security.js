@@ -215,7 +215,11 @@
       $("secEvType").value = "login";
       $("secEvResult").value = "Failed";
       loadEvents(1);
-      $("sec-events").scrollIntoView({ behavior: "smooth" });
+      // The sections are tabs (admin-security-tabs.js): open the Events tab
+      // first — scrolling to a hidden section did nothing.
+      if (location.hash !== "#sec-events") location.hash = "#sec-events";
+      else window.dispatchEvent(new HashChangeEvent("hashchange"));
+      requestAnimationFrame(() => $("sec-events").scrollIntoView({ behavior: "smooth", block: "start" }));
     }));
   }
 
