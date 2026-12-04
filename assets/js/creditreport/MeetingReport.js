@@ -277,7 +277,7 @@ function mrCollectedTiles(d, tile) {
         tile(t("creditreport.mr.k.nplCollected"),
             npl ? CI.money(npl.actual) : "—",
             npl ? `<span class="${tone(npl.actual, npl.plan)}">${CI.esc(mrAchText(npl.actual, npl.plan))}</span>` : "",
-            CI.esc(mrNplCollectedSub(npl, d) + (npl ? ` · ${t("creditreport.mr.k.nplPeriod")}: ${CI.money(npl.period.prnInt || 0)} (${t("creditreport.mr.nplPeriodSub", { ld: CI.num(npl.period.loans || 0), cif: CI.num(npl.period.cifs || 0), prn: CI.money(npl.period.prn || 0), int: CI.money(npl.period.int || 0) })})` : ""))),
+            CI.esc(mrNplCollectedSub(npl, d) + (npl ? ` · ${t("creditreport.mr.k.nplPeriod")}: ${CI.money(npl.period.prn || 0)} (${t("creditreport.mr.nplPeriodSub", { ld: CI.num(npl.period.loans || 0), cif: CI.num(npl.period.cifs || 0), prn: CI.money(npl.period.prn || 0), int: CI.money(npl.period.int || 0) })})` : ""))),
         tile(t("creditreport.mr.k.woCollected"),
             wo && wo.actual !== null && wo.actual !== undefined ? CI.money(wo.actual) : "—",
             wo && wo.actual !== null && wo.actual !== undefined ? `<span class="${tone(wo.actual, wo.plan)}">${CI.esc(mrAchText(wo.actual, wo.plan))}</span>` : "",
@@ -299,7 +299,7 @@ function mrCollectedCells(wo, rec, have, woPer) {
     const ytdSub = rec && rec.ytd.loans !== undefined ? `<div class="mr-sub">${CI.num(rec.ytd.loans)} LD · ${CI.num(rec.ytd.cifs || 0)} CIF</div>` : "";
     const actual = rec ? `${CI.money(rec.ytd.prn)}${ytdSub}` : have ? CI.money(0) : "—";
     // + this month's PRN+INT (HQ "NPL COLLECT THIS PERIOD_PRN-INT"), #LD under it.
-    const per = rec ? `${CI.money(rec.period.prnInt || 0)}<div class="mr-sub">${CI.num(rec.period.loans || 0)} LD · ${CI.num(rec.period.cifs || 0)} CIF</div>` : have ? CI.money(0) : "—";
+    const per = rec ? `${CI.money(rec.period.prn || 0)}<div class="mr-sub">${CI.num(rec.period.loans || 0)} LD · ${CI.num(rec.period.cifs || 0)} CIF</div>` : have ? CI.money(0) : "—";
     // NPL Collect YTD (actual, target, this month) first, then WO collected.
     return `<td class="num">${actual}</td><td class="num">${rec && rec.target ? CI.money(rec.target) : "—"}</td><td class="num">${per}</td>` +
         `<td class="num">${F("amount", w.actual)}</td><td class="num">${F("amount", w.plan)}</td>` +
