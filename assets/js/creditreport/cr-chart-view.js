@@ -233,7 +233,7 @@
 
         // 4) Average loan size, where the section has # loans and a value.
         const loanF = groupFields.find(x => /\.loan$/.test(x.key));
-        const valueF = groupFields.find(x => x.money && /\.value$/.test(x.key));
+        const valueF = groupFields.find(x => x.money && /\.(value|period\.prn)$/.test(x.key));
         if (loanF && valueF) {
             const lp = ptsOf(loanF.key).filter(p => p.value);
             const vp = ptsOf(valueF.key);
