@@ -530,7 +530,24 @@ async function cmSubmitPin() {
 
 }
 
+// Face ID / fingerprint twice in a row (owner, 04/12/2026): on iPhone
+// the system Face ID / Passkey sheet makes the page "hidden" for a
+// moment, which "lock immediately" took for leaving the app — so right
+// after a successful unlock the app locked itself again and asked for
+// Face ID again; and a second request could start while one was still
+// running. Now:
+//  - one biometric request at a time (cmBioInFlight);
+//  - while it runs, "hidden" doesn't lock (it is the system sheet);
+//  - for a few seconds after any unlock nothing locks again.
+let cmBioInFlight = false;
+let cmUnlockedAt = 0;
+const CM_UNLOCK_GRACE_MS = 5000;
+function cmInUnlockGrace() { return cmBioInFlight || Date.now() - cmUnlockedAt < CM_UNLOCK_GRACE_MS; }
+
 async function cmTryBiometricUnlock() {
+
+    if (cmBioInFlight) return;
+    cmBioInFlight = true;
 
     const statusEl = overlayEl.querySelector("#cmLockStatus");
 
@@ -555,6 +572,10 @@ async function cmTryBiometricUnlock() {
         statusEl.innerText = (err && err.name === "NotAllowedError")
             ? ""
             : (err.message || t("login.msg.fingerprintFailed"));
+
+    } finally {
+
+        cmBioInFlight = false;
 
     }
 
@@ -779,6 +800,14 @@ function cmShowLock(stepUp) {
 
 function cmHideLock() {
 
+    // Just unlocked: a "hidden" left over from the Face ID sheet must not
+    // lock again.
+    cmUnlockedAt = Date.now();
+    if (cmHiddenLockTimer) {
+        clearTimeout(cmHiddenLockTimer);
+        cmHiddenLockTimer = null;
+    }
+
     if (overlayEl) {
         overlayEl.classList.remove("show", "cm-stepup");
         delete overlayEl.dataset.fpAttempted;
@@ -808,6 +837,15 @@ function cmCheckAndMaybeLock() {
 
     if (overlayEl && overlayEl.classList.contains("show")) return; // already locked
 
+    // Face ID running, or just unlocked: not a reason to lock (and drop
+    // a lock flag the Face ID sheet's "hidden" may have left).
+    if (cmInUnlockGrace()) {
+        if (!(overlayEl && overlayEl.classList.contains("show"))) {
+            try { localStorage.removeItem(LOCK_ACTIVE_KEY); } catch {}
+        }
+        return;
+    }
+
     if (cmShouldBeLocked()) {
         cmShowLock();
     }
@@ -833,10 +871,12 @@ document.addEventListener("visibilitychange", () => {
         // not just elapsed time since the last tap — lock as soon as
         // the tab/app is confirmed hidden rather than waiting for the
         // next periodic check.
-        if (cmLockTimeoutMinutes() === 0) {
+        // Not while Face ID / fingerprint is running or right after an
+        // unlock: then "hidden" is the system's own Face ID sheet.
+        if (cmLockTimeoutMinutes() === 0 && !cmInUnlockGrace()) {
             cmHiddenLockTimer = setTimeout(() => {
                 cmHiddenLockTimer = null;
-                if (document.hidden) {
+                if (document.hidden && !cmInUnlockGrace()) {
                     try { localStorage.setItem(LOCK_ACTIVE_KEY, "1"); } catch {}
                 }
             }, 300);
