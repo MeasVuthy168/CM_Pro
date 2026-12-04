@@ -155,16 +155,28 @@
     function nplCollectedOf(c) {
         return c && c.available ? { actual: c.ytd.prn, plan: c.target || null, period: c.period || {}, ytd: c.ytd || {} } : null;
     }
+    // ["2026-01","2026-02","2026-04"] → "01–02, 04/2026" (runs, by year).
+    function monthRuns(list) {
+        const byYear = new Map();
+        [...new Set(list || [])].sort().forEach(m => {
+            const y = m.slice(0, 4), n = Number(m.slice(5, 7));
+            if (!byYear.has(y)) byYear.set(y, []);
+            const runs = byYear.get(y), last = runs[runs.length - 1];
+            if (last && last[1] === n - 1) last[1] = n; else runs.push([n, n]);
+        });
+        const p2 = n => String(n).padStart(2, "0");
+        return [...byYear].map(([y, runs]) => `${runs.map(([a, b]) => (a === b ? p2(a) : `${p2(a)}–${p2(b)}`)).join(", ")}/${y}`).join("; ");
+    }
     function nplCollectedSub(npl, emptyKey) {
         if (!npl) return t(emptyKey || "creditreport.mr.nplNoData");
         const p = npl.period, y = npl.ytd;
         const mm = m => (m ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : "");
         // How the year to date is made: the monthly COLL_PRI_PER the app
-        // kept, from its first month (01/11/2026) or from January.
+        // kept, from January (approved 04/12/2026); months not kept listed.
         const how = y.since
             ? t("creditreport.mr.nplY2dSince", { date: `01/${mm(y.since)}` })
             : t("creditreport.mr.nplY2dNoBase");
-        const missing = (y.missing || []).length ? ` · ${t("creditreport.mr.nplY2dMissing", { months: y.missing.map(mm).join(", ") })}` : "";
+        const missing = (y.missing || []).length ? ` · ${t("creditreport.mr.nplY2dMissing", { months: monthRuns(y.missing) })}` : "";
         // #LD / #CIF of the year to date (since 24/11/2026; older days have none).
         const counts = y.loans !== undefined ? `${num(y.loans)} LD · ${num(y.cifs || 0)} CIF · ` : "";
         return `${counts}${how}${missing}`;

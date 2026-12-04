@@ -1546,6 +1546,7 @@ async function crRunReport() {
         }
 
         crSummaryData = data;
+        crNplNoteSet(data);
         if (!(await crLastMonth.applyBase())) {
             crShowEmpty(crLastMonth.baseMessage());
             return;

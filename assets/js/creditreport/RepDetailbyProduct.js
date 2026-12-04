@@ -950,6 +950,7 @@ async function crRunReport() {
             crShowEmpty(data.message || t("creditreport.detail.failedLoadReport"));
             return;
         }
+        crNplNoteSet(data);
 
         crSyncStateToUrl();
 

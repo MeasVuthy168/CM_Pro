@@ -39,6 +39,38 @@ function crNplItems() {
     return picks.length ? picks : CR_NPL_ITEMS;
 }
 
+// NPL Collect YTD always counts from January (approved 04/12/2026); the
+// closed months with no collections kept (days saved before 22/11/2026,
+// unless that day's NBC Overdue was uploaded again) come back in
+// {prefix}.ytd.missing — the YTD group's heading names them, so a partial
+// figure never reads as the whole year. Set from each report's data.
+let crNplYtdMissing = [];
+function crNplNoteSet(data) {
+    const months = new Set();
+    const scan = it => {
+        if (!it) return;
+        ["nplCollect", "nplCollectOwn", "nplCollectArea"].forEach(k => {
+            const y = it[k] && it[k].ytd;
+            ((y && y.missing) || []).forEach(m => months.add(m));
+        });
+    };
+    scan(data && data.total);
+    ((data && data.items) || []).forEach(scan);
+    crNplYtdMissing = [...months].sort();
+}
+// ["2026-01","2026-02","2026-04"] → "01–02, 04/2026" (runs of months, by year).
+function crMonthRuns(list) {
+    const byYear = new Map();
+    [...new Set(list || [])].sort().forEach(m => {
+        const y = m.slice(0, 4), n = Number(m.slice(5, 7));
+        if (!byYear.has(y)) byYear.set(y, []);
+        const runs = byYear.get(y), last = runs[runs.length - 1];
+        if (last && last[1] === n - 1) last[1] = n; else runs.push([n, n]);
+    });
+    const p2 = n => String(n).padStart(2, "0");
+    return [...byYear].map(([y, runs]) => `${runs.map(([a, b]) => (a === b ? p2(a) : `${p2(a)}–${p2(b)}`)).join(", ")}/${y}`).join("; ");
+}
+
 // nplGroup: the NPL % group; prefix: the rows' field (nplCollect /
 // nplCollectOwn / nplCollectArea); labelOf: the group label from an i18n
 // key (by Officer adds _Own / _Area).
@@ -47,7 +79,7 @@ function crNplGroups(nplGroup, prefix, labelOf = k => t(k)) {
     const groups = {
         nplPct: nplGroup,
         nplYtd: {
-            label: labelOf("creditreport.mr.k.nplCollected"),
+            label: labelOf("creditreport.mr.k.nplCollected") + (crNplYtdMissing.length ? ` ⚠ ${t("creditreport.detail.nplYtdMissing", { months: crMonthRuns(crNplYtdMissing) })}` : ""),
             fields: [
                 { key: `${prefix}.ytd.ld`, label: "#LD" },
                 { key: `${prefix}.ytd.cif`, label: "#CIF" },

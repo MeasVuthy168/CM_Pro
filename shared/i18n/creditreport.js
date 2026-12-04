@@ -1613,6 +1613,7 @@ CMI18n.register({
   // Year to date = HQ's figure through a month end + later months + this month (COLL_PRI_PER)
   "creditreport.mr.nplY2dSince": { km: "ប្រាក់ដើម ពី {date} (COLL_PRI_PER ប្រចាំខែបូកបញ្ចូលគ្នា)", en: "Principal since {date} (monthly COLL_PRI_PER added up)" },
   "creditreport.mr.nplY2dNoBase": { km: "ពីដើមឆ្នាំ (ប្រាក់ដើម) = COLL_PRI_PER ប្រចាំខែបូកបញ្ចូលគ្នា", en: "Year to date (principal) = monthly COLL_PRI_PER added up" },
+  "creditreport.detail.nplYtdMissing": { km: "គ្មានទិន្នន័យប្រមូលខែ {months}", en: "no collection data for {months}" },
   "creditreport.mr.nplY2dMissing": { km: "⚠ គ្មានទិន្នន័យខែ {months}", en: "⚠ No data for {months}" },
   "creditreport.mr.nplNoData": { km: "មិនទាន់មានទិន្នន័យ NBC Overdue", en: "No NBC Overdue data yet" },
   "creditreport.mr.nplNotKept": { km: "ថ្ងៃដែលបានរក្សាទុកនេះ មិនមានទិន្នន័យប្រមូល NPL", en: "This saved day has no NPL collection data" },
