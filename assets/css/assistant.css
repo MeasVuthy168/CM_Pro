@@ -989,3 +989,12 @@ body.ac-open{ overflow:hidden; }
 .ac-explain-list{ margin:4px 0 6px; padding-left:18px; display:flex; flex-direction:column; gap:5px; font-size:13px; line-height:1.55; }
 .ac-explain-note{ margin:0; font-size:11px; color:#6B7280; }
 [data-theme="dark"] .ac-explain-note, [data-theme="darkgray"] .ac-explain-note{ color:#9AA4BF; }
+
+/* Work card: the five reason fields still empty (owner, 04/12/2026) */
+.ac-wparts{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:2px 0 6px; }
+.ac-wparts-h{ font-size:11.5px; color:var(--ac-muted, #667085); margin-right:2px; }
+.ac-wpart{ display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11.5px; text-decoration:none; color:#B42318; background:#FFF4F2; border:1px solid #F5B5AE; }
+.ac-wpart b{ font-weight:700; }
+.ac-wpart.zero{ color:#667085; background:transparent; border-color:#E4E7EC; }
+[data-theme="dark"] .ac-wpart, [data-theme="darkgray"] .ac-wpart{ color:#FDA29B; background:rgba(240,68,56,.10); border-color:rgba(240,68,56,.35); }
+[data-theme="dark"] .ac-wpart.zero, [data-theme="darkgray"] .ac-wpart.zero{ color:#98A2B3; background:transparent; border-color:rgba(255,255,255,.12); }

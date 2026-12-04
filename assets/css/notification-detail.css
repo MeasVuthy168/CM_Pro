@@ -247,3 +247,24 @@
 .nd-search { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0 12px; min-height: 42px; border-radius: 12px; border: 1px solid var(--notif-border, rgba(26,46,87,.15)); background: var(--notif-card-bg, #fff); }
 .nd-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--notif-text-body); }
 .nd-search .ui-ico { color: var(--notif-text-muted); }
+
+/* Owner, 04/12/2026: 8 categories — 4 per row; officer tiles only for
+   what is still waiting (2-3 per row). */
+.nd-stats-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.nd-stats-8 .nd-stat { padding: 7px 8px; text-decoration: none; display: block; }
+.nd-stats-8 .nd-stat b { font-size: 18px; }
+.nd-stats-8 .nd-stat span { font-size: 10.5px; }
+a.nd-stat:active { transform: scale(.97); }
+.nd-officer .nd-tiles { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.nd-tile-occLoan, .nd-tile-occNow, .nd-tile-purpose, .nd-tile-reason, .nd-tile-solution { border-color: #F5B5AE; background: #FFF4F2; }
+.nd-tile-occLoan b, .nd-tile-occNow b, .nd-tile-purpose b, .nd-tile-reason b, .nd-tile-solution b,
+.nd-tile-occLoan .nd-tile-ico, .nd-tile-occNow .nd-tile-ico, .nd-tile-purpose .nd-tile-ico, .nd-tile-reason .nd-tile-ico, .nd-tile-solution .nd-tile-ico { color: #B42318; }
+.nd-tile-today { border-color: #A6E3BF; background: #ECFDF3; }
+.nd-tile-today b, .nd-tile-today .nd-tile-ico { color: #067647; }
+[data-theme="dark"] :is(.nd-tile-occLoan, .nd-tile-occNow, .nd-tile-purpose, .nd-tile-reason, .nd-tile-solution),
+[data-theme="darkgray"] :is(.nd-tile-occLoan, .nd-tile-occNow, .nd-tile-purpose, .nd-tile-reason, .nd-tile-solution) { background: rgba(240, 68, 56, .10); border-color: rgba(240, 68, 56, .35); }
+[data-theme="dark"] :is(.nd-tile-occLoan, .nd-tile-occNow, .nd-tile-purpose, .nd-tile-reason, .nd-tile-solution) :is(b, .nd-tile-ico),
+[data-theme="darkgray"] :is(.nd-tile-occLoan, .nd-tile-occNow, .nd-tile-purpose, .nd-tile-reason, .nd-tile-solution) :is(b, .nd-tile-ico) { color: #FDA29B; }
+[data-theme="dark"] .nd-tile-today, [data-theme="darkgray"] .nd-tile-today { background: rgba(50, 213, 131, .10); border-color: rgba(50, 213, 131, .35); }
+[data-theme="dark"] .nd-tile-today :is(b, .nd-tile-ico), [data-theme="darkgray"] .nd-tile-today :is(b, .nd-tile-ico) { color: #75E0A7; }
+.nd-unlisted { border-style: dashed; }

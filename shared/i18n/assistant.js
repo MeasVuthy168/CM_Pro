@@ -62,6 +62,12 @@ CMI18n.register({
 
   "assistant.work.unfilled": { km: "មិនទាន់បំពេញ", en: "Unfilled" },
   "assistant.work.expired": { km: "សន្យាផុតកំណត់", en: "Expired" },
+  "assistant.work.partsHead": { km: "មិនទាន់បំពេញ៖", en: "Not filled:" },
+  "assistant.work.part.occLoan": { km: "មុខរបរពេលខ្ចី", en: "Loan occ." },
+  "assistant.work.part.occNow": { km: "មុខរបរបច្ចុប្បន្ន", en: "Current occ." },
+  "assistant.work.part.purpose": { km: "គោលបំណង", en: "Purpose" },
+  "assistant.work.part.reason": { km: "មូលហេតុ", en: "Reason" },
+  "assistant.work.part.solution": { km: "ដំណោះស្រាយ", en: "Solution" },
   "assistant.work.promiseToday": { km: "សន្យាថ្ងៃនេះ", en: "Due today" },
   "assistant.work.noOfficer": { km: "គ្មានមន្ត្រី", en: "No officer" },
   "assistant.work.title.all": { km: "ការងារត្រូវបំពេញថ្ងៃនេះ", en: "Today's work to complete" },
