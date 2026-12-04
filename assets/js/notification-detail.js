@@ -355,11 +355,24 @@
     }
 
     // ---------- Officer Reminder ----------
+    // Owner, 04/12/2026: the Work-to-complete categories — the five
+    // reason fields still empty, expired promises, promises due today —
+    // plus NoCoRespone. Expired / NoCoRespone open Daily Arrears on that
+    // officer's clients (as before); the others open Work to complete on
+    // that tab and officer. Older sent lists carry only unfilled /
+    // expired / outArea (their other figures read 0).
     const REMIND = [
-        { key: "unfilled", ico: "edit", label: "notifDetail.remind.unfilled", short: "notifDetail.short.unfilled" },
-        { key: "expired", ico: "clock", label: "notifDetail.remind.expired", short: "notifDetail.short.expired" },
+        { key: "occLoan", tab: "unOccLoan", ico: "edit", label: "notifDetail.remind.occLoan", short: "notifDetail.short.occLoan" },
+        { key: "occNow", tab: "unOccNow", ico: "edit", label: "notifDetail.remind.occNow", short: "notifDetail.short.occNow" },
+        { key: "purpose", tab: "unPurpose", ico: "edit", label: "notifDetail.remind.purpose", short: "notifDetail.short.purpose" },
+        { key: "reason", tab: "unReason", ico: "edit", label: "notifDetail.remind.reason", short: "notifDetail.short.reason" },
+        { key: "solution", tab: "unSolution", ico: "edit", label: "notifDetail.remind.solution", short: "notifDetail.short.solution" },
+        { key: "expired", tab: "expired", ico: "clock", label: "notifDetail.remind.expired", short: "notifDetail.short.expired" },
+        { key: "today", tab: "today", ico: "calendar", label: "notifDetail.remind.today", short: "notifDetail.short.today" },
         { key: "outArea", ico: "pin", label: "notifDetail.remind.outArea", short: "notifDetail.short.outArea" }
     ];
+    const WORK_URL = "/CM_Pro/pages/masterdata/work.html";
+    const totalOf = r => REMIND.reduce((s2, m) => s2 + (Number(r[m.key]) || 0), 0);
 
     function arrearsLink(r, key) {
         const q = new URLSearchParams({
@@ -370,32 +383,46 @@
         return `${ARREARS_URL}?${q}`;
     }
 
+    // Work to complete on one tab — one officer's loans when given.
+    function workLink(tab, r) {
+        const q = new URLSearchParams({ tab });
+        const branch = r ? r.branch : branchFilter;
+        if (branch && userRole() !== "viewer_staff") q.set("branch", branch);
+        if (r && r.name && userRole() !== "viewer_staff") q.set("officer", r.name);
+        return `${WORK_URL}?${q}`;
+    }
+
+    function tileLink(r, m) {
+        return m.key === "outArea" || m.key === "expired" ? arrearsLink(r, m.key) : workLink(m.tab, r);
+    }
+
     function officerCard(r) {
-        const tiles = REMIND.map(m => {
-            const n = Number(r[m.key]) || 0;
-            const inner = `
-                <span class="nd-tile-top"><span class="nd-tile-ico"><span class="ui-ico ui-ico-${m.ico}" aria-hidden="true"></span></span><b>${n}</b></span>
-                <span class="nd-tile-label">${esc(t(m.short))}</span>`;
-            return n
-                ? `<a class="nd-tile nd-tile-${m.key}" href="${esc(arrearsLink(r, m.key))}" title="${esc(t(m.label))}">${inner}<i class="ui-ico ui-ico-chevron-right" aria-hidden="true"></i></a>`
-                : `<div class="nd-tile nd-tile-zero" title="${esc(t(m.label))}">${inner}</div>`;
-        }).join("");
+        // Only what is still waiting on this officer.
+        const tiles = REMIND.filter(m => Number(r[m.key]) > 0).map(m => `
+            <a class="nd-tile nd-tile-${m.key}" href="${esc(tileLink(r, m))}" title="${esc(t(m.label))}">
+                <span class="nd-tile-top"><span class="nd-tile-ico"><span class="ui-ico ui-ico-${m.ico}" aria-hidden="true"></span></span><b>${Number(r[m.key])}</b></span>
+                <span class="nd-tile-label">${esc(t(m.short))}</span><i class="ui-ico ui-ico-chevron-right" aria-hidden="true"></i>
+            </a>`).join("");
+        const name = r.name || (r.id ? `ID ${r.id}` : t("notifDetail.noName"));
+        const sub = [r.id, r.branch, posOf(r) ? t(`notifDetail.pos.${posOf(r)}`) : r.position].filter(Boolean).join(" · ");
         return `
-            <div class="nd-card nd-officer">
+            <div class="nd-card nd-officer${r.unlisted ? " nd-unlisted" : ""}">
                 <div class="nd-officer-head">
-                    <span class="nd-avatar">${esc(String(r.name || r.id || "?").trim().charAt(0).toUpperCase())}</span>
-                    <span class="nd-who"><b>${esc(r.name || r.id)}</b><small>${esc([r.id, r.branch, posOf(r) ? t(`notifDetail.pos.${posOf(r)}`) : r.position].filter(Boolean).join(" · "))}</small></span>
+                    <span class="nd-avatar">${esc(String(name).trim().charAt(0).toUpperCase())}</span>
+                    <span class="nd-who"><b>${esc(name)}</b><small>${esc(sub)}</small></span>
                 </div>
                 <div class="nd-tiles">${tiles}</div>
             </div>`;
     }
 
     function renderReminder(n) {
-        const list = applyFilters(itemsOf(n)).slice()
-            .sort((a, b) => (b.unfilled + b.expired + b.outArea) - (a.unfilled + a.expired + a.outArea));
+        const list = applyFilters(itemsOf(n)).slice().sort((a, b) => totalOf(b) - totalOf(a));
+        const listed = list.filter(r => !r.unlisted);
+        const unlisted = list.filter(r => r.unlisted);
         const sum = k => list.reduce((s, r) => s + (Number(r[k]) || 0), 0);
         const slot = n.extra && n.extra.slot;
         const time = slot === "09" ? "9:00" : slot === "15" ? "15:00" : "";
+        const canWork = userRole() !== "viewer_staff";
 
         el.hero.innerHTML = `
             <div class="nd-hero-top">
@@ -404,11 +431,16 @@
                     <div class="nd-hero-title">${esc(t("notifDetail.remindTitle"))}</div>
                     <div class="nd-hero-sub">${live
                         ? `<span class="nd-live-dot" aria-hidden="true"></span>${esc(t("notifDetail.liveAt", { time: hhmm(live.at) }))}`
-                        : esc([dmy(n.extra && n.extra.date), time].filter(Boolean).join(" · "))}${list.length > 1 ? " · " + esc(t("notifDetail.officerCount", { n: list.length })) : ""}</div>
+                        : esc([dmy(n.extra && n.extra.date), time].filter(Boolean).join(" · "))}${listed.length > 1 ? " · " + esc(t("notifDetail.officerCount", { n: listed.length })) : ""}</div>
                 </div>
             </div>
-            <div class="nd-stats">
-                ${REMIND.map(m => `<div class="nd-stat nd-stat-${m.key}"><b>${sum(m.key)}</b><span>${esc(t(m.label))}</span></div>`).join("")}
+            <div class="nd-stats nd-stats-8">
+                ${REMIND.map(m => {
+                    const inner = `<b>${sum(m.key).toLocaleString("en-US")}</b><span>${esc(t(m.label))}</span>`;
+                    return canWork && m.tab
+                        ? `<a class="nd-stat nd-stat-${m.key}" href="${esc(workLink(m.tab))}">${inner}</a>`
+                        : `<div class="nd-stat nd-stat-${m.key}">${inner}</div>`;
+                }).join("")}
             </div>
             ${(() => {
                 const sent = applyFilters(snapshotItems(n));
@@ -426,13 +458,17 @@
                 if (liveState === "fail") return `<div class="nd-hero-foot">${esc(t("notifDetail.liveFailed"))}</div>`;
                 return "";
             })()}
-            ${userRole() === "viewer_staff" ? "" : `<a class="nd-work-btn" href="/CM_Pro/pages/masterdata/work.html?${new URLSearchParams({ tab: "unfilled", ...(branchFilter ? { branch: branchFilter } : {}) })}">
+            ${canWork ? `<a class="nd-work-btn" href="${esc(workLink("unOccLoan"))}">
                 <span class="ui-ico ui-ico-clipboard" aria-hidden="true"></span>${esc(t("notifDetail.openWork"))}<span class="ui-ico ui-ico-chevron-right" aria-hidden="true"></span>
-            </a>`}`;
+            </a>` : ""}`;
 
         el.body.innerHTML = list.length
             ? `<p class="nd-hint nd-hint-top">${esc(t("notifDetail.remindHint"))}</p>
-               <div class="nd-list">${list.map(officerCard).join("")}</div>`
+               <div class="nd-list">${listed.map(officerCard).join("")}</div>
+               ${unlisted.length ? `
+                <h3 class="nd-section">${esc(t("notifDetail.unlisted"))} <span>${unlisted.length}</span></h3>
+                <p class="nd-hint nd-hint-top">${esc(t("notifDetail.unlistedHint"))}</p>
+                <div class="nd-list">${unlisted.map(officerCard).join("")}</div>` : ""}`
             : `<p class="nd-hint">${esc(n.message || "")}</p>`;
     }
 

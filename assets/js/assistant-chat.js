@@ -202,6 +202,17 @@
             </button>`).join("")}</div>`;
     }
 
+    // Owner, 04/12/2026: the five reason fields still empty here, as Work
+    // to complete counts them — each opens that tab.
+    const WORK_PARTS = [["occLoan", "unOccLoan"], ["occNow", "unOccNow"], ["purpose", "unPurpose"], ["reason", "unReason"], ["solution", "unSolution"]];
+    function workParts(data) {
+        const p = data.parts;
+        if (!p || data.kind === "noOfficer") return "";
+        const branch = (data.path && data.path.branch) || "";
+        return `<div class="ac-wparts"><span class="ac-wparts-h">${esc(t("assistant.work.partsHead"))}</span>${WORK_PARTS.map(([k, tab]) =>
+            `<a class="ac-wpart${Number(p[k]) ? "" : " zero"}" href="${esc(`${PAGE_URLS.work}?tab=${tab}${branch ? `&branch=${encodeURIComponent(branch)}` : ""}`)}">${esc(t(`assistant.work.part.${k}`))} <b>${(Number(p[k]) || 0).toLocaleString("en-US")}</b></a>`).join("")}</div>`;
+    }
+
     function officerLabel(key, kind) {
         if (key === "-") return t("assistant.work.noName");
         return kind === "noOfficer" ? `ID ${key}` : key;
@@ -296,6 +307,7 @@
                     </div>
                     ${workCrumbs(kind, here)}
                     ${workTiles(data, kind === "all" ? null : kind, here)}
+                    ${workParts(data)}
                     ${teamSwitch(data)}
                     ${n && levelHint ? `<div class="ac-foot ac-work-sub">${esc(levelHint)}</div>` : ""}
                     ${n ? body : ""}

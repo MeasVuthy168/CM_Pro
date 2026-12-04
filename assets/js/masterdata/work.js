@@ -67,7 +67,10 @@ let wkView = (() => {
     } catch (e) {}
     return /^viewer_manager_/.test(wkRole) ? "officer" : "clients";
 })();
-let wkOfficer = "";       // the officer picked in the "officer" view
+// ?officer=<CO Response name> (from a reminder's officer card): open on
+// that officer's loans, in the officer view (not remembered).
+let wkOfficer = wkShowFilters ? (wkParams.get("officer") || "").trim() : "";       // the officer picked in the "officer" view
+if (wkOfficer) wkView = "officer";
 let wkShown = [];         // the list as currently filtered (also what ‹ › walks)
 let wkRow = null;         // the loan open in the detail screen
 let wkBaseline = null;    // field values it was opened with (dirty check)
@@ -457,9 +460,13 @@ function backToArrears(flash) {
 }
 
 // ---------- list ----------
+// Officer names compared as the reminders do (case / spacing aside): a
+// reminder's officer is the List Officer spelling.
+const wkNameKey = v => String(v || "").trim().toUpperCase().replace(/\s+/g, " ");
 function scopedRows() {
+    const off = wkOfficer ? wkNameKey(wkOfficer) : "";
     return wkRows.filter(r => (!wkBranch || r.branch === wkBranch) && (!wkTeam || teamOf(r) === wkTeam) &&
-        (!wkOfficer || (r.coResponse || "-") === wkOfficer));
+        (!off || (wkOfficer === "-" ? !String(r.coResponse || "").trim() : wkNameKey(r.coResponse) === off)));
 }
 
 function teamLabel(team) {
