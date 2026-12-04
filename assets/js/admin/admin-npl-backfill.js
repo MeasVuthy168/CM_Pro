@@ -127,8 +127,8 @@
     return `${y}-${x[2].padStart(2, "0")}-${x[1].padStart(2, "0")}`;
   }
 
-  // file → { name, date, rows (NPL loans, FIELDS order), loans, prn } or { name, error }
-  async function readFile(file) {
+  // file → { grid, start, at(row, field) }
+  async function sheetOf(file) {
     await loadXlsx();
     const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: false, cellStyles: false, cellHTML: false });
     const sheetName = wb.SheetNames.find(n => /overdue/i.test(n)) || wb.SheetNames[0];
@@ -140,7 +140,13 @@
       const c = (grid[r] || []).findIndex(v => /COLL.?PRI.?PER/i.test(String(v)));
       if (c >= 0) { start = r + 1; shift = c - COL.collPriPer; break; }
     }
-    const at = (row, k) => row[COL[k] + shift];
+    return { grid, start, at: (row, k) => row[COL[k] + shift] };
+  }
+  const num = v => Number(String(v ?? "").replace(/,/g, "")) || 0;
+
+  // file → { name, date, rows (NPL loans, FIELDS order), loans, prn } or { name, error }
+  async function readFile(file) {
+    const { grid, start, at } = await sheetOf(file);
     const rows = [];
     let date = null, prn = 0;
     const loans = new Set();
@@ -227,6 +233,82 @@
     load();
   }
 
+  // ---- check against HQ (nothing is saved) ----
+  // One month-end file, counted four ways, so the numbers can be set next
+  // to HQ's NPL collections row: A = NPL class in this file (what the app
+  // counts now), B = NPL in this file or at the previous month-end, D = NPL
+  // at the previous month-end only, C = every loan with a collection.
+  const checkBox = document.getElementById("nbCheck");
+  let lastCheck = null;
+  document.getElementById("nbCheckFile").addEventListener("change", async e => {
+    const file = (e.target.files || [])[0];
+    e.target.value = "";
+    if (!file) return;
+    checkBox.hidden = false;
+    checkBox.innerHTML = `<div class="adm-render-loading">${esc(t("admin.nplBackfill.reading", { n: 1 }))}</div>`;
+    try {
+      const { grid, start, at } = await sheetOf(file);
+      const loans = new Map();
+      let date = null;
+      for (let r = start; r < grid.length; r++) {
+        const row = grid[r] || [];
+        const ld = String(at(row, "loanNumber") ?? "").trim();
+        if (!ld) continue;
+        const k = dayKey(at(row, "reportDate"));
+        if (k && (!date || k > date)) date = k;
+        const fx = String(at(row, "ccy") ?? "").trim().toUpperCase() === "KHR" ? 4000 : 1;
+        const x = loans.get(ld) || { ld, cif: String(at(row, "cif") ?? "").trim(), cls: String(at(row, "cls") ?? "").trim(), prn: 0, int: 0, pen: 0 };
+        x.prn += num(at(row, "collPriPer")) / fx;
+        x.int += num(at(row, "collIntPer")) / fx;
+        x.pen += num(at(row, "collPenPer")) / fx;
+        loans.set(ld, x);
+      }
+      if (!date) throw new Error(t("admin.nplBackfill.errNoDate"));
+      const res = await fetch(`${API_BASE}/api/admin/npl-collect-prev-npl?month=${date.slice(0, 7)}`, { headers: auth() });
+      const prev = await res.json();
+      if (!res.ok || !prev.ok) throw new Error(prev.message || res.status);
+      lastCheck = { name: file.name, date, loans: [...loans.values()], prev };
+      drawCheck();
+    } catch (err) {
+      console.error("npl check failed:", err);
+      checkBox.innerHTML = `<div class="nb-file is-bad"><b>${esc(file.name)}</b><span>⚠ ${esc(err.message || t("admin.nplBackfill.errRead"))}</span></div>`;
+    }
+  });
+
+  function drawCheck() {
+    if (!lastCheck) return;
+    const { name, date, loans, prev } = lastCheck;
+    const wasNpl = new Set(prev.lds);
+    const isNpl = l => NPL.includes(l.cls);
+    const paid = l => l.prn + l.int + l.pen > 0;
+    const rules = [
+      ["A", l => isNpl(l)],
+      ["B", l => isNpl(l) || wasNpl.has(l.ld)],
+      ["D", l => wasNpl.has(l.ld)],
+      ["C", () => true]
+    ];
+    const rowsHtml = rules.map(([k, f]) => {
+      const set = loans.filter(l => f(l) && paid(l));
+      const prn = set.reduce((a, l) => a + l.prn, 0), int = set.reduce((a, l) => a + l.int, 0);
+      return `<tr${k === "A" ? ' class="is-now"' : ""}><td><b>${k}</b> ${esc(t(`admin.nplBackfill.rule${k}`))}</td><td>$${money(prn)}</td><td>$${money(int)}</td><td>${money(set.length)}</td><td>${money(new Set(set.map(l => l.cif)).size)}</td></tr>`;
+    }).join("");
+    // Loans B adds to A: what class they are in this file.
+    const extra = {};
+    loans.filter(l => !isNpl(l) && wasNpl.has(l.ld) && paid(l)).forEach(l => {
+      const c = l.cls || "—";
+      extra[c] = extra[c] || { n: 0, prn: 0 };
+      extra[c].n++; extra[c].prn += l.prn;
+    });
+    const extraTxt = Object.entries(extra).sort((a, b) => b[1].prn - a[1].prn).map(([c, v]) => `${esc(c)}: ${money(v.n)} LD · $${money(v.prn)}`).join(" · ");
+    const gone = prev.lds.filter(ld => !loans.some(l => l.ld === ld)).length;
+    checkBox.innerHTML = `<div class="nb-files-head">${esc(t("admin.nplBackfill.checkResult", { file: name, date: dmy(date) }))}</div>` +
+      `<p class="adm-modal-message nb-note">${esc(prev.date ? t("admin.nplBackfill.checkPrev", { date: dmy(prev.date), n: money(prev.lds.length) }) : t("admin.nplBackfill.checkNoPrev"))}</p>` +
+      `<div class="nb-check-wrap"><table class="nb-check"><thead><tr><th>${esc(t("admin.nplBackfill.checkRule"))}</th><th>${esc(t("admin.nplBackfill.checkPrn"))}</th><th>${esc(t("admin.nplBackfill.checkInt"))}</th><th>#LD</th><th>#CIF</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>` +
+      (extraTxt ? `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkExtra"))} ${extraTxt}</p>` : "") +
+      (prev.date ? `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkGone", { n: money(gone) }))}</p>` : "") +
+      `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkNote"))}</p>`;
+  }
+
   load();
-  window.addEventListener("cm-language-changed", () => load());
+  window.addEventListener("cm-language-changed", () => { load(); drawCheck(); });
 })();

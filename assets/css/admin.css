@@ -2091,3 +2091,8 @@ input.sa-date {
 .nb-file.is-bad span { color: var(--adm-danger); }
 .nb-note { font-size: .8rem !important; }
 #nbTabState.is-warn { background: rgba(212,160,23,.18); color: #B8860B; }
+.nb-check-wrap { overflow-x: auto; margin: 6px 0; }
+.nb-check { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.nb-check th, .nb-check td { padding: 6px 8px; border-bottom: 1px solid var(--adm-border); text-align: right; white-space: nowrap; }
+.nb-check th:first-child, .nb-check td:first-child { text-align: left; white-space: normal; }
+.nb-check tr.is-now td { background: color-mix(in srgb, var(--adm-text) 5%, transparent); }
