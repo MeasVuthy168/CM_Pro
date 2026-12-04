@@ -179,13 +179,30 @@ function crHubWireMeetingButton(btnId) {
 // Right after a big upload the server re-reads the data (minutes): it
 // answers pending with the last days it knew; the card shows them with
 // "preparing" and asks again every 15 s (owner, 02/12/2026).
+// Owner, 04/12/2026: a page opened before an upload never asked again,
+// so the message never showed. Now it also re-checks every minute while
+// the page is shown (and on coming back to it), sending the last "v":
+// while nothing changed the server answers { same: true } at once.
+// "uploading" (chunks still landing) has its own message.
 const CR_HUB_DATES_POLL_MS = 15000;
+const CR_HUB_DATES_WATCH_MS = 60000;
+let crHubDatesV = null;
+let crHubDatesTimer = null;
 let crHubDatesTries = 0;
+function crHubDatesNext(ms) {
+    clearTimeout(crHubDatesTimer);
+    crHubDatesTimer = setTimeout(() => { if (!document.hidden) crHubLoadDates(); }, ms);
+}
 async function crHubLoadDates() {
+    let next = CR_HUB_DATES_WATCH_MS;
     try {
-        const res = await fetch(`${API.BASE_URL}/api/creditreport/data-dates`, { headers: { Authorization: `Bearer ${crHubToken}` } });
+        const q = crHubDatesV == null ? "" : `?v=${encodeURIComponent(crHubDatesV)}`;
+        const res = await fetch(`${API.BASE_URL}/api/creditreport/data-dates${q}`, { headers: { Authorization: `Bearer ${crHubToken}` }, cache: "no-store" });
         const d = await res.json();
         if (!res.ok || !d.ok) return;
+        if (d.same) return;
+        const wasPending = document.getElementById("crHubDates").classList.contains("cr-hd-pending");
+        crHubDatesV = d.pending ? null : (d.v ?? null);
         const has = v => v && v !== "-";
         const card = document.getElementById("crHubDates");
         // "02/12/2026 08:22" (T24) → the time on a small second line.
@@ -200,13 +217,26 @@ async function crHubLoadDates() {
         set("crHubDateT24", d.t24);
         document.getElementById("crHubDateT24Item").hidden = !has(d.t24) && !d.pending;
         card.classList.toggle("cr-hd-pending", !!d.pending);
-        document.getElementById("crHubDatesPending").hidden = !d.pending;
+        const note = document.getElementById("crHubDatesPending");
+        note.hidden = !d.pending;
+        const msg = note.querySelector("[data-i18n]");
+        msg.dataset.i18n = d.uploading ? "creditreport.hub.datesUploading" : "creditreport.hub.datesPending";
+        msg.textContent = t(msg.dataset.i18n);
         card.hidden = !(d.pending || has(d.os) || has(d.overdue));
-        if (d.pending && ++crHubDatesTries <= 40) {
-            setTimeout(() => { crHubLoadDates(); crHubLoadUploads(); }, CR_HUB_DATES_POLL_MS);
+        if (d.pending) {
+            crHubDatesTries++;
+            next = CR_HUB_DATES_POLL_MS;
+            crHubLoadUploads();
+        } else {
+            crHubDatesTries = 0;
+            if (wasPending) crHubLoadUploads();
         }
     } catch (e) { /* the hub works without it */ }
+    finally {
+        if (crHubDatesTries <= 80) crHubDatesNext(next);
+    }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) crHubDatesNext(300); });
 crHubLoadDates();
 
 // Uploads (owner, 02/12/2026): for each of the three, when it was last
