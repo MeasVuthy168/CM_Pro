@@ -324,7 +324,7 @@
             { label: t("creditreport.mr.k.nplPeriod"), fields: [
                 { key: `${collect}.period.ld`, label: "#LD" },
                 { key: `${collect}.period.cif`, label: "#CIF" },
-                { key: `${collect}.period.value`, label: t("creditreport.detail.colValue"), money: true }
+                { key: `${collect}.period.prn`, label: t("creditreport.detail.colValue"), money: true }
             ] }
         ];
         return [
