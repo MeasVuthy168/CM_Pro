@@ -254,7 +254,22 @@ async function webauthnResetAllCredentials({ password, pin } = {}) {
 }
 
 // ---- Login (login page — no token yet) ----
-async function webauthnLogin(username) {
+// One Face ID / fingerprint request at a time (owner, 04/12/2026): a
+// second call while one is running gets the same answer instead of
+// starting another system prompt (and a second server challenge).
+var webauthnInFlight = window.webauthnInFlight || {};  // var: safe if this file is loaded twice
+function webauthnOnce(key, run) {
+    if (!webauthnInFlight[key]) {
+        webauthnInFlight[key] = Promise.resolve().then(run).finally(() => { delete webauthnInFlight[key]; });
+    }
+    return webauthnInFlight[key];
+}
+
+function webauthnLogin(username) {
+    return webauthnOnce(`login:${username}`, () => webauthnLoginOnce(username));
+}
+
+async function webauthnLoginOnce(username) {
     const optRes = await fetch(`${API.BASE_URL}/api/webauthn/login/options`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -292,7 +307,11 @@ async function webauthnLogin(username) {
 // and /unlock/verify endpoints require the existing token (requireJwt)
 // and issue no new one, so a successful unlock can never silently
 // extend/reset the session's real expiry the way a fresh login would.
-async function webauthnUnlock() {
+function webauthnUnlock() {
+    return webauthnOnce("unlock", webauthnUnlockOnce);
+}
+
+async function webauthnUnlockOnce() {
     const token = localStorage.getItem("token") || sessionStorage.getItem("token");
 
     const optRes = await fetch(`${API.BASE_URL}/api/webauthn/unlock/options`, {
