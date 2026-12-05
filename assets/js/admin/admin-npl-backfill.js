@@ -309,6 +309,52 @@
       `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkNote"))}</p>`;
   }
 
+  // ---- check with the Loan Payoff Report (nothing is saved) ----
+  // NBC Overdue drops a loan once it is paid off, so the payoff of a loan
+  // that was NPL at the previous month-end never reaches NPL Collect. Each
+  // month: the app's principal, those payoffs, and the two added up — to
+  // set next to HQ's NPL collections row. The app's figures are unchanged.
+  const payoffBox = document.getElementById("nbPayoff");
+  let lastPayoff = null;
+  document.getElementById("nbPayoffBtn").addEventListener("click", async () => {
+    payoffBox.hidden = false;
+    payoffBox.innerHTML = `<div class="adm-render-loading">${esc(t("admin.nplBackfill.loading"))}</div>`;
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/npl-collect-payoffs${year ? `?year=${year}` : ""}`, { headers: auth() });
+      const d = await res.json();
+      if (!res.ok || !d.ok) throw new Error(d.message || res.status);
+      lastPayoff = d;
+      drawPayoff();
+    } catch (err) {
+      console.error("npl-collect-payoffs failed:", err);
+      payoffBox.innerHTML = `<div class="nb-file is-bad"><span>⚠ ${esc(t("admin.nplBackfill.payoffFailed"))}</span></div>`;
+    }
+  });
+
+  function drawPayoff() {
+    const d = lastPayoff;
+    if (!d) return;
+    const tot = { app: 0, appN: 0, po: 0, poN: 0, all: 0, allN: 0 };
+    const cell = (v, n, bold) => `<td>${bold ? "<b>" : ""}$${money(v)}${bold ? "</b>" : ""}<small>${money(n)} LD</small></td>`;
+    const rowsHtml = d.months.map(m => {
+      if (!m.live) {
+        tot.app += m.app.prn; tot.appN += m.app.loans; tot.po += m.payoffNpl.prn; tot.poN += m.payoffNpl.loans;
+        tot.all += m.payoffAll.prn; tot.allN += m.payoffAll.loans;
+      }
+      const label = esc(monthName(m.month)) + (m.live ? ` <small>(${esc(t("admin.nplBackfill.payoffLive"))})</small>` : "") +
+        (!m.prevDate ? ` <small class="nb-warn">⚠ ${esc(t("admin.nplBackfill.payoffNoPrev"))}</small>` : "");
+      return `<tr${m.live ? ' class="is-live"' : ""}><td>${label}</td>${cell(m.app.prn, m.app.loans)}${cell(m.payoffNpl.prn, m.payoffNpl.loans)}` +
+        `${cell(m.app.prn + m.payoffNpl.prn, m.app.loans + m.payoffNpl.loans, true)}${cell(m.payoffAll.prn, m.payoffAll.loans)}</tr>`;
+    }).join("");
+    const totHtml = `<tr class="is-now"><td><b>${esc(t("admin.nplBackfill.payoffTotal"))}</b></td>${cell(tot.app, tot.appN)}${cell(tot.po, tot.poN)}` +
+      `${cell(tot.app + tot.po, tot.appN + tot.poN, true)}${cell(tot.all, tot.allN)}</tr>`;
+    payoffBox.innerHTML = `<div class="nb-files-head">${esc(t("admin.nplBackfill.payoffHead", { year: d.year, n: money(d.rows) }))}</div>` +
+      `<div class="nb-check-wrap"><table class="nb-check nb-payoff"><thead><tr><th>${esc(t("admin.nplBackfill.payoffMonth"))}</th><th>${esc(t("admin.nplBackfill.payoffApp"))}</th>` +
+      `<th>${esc(t("admin.nplBackfill.payoffNpl"))}</th><th>${esc(t("admin.nplBackfill.payoffSum"))}</th><th>${esc(t("admin.nplBackfill.payoffAll"))}</th></tr></thead>` +
+      `<tbody>${rowsHtml}${totHtml}</tbody></table></div>` +
+      `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.payoffNote"))}</p>`;
+  }
+
   load();
-  window.addEventListener("cm-language-changed", () => { load(); drawCheck(); });
+  window.addEventListener("cm-language-changed", () => { load(); drawCheck(); drawPayoff(); });
 })();
