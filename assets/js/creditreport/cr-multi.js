@@ -54,6 +54,11 @@ function crNplNoteSet(data) {
         ["nplCollect", "nplCollectOwn", "nplCollectArea"].forEach(k => {
             const y = it[k] && it[k].ytd;
             ((y && y.missing) || []).forEach(m => months.add(m));
+            // NPL Collect This Period = principal + interest (approved
+            // 05/12/2026) — from prn / int, which every day carries (a
+            // saved day's value may be either, by when it was saved).
+            const p = it[k] && it[k].period;
+            if (p) p.total = Math.round(((Number(p.prn) || 0) + (Number(p.int) || 0)) * 100) / 100;
         });
     };
     scan(data && data.total);
@@ -93,7 +98,7 @@ function crNplGroups(nplGroup, prefix, labelOf = k => t(k)) {
             fields: [
                 { key: `${prefix}.period.ld`, label: "#LD" },
                 { key: `${prefix}.period.cif`, label: "#CIF" },
-                { key: `${prefix}.period.prn`, label: t("creditreport.detail.colValue"), money: true }
+                { key: `${prefix}.period.total`, label: t("creditreport.detail.colValue"), money: true }
             ]
         }
     };

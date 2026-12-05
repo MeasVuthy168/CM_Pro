@@ -192,7 +192,7 @@
     function nplPeriodRow(c, withLm) {
         const p = c && c.available ? c.period || {} : null;
         const sub = p ? t("creditreport.mr.nplPeriodSub", { ld: num(p.loans || 0), cif: num(p.cifs || 0), prn: money(p.prn || 0), int: money(p.int || 0) }) : "";
-        return `<tr><td>${esc(t("creditreport.mr.k.nplPeriod"))}${sub ? `<div class="ci-plan-sub">${esc(sub)}</div>` : ""}</td><td class="num"><b>${p ? money(p.prn || 0) : "—"}</b></td>${withLm ? `<td class="num">—</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach"><span class="ci-plan-na">—</span></td></tr>`;
+        return `<tr><td>${esc(t("creditreport.mr.k.nplPeriod"))}${sub ? `<div class="ci-plan-sub">${esc(sub)}</div>` : ""}</td><td class="num"><b>${p ? money((p.prn || 0) + (p.int || 0)) : "—"}</b></td>${withLm ? `<td class="num">—</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach"><span class="ci-plan-na">—</span></td></tr>`;
     }
     // Adds both rows to a table() string, in the reports' order (approved
     // 23/11/2026): NPL % → NPL Collect YTD → NPL Collect This Period
