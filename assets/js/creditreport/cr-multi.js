@@ -47,6 +47,17 @@ function crNplItems() {
 // {prefix}.ytd.missing — the YTD group's heading names them, so a partial
 // figure never reads as the whole year. Set from each report's data.
 let crNplYtdMissing = [];
+// A field by its dotted path. "….period.total" (NPL Collect This Period =
+// principal + interest, approved 05/12/2026) isn't stored: it is worked
+// out from the day's prn / int, so the Daily History chart and saved days
+// read it like the live table (undefined where a day has no period).
+function crPathValue(obj, path) {
+    if (/\.period\.total$/.test(path)) {
+        const p = crPathValue(obj, path.slice(0, -6));
+        return p == null ? undefined : Math.round(((Number(p.prn) || 0) + (Number(p.int) || 0)) * 100) / 100;
+    }
+    return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
 function crNplNoteSet(data) {
     const months = new Set();
     const scan = it => {
