@@ -175,7 +175,7 @@ function crFmtNum(n) {
     return n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 }
 function crGetByPath(obj, path) {
-    return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+    return crPathValue(obj, path);
 }
 function crFieldClass(f) {
     if (f.pct) return "cr-col-pct";

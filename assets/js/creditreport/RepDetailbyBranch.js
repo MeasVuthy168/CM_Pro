@@ -595,7 +595,7 @@ function crFmtPct(n) {
     return (n * 100).toFixed(2) + "%";
 }
 function crGetByPath(obj, path) {
-    return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+    return crPathValue(obj, path);
 }
 // Value bars (Actual Only): the largest branch figure per Value column,
 // and the branch rows that get a bar (not Total or CO / FSRO / Digital).
