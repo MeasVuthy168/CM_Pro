@@ -2096,3 +2096,6 @@ input.sa-date {
 .nb-check th, .nb-check td { padding: 6px 8px; border-bottom: 1px solid var(--adm-border); text-align: right; white-space: nowrap; }
 .nb-check th:first-child, .nb-check td:first-child { text-align: left; white-space: normal; }
 .nb-check tr.is-now td { background: color-mix(in srgb, var(--adm-text) 5%, transparent); }
+.nb-payoff td small { display: block; color: var(--adm-text-muted); font-size: .74rem; }
+.nb-payoff tr.is-live td { opacity: .7; }
+.nb-payoff .nb-warn { display: block; color: var(--adm-warning, #b45309); }
