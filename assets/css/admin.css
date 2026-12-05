@@ -2068,34 +2068,3 @@ input.sa-date {
   .adm-tool-desc { display: none; }
 }
 
-/* ---- Storage Cleanup › NPL collections of past months (04/12/2026) ---- */
-.nb-year { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; }
-.nb-year b { font-size: 1rem; min-width: 48px; text-align: center; }
-.nb-yr { padding: 4px 12px !important; }
-.nb-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 12px; }
-.nb-month { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--adm-border); border-left: 4px solid var(--adm-ok); border-radius: 10px; background: var(--adm-card-bg); }
-.nb-month.is-miss { border-left-color: var(--adm-warn); }
-.nb-m { font-weight: 800; min-width: 86px; color: var(--adm-text); }
-.nb-s { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.nb-badge { font-size: .78rem; font-weight: 700; }
-.nb-badge.is-ok { color: var(--adm-ok); }
-.nb-badge.is-miss { color: var(--adm-warn); }
-.nb-fig { font-size: .78rem; color: var(--adm-text-muted); }
-.nb-by { font-size: .72rem; color: var(--adm-text-muted); }
-.nb-rm { padding: 4px 10px !important; font-size: .76rem !important; }
-.nb-pick { cursor: pointer; }
-.nb-files { margin-top: 12px; border-top: 1px solid var(--adm-border); padding-top: 10px; }
-.nb-files-head { font-weight: 800; margin-bottom: 6px; color: var(--adm-text); }
-.nb-file { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--adm-border); border-radius: 8px; margin-bottom: 6px; font-size: .84rem; }
-.nb-file span { color: var(--adm-text-muted); }
-.nb-file.is-bad span { color: var(--adm-danger); }
-.nb-note { font-size: .8rem !important; }
-#nbTabState.is-warn { background: rgba(212,160,23,.18); color: #B8860B; }
-.nb-check-wrap { overflow-x: auto; margin: 6px 0; }
-.nb-check { width: 100%; border-collapse: collapse; font-size: .84rem; }
-.nb-check th, .nb-check td { padding: 6px 8px; border-bottom: 1px solid var(--adm-border); text-align: right; white-space: nowrap; }
-.nb-check th:first-child, .nb-check td:first-child { text-align: left; white-space: normal; }
-.nb-check tr.is-now td { background: color-mix(in srgb, var(--adm-text) 5%, transparent); }
-.nb-payoff td small { display: block; color: var(--adm-text-muted); font-size: .74rem; }
-.nb-payoff tr.is-live td { opacity: .7; }
-.nb-payoff .nb-warn { display: block; color: var(--adm-warning, #b45309); }
