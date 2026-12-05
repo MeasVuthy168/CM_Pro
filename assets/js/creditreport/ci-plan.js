@@ -171,8 +171,9 @@
         if (!npl) return t(emptyKey || "creditreport.mr.nplNoData");
         const p = npl.period, y = npl.ytd;
         const mm = m => (m ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : "");
-        // How the year to date is made: the monthly COLL_PRI_PER the app
-        // kept, from January (approved 04/12/2026); months not kept listed.
+        // How the year to date is made: the monthly This Period (principal
+        // + interest, approved 05/12/2026) the app kept, from January;
+        // months not kept listed.
         const how = y.since
             ? t("creditreport.mr.nplY2dSince", { date: `01/${mm(y.since)}` })
             : t("creditreport.mr.nplY2dNoBase");
