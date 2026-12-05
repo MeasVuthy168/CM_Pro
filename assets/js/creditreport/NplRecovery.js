@@ -145,7 +145,7 @@ function recRenderTable(d) {
     // Cash collected this month (HQ's NPL COLLECT THIS PERIOD_PRN-INT) and
     // the year's collected principal against the row's PLAN-BP.
     const cash = r => r.collected
-        ? `${CI.money(r.collected.period.prn || 0)}<div class="ci-sub">${CI.esc(`${CI.num(r.collected.period.loans || 0)} LD · ${CI.num(r.collected.period.cifs || 0)} CIF`)}</div>`
+        ? `${CI.money((r.collected.period.prn || 0) + (r.collected.period.int || 0))}<div class="ci-sub">${CI.esc(`${CI.num(r.collected.period.loans || 0)} LD · ${CI.num(r.collected.period.cifs || 0)} CIF`)}</div>`
         : CI.money(0);
     const targetCell = r => {
         if (!r.target) return CI.esc(t("creditreport.rec.notSet"));

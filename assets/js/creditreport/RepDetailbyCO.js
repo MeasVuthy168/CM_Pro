@@ -788,7 +788,7 @@ function crRenderSection() {
     crBarMax = crCompareMode() === "actual" ? {} : null;
     if (crBarMax) {
         section.groups.forEach(g => g.fields.forEach(f => {
-            if (f.money && /\.(value|period\.prn)$/.test(f.key)) crBarMax[f.key] = Math.max(0, ...shown.map(it => Number(crGetByPath(it, f.key)) || 0));
+            if (f.money && /\.(value|period\.total)$/.test(f.key)) crBarMax[f.key] = Math.max(0, ...shown.map(it => Number(crGetByPath(it, f.key)) || 0));
         }));
     }
 

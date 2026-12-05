@@ -59,6 +59,11 @@
     }
 
     function getPath(obj, path) {
+        // NPL Collect This Period = principal + interest (approved 05/12/2026).
+        if (/\.period\.total$/.test(path)) {
+            const p = getPath(obj, path.slice(0, -6));
+            return p ? Math.round(((Number(p.prn) || 0) + (Number(p.int) || 0)) * 100) / 100 : undefined;
+        }
         return path.split(".").reduce((o, k) => (o === null || o === undefined ? undefined : o[k]), obj);
     }
 
@@ -324,7 +329,7 @@
             { label: t("creditreport.mr.k.nplPeriod"), fields: [
                 { key: `${collect}.period.ld`, label: "#LD" },
                 { key: `${collect}.period.cif`, label: "#CIF" },
-                { key: `${collect}.period.prn`, label: t("creditreport.detail.colValue"), money: true }
+                { key: `${collect}.period.total`, label: t("creditreport.detail.colValue"), money: true }
             ] }
         ];
         return [

@@ -19,6 +19,7 @@
   const auth = () => ({ Authorization: `Bearer ${window.CMAdmin.token}` });
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = v => Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  const money2 = v => Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dmy = k => (k ? `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)}` : "");
   const MONTHS_KM = ["មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"];
   const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -250,10 +251,31 @@
       const { grid, start, at } = await sheetOf(file);
       const loans = new Map();
       let date = null;
+      // Breakdown by every AA value as written, to match an Excel filter
+      // row for row: rows, AL / AM by currency (KHR / 4000), and the rows
+      // the counting can't use (empty LD, other currency, text amounts).
+      const diag = { cls: new Map(), blankLd: { rows: 0, prn: 0, int: 0 }, otherCcy: new Map(), badNum: 0 };
       for (let r = start; r < grid.length; r++) {
         const row = grid[r] || [];
+        const rawCls = String(at(row, "cls") ?? "");
+        const ccyRaw = String(at(row, "ccy") ?? "").trim().toUpperCase();
+        const fxD = ccyRaw === "KHR" ? 4000 : 1;
+        const al = at(row, "collPriPer"), am = at(row, "collIntPer");
+        [al, am].forEach(v => { if (v !== "" && v !== null && v !== undefined && !Number.isFinite(Number(String(v).replace(/,/g, "")))) diag.badNum++; });
+        const c = diag.cls.get(rawCls) || { rows: 0, prnUsd: 0, prnKhr: 0, intUsd: 0, intKhr: 0 };
+        c.rows++;
+        if (ccyRaw === "KHR") { c.prnKhr += num(al) / 4000; c.intKhr += num(am) / 4000; } else { c.prnUsd += num(al); c.intUsd += num(am); }
+        diag.cls.set(rawCls, c);
+        const nplLike = NPL.some(n => n.toLowerCase() === rawCls.trim().toLowerCase());
+        if (nplLike && ccyRaw !== "USD" && ccyRaw !== "KHR") {
+          const o = diag.otherCcy.get(ccyRaw || "-") || { rows: 0 };
+          o.rows++; diag.otherCcy.set(ccyRaw || "-", o);
+        }
         const ld = String(at(row, "loanNumber") ?? "").trim();
-        if (!ld) continue;
+        if (!ld) {
+          if (nplLike) { diag.blankLd.rows++; diag.blankLd.prn += num(al) / fxD; diag.blankLd.int += num(am) / fxD; }
+          continue;
+        }
         const k = dayKey(at(row, "reportDate"));
         if (k && (!date || k > date)) date = k;
         const fx = String(at(row, "ccy") ?? "").trim().toUpperCase() === "KHR" ? 4000 : 1;
@@ -267,7 +289,7 @@
       const res = await fetch(`${API_BASE}/api/admin/npl-collect-prev-npl?month=${date.slice(0, 7)}`, { headers: auth() });
       const prev = await res.json();
       if (!res.ok || !prev.ok) throw new Error(prev.message || res.status);
-      lastCheck = { name: file.name, date, loans: [...loans.values()], prev };
+      lastCheck = { name: file.name, date, loans: [...loans.values()], prev, diag };
       drawCheck();
     } catch (err) {
       console.error("npl check failed:", err);
@@ -306,7 +328,32 @@
       `<div class="nb-check-wrap"><table class="nb-check"><thead><tr><th>${esc(t("admin.nplBackfill.checkRule"))}</th><th>${esc(t("admin.nplBackfill.checkPrn"))}</th><th>${esc(t("admin.nplBackfill.checkInt"))}</th><th>#LD</th><th>#CIF</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>` +
       (extraTxt ? `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkExtra"))} ${extraTxt}</p>` : "") +
       (prev.date ? `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkGone", { n: money(gone) }))}</p>` : "") +
-      `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkNote"))}</p>`;
+      `<p class="adm-modal-message nb-note">${esc(t("admin.nplBackfill.checkNote"))}</p>` +
+      diagHtml(lastCheck.diag);
+  }
+
+  function diagHtml(diag) {
+    if (!diag) return "";
+    const isNpl = c => NPL.includes(c.trim());
+    const nplLike = c => NPL.some(n => n.toLowerCase() === c.trim().toLowerCase());
+    const rows = [...diag.cls.entries()].sort((a, b) => (nplLike(b[0]) - nplLike(a[0])) || b[1].rows - a[1].rows);
+    const tot = { rows: 0, prnUsd: 0, prnKhr: 0, intUsd: 0, intKhr: 0 };
+    const cells = v => `<td>${money(v.rows)}</td><td>$${money2(v.prnUsd)}</td><td>$${money2(v.prnKhr)}</td><td>$${money2(v.intUsd)}</td><td>$${money2(v.intKhr)}</td>`;
+    const body = rows.map(([c, v]) => {
+      if (isNpl(c)) Object.keys(tot).forEach(k => { tot[k] += v[k]; });
+      const flag = nplLike(c) && !isNpl(c) ? ` <small class="nb-warn">⚠ ${esc(t("admin.nplBackfill.diagSpelling"))}</small>` : "";
+      return `<tr${isNpl(c) ? ' class="is-now"' : ""}><td><code>"${esc(c)}"</code>${flag}</td>${cells(v)}</tr>`;
+    }).join("");
+    const totRow = `<tr class="is-now"><td><b>${esc(t("admin.nplBackfill.diagNplTotal"))}</b></td>${cells(tot)}</tr>` +
+      `<tr class="is-now"><td colspan="2"></td><td colspan="2"><b>${esc(t("admin.nplBackfill.checkPrn"))} $${money2(tot.prnUsd + tot.prnKhr)}</b></td><td colspan="2"><b>${esc(t("admin.nplBackfill.checkInt"))} $${money2(tot.intUsd + tot.intKhr)}</b></td></tr>`;
+    const other = [...diag.otherCcy.entries()].map(([k, v]) => `${k}: ${money(v.rows)}`).join(" · ");
+    const notes = [
+      t("admin.nplBackfill.diagBlankLd", { n: money(diag.blankLd.rows), prn: money2(diag.blankLd.prn), int: money2(diag.blankLd.int) }),
+      other ? t("admin.nplBackfill.diagOtherCcy", { list: other }) : "",
+      diag.badNum ? t("admin.nplBackfill.diagBadNum", { n: money(diag.badNum) }) : ""
+    ].filter(Boolean).map(x => `<p class="adm-modal-message nb-note">${esc(x)}</p>`).join("");
+    return `<div class="nb-files-head nb-diag-head">${esc(t("admin.nplBackfill.diagHead"))}</div>` +
+      `<div class="nb-check-wrap"><table class="nb-check"><thead><tr><th>AA (CLASS)</th><th>${esc(t("admin.nplBackfill.diagRows"))}</th><th>AL USD</th><th>AL KHR÷4000</th><th>AM USD</th><th>AM KHR÷4000</th></tr></thead><tbody>${body}${totRow}</tbody></table></div>` + notes;
   }
 
   // ---- check with the Loan Payoff Report (nothing is saved) ----

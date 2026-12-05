@@ -254,7 +254,7 @@ async function nplRenderCollected(d) {
             <div class="pi-kpi-sub">${CI.esc(sub)}</div>
         </div>`;
     box.innerHTML = `<h3 class="ci-collect-title">${CI.esc(t("creditreport.npl.collectTitle"))}</h3>
-        <div class="ci-steps">${card(t("creditreport.mr.k.nplPeriod"), p.prn || 0, t("creditreport.mr.nplPeriodSub", { ld: CI.num(p.loans || 0), cif: CI.num(p.cifs || 0), prn: CI.money(p.prn || 0), int: CI.money(p.int || 0) }))}${card(t("creditreport.mr.k.nplCollected"), y.prn || 0, ytdSub + ach)}</div>
+        <div class="ci-steps">${card(t("creditreport.mr.k.nplPeriod"), (p.prn || 0) + (p.int || 0), t("creditreport.mr.nplPeriodSub", { ld: CI.num(p.loans || 0), cif: CI.num(p.cifs || 0), prn: CI.money(p.prn || 0), int: CI.money(p.int || 0) }))}${card(t("creditreport.mr.k.nplCollected"), y.prn || 0, ytdSub + ach)}</div>
         <p class="pi-note ci-collect-note">${CI.esc(t("creditreport.npl.collectNote"))}</p>`;
     box.hidden = false;
 }
