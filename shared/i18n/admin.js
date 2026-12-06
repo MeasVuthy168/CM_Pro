@@ -459,6 +459,8 @@ CMI18n.register({
     km: "រកឃើញ {count} ជួរ សម្រាប់ {source} នៃ {collection} — ត្រៀមរួចសម្រាប់លុប។",
     en: "Found {count} row(s) for {source} in {collection} — ready to delete."
   },
+  "admin.maintenance.wipePreviewFree": { km: "ទំហំដែលនឹងទំនេរ ≈ {mb} MB", en: "Space freed ≈ {mb} MB" },
+  "admin.maintenance.wipePreviewFreeWhole": { km: "ទំហំដែលនឹងទំនេរ ≈ {mb} MB (ជួរទាំងអស់នៃ Collection នេះ — រួមទាំង Index)", en: "Space freed ≈ {mb} MB (every row of this collection — its index too)" },
   "admin.maintenance.wipeConfirmMessage": {
     km: "អ្នកនឹងលុបជាអចិន្ត្រៃយ៍នូវជួរចំនួន {count} ទាំងអស់ សម្រាប់ {source} នៃ {collection}។ សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។ តើអ្នកប្រាកដទេ?",
     en: "You are about to permanently delete all {count} row(s) for {source} in {collection}. This can't be undone. Are you sure?"
@@ -533,8 +535,8 @@ CMI18n.register({
     en: "Space freed ≈ {mb} MB (reportsnapshots {report} MB · nplaccountsnapshots {npl} MB)"
   },
   "admin.maintenance.compactPreviewAfter": {
-    km: "Storage ក្រោយ Compact ≈ {after} MB / {plan} MB (ឥឡូវ {now} MB)",
-    en: "Storage after Compact ≈ {after} MB / {plan} MB (now {now} MB)"
+    km: "Storage ក្រោយសម្អាត ≈ {after} MB / {plan} MB (ឥឡូវ {now} MB)",
+    en: "Storage after cleanup ≈ {after} MB / {plan} MB (now {now} MB)"
   },
   "admin.maintenance.compactConfirmFree": { km: "ទំហំដែលនឹងទំនេរ ≈ {mb} MB។", en: "Frees ≈ {mb} MB." },
   "admin.maintenance.compactPreviewEmpty": {
