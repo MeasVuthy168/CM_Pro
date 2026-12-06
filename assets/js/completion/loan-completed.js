@@ -2,22 +2,18 @@
    loan-completed.js — Completion › Loan Completed (owner, 06/12/2026)
    Loans that were in the previous OS and are gone from the new one
    (GET /api/completion/loans): KPI, filters by month / branch / officer,
-   search by LD / CIF / name, the list and an Excel export. An admin can
-   run the OS comparison now (POST /api/completion/sync, in the background;
-   progress from GET /api/completion/sync-status).
+   search by LD / CIF / name, the list and an Excel export. The OS
+   comparison runs on the server by itself after each OS upload.
    ===================================================== */
 (function () {
   const API_BASE = (window.API && window.API.BASE_URL) || "";
   const t = (k, v) => (window.CMI18n ? CMI18n.t(k, v) : k);
   const token = localStorage.getItem("token") || sessionStorage.getItem("token") || "";
-  let user = {};
-  try { user = JSON.parse(localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser") || "{}"); } catch (e) { /* ignore */ }
-  const isAdmin = String(user.role || "").toLowerCase() === "admin";
 
   const $ = id => document.getElementById(id);
   const el = {
     month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), cls: $("cpClass"), search: $("cpSearch"),
-    list: $("cpList"), exp: $("cpExport"), sync: $("cpSync"), syncNote: $("cpSyncNote"),
+    list: $("cpList"), exp: $("cpExport"),
     count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo")
   };
   const SHOWN = 300;
@@ -77,10 +73,6 @@
     el.os.textContent = usd(d.totals.osUsd);
     el.wo.textContent = d.totals.writtenOff ? t("completion.lc.kpiWo", { n: d.totals.writtenOff.toLocaleString() }) : "";
     el.exp.disabled = !d.rows.length;
-
-    el.syncNote.textContent = d.sync && d.sync.at
-      ? t("completion.lc.syncNote", { at: new Date(d.sync.at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }), n: Number(d.sync.roster || 0).toLocaleString() })
-      : "";
 
     if (!d.months.length) {
       el.list.innerHTML = `<div class="cp-empty">${esc(t("completion.lc.noData"))}</div>`;
@@ -185,85 +177,6 @@
     }
   }
 
-  // ---- admin: compare OS now ----
-  // The comparison runs on the server in the background (it reads the
-  // whole OS: minutes); the button shows its progress from
-  // GET /api/completion/sync-status and picks it up again after a reload.
-  let pollTimer = null;
-  const label = () => el.sync.querySelector("span");
-  const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-
-  function showProgress(st) {
-    el.sync.disabled = true;
-    const took = mmss(Date.now() - new Date(st.startedAt || Date.now()).getTime());
-    if (st.phase === "save" || st.phase === "compare") label().textContent = t("completion.lc.syncSaving", { time: took });
-    else if (st.total) label().textContent = t("completion.lc.syncProgress", { read: Number(st.read || 0).toLocaleString(), total: Number(st.total).toLocaleString(), time: took });
-    else label().textContent = `${t("completion.lc.syncing")} ${took}`;
-  }
-
-  function idle() {
-    clearTimeout(pollTimer); pollTimer = null;
-    el.sync.disabled = false;
-    label().textContent = t("completion.lc.sync");
-  }
-
-  async function syncStatus() {
-    const res = await fetch(`${API_BASE}/api/completion/sync-status`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error(String(res.status));
-    return res.json();
-  }
-
-  // startedAt: the run we are waiting for (its result is reported once).
-  function poll(startedAt) {
-    clearTimeout(pollTimer);
-    pollTimer = setTimeout(async () => {
-      try {
-        const st = await syncStatus();
-        if (st.running) { showProgress(st); poll(startedAt); return; }
-        idle();
-        const r = st.lastResult;
-        if (r && (!startedAt || new Date(r.at) >= new Date(startedAt))) {
-          const msg = r.ok
-            ? (r.first ? t("completion.lc.syncFirst", { n: Number(r.roster || 0).toLocaleString() }) : t("completion.lc.syncDone", { added: Number(r.added || 0).toLocaleString() }))
-            : t("completion.lc.syncFailed", { msg: r.reason === "os-uploading" ? t("completion.lc.syncUploading") : (r.error || r.reason) });
-          toast(msg, r.ok ? "success" : "error");
-        }
-        load();
-      } catch (e) {
-        poll(startedAt); // a network blip: keep waiting
-      }
-    }, 4000);
-  }
-
-  async function syncNow() {
-    el.sync.disabled = true;
-    label().textContent = t("completion.lc.syncing");
-    try {
-      const res = await fetch(`${API_BASE}/api/completion/sync`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        idle();
-        const msg = data.reason === "os-uploading" ? t("completion.lc.syncUploading") : (data.message || data.reason || res.status);
-        toast(t("completion.lc.syncFailed", { msg }), "error");
-        return;
-      }
-      showProgress(data);
-      poll(data.startedAt);
-    } catch (e) {
-      idle();
-      toast(t("completion.lc.syncFailed", { msg: e.message }), "error");
-    }
-  }
-
-  // A comparison already running (an OS upload's, or one started before a
-  // reload): show it and wait for it.
-  async function resumeIfRunning() {
-    try {
-      const st = await syncStatus();
-      if (st.running) { showProgress(st); poll(st.startedAt); }
-    } catch (e) { /* the button stays usable */ }
-  }
-
   let searchTimer = null;
   el.search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
   el.month.addEventListener("change", () => { el.branch.value = ""; el.co.value = ""; load(); });
@@ -271,7 +184,6 @@
   el.co.addEventListener("change", load);
   el.cls.addEventListener("change", load);
   el.exp.addEventListener("click", exportExcel);
-  if (isAdmin) { el.sync.hidden = false; el.sync.addEventListener("click", syncNow); resumeIfRunning(); }
   window.addEventListener("cm-language-changed", () => { if (last) render(last); });
 
   load();
