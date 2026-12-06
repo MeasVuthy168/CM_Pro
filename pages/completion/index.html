@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Completion</title>
+<meta name="theme-color" content="#0e1b3c">
+<script>
+  document.documentElement.setAttribute(
+    "data-theme",
+    (function(){var t=localStorage.getItem("cm_theme")||"auto";return t==="auto"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;})()
+  );
+</script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../../assets/css/creditreport/creditreport.css">
+<link rel="stylesheet" href="../../assets/css/completion.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
+<link rel="expect" href="#cm-pt-parsed" blocking="render">
+<link rel="preload" href="/CM_Pro/assets/fonts/Krasar-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<script src="/CM_Pro/shared/page-transition.js"></script>
+<script src="/CM_Pro/shared/sw-register.js"></script>
+</head>
+<body data-title-key="dashboard.completion" data-back="/CM_Pro/index.html">
+<div id="offlineBanner" data-i18n="common.offline">No Internet Connection</div>
+<script src="../../config/api.js"></script>
+<script src="/CM_Pro/shared/touch-polish.js"></script>
+<script src="../../config/auth.js"></script>
+<script src="../../config/session.js"></script>
+<script src="/CM_Pro/shared/topbar.js"></script>
+<script src="/CM_Pro/shared/theme.js"></script>
+<script src="/CM_Pro/shared/language.js"></script>
+<script src="/CM_Pro/shared/i18n.js"></script>
+<script src="/CM_Pro/shared/i18n/common.js"></script>
+<script src="/CM_Pro/shared/i18n/core.js"></script>
+<script src="/CM_Pro/shared/i18n/completion.js"></script>
+<script src="/CM_Pro/assets/js/global-splash.js"></script>
+<script src="/CM_Pro/assets/js/toast.js"></script>
+<div id="topbar-container"></div>
+<div class="page-container cr-hub-fit cp-hub">
+<div class="cr-hub-grid">
+<a class="cr-hub-tile cr-hub-link cr-tone-teal" href="LoanCompleted.html">
+<div class="cr-hub-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="13" height="18" rx="2"/><path d="M8 8h5M8 12h5"/><circle cx="17.5" cy="16.5" r="4.5" fill="currentColor" stroke="none"/><path d="m15.6 16.6 1.3 1.3 2.5-2.6" style="stroke:var(--cr-card-bg,#fff)"/></svg></div>
+<div class="cr-hub-tile-title" data-i18n="completion.hub.loanCompleted">Loan Completed</div>
+<div class="cr-hub-card-sub" data-i18n="completion.hub.loanCompletedSub">Loans that left OS</div>
+</a>
+<div class="cr-hub-tile cr-tone-gold cp-soon" aria-disabled="true">
+<span class="cp-soon-badge" data-i18n="completion.hub.soon">Soon</span>
+<div class="cr-hub-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 3.5 2 3.5H5" fill="currentColor"/><path d="M3 21h6"/></svg></div>
+<div class="cr-hub-tile-title" data-i18n="completion.hub.projectCompletion">Project Completion</div>
+<div class="cr-hub-card-sub" data-i18n="completion.hub.projectCompletionSub">Coming soon</div>
+</div>
+</div>
+</div>
+<div id="bottomnav-container"></div>
+<script src="/CM_Pro/assets/js/notification-badge.js"></script>
+<script src="../../assets/js/completion/completion-loader.js"></script>
+</body>
+</html>

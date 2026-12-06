@@ -23,6 +23,7 @@ CMI18n.register({
   "dashboard.spotCheck": { km: "Spot Check", en: "Spot Check" },
   "dashboard.masterData": { km: "ទិន្នន័យមូលដ្ឋាន", en: "Master Data" },
   "dashboard.landClassification": { km: "ចំណាត់ថ្នាក់ដីធ្លី", en: "Land Classification" },
+  "dashboard.completion": { km: "Completion", en: "Completion" },
   "dashboard.creditReport": { km: "របាយការណ៍ឥណទាន", en: "Credit Report" },
   "dashboard.loanCalculator": { km: "គណនាឥណទាន", en: "Loan Calculator" },
   "dashboard.retirementLeft": { km: "ចំនួនខែចូលនិវត្តន៍", en: "Retirement Left" },

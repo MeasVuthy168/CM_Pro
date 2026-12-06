@@ -46,7 +46,7 @@
         work: "/CM_Pro/pages/masterdata/work.html",
         outArea: "/CM_Pro/pages/masterdata/outarea.html",
         lgs: "/CM_Pro/pages/masterdata/lgs.html",
-        land: "/CM_Pro/pages/landClassisfy/index.html",
+        land: "/CM_Pro/pages/completion/index.html",
         loanCalculator: "/CM_Pro/pages/loanCalculate/index.html",
         retirement: "/CM_Pro/pages/retirement/index.html",
         notifications: "/CM_Pro/pages/notifications/index.html",

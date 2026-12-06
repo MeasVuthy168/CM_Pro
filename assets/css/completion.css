@@ -1,0 +1,82 @@
+/* =====================================================
+   completion.css — Completion hub + Loan Completed (06/12/2026)
+   Uses the Credit Report tokens (--cr-*) from creditreport.css.
+   ===================================================== */
+
+/* hub: the Coming-soon tile */
+.cp-soon { position: relative; opacity: .72; cursor: default; }
+.cp-soon-badge {
+  position: absolute; top: 10px; right: 10px;
+  padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(212,175,55,.18); color: #A67C00;
+}
+[data-theme="dark"] .cp-soon-badge, [data-theme="darkgray"] .cp-soon-badge { color: #FFD700; }
+
+.cp-hub { padding-top: 16px; }
+
+/* Loan Completed */
+.cp-page > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.cp-page { padding-left: 16px; padding-right: 16px; }
+
+.cp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.cp-kpi {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  padding: 12px; border-radius: 14px;
+  background: var(--cr-card-bg); border: 1px solid var(--cr-border); box-shadow: var(--cr-shadow);
+}
+.cp-kpi b { font-size: 18px; color: var(--cr-text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-kpi span { font-size: 11.5px; color: var(--cr-text-muted); line-height: 1.35; }
+.cp-kpi small { font-size: 11px; color: #B45309; }
+.cp-kpi-main { background: linear-gradient(135deg, #1A2E57, #0E1B3C); border-color: transparent; }
+.cp-kpi-main b { color: #FFD700; }
+.cp-kpi-main span { color: rgba(255,255,255,.82); }
+.cp-kpi-main small { color: #FDE68A; }
+
+.cp-card {
+  padding: 14px; border-radius: 16px;
+  background: var(--cr-card-bg); border: 1px solid var(--cr-border); box-shadow: var(--cr-shadow);
+}
+.cp-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cp-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--cr-text-muted); }
+.cp-field-wide { grid-column: 1 / -1; }
+.cp-field select, .cp-search {
+  width: 100%; min-width: 0; box-sizing: border-box; height: 40px; padding: 0 10px;
+  border-radius: 10px; border: 1px solid var(--cr-border);
+  background: var(--cr-page-bg); color: var(--cr-text); font: inherit; font-size: 14px;
+}
+.cp-searchrow { display: flex; gap: 8px; margin-top: 10px; }
+.cp-search { flex: 1; }
+
+.cp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 40px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600;
+  border: 1px solid var(--cr-border); background: var(--cr-card-bg); color: var(--cr-text); cursor: pointer;
+}
+.cp-btn svg { width: 18px; height: 18px; }
+.cp-btn:disabled { opacity: .5; cursor: default; }
+.cp-btn-excel { flex: none; color: #1d6f42; border-color: rgba(29,111,66,.45); }
+[data-theme="dark"] .cp-btn-excel, [data-theme="darkgray"] .cp-btn-excel { color: #6EE7A8; border-color: rgba(110,231,168,.4); }
+.cp-btn-sync { width: 100%; margin-top: 10px; }
+.cp-btn[hidden] { display: none; }
+
+.cp-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; transition: opacity .15s; }
+.cp-list.is-loading { opacity: .5; }
+.cp-row { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--cr-border); background: var(--cr-page-bg); }
+.cp-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cp-key { font-size: 14px; color: var(--cr-text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-chip { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.cp-chip.is-paid { background: rgba(13,148,136,.13); color: #0F766E; }
+.cp-chip.is-wo { background: rgba(220,38,38,.12); color: #B91C1C; }
+[data-theme="dark"] .cp-chip.is-paid, [data-theme="darkgray"] .cp-chip.is-paid { color: #5EEAD4; }
+[data-theme="dark"] .cp-chip.is-wo, [data-theme="darkgray"] .cp-chip.is-wo { color: #FCA5A5; }
+.cp-name { margin-top: 2px; font-size: 14px; color: var(--cr-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-meta { margin-top: 2px; font-size: 12px; color: var(--cr-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.cp-figs span { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--cr-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp-figs small { font-size: 10.5px; font-weight: 400; color: var(--cr-text-muted); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) { .cp-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.cp-empty, .cp-more { padding: 18px 10px; text-align: center; font-size: 13px; color: var(--cr-text-muted); line-height: 1.5; }
+.cp-more { padding: 8px; font-size: 12px; }
+.cp-note { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--cr-text-muted); }
+.cp-note:empty { display: none; }
