@@ -777,9 +777,11 @@
   const RA_SHOWN = 100;
 
   let raOrphans = null; // [{ cif, aj, ak, al, uploadedBy, uploadedAt }]
+  let raFreeMb = null; // the space Delete would give back (06/12/2026)
 
   function resetReasonPreview() {
     raOrphans = null;
+    raFreeMb = null;
     ra.btnDelete.hidden = true;
     ra.btnExport.hidden = true;
     ra.stats.hidden = true;
@@ -836,7 +838,15 @@
     const more = data.count > RA_SHOWN
       ? `<div class="ra-more">${escapeHtml(t("admin.maintenance.raMore", { n: (data.count - RA_SHOWN).toLocaleString() }))}</div>`
       : "";
-    ra.list.innerHTML = rows + more;
+    // The space Delete gives back, and the storage total after it.
+    let free = "";
+    if (typeof data.freeMb === "number") {
+      const lines = [t("admin.maintenance.wipePreviewFree", { mb: data.freeMb.toFixed(1) })];
+      const after = storageAfterLine(data.freeMb);
+      if (after) lines.push(after);
+      free = `<div class="ra-free">${lines.map(l => escapeHtml(l)).join("<br>")}</div>`;
+    }
+    ra.list.innerHTML = free + rows + more;
     ra.list.hidden = false;
     ra.btnDeleteText.textContent = t("admin.maintenance.raDelete", { count: data.count.toLocaleString() });
     ra.btnDelete.hidden = false;
@@ -963,6 +973,7 @@
       if (!data) return;
       resetReasonPreview();
       raOrphans = data.orphans;
+      raFreeMb = typeof data.freeMb === "number" ? data.freeMb : null;
       renderReasonOrphans(data);
     } catch (e) {
       console.error("reason arrear preview failed:", e);
@@ -981,7 +992,7 @@
 
     const body = document.createElement("div");
     body.innerHTML = `
-      <p class="adm-modal-message">${t("admin.maintenance.raConfirmMessage", { count: raOrphans.length.toLocaleString() })}</p>
+      <p class="adm-modal-message">${t("admin.maintenance.raConfirmMessage", { count: raOrphans.length.toLocaleString() })}${raFreeMb !== null ? ` ${escapeHtml(t("admin.maintenance.compactConfirmFree", { mb: raFreeMb.toFixed(1) }))}` : ""}</p>
       <div class="adm-modal-footer">
         <button type="button" class="adm-btn" id="raDelCancel">${t("admin.maintenance.cancel")}</button>
         <button type="button" class="adm-btn adm-btn-danger" id="raDelConfirm">${t("admin.maintenance.confirmDelete")}</button>
