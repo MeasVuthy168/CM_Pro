@@ -86,6 +86,9 @@
     // ---------- vocabulary ----------
     // LGs Loans (Master Data): loans inside the LGs limit and the ones
     // already refinanced. Declared first — PAGES below uses it.
+    // Loan Completed (Completion page, 06/12/2026): loans that left OS.
+    const COMPLETED_WORDS = ["loan completed", "loans completed", "completed loan", "completed loans", "paid off", "payoff", "pay off",
+        "កម្ចីបានបញ្ចប់", "កម្ចីដែលបានបញ្ចប់", "បានបញ្ចប់", "បង់ផ្តាច់", "បង់ផ្ដាច់", "បិទកម្ចី"];
     const LGS_WORDS = ["lgs", "lg loan", "lg loans", "lgs loan", "lgs loans", "refinance", "refinanced", "refinancing",
         "ដែនកំណត់", "បុនហិរញ្ញប្បទាន", "ហិរញ្ញប្បទានឡើងវិញ", "បុនរួច"];
     const REFIN_WORDS = ["refinance", "refinanced", "refinancing", "បុនហិរញ្ញប្បទាន", "ហិរញ្ញប្បទានឡើងវិញ", "បុនរួច"];
@@ -291,6 +294,13 @@
         if (explain && !hasAny(text, OPEN_WORDS)) return { type: "explain", topic: explain, text };
 
         const wantsOpen = hasAny(text, OPEN_WORDS);
+
+        // "how many loans completed this month" — "open loan completed"
+        // goes to the page instead.
+        if (hasAny(text, COMPLETED_WORDS)) {
+            if (wantsOpen) return { type: "navigate", page: "land", text };
+            return { type: "completed", text };
+        }
 
         // "LGs loans this month", "refinanced Nhor" — "open LGs loans"
         // goes to the page instead.
