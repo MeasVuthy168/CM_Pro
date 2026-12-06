@@ -113,3 +113,8 @@
 .arrears-menu-dropdown button .menu-icon { width: 20px; height: 20px; flex: 0 0 20px; object-fit: contain; }
 [data-theme="dark"] .arrears-menu-dropdown button .menu-icon, [data-theme="darkgray"] .arrears-menu-dropdown button .menu-icon { filter: brightness(0) invert(1); }
 .arrears-menu-dropdown button:not(:disabled):hover, .arrears-menu-dropdown button:not(:disabled):active { background: rgba(212,175,55,.25); }
+
+/* Filters pick several values (multi-select.js): the button looks like the
+   other fields; the fifth filter spans the row. */
+.cp-field .ms-btn { height: 40px; background: var(--cr-page-bg); }
+.cp-filters > .cp-field:last-child:nth-child(odd) { grid-column: 1 / -1; }

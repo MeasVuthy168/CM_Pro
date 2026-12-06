@@ -59,6 +59,8 @@ CMI18n.register({
   "creditreport.colf.sortZA": { km: "តម្រៀប អ → ក", en: "Sort Z → A" },
   "creditreport.colf.sortAsc": { km: "តម្រៀប តូច → ធំ", en: "Sort smallest → largest" },
   "creditreport.colf.sortDesc": { km: "តម្រៀប ធំ → តូច", en: "Sort largest → smallest" },
+  "completion.lc.coRespFilter": { km: "មន្ត្រីទទួលខុសត្រូវ", en: "Responsible officer" },
+  "completion.lc.maturity": { km: "ថ្ងៃផុតកំណត់", en: "Maturity date" },
   "completion.lc.moreActions": { km: "សកម្មភាពផ្សេងទៀត", en: "More actions" },
   "completion.lc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
   "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" }

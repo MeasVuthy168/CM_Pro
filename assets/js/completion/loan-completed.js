@@ -14,7 +14,7 @@
 
   const $ = id => document.getElementById(id);
   const el = {
-    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), cls: $("cpClass"), search: $("cpSearch"),
+    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), search: $("cpSearch"),
     list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
     menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
     count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo")
@@ -49,6 +49,7 @@
     ["loanSize", "number", "completion.lc.loanSizeUsd", r => r.loanSize || 0, r => usd(r.loanSize)],
     ["osUsd", "number", "completion.lc.lastOsUsd", r => r.osUsd || 0, r => usd2(r.osUsd)],
     ["disbDate", "date", "completion.lc.disbursed", r => r.disbDate || "", r => dmy(r.disbDate)],
+    ["maturity", "date", "completion.lc.maturity", r => r.maturity || "", r => dmy(r.maturity)],
     ["completedOn", "date", "completion.lc.completedOn", r => r.completedOn || "", r => dmy(r.completedOn)],
     ["status", "text", "completion.lc.colStatus", r => statusText(r), r => `<span class="cp-chip ${r.status === "Written off" ? "is-wo" : "is-paid"}">${esc(statusText(r))}</span>`]
   ];
@@ -76,19 +77,21 @@
       `<tr>${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
   }
 
-  function fillSelect(sel, items, value, allLabel) {
+  // Every filter picks several values (multi-select.js); none = all.
+  const MS = window.MultiSelect;
+  const picks = sel => (MS ? MS.values(sel) : [sel.value].filter(Boolean));
+  function fillSelect(sel, items, values, allLabel) {
     sel.innerHTML = (allLabel ? `<option value="">${esc(allLabel)}</option>` : "") +
       items.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
-    sel.value = items.some(o => o.value === value) ? value : (allLabel ? "" : (items[0] ? items[0].value : ""));
+    const keep = values.filter(v => items.some(o => o.value === v));
+    if (MS) MS.setValues(sel, keep); else sel.value = keep[0] || "";
   }
 
   async function load() {
     const seq = ++reqSeq;
     const qs = new URLSearchParams();
-    if (el.month.value) qs.set("month", el.month.value);
-    if (el.branch.value) qs.set("branch", el.branch.value);
-    if (el.co.value) qs.set("co", el.co.value);
-    if (el.cls.value) qs.set("cls", el.cls.value);
+    [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls]]
+      .forEach(([name, sel]) => picks(sel).forEach(v => qs.append(name, v)));
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
     el.wrap.classList.add("is-loading");
@@ -109,10 +112,11 @@
   }
 
   function render(d) {
-    fillSelect(el.month, d.months.map(m => ({ value: m, label: monthLabel(m) })), d.month, "");
-    fillSelect(el.branch, d.branches.map(b => ({ value: b, label: b })), el.branch.value, t("completion.lc.all"));
-    fillSelect(el.co, d.cos.map(c => ({ value: c.id, label: c.name && c.name !== c.id ? `${c.name} (${c.id})` : c.id })), el.co.value, t("completion.lc.all"));
-    fillSelect(el.cls, (d.classes || []).map(c => ({ value: c, label: c })), el.cls.value, t("completion.lc.all"));
+    fillSelect(el.month, d.months.map(m => ({ value: m, label: monthLabel(m) })), d.pickedMonths || (d.month ? [d.month] : []), "");
+    fillSelect(el.branch, d.branches.map(b => ({ value: b, label: b })), picks(el.branch), t("completion.lc.all"));
+    fillSelect(el.co, d.cos.map(c => ({ value: c.id, label: c.name && c.name !== c.id ? `${c.name} (${c.id})` : c.id })), picks(el.co), t("completion.lc.all"));
+    fillSelect(el.resp, (d.resps || []).map(n => ({ value: n, label: n })), picks(el.resp), t("completion.lc.all"));
+    fillSelect(el.cls, (d.classes || []).map(c => ({ value: c, label: c })), picks(el.cls), t("completion.lc.all"));
     el.month.disabled = !d.months.length;
 
     el.count.textContent = d.totals.count.toLocaleString();
@@ -159,12 +163,12 @@
       const headers = [
         t("completion.lc.colNo"), t("completion.lc.colKey"), "CIF", t("completion.lc.colName"), "Name (EN)",
         t("completion.lc.co"), "CO ID", t("completion.lc.coResp"), t("completion.lc.branch"), t("completion.lc.location"), t("completion.lc.colProduct"), t("completion.lc.class"), "CCY",
-        t("completion.lc.loanSizeUsd"), t("completion.lc.lastOsUsd"), t("completion.lc.disbursed"), t("completion.lc.completedOn"), t("completion.lc.colStatus")
+        t("completion.lc.loanSizeUsd"), t("completion.lc.lastOsUsd"), t("completion.lc.disbursed"), t("completion.lc.maturity"), t("completion.lc.completedOn"), t("completion.lc.colStatus")
       ];
-      ws.columns = [6, 22, 12, 26, 26, 22, 10, 22, 14, 30, 16, 14, 7, 13, 13, 12, 12, 13].map(width => ({ width }));
+      ws.columns = [6, 22, 12, 26, 26, 22, 10, 22, 14, 30, 16, 14, 7, 13, 13, 12, 12, 12, 13].map(width => ({ width }));
       ws.mergeCells(1, 1, 1, headers.length);
       const title = ws.getCell(1, 1);
-      title.value = t("completion.lc.exportTitle", { month: monthLabel(last.month), n: rows.length.toLocaleString() });
+      title.value = t("completion.lc.exportTitle", { month: (last.pickedMonths || [last.month]).map(monthLabel).join(", "), n: rows.length.toLocaleString() });
       title.font = { bold: true, size: 13 };
       const thin = { style: "thin", color: { argb: "FFBFBFBF" } };
       const border = { top: thin, left: thin, bottom: thin, right: thin };
@@ -176,7 +180,7 @@
       });
       rows.forEach((r, i) => {
         const row = ws.addRow([i + 1, r.key, r.cif, r.name, r.nameEn, r.coName, r.coId, r.coRespName, r.branch, r.location, r.product, r.loanClass, r.ccy,
-          r.loanSize || 0, r.osUsd || 0, dmy(r.disbDate), dmy(r.completedOn),
+          r.loanSize || 0, r.osUsd || 0, dmy(r.disbDate), dmy(r.maturity), dmy(r.completedOn),
           statusText(r)]);
         row.eachCell({ includeEmpty: true }, (c, col) => {
           c.border = border;
@@ -190,7 +194,7 @@
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-      a.download = `LoanCompleted_${(last.month || "").replace("-", "")}.xlsx`;
+      a.download = `LoanCompleted_${(last.pickedMonths || [last.month]).map(m => String(m || "").replace("-", "")).join("_")}.xlsx`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -205,10 +209,10 @@
 
   let searchTimer = null;
   el.search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
-  el.month.addEventListener("change", () => { el.branch.value = ""; el.co.value = ""; load(); });
-  el.branch.addEventListener("change", () => { el.co.value = ""; load(); });
-  el.co.addEventListener("change", load);
-  el.cls.addEventListener("change", load);
+  [el.month, el.branch, el.co, el.resp, el.cls].forEach(sel => {
+    if (MS) MS.enhance(sel);
+    sel.addEventListener("change", load);
+  });
   el.exp.addEventListener("click", exportExcel);
 
   // Header click: sort (▲ / ▼); the ▾ button opens the column filter instead.

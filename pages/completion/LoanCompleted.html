@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../assets/css/main.css">
 <link rel="stylesheet" href="../../assets/css/creditreport/creditreport.css">
 <link rel="stylesheet" href="../../assets/css/creditreport/cr-table.css">
+<link rel="stylesheet" href="../../assets/css/multi-select.css">
 <link rel="stylesheet" href="../../assets/css/completion.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
@@ -50,10 +51,11 @@
 
 <div class="cp-card">
 <div class="cp-filters">
-<label class="cp-field"><span data-i18n="completion.lc.month">Month</span><select id="cpMonth"></select></label>
-<label class="cp-field"><span data-i18n="completion.lc.branch">Branch</span><select id="cpBranch"></select></label>
-<label class="cp-field"><span data-i18n="completion.lc.co">Credit Officer</span><select id="cpCo"></select></label>
-<label class="cp-field"><span data-i18n="completion.lc.class">Class</span><select id="cpClass"></select></label>
+<div class="cp-field"><span data-i18n="completion.lc.month">Month</span><select id="cpMonth"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.branch">Branch</span><select id="cpBranch"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.co">Credit Officer</span><select id="cpCo"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.coRespFilter">Responsible officer</span><select id="cpResp"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.class">Class</span><select id="cpClass"></select></div>
 </div>
 <div class="cp-searchrow">
 <input type="search" id="cpSearch" class="cp-search" autocomplete="off" data-i18n-placeholder="completion.lc.search" placeholder="Search LD / CIF / name">
@@ -71,6 +73,7 @@
 </div>
 <div id="bottomnav-container"></div>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
+<script src="../../assets/js/multi-select.js"></script>
 <script src="../../assets/js/creditreport/cr-colfilter.js"></script>
 <script src="../../assets/js/completion/loan-completed.js"></script>
 <script src="../../assets/js/completion/completion-loader.js"></script>
