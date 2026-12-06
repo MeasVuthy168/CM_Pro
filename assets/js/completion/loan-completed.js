@@ -3,7 +3,8 @@
    Loans that were in the previous OS and are gone from the new one
    (GET /api/completion/loans): KPI, filters by month / branch / officer,
    search by LD / CIF / name, the list and an Excel export. An admin can
-   run the OS comparison now (POST /api/completion/sync).
+   run the OS comparison now (POST /api/completion/sync, in the background;
+   progress from GET /api/completion/sync-status).
    ===================================================== */
 (function () {
   const API_BASE = (window.API && window.API.BASE_URL) || "";
@@ -185,24 +186,82 @@
   }
 
   // ---- admin: compare OS now ----
+  // The comparison runs on the server in the background (it reads the
+  // whole OS: minutes); the button shows its progress from
+  // GET /api/completion/sync-status and picks it up again after a reload.
+  let pollTimer = null;
+  const label = () => el.sync.querySelector("span");
+  const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+  function showProgress(st) {
+    el.sync.disabled = true;
+    const took = mmss(Date.now() - new Date(st.startedAt || Date.now()).getTime());
+    if (st.phase === "save" || st.phase === "compare") label().textContent = t("completion.lc.syncSaving", { time: took });
+    else if (st.total) label().textContent = t("completion.lc.syncProgress", { read: Number(st.read || 0).toLocaleString(), total: Number(st.total).toLocaleString(), time: took });
+    else label().textContent = `${t("completion.lc.syncing")} ${took}`;
+  }
+
+  function idle() {
+    clearTimeout(pollTimer); pollTimer = null;
+    el.sync.disabled = false;
+    label().textContent = t("completion.lc.sync");
+  }
+
+  async function syncStatus() {
+    const res = await fetch(`${API_BASE}/api/completion/sync-status`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  }
+
+  // startedAt: the run we are waiting for (its result is reported once).
+  function poll(startedAt) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      try {
+        const st = await syncStatus();
+        if (st.running) { showProgress(st); poll(startedAt); return; }
+        idle();
+        const r = st.lastResult;
+        if (r && (!startedAt || new Date(r.at) >= new Date(startedAt))) {
+          const msg = r.ok
+            ? (r.first ? t("completion.lc.syncFirst", { n: Number(r.roster || 0).toLocaleString() }) : t("completion.lc.syncDone", { added: Number(r.added || 0).toLocaleString() }))
+            : t("completion.lc.syncFailed", { msg: r.reason === "os-uploading" ? t("completion.lc.syncUploading") : (r.error || r.reason) });
+          toast(msg, r.ok ? "success" : "error");
+        }
+        load();
+      } catch (e) {
+        poll(startedAt); // a network blip: keep waiting
+      }
+    }, 4000);
+  }
+
   async function syncNow() {
     el.sync.disabled = true;
-    const label = el.sync.querySelector("span");
-    label.textContent = t("completion.lc.syncing");
+    label().textContent = t("completion.lc.syncing");
     try {
       const res = await fetch(`${API_BASE}/api/completion/sync`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
-      const msg = data.ok
-        ? (data.first ? t("completion.lc.syncFirst", { n: Number(data.roster || 0).toLocaleString() }) : t("completion.lc.syncDone", { added: Number(data.added || 0).toLocaleString() }))
-        : t("completion.lc.syncFailed", { msg: data.message || data.reason || res.status });
-      toast(msg, data.ok ? "success" : "error");
-      if (data.ok) load();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        idle();
+        const msg = data.reason === "os-uploading" ? t("completion.lc.syncUploading") : (data.message || data.reason || res.status);
+        toast(t("completion.lc.syncFailed", { msg }), "error");
+        return;
+      }
+      showProgress(data);
+      poll(data.startedAt);
     } catch (e) {
+      idle();
       toast(t("completion.lc.syncFailed", { msg: e.message }), "error");
-    } finally {
-      el.sync.disabled = false;
-      label.textContent = t("completion.lc.sync");
     }
+  }
+
+  // A comparison already running (an OS upload's, or one started before a
+  // reload): show it and wait for it.
+  async function resumeIfRunning() {
+    try {
+      const st = await syncStatus();
+      if (st.running) { showProgress(st); poll(st.startedAt); }
+    } catch (e) { /* the button stays usable */ }
   }
 
   let searchTimer = null;
@@ -212,7 +271,7 @@
   el.co.addEventListener("change", load);
   el.cls.addEventListener("change", load);
   el.exp.addEventListener("click", exportExcel);
-  if (isAdmin) { el.sync.hidden = false; el.sync.addEventListener("click", syncNow); }
+  if (isAdmin) { el.sync.hidden = false; el.sync.addEventListener("click", syncNow); resumeIfRunning(); }
   window.addEventListener("cm-language-changed", () => { if (last) render(last); });
 
   load();
