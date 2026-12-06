@@ -159,7 +159,7 @@
       if (!res.ok || !data.ok) throw new Error(data.message || "Failed to load collections");
 
       collections = data.collections || [];
-      el.collection.innerHTML = collections.map((c) => `<option value="${c.key}">${c.label}</option>`).join("");
+      el.collection.innerHTML = collections.map((c) => `<option value="${c.key}" data-colls="${escapeHtml((c.collectionNames || []).join(","))}">${c.label}</option>`).join("");
       if (collections.length) el.keepDays.value = collections[0].defaultDays;
       applyMinDays();
     } catch (e) {
@@ -189,11 +189,19 @@
       const data = await res.json();
       if (!res.ok || !data.ok) return AdminUI.toast(data.message || t("admin.maintenance.previewFailed"), "error");
 
-      lastPreview = { key: entry.key, days, count: data.count, cutoff: data.cutoff };
+      const freeMb = typeof data.freeMb === "number" ? data.freeMb : null;
+      lastPreview = { key: entry.key, days, count: data.count, cutoff: data.cutoff, freeMb };
       el.previewResult.hidden = false;
-      el.previewResult.textContent = data.count > 0
+      const lines = [data.count > 0
         ? t("admin.maintenance.previewResult", { count: data.count, cutoff: data.cutoff, collection: entry.label })
-        : t("admin.maintenance.previewResultEmpty", { cutoff: data.cutoff, collection: entry.label });
+        : t("admin.maintenance.previewResultEmpty", { cutoff: data.cutoff, collection: entry.label })];
+      // The space the delete gives back, and the storage total after it (06/12/2026).
+      if (data.count > 0 && freeMb !== null) {
+        lines.push(t(data.wholeCollection ? "admin.maintenance.wipePreviewFreeWhole" : "admin.maintenance.wipePreviewFree", { mb: freeMb.toFixed(1) }));
+        const after = storageAfterLine(freeMb);
+        if (after) lines.push(after);
+      }
+      el.previewResult.innerHTML = lines.map(l => escapeHtml(l)).join("<br>");
       el.btnDelete.disabled = data.count === 0;
     } catch (e) {
       console.error("preview failed:", e);
@@ -229,7 +237,7 @@
 
     const body = document.createElement("div");
     body.innerHTML = `
-      <p class="adm-modal-message">${t("admin.maintenance.deleteConfirmMessage", { count: lastPreview.count, cutoff: lastPreview.cutoff, collection: entry.label })}</p>
+      <p class="adm-modal-message">${t("admin.maintenance.deleteConfirmMessage", { count: lastPreview.count, cutoff: lastPreview.cutoff, collection: entry.label })}${lastPreview.freeMb !== null ? ` ${escapeHtml(t("admin.maintenance.compactConfirmFree", { mb: lastPreview.freeMb.toFixed(1) }))}` : ""}</p>
       <div class="adm-modal-footer">
         <button type="button" class="adm-btn" id="mtDeleteCancel">${t("admin.maintenance.cancel")}</button>
         <button type="button" class="adm-btn adm-btn-danger" id="mtDeleteConfirm">${t("admin.maintenance.confirmDelete")}</button>
@@ -353,7 +361,7 @@
       if (!res.ok || !data.ok) throw new Error(data.message || "Failed to load collections");
 
       wipeCollections = data.collections || [];
-      wp.collection.innerHTML = wipeCollections.map((c) => `<option value="${c.key}">${c.label}</option>`).join("");
+      wp.collection.innerHTML = wipeCollections.map((c) => `<option value="${c.key}" data-colls="${escapeHtml((c.collectionNames || []).join(","))}">${c.label}</option>`).join("");
       await loadWipeSources();
     } catch (e) {
       console.error("loadWipeCollections failed:", e);
