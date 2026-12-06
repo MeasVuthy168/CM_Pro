@@ -56,7 +56,6 @@
 .cp-btn:disabled { opacity: .5; cursor: default; }
 .cp-btn-excel { flex: none; color: #1d6f42; border-color: rgba(29,111,66,.45); }
 [data-theme="dark"] .cp-btn-excel, [data-theme="darkgray"] .cp-btn-excel { color: #6EE7A8; border-color: rgba(110,231,168,.4); }
-.cp-btn-sync { width: 100%; margin-top: 10px; }
 .cp-btn[hidden] { display: none; }
 
 .cp-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; transition: opacity .15s; }
