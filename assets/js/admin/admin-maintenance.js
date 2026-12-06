@@ -35,8 +35,16 @@
   // the Render Account Usage card on the Bandwidth page). Fixed independent
   // of the cleanup tools below — just context for why they matter.
   // =====================================================
-  // The last storage figures, for Compact's "storage after" (06/12/2026).
+  // The last storage figures, for Compact's / Wipe's "storage after" (06/12/2026).
   let lastMongoUsage = null;
+  function storageAfterLine(freeMb) {
+    if (!lastMongoUsage || typeof lastMongoUsage.totalMb !== "number") return null;
+    return t("admin.maintenance.compactPreviewAfter", {
+      now: lastMongoUsage.totalMb.toFixed(1),
+      after: Math.max(0, lastMongoUsage.totalMb - freeMb).toFixed(1),
+      plan: lastMongoUsage.planMb
+    });
+  }
   // fresh: skip the server's 5-minute cache (right after a delete / compact).
   async function fetchMongoUsage(fresh) {
     const loadingEl = document.getElementById("mtMongoLoading");
@@ -374,9 +382,17 @@
       const data = await res.json();
       if (!res.ok || !data.ok) return AdminUI.toast(data.message || t("admin.maintenance.previewFailed"), "error");
 
-      lastWipePreview = { collection: entry.key, source, count: data.count };
+      const freeMb = typeof data.freeMb === "number" ? data.freeMb : null;
+      lastWipePreview = { collection: entry.key, source, count: data.count, freeMb };
       wp.previewResult.hidden = false;
-      wp.previewResult.textContent = t("admin.maintenance.wipePreviewResult", { count: data.count, source, collection: entry.label });
+      const lines = [t("admin.maintenance.wipePreviewResult", { count: data.count, source, collection: entry.label })];
+      // The space the delete gives back, and the storage total after it.
+      if (data.count > 0 && freeMb !== null) {
+        lines.push(t(data.wholeCollection ? "admin.maintenance.wipePreviewFreeWhole" : "admin.maintenance.wipePreviewFree", { mb: freeMb.toFixed(1) }));
+        const after = storageAfterLine(freeMb);
+        if (after) lines.push(after);
+      }
+      wp.previewResult.innerHTML = lines.map(l => escapeHtml(l)).join("<br>");
       wp.btnDelete.disabled = data.count === 0;
     } catch (e) {
       console.error("wipe preview failed:", e);
@@ -397,7 +413,7 @@
 
     const body = document.createElement("div");
     body.innerHTML = `
-      <p class="adm-modal-message">${t("admin.maintenance.wipeConfirmMessage", { count: lastWipePreview.count, source, collection: entry.label })}</p>
+      <p class="adm-modal-message">${t("admin.maintenance.wipeConfirmMessage", { count: lastWipePreview.count, source, collection: entry.label })}${lastWipePreview.freeMb !== null ? ` ${escapeHtml(t("admin.maintenance.compactConfirmFree", { mb: lastWipePreview.freeMb.toFixed(1) }))}` : ""}</p>
       <div class="adm-modal-footer">
         <button type="button" class="adm-btn" id="wpDeleteCancel">${t("admin.maintenance.cancel")}</button>
         <button type="button" class="adm-btn adm-btn-danger" id="wpDeleteConfirm">${t("admin.maintenance.confirmDelete")}</button>
@@ -678,13 +694,8 @@
           report: Number(by.reportsnapshots || 0).toFixed(1),
           npl: Number(by.nplaccountsnapshots || 0).toFixed(1)
         }));
-        if (lastMongoUsage && typeof lastMongoUsage.totalMb === "number") {
-          lines.push(t("admin.maintenance.compactPreviewAfter", {
-            now: lastMongoUsage.totalMb.toFixed(1),
-            after: Math.max(0, lastMongoUsage.totalMb - freeMb).toFixed(1),
-            plan: lastMongoUsage.planMb
-          }));
-        }
+        const after = storageAfterLine(freeMb);
+        if (after) lines.push(after);
       }
       cp.previewResult.innerHTML = lines.map(l => escapeHtml(l)).join("<br>");
       cp.btnRun.disabled = data.count === 0;
