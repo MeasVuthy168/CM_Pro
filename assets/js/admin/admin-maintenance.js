@@ -35,6 +35,8 @@
   // the Render Account Usage card on the Bandwidth page). Fixed independent
   // of the cleanup tools below — just context for why they matter.
   // =====================================================
+  // The last storage figures, for Compact's "storage after" (06/12/2026).
+  let lastMongoUsage = null;
   // fresh: skip the server's 5-minute cache (right after a delete / compact).
   async function fetchMongoUsage(fresh) {
     const loadingEl = document.getElementById("mtMongoLoading");
@@ -61,6 +63,7 @@
       setupEl.hidden = true;
       bodyEl.hidden = false;
 
+      lastMongoUsage = { totalMb: data.totalMb, planMb: data.planMb };
       document.getElementById("mtMongoTotal").textContent = `${data.totalMb.toFixed(1)} MB / ${data.planMb} MB`;
       document.getElementById("mtMongoTotalSub").textContent = t("admin.maintenance.pctOfStorageQuota", { pct: data.pctUsed });
 
@@ -658,14 +661,32 @@
       const data = await res.json();
       if (!res.ok || !data.ok) return AdminUI.toast(data.message || t("admin.maintenance.compactPreviewFailed"), "error");
 
-      lastCompactPreview = { months: data.monthsAffected || 0, years: data.yearsAffected || 0, count: data.count };
+      const freeMb = typeof data.freeMb === "number" ? data.freeMb : null;
+      lastCompactPreview = { months: data.monthsAffected || 0, years: data.yearsAffected || 0, count: data.count, freeMb };
       cp.previewResult.hidden = false;
-      cp.previewResult.textContent = data.count > 0
+      const lines = [data.count > 0
         ? t("admin.maintenance.compactPreviewResult", {
             months: data.monthsAffected || 0, monthCount: data.monthCount ?? data.count,
             years: data.yearsAffected || 0, yearCount: data.yearCount || 0, count: data.count
           })
-        : t("admin.maintenance.compactPreviewEmpty");
+        : t("admin.maintenance.compactPreviewEmpty")];
+      // The space Compact Now gives back, and the storage total after it.
+      if (data.count > 0 && freeMb !== null) {
+        const by = data.freeByCollection || {};
+        lines.push(t("admin.maintenance.compactPreviewFree", {
+          mb: freeMb.toFixed(1),
+          report: Number(by.reportsnapshots || 0).toFixed(1),
+          npl: Number(by.nplaccountsnapshots || 0).toFixed(1)
+        }));
+        if (lastMongoUsage && typeof lastMongoUsage.totalMb === "number") {
+          lines.push(t("admin.maintenance.compactPreviewAfter", {
+            now: lastMongoUsage.totalMb.toFixed(1),
+            after: Math.max(0, lastMongoUsage.totalMb - freeMb).toFixed(1),
+            plan: lastMongoUsage.planMb
+          }));
+        }
+      }
+      cp.previewResult.innerHTML = lines.map(l => escapeHtml(l)).join("<br>");
       cp.btnRun.disabled = data.count === 0;
     } catch (e) {
       console.error("compact preview failed:", e);
@@ -684,7 +705,7 @@
 
     const body = document.createElement("div");
     body.innerHTML = `
-      <p class="adm-modal-message">${t("admin.maintenance.compactConfirmMessage", { count: lastCompactPreview.count, months: lastCompactPreview.months, years: lastCompactPreview.years })}</p>
+      <p class="adm-modal-message">${t("admin.maintenance.compactConfirmMessage", { count: lastCompactPreview.count, months: lastCompactPreview.months, years: lastCompactPreview.years })}${lastCompactPreview.freeMb !== null ? ` ${escapeHtml(t("admin.maintenance.compactConfirmFree", { mb: lastCompactPreview.freeMb.toFixed(1) }))}` : ""}</p>
       <div class="adm-modal-footer">
         <button type="button" class="adm-btn" id="cpRunCancel">${t("admin.maintenance.cancel")}</button>
         <button type="button" class="adm-btn adm-btn-danger" id="cpRunConfirm">${t("admin.maintenance.confirmDelete")}</button>
