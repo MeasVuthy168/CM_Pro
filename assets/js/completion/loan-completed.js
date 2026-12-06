@@ -17,6 +17,7 @@
     month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), search: $("cpSearch"),
     list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
     menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
+    delPicked: $("btnDelPicked"), delMonth: $("btnDelMonth"), delCount: $("cpDelCount"),
     count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo")
   };
   const SHOWN = 300;
@@ -27,6 +28,11 @@
   let last = null;
   let reqSeq = 0;
   let sortState = { key: "completedOn", type: "date", dir: -1 };
+  // Admin: delete picked loans or a whole month by hand (owner, 07/12/2026).
+  let user = {};
+  try { user = JSON.parse(localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser") || "{}"); } catch (e) { /* ignore */ }
+  const isAdmin = String(user.role || "").toLowerCase() === "admin";
+  const picked = new Set();
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const usd = v => "$" + Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -37,7 +43,7 @@
   const statusText = r => t(r.status === "Written off" ? "completion.lc.writtenOff" : "completion.lc.paidOff");
   // Table columns: [sort key, type, i18n label, cell value for sorting, cell HTML]
   const COLS = [
-    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
+    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `${isAdmin ? `<input type="checkbox" class="cp-pick" data-key="${esc(r.key)}"${picked.has(r.key) ? " checked" : ""} aria-label="${esc(r.key)}">` : ""}<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
     ["key", "text", "completion.lc.colKey", r => r.key, r => esc(r.key)],
     ["co", "text", "completion.lc.co", r => r.coName || r.coId || "", r => esc(r.coName || r.coId || "—")],
     ["coResp", "text", "completion.lc.coResp", r => r.coRespName || "", r => esc(r.coRespName || "—")],
@@ -67,7 +73,8 @@
     el.head.innerHTML = `<tr>${COLS.map(([key, type, label]) => {
       const on = sortState.key === key ? (sortState.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
       const num = type === "number" ? " cp-num" : "";
-      return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(on + num).trim()}${key === "_name" ? " cr-name-col" : ""}">${esc(t(label))}</th>`;
+      const all = key === "_name" && isAdmin ? `<input type="checkbox" class="cp-pick-all" aria-label="${esc(t("completion.lc.pickAll"))}">` : "";
+      return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(on + num).trim()}${key === "_name" ? " cr-name-col" : ""}">${all}${esc(t(label))}</th>`;
     }).join("")}</tr>`;
   }
 
@@ -75,6 +82,57 @@
     renderHead();
     el.body.innerHTML = sortedRows(rows).slice(0, SHOWN).map((r, i) =>
       `<tr>${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
+    paintPicks();
+  }
+
+  // ---- Admin delete ----
+  const visiblePicks = () => [...el.body.querySelectorAll("input.cp-pick")].filter(c => c.closest("tr").offsetParent !== null);
+  function paintPicks() {
+    if (!isAdmin) return;
+    if (last) { const have = new Set(last.rows.map(r => r.key)); [...picked].forEach(k => { if (!have.has(k)) picked.delete(k); }); }
+    el.delCount.textContent = picked.size ? ` (${picked.size.toLocaleString()})` : "";
+    el.delPicked.disabled = !picked.size;
+    el.delMonth.disabled = !(last && last.rows.length);
+    const all = el.head.querySelector(".cp-pick-all");
+    const vis = visiblePicks();
+    if (all) {
+      const n = vis.filter(c => c.checked).length;
+      all.checked = vis.length > 0 && n === vis.length;
+      all.indeterminate = n > 0 && n < vis.length;
+    }
+  }
+
+  async function del(body, question) {
+    if (!window.confirm(question)) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/completion/delete`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.message || "delete failed");
+      toast(t("completion.lc.deleted", { n: (data.deleted || 0).toLocaleString() }), "success");
+      return true;
+    } catch (e) {
+      console.error("loan completed delete failed:", e);
+      toast(t("completion.lc.deleteFailed") + (e.message ? `: ${e.message}` : ""), "error");
+      return false;
+    }
+  }
+
+  async function deletePicked() {
+    if (!picked.size) return;
+    if (await del({ keys: [...picked] }, t("completion.lc.confirmDelPicked", { n: picked.size.toLocaleString() }))) { picked.clear(); load(); }
+  }
+
+  // A whole month: every loan completed in it, whatever the branch / CO /
+  // class filters or the search show. Asked twice.
+  async function deleteMonths() {
+    if (!last || !last.rows.length) return;
+    const months = last.pickedMonths || [last.month];
+    if (!window.confirm(t("completion.lc.confirmDelMonth", { month: months.map(monthLabel).join(", ") }))) return;
+    for (const m of months) await del({ month: m }, t("completion.lc.confirmDelMonthAgain", { month: monthLabel(m) }));
+    picked.clear();
+    load();
   }
 
   // Every filter picks several values (multi-select.js); none = all.
@@ -214,6 +272,25 @@
     sel.addEventListener("change", load);
   });
   el.exp.addEventListener("click", exportExcel);
+
+  if (isAdmin) {
+    el.delPicked.hidden = el.delMonth.hidden = false;
+    el.delPicked.addEventListener("click", deletePicked);
+    el.delMonth.addEventListener("click", deleteMonths);
+    el.body.addEventListener("change", e => {
+      const c = e.target.closest("input.cp-pick");
+      if (!c) return;
+      if (c.checked) picked.add(c.dataset.key); else picked.delete(c.dataset.key);
+      paintPicks();
+    });
+    el.head.addEventListener("click", e => { if (e.target.closest(".cp-pick-all")) e.stopPropagation(); }, true);
+    el.head.addEventListener("change", e => {
+      const all = e.target.closest(".cp-pick-all");
+      if (!all) return;
+      visiblePicks().forEach(c => { c.checked = all.checked; if (all.checked) picked.add(c.dataset.key); else picked.delete(c.dataset.key); });
+      paintPicks();
+    });
+  }
 
   // Header click: sort (▲ / ▼); the ▾ button opens the column filter instead.
   el.head.addEventListener("click", e => {

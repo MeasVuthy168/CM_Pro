@@ -118,3 +118,11 @@
    other fields; the fifth filter spans the row. */
 .cp-field .ms-btn { height: 40px; background: var(--cr-page-bg); }
 .cp-filters > .cp-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Admin delete: a pick box in the Name column, red menu items. */
+.cp-table input.cp-pick, .cp-table input.cp-pick-all { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: middle; accent-color: #1A2E57; cursor: pointer; }
+.cp-table thead input.cp-pick-all { accent-color: #FFD700; }
+.arrears-menu-dropdown button.cp-menu-danger { color: #DC2626; }
+[data-theme="dark"] .arrears-menu-dropdown button.cp-menu-danger, [data-theme="darkgray"] .arrears-menu-dropdown button.cp-menu-danger { color: #FCA5A5; }
+.arrears-menu-dropdown button[hidden] { display: none; }
+.cp-menu-glyph { display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
