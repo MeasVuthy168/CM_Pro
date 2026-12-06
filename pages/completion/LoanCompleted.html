@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Loan Completed</title>
+<meta name="theme-color" content="#0e1b3c">
+<script>
+  document.documentElement.setAttribute(
+    "data-theme",
+    (function(){var t=localStorage.getItem("cm_theme")||"auto";return t==="auto"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;})()
+  );
+</script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../../assets/css/creditreport/creditreport.css">
+<link rel="stylesheet" href="../../assets/css/completion.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
+<link rel="expect" href="#cm-pt-parsed" blocking="render">
+<link rel="preload" href="/CM_Pro/assets/fonts/Krasar-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<script src="/CM_Pro/shared/page-transition.js"></script>
+<script src="/CM_Pro/shared/sw-register.js"></script>
+</head>
+<body data-title-key="completion.lc.title" data-back="/CM_Pro/pages/completion/index.html">
+<div id="offlineBanner" data-i18n="common.offline">No Internet Connection</div>
+<script src="../../config/api.js"></script>
+<script src="/CM_Pro/shared/touch-polish.js"></script>
+<script src="../../config/auth.js"></script>
+<script src="../../config/session.js"></script>
+<script src="/CM_Pro/shared/topbar.js"></script>
+<script src="/CM_Pro/shared/theme.js"></script>
+<script src="/CM_Pro/shared/language.js"></script>
+<script src="/CM_Pro/shared/i18n.js"></script>
+<script src="/CM_Pro/shared/i18n/common.js"></script>
+<script src="/CM_Pro/shared/i18n/core.js"></script>
+<script src="/CM_Pro/shared/i18n/completion.js"></script>
+<script src="/CM_Pro/assets/js/global-splash.js"></script>
+<script src="/CM_Pro/assets/js/toast.js"></script>
+<div id="topbar-container"></div>
+<div class="page-container cp-page">
+
+<div class="cp-kpis" id="cpKpis">
+<div class="cp-kpi cp-kpi-main"><b id="cpKpiCount">–</b><span data-i18n="completion.lc.kpiCount">Loans completed</span><small id="cpKpiWo"></small></div>
+<div class="cp-kpi"><b id="cpKpiSize">–</b><span data-i18n="completion.lc.kpiLoanSize">Total loan size</span></div>
+<div class="cp-kpi"><b id="cpKpiOs">–</b><span data-i18n="completion.lc.kpiOs">Last OS balance</span></div>
+</div>
+
+<div class="cp-card">
+<div class="cp-filters">
+<label class="cp-field"><span data-i18n="completion.lc.month">Month</span><select id="cpMonth"></select></label>
+<label class="cp-field"><span data-i18n="completion.lc.branch">Branch</span><select id="cpBranch"></select></label>
+<label class="cp-field cp-field-wide"><span data-i18n="completion.lc.co">Credit Officer</span><select id="cpCo"></select></label>
+</div>
+<div class="cp-searchrow">
+<input type="search" id="cpSearch" class="cp-search" autocomplete="off" data-i18n-placeholder="completion.lc.search" placeholder="Search LD / CIF / name">
+<button type="button" class="cp-btn cp-btn-excel" id="cpExport" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span data-i18n="completion.lc.export">Excel</span></button>
+</div>
+<div class="cp-list" id="cpList"></div>
+<p class="cp-note" id="cpSyncNote"></p>
+<p class="cp-note" data-i18n="completion.lc.howNote"></p>
+<button type="button" class="cp-btn cp-btn-sync" id="cpSync" hidden><span data-i18n="completion.lc.sync">Compare OS now</span></button>
+</div>
+
+</div>
+<div id="bottomnav-container"></div>
+<script src="/CM_Pro/assets/js/notification-badge.js"></script>
+<script src="../../assets/js/completion/loan-completed.js"></script>
+<script src="../../assets/js/completion/completion-loader.js"></script>
+</body>
+</html>

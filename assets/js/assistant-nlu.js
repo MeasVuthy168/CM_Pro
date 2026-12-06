@@ -110,7 +110,7 @@
         { page: "lgs", keywords: LGS_WORDS },
         { page: "outArea", keywords: ["out of area arrears", "edit out-of-area", "កែសម្រួលarrearក្រៅតំបន់", "arrearក្រៅតំបន់"] },
         { page: "masterData", keywords: ["master data", "ទិន្នន័យមូលដ្ឋាន"] },
-        { page: "land", keywords: ["land classification", "land", "ចំណាត់ថ្នាក់ដីធ្លី", "ចំណាត់ថ្នាក់ដី", "ដីធ្លី"] },
+        { page: "land", keywords: ["completion", "loan completed", "project completion", "កម្ចីបានបញ្ចប់", "បញ្ចប់"] },
         { page: "loanCalculator", keywords: ["loan calculator", "loan calculate", "calculate loan", "calculator", "គណនាឥណទាន", "គណនាប្រាក់កម្ចី", "គណនាកម្ចី", "ម៉ាស៊ីនគិតលេខ"] },
         { page: "retirement", keywords: ["retirement", "retire", "និវត្តន៍"] },
         { page: "notifications", keywords: ["notification", "notifications", "ការជូនដំណឹង", "សារជូនដំណឹង"] },

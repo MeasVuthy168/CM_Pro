@@ -199,7 +199,7 @@ CMI18n.register({
   "assistant.page.outArea": { km: "កែសម្រួលឥណទានយឺតយ៉ាវក្រៅតំបន់", en: "Edit Out-of-Area Arrears" },
   "assistant.page.lgs": { km: "កម្ចីក្នុងដែនកំណត់ LGs", en: "LGs Loans" },
   "assistant.page.masterData": { km: "ទិន្នន័យមូលដ្ឋាន", en: "Master Data" },
-  "assistant.page.land": { km: "ចំណាត់ថ្នាក់ដីធ្លី", en: "Land Classification" },
+  "assistant.page.land": { km: "Completion", en: "Completion" },
   "assistant.page.loanCalculator": { km: "គណនាឥណទាន", en: "Loan Calculator" },
   "assistant.page.retirement": { km: "ចំនួនខែចូលនិវត្តន៍", en: "Retirement Left" },
   "assistant.page.notifications": { km: "ការជូនដំណឹង", en: "Notifications" },

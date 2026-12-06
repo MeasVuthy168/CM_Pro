@@ -124,6 +124,7 @@
 [data-theme="dark"] .dashboard-card-icon[src$="/spot-check.png"],[data-theme="darkgray"] .dashboard-card-icon[src$="/spot-check.png"]{content:url("../icons/menu/spot-check-dark.png")}
 [data-theme="dark"] .dashboard-card-icon[src$="/master-data.png"],[data-theme="darkgray"] .dashboard-card-icon[src$="/master-data.png"]{content:url("../icons/menu/master-data-dark.png")}
 [data-theme="dark"] .dashboard-card-icon[src$="/land-classification.png"],[data-theme="darkgray"] .dashboard-card-icon[src$="/land-classification.png"]{content:url("../icons/menu/land-classification-dark.png")}
+[data-theme="dark"] .dashboard-card-icon[src$="/completion.png"],[data-theme="darkgray"] .dashboard-card-icon[src$="/completion.png"]{content:url("../icons/menu/completion-dark.png")}
 [data-theme="dark"] .dashboard-card-icon[src$="/credit-report.png"],[data-theme="darkgray"] .dashboard-card-icon[src$="/credit-report.png"]{content:url("../icons/menu/credit-report-dark.png")}
 [data-theme="dark"] .dashboard-card-icon[src$="/loan-calculator.png"],[data-theme="darkgray"] .dashboard-card-icon[src$="/loan-calculator.png"]{content:url("../icons/menu/loan-calculator-dark.png")}
 [data-theme="dark"] .dashboard-card-icon[src$="/retirement-left.png"],[data-theme="darkgray"] .dashboard-card-icon[src$="/retirement-left.png"]{content:url("../icons/menu/retirement-left-dark.png")}
