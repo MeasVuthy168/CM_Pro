@@ -528,6 +528,15 @@ CMI18n.register({
     km: "ខែបិទចំនួន {months} នឹងបង្រួម (លុប {monthCount} ជួរ រក្សាទុកថ្ងៃចុងខែ) និងឆ្នាំចាស់ចំនួន {years} (លុប {yearCount} ជួរ រក្សាទុកថ្ងៃចុងឆ្នាំ) — សរុប {count} ជួរ។",
     en: "{months} closed month(s) to compact ({monthCount} row(s), each month's last day kept) and {years} old year(s) ({yearCount} row(s), each year's last day kept) — {count} row(s) in total."
   },
+  "admin.maintenance.compactPreviewFree": {
+    km: "ទំហំដែលនឹងទំនេរ ≈ {mb} MB (reportsnapshots {report} MB · nplaccountsnapshots {npl} MB)",
+    en: "Space freed ≈ {mb} MB (reportsnapshots {report} MB · nplaccountsnapshots {npl} MB)"
+  },
+  "admin.maintenance.compactPreviewAfter": {
+    km: "Storage ក្រោយ Compact ≈ {after} MB / {plan} MB (ឥឡូវ {now} MB)",
+    en: "Storage after Compact ≈ {after} MB / {plan} MB (now {now} MB)"
+  },
+  "admin.maintenance.compactConfirmFree": { km: "ទំហំដែលនឹងទំនេរ ≈ {mb} MB។", en: "Frees ≈ {mb} MB." },
   "admin.maintenance.compactPreviewEmpty": {
     km: "គ្មានខែ ឬឆ្នាំណាមួយត្រូវបង្រួមទេ — ទិន្នន័យទាំងអស់ត្រូវបានបង្រួមរួចហើយ ឬនៅក្នុងរយៈពេលដែលត្រូវរក្សាទុក។",
     en: "Nothing needs compacting — everything's already compacted or still inside the kept period."
