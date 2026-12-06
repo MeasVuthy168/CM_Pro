@@ -52,10 +52,21 @@
   function toolFor(name) {
     const n = String(name).toLowerCase();
     if (STATIC[n]) return STATIC[n];
-    const has = (id) => { const sel = document.getElementById(id); return sel && [...sel.options].some(o => String(o.value).toLowerCase() === n); };
+    // by key, or by the MongoDB collection names the server lists for it
+    // (notifications → Notification, also notificationreads …; 06/12/2026)
+    const has = (id) => { const sel = document.getElementById(id); return sel && [...sel.options].some(o => String(o.value).toLowerCase() === n || String(o.dataset.colls || "").toLowerCase().split(",").includes(n)); };
     if (has("mtCollection")) return "old";
     if (has("wpCollection")) return "wipe";
     return "";
+  }
+  // Open the tool with that collection already chosen.
+  function pick(tool, name) {
+    const id = tool === "old" ? "mtCollection" : tool === "wipe" ? "wpCollection" : "";
+    const sel = id && document.getElementById(id);
+    if (!sel) return;
+    const n = String(name).toLowerCase();
+    const o = [...sel.options].find(o => String(o.value).toLowerCase() === n || String(o.dataset.colls || "").toLowerCase().split(",").includes(n));
+    if (o && sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event("change")); }
   }
   function annotate() {
     document.querySelectorAll("#mtMongoSources .mt-src").forEach(row => {
@@ -65,7 +76,7 @@
         go = document.createElement("button");
         go.type = "button"; go.className = "mt-go";
         go.textContent = t("admin.maintenance.goTool");
-        go.addEventListener("click", () => { show(row.dataset.go, true); bar.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        go.addEventListener("click", () => { show(row.dataset.go, true); pick(row.dataset.go, row.dataset.name); bar.scrollIntoView({ behavior: "smooth", block: "start" }); });
         row.lastElementChild.before(go);
       } else if (!tool && go) go.remove();
       if (tool) row.dataset.go = tool;
