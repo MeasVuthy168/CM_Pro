@@ -43,5 +43,23 @@ CMI18n.register({
   "completion.lc.coResp": { km: "ទទួលខុសត្រូវ", en: "Responsible" },
   "completion.lc.location": { km: "ទីតាំង", en: "Location" },
   "completion.lc.colStatus": { km: "ស្ថានភាព", en: "Status" },
+  "completion.lc.colCcy": { km: "រូបិយប័ណ្ណ", en: "CCY" },
+  "completion.lc.loanSizeUsd": { km: "ទំហំកម្ចី (USD)", en: "Loan size (USD)" },
+  "completion.lc.lastOsUsd": { km: "OS ចុងក្រោយ (USD)", en: "Last OS (USD)" },
+  // The column filter sheet (assets/js/creditreport/cr-colfilter.js), same as the Credit Report's.
+  "creditreport.colf.open": { km: "តម្រងជួរឈរ", en: "Filter column" },
+  "creditreport.colf.search": { km: "ស្វែងរក...", en: "Search..." },
+  "creditreport.colf.selectAll": { km: "ជ្រើសទាំងអស់", en: "Select all" },
+  "creditreport.colf.selectAllResults": { km: "ជ្រើសលទ្ធផលស្វែងរកទាំងអស់", en: "Select all search results" },
+  "creditreport.colf.blank": { km: "(ទទេ)", en: "(Blanks)" },
+  "creditreport.colf.none": { km: "គ្មានទិន្នន័យ", en: "No values" },
+  "creditreport.colf.clear": { km: "សម្អាតតម្រង", en: "Clear filter" },
+  "creditreport.colf.ok": { km: "យល់ព្រម", en: "OK" },
+  "creditreport.colf.sortAZ": { km: "តម្រៀប ក → អ", en: "Sort A → Z" },
+  "creditreport.colf.sortZA": { km: "តម្រៀប អ → ក", en: "Sort Z → A" },
+  "creditreport.colf.sortAsc": { km: "តម្រៀប តូច → ធំ", en: "Sort smallest → largest" },
+  "creditreport.colf.sortDesc": { km: "តម្រៀប ធំ → តូច", en: "Sort largest → smallest" },
+  "completion.lc.moreActions": { km: "សកម្មភាពផ្សេងទៀត", en: "More actions" },
+  "completion.lc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
   "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" }
 });

@@ -14,6 +14,7 @@
 </script>
 <link rel="stylesheet" href="../../assets/css/main.css">
 <link rel="stylesheet" href="../../assets/css/creditreport/creditreport.css">
+<link rel="stylesheet" href="../../assets/css/creditreport/cr-table.css">
 <link rel="stylesheet" href="../../assets/css/completion.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
@@ -38,6 +39,7 @@
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 <div id="topbar-container"></div>
+<div id="arrearsMenuWrap" class="arrears-menu-wrap"><button type="button" id="btnArrearsMenu" class="arrears-menu-toggle" aria-label="More actions" data-i18n-aria-label="completion.lc.moreActions">⋮</button><div id="arrearsMenuDropdown" class="arrears-menu-dropdown"><button type="button" id="btnExport" disabled><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt="" class="menu-icon"><span data-i18n="completion.lc.exportExcel">Export Excel</span></button></div></div>
 <div class="page-container cp-page">
 
 <div class="cp-kpis" id="cpKpis">
@@ -55,7 +57,12 @@
 </div>
 <div class="cp-searchrow">
 <input type="search" id="cpSearch" class="cp-search" autocomplete="off" data-i18n-placeholder="completion.lc.search" placeholder="Search LD / CIF / name">
-<button type="button" class="cp-btn cp-btn-excel" id="cpExport" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span data-i18n="completion.lc.export">Excel</span></button>
+</div>
+<div class="cp-table-wrap" id="cpTableWrap" hidden>
+<table id="crTable" class="cp-table">
+<thead id="crThead"></thead>
+<tbody id="crTbody"></tbody>
+</table>
 </div>
 <div class="cp-list" id="cpList"></div>
 <p class="cp-note" data-i18n="completion.lc.howNote"></p>
@@ -64,6 +71,7 @@
 </div>
 <div id="bottomnav-container"></div>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
+<script src="../../assets/js/creditreport/cr-colfilter.js"></script>
 <script src="../../assets/js/completion/loan-completed.js"></script>
 <script src="../../assets/js/completion/completion-loader.js"></script>
 </body>

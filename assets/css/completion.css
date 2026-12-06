@@ -54,30 +54,62 @@
 }
 .cp-btn svg { width: 18px; height: 18px; }
 .cp-btn:disabled { opacity: .5; cursor: default; }
-.cp-btn-excel { flex: none; color: #1d6f42; border-color: rgba(29,111,66,.45); }
-[data-theme="dark"] .cp-btn-excel, [data-theme="darkgray"] .cp-btn-excel { color: #6EE7A8; border-color: rgba(110,231,168,.4); }
 .cp-btn[hidden] { display: none; }
 
 .cp-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; transition: opacity .15s; }
 .cp-list.is-loading { opacity: .5; }
-.cp-row { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--cr-border); background: var(--cr-page-bg); }
-.cp-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cp-key { font-size: 14px; color: var(--cr-text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-chips { flex: none; display: inline-flex; gap: 4px; }
-.cp-chip.is-class { background: rgba(26,46,87,.08); color: var(--cr-text-muted); }
-.cp-chip { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-.cp-chip.is-paid { background: rgba(13,148,136,.13); color: #0F766E; }
-.cp-chip.is-wo { background: rgba(220,38,38,.12); color: #B91C1C; }
-[data-theme="dark"] .cp-chip.is-paid, [data-theme="darkgray"] .cp-chip.is-paid { color: #5EEAD4; }
-[data-theme="dark"] .cp-chip.is-wo, [data-theme="darkgray"] .cp-chip.is-wo { color: #FCA5A5; }
-.cp-name { margin-top: 2px; font-size: 14px; color: var(--cr-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-meta { margin-top: 2px; font-size: 12px; color: var(--cr-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-.cp-figs span { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--cr-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cp-figs small { font-size: 10.5px; font-weight: 400; color: var(--cr-text-muted); overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 380px) { .cp-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .cp-empty, .cp-more { padding: 18px 10px; text-align: center; font-size: 13px; color: var(--cr-text-muted); line-height: 1.5; }
 .cp-more { padding: 8px; font-size: 12px; }
 .cp-note { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--cr-text-muted); }
 .cp-note:empty { display: none; }
+
+/* Table like Daily Arrear: sort (▲/▼) and ▾ filter in each header
+   (cr-colfilter.js, styles in creditreport/cr-table.css). */
+.cp-table-wrap { margin-top: 12px; overflow: auto; max-height: 70vh; border: 1px solid var(--cr-border); border-radius: 12px; transition: opacity .15s; }
+.cp-table-wrap[hidden] { display: none; }
+.cp-table-wrap.is-loading { opacity: .5; }
+.cp-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cp-table thead th {
+  position: sticky; top: 0; z-index: 2; background: #1A2E57; color: #FFD700; text-align: left;
+  padding: 9px 20px 9px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; border-right: 1px solid #2f4670;
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.cp-table thead th::after { content: "↕"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: .6; font-size: 10px; }
+.cp-table thead th.cp-sort-asc::after { content: "▲"; opacity: 1; color: #fff; }
+.cp-table thead th.cp-sort-desc::after { content: "▼"; opacity: 1; color: #fff; }
+.cp-table td { padding: 8px; border-bottom: 1px solid var(--cr-border); color: var(--cr-text); white-space: nowrap; }
+.cp-table tbody tr:nth-child(even) td { background: rgba(26,46,87,.035); }
+.cp-table .cp-num { text-align: right; }
+.cp-table thead th.cp-num { text-align: right; }
+.cp-table .cr-name-col { position: sticky; left: 0; z-index: 1; background: var(--cr-card-bg, #fff); max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+.cp-table thead th.cr-name-col { z-index: 3; background: #1A2E57; }
+.cp-table tbody tr:nth-child(even) td.cr-name-col { background: var(--cr-card-bg, #fff); box-shadow: inset 0 0 0 999px rgba(26,46,87,.035); }
+.cp-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.cp-chip.is-class { background: rgba(26,46,87,.08); color: var(--cr-text-muted); }
+.cp-chip.is-paid { background: rgba(13,148,136,.13); color: #0F766E; }
+.cp-chip.is-wo { background: rgba(220,38,38,.12); color: #B91C1C; }
+[data-theme="dark"] .cp-chip.is-paid, [data-theme="darkgray"] .cp-chip.is-paid { color: #5EEAD4; }
+[data-theme="dark"] .cp-chip.is-wo, [data-theme="darkgray"] .cp-chip.is-wo { color: #FCA5A5; }
+.cp-page > .cp-card { max-width: 1200px; }
+.cp-searchrow .cp-search { flex: 1; }
+
+/* ⋮ menu in the topbar, like Daily Arrear. */
+.arrears-menu-wrap { position: relative; }
+.arrears-menu-toggle { width: 40px; height: 40px; border: none; border-radius: 12px; background: rgba(255,255,255,.15); color: #fff; font-size: 20px; font-weight: bold; cursor: pointer; line-height: 1; }
+.arrears-menu-toggle:active { transform: scale(.95); }
+.arrears-menu-dropdown {
+  display: none; position: absolute; top: 48px; right: 0; z-index: 200; flex-direction: column; gap: 4px;
+  min-width: 190px; width: max-content; padding: 6px; border-radius: 12px;
+  background: var(--cr-card-bg, #fff); border: 1px solid var(--cr-border); box-shadow: 0 8px 20px rgba(0,0,0,.4);
+}
+.arrears-menu-dropdown.show { display: flex; }
+.arrears-menu-dropdown button {
+  height: 38px; border: none; border-radius: 8px; background: transparent; color: var(--cr-text); cursor: pointer;
+  font-size: 14px; font-weight: 600; font-family: 'KRASAR', sans-serif; text-align: left; padding: 0 10px;
+  white-space: nowrap; display: flex; align-items: center; gap: 10px;
+}
+.arrears-menu-dropdown button:disabled { opacity: .45; cursor: default; }
+.arrears-menu-dropdown button .menu-icon { width: 20px; height: 20px; flex: 0 0 20px; object-fit: contain; }
+[data-theme="dark"] .arrears-menu-dropdown button .menu-icon, [data-theme="darkgray"] .arrears-menu-dropdown button .menu-icon { filter: brightness(0) invert(1); }
+.arrears-menu-dropdown button:not(:disabled):hover, .arrears-menu-dropdown button:not(:disabled):active { background: rgba(212,175,55,.25); }

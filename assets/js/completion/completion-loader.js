@@ -21,6 +21,11 @@
         const back = document.getElementById("topbarBackBtn");
         const to = document.body.dataset.back;
         if (back && to && window.cmNav) back.onclick = () => cmNav.back(to);
+        // The page's own ⋮ menu (Loan Completed) goes to the topbar's right,
+        // as Daily Arrear does.
+        const menuWrap = document.getElementById("arrearsMenuWrap");
+        const right = document.querySelector("#topbar-container .topbar-right");
+        if (menuWrap && right) right.insertBefore(menuWrap, right.firstChild);
       }
     } catch (e) {
       console.error(e);
