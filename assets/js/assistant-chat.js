@@ -684,6 +684,51 @@
         };
     }
 
+    // ---------- Loan Completed ----------
+    // GET /api/completion/loans: the latest month's loans that left OS,
+    // already limited to what this user may see (a CO: their own loans
+    // and their area). A branch named in the question narrows it.
+    async function answerCompleted(intent) {
+        let data;
+        try {
+            data = await API.get("/api/completion/loans");
+            if (!data || !data.ok) throw new Error("completion failed");
+        } catch (e) {
+            return { html: esc(t("assistant.loadFailed")) };
+        }
+        if (!data.months || !data.months.length) return { html: esc(t("assistant.completed.none")) };
+        const hit = N().matchBranch(intent.text, (data.branches || []).map(b => ({ branch: b })));
+        const rows = hit ? data.rows.filter(r => r.branch === hit.branch) : data.rows;
+        const num = n => (Number(n) || 0).toLocaleString("en-US");
+        const usd = n => "$" + (Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+        const wo = rows.filter(r => r.status === "Written off").length;
+        const size = rows.reduce((s, r) => s + (Number(r.loanSize) || 0), 0);
+        const month = /^\d{4}-\d{2}$/.test(data.month || "") ? `${data.month.slice(5)}/${data.month.slice(0, 4)}` : data.month;
+        const who = hit ? hit.branch : t("assistant.completed.yourScope");
+        // The top 3 by branch (several branches) or by officer.
+        const byBranch = new Set(rows.map(r => r.branch)).size > 1;
+        const counts = new Map();
+        rows.forEach(r => { const k = byBranch ? (r.branch || "—") : (r.coName || r.coId || "—"); counts.set(k, (counts.get(k) || 0) + 1); });
+        const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const lead = t("assistant.completed.lead", { who, month, n: num(rows.length), p: num(rows.length - wo), w: num(wo), size: usd(size) });
+        return {
+            html: `
+                <p>${esc(lead)}</p>
+                <div class="ac-card ac-lgs">
+                    <div class="ac-card-head">
+                        <span class="ac-card-who">${ico("clipboard", "ac-head-ico")}${esc(t("assistant.completed.title"))}</span>
+                        <span class="ac-card-date">${esc(month)}</span>
+                    </div>
+                    <div class="ac-lgs-tiles">
+                        <div class="ac-lgs-tile"><b>${num(rows.length - wo)}</b><span>${esc(t("assistant.completed.paid"))}</span></div>
+                        <div class="ac-lgs-tile ac-lgs-refin"><b>${num(wo)}</b><span>Written off</span></div>
+                    </div>
+                    ${top.length ? `<div class="ac-foot">${esc(t(byBranch ? "assistant.completed.topBranch" : "assistant.completed.topCo"))}: ${top.map(([k, n]) => `${esc(k)} (${num(n)})`).join(" · ")}</div>` : ""}
+                    <a class="ac-link" href="${esc(PAGE_URLS.land.replace("index.html", "LoanCompleted.html"))}">${esc(t("assistant.completed.open"))} ›</a>
+                </div>`
+        };
+    }
+
     async function answerAlerts() {
         try {
             const data = await API.get("/api/notifications/my?limit=50");
@@ -832,6 +877,8 @@
                 return answerWork(intent);
             case "lgs":
                 return answerLgs(intent);
+            case "completed":
+                return answerCompleted(intent);
             case "ask":
                 return answerAsk(intent, text);
             case "explain":

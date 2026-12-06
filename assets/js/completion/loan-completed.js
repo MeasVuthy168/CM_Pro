@@ -15,7 +15,7 @@
 
   const $ = id => document.getElementById(id);
   const el = {
-    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), search: $("cpSearch"),
+    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), cls: $("cpClass"), search: $("cpSearch"),
     list: $("cpList"), exp: $("cpExport"), sync: $("cpSync"), syncNote: $("cpSyncNote"),
     count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo")
   };
@@ -45,6 +45,7 @@
     if (el.month.value) qs.set("month", el.month.value);
     if (el.branch.value) qs.set("branch", el.branch.value);
     if (el.co.value) qs.set("co", el.co.value);
+    if (el.cls.value) qs.set("cls", el.cls.value);
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
     try {
@@ -67,6 +68,7 @@
     fillSelect(el.month, d.months.map(m => ({ value: m, label: monthLabel(m) })), d.month, "");
     fillSelect(el.branch, d.branches.map(b => ({ value: b, label: b })), el.branch.value, t("completion.lc.all"));
     fillSelect(el.co, d.cos.map(c => ({ value: c.id, label: c.name && c.name !== c.id ? `${c.name} (${c.id})` : c.id })), el.co.value, t("completion.lc.all"));
+    fillSelect(el.cls, (d.classes || []).map(c => ({ value: c, label: c })), el.cls.value, t("completion.lc.all"));
     el.month.disabled = !d.months.length;
 
     el.count.textContent = d.totals.count.toLocaleString();
@@ -92,12 +94,13 @@
       return `<div class="cp-row">
         <div class="cp-row-top">
           <b class="cp-key">${esc(r.key)}</b>
-          <span class="cp-chip ${wo ? "is-wo" : "is-paid"}">${esc(t(wo ? "completion.lc.writtenOff" : "completion.lc.paidOff"))}</span>
+          <span class="cp-chips">${r.loanClass ? `<span class="cp-chip is-class">${esc(r.loanClass)}</span>` : ""}<span class="cp-chip ${wo ? "is-wo" : "is-paid"}">${esc(t(wo ? "completion.lc.writtenOff" : "completion.lc.paidOff"))}</span></span>
         </div>
         <div class="cp-name">${esc(r.name || r.nameEn || "—")}</div>
         <div class="cp-meta">
           <span>${esc(r.coName || r.coId || "—")}${r.branch ? ` · ${esc(r.branch)}` : ""}${r.product ? ` · ${esc(r.product)}` : ""}</span>
         </div>
+        ${r.coRespName || r.location ? `<div class="cp-meta">${r.coRespName ? `${esc(t("completion.lc.coResp"))}: ${esc(r.coRespName)}` : ""}${r.coRespName && r.location ? " · " : ""}${esc(r.location || "")}</div>` : ""}
         <div class="cp-figs">
           <span><small>${esc(t("completion.lc.loanSize"))}</small>${usd(r.loanSize)}</span>
           <span><small>${esc(t("completion.lc.lastOs"))}</small>${usd2(r.osUsd)}</span>
@@ -136,10 +139,10 @@
       const ws = wb.addWorksheet("Loan Completed", { views: [{ state: "frozen", ySplit: 2 }] });
       const headers = [
         t("completion.lc.colNo"), t("completion.lc.colKey"), "CIF", t("completion.lc.colName"), "Name (EN)",
-        t("completion.lc.co"), "CO ID", t("completion.lc.branch"), t("completion.lc.colProduct"), "CCY",
+        t("completion.lc.co"), "CO ID", t("completion.lc.coResp"), t("completion.lc.branch"), t("completion.lc.location"), t("completion.lc.colProduct"), t("completion.lc.class"), "CCY",
         t("completion.lc.loanSize"), t("completion.lc.lastOs"), t("completion.lc.disbursed"), t("completion.lc.completedOn"), t("completion.lc.colStatus")
       ];
-      ws.columns = [6, 22, 12, 26, 26, 22, 10, 14, 16, 7, 13, 13, 12, 12, 13].map(width => ({ width }));
+      ws.columns = [6, 22, 12, 26, 26, 22, 10, 22, 14, 30, 16, 14, 7, 13, 13, 12, 12, 13].map(width => ({ width }));
       ws.mergeCells(1, 1, 1, headers.length);
       const title = ws.getCell(1, 1);
       title.value = t("completion.lc.exportTitle", { month: monthLabel(last.month), n: rows.length.toLocaleString() });
@@ -153,17 +156,17 @@
         c.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
       });
       rows.forEach((r, i) => {
-        const row = ws.addRow([i + 1, r.key, r.cif, r.name, r.nameEn, r.coName, r.coId, r.branch, r.product, r.ccy,
+        const row = ws.addRow([i + 1, r.key, r.cif, r.name, r.nameEn, r.coName, r.coId, r.coRespName, r.branch, r.location, r.product, r.loanClass, r.ccy,
           r.loanSize || 0, r.osUsd || 0, dmy(r.disbDate), dmy(r.completedOn),
           t(r.status === "Written off" ? "completion.lc.writtenOff" : "completion.lc.paidOff")]);
         row.eachCell({ includeEmpty: true }, (c, col) => {
           c.border = border;
-          if (col === 11 || col === 12) c.numFmt = "#,##0.00";
+          if (col === 14 || col === 15) c.numFmt = "#,##0.00";
         });
       });
-      const sum = ws.addRow(["", "", "", "", "", "", "", "", "", "", rows.reduce((s, r) => s + (r.loanSize || 0), 0), rows.reduce((s, r) => s + (r.osUsd || 0), 0)]);
+      const sum = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "", "", rows.reduce((s, r) => s + (r.loanSize || 0), 0), rows.reduce((s, r) => s + (r.osUsd || 0), 0)]);
       sum.font = { bold: true };
-      [11, 12].forEach(c => { sum.getCell(c).numFmt = "#,##0.00"; });
+      [14, 15].forEach(c => { sum.getCell(c).numFmt = "#,##0.00"; });
       ws.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: headers.length } };
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement("a");
@@ -207,6 +210,7 @@
   el.month.addEventListener("change", () => { el.branch.value = ""; el.co.value = ""; load(); });
   el.branch.addEventListener("change", () => { el.co.value = ""; load(); });
   el.co.addEventListener("change", load);
+  el.cls.addEventListener("change", load);
   el.exp.addEventListener("click", exportExcel);
   if (isAdmin) { el.sync.hidden = false; el.sync.addEventListener("click", syncNow); }
   window.addEventListener("cm-language-changed", () => { if (last) render(last); });

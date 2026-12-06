@@ -64,6 +64,8 @@
 .cp-row { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--cr-border); background: var(--cr-page-bg); }
 .cp-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cp-key { font-size: 14px; color: var(--cr-text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-chips { flex: none; display: inline-flex; gap: 4px; }
+.cp-chip.is-class { background: rgba(26,46,87,.08); color: var(--cr-text-muted); }
 .cp-chip { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 .cp-chip.is-paid { background: rgba(13,148,136,.13); color: #0F766E; }
 .cp-chip.is-wo { background: rgba(220,38,38,.12); color: #B91C1C; }

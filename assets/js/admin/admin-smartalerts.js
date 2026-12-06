@@ -653,3 +653,142 @@ function saButtonLoading(btn, on) {
   el.send.addEventListener("click", sendNow);
   load();
 })();
+
+/* ---------- Loan Completed (after an OS upload, 06/12/2026) ----------
+   GET/PUT /api/admin/loan-completed-alert (on / off, the last batch per
+   officer and per recipient) and POST .../send (send the last batch again). */
+(function () {
+  if (!window.CMAdmin) return;
+
+  const API_BASE = (window.API && window.API.BASE_URL) || "";
+  const t = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    toggle: $("lcaToggle"), lastRun: $("lcaLastRun"), preview: $("lcaBtnPreview"), send: $("lcaBtnSend"),
+    result: $("lcaResult"), body: $("lcaBody"), tableWrap: $("lcaTableWrap"),
+    recipients: $("lcaRecipients"), recipientsTitle: $("lcaRecipientsTitle"), empty: $("lcaEmpty"),
+    kOfficers: $("lcaKpiOfficers"), kLoans: $("lcaKpiLoans"), kPaid: $("lcaKpiPaid"), kWo: $("lcaKpiWo")
+  };
+  if (!el.toggle) return;
+
+  let enabled = true;
+  let batch = 0;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const dmy = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "");
+
+  async function api(path, opts = {}) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...opts,
+      headers: { Authorization: `Bearer ${window.CMAdmin.token}`, "Content-Type": "application/json", ...(opts.headers || {}) }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      const err = new Error(data.message || `HTTP ${res.status}`);
+      err.serverMessage = data.message;
+      throw err;
+    }
+    return data;
+  }
+
+  function setToggle(on) {
+    enabled = on;
+    el.toggle.classList.toggle("adm-toggle-on", on);
+    el.toggle.setAttribute("aria-checked", on ? "true" : "false");
+  }
+
+  function renderLast(last) {
+    el.lastRun.textContent = last
+      ? t("admin.loanCompletedAlert.lastRun", { os: dmy(last.completedOn), sent: last.sent || 0 })
+      : t("admin.loanCompletedAlert.neverRun");
+  }
+
+  function render(data) {
+    const list = data.officers || [];
+    const tot = data.totals || {};
+    batch = tot.count || 0;
+    el.result.hidden = false;
+    el.kOfficers.textContent = list.length;
+    el.kLoans.textContent = tot.count || 0;
+    el.kPaid.textContent = tot.paidOff || 0;
+    el.kWo.textContent = tot.writtenOff || 0;
+    el.tableWrap.hidden = el.recipientsTitle.hidden = el.recipients.hidden = !list.length;
+    el.empty.hidden = list.length > 0;
+    el.body.innerHTML = list.map((r) => `
+      <tr>
+        <td class="sa-who"><b>${esc(r.name || r.coId || "—")}</b><span class="sa-who-sub">${esc(r.coId)}${r.branch ? " · " + esc(r.branch) : ""}</span></td>
+        <td class="or-n or-hot">${r.count}</td>
+        <td class="or-n${r.writtenOff ? " or-hot" : ""}">${r.writtenOff || "–"}</td>
+      </tr>`).join("");
+    el.recipients.innerHTML = (data.recipients || []).map((p, i) => `
+      <details class="sa-recipient"${i === 0 ? " open" : ""}>
+        <summary>
+          <span class="adm-ico ${p.key === "role:admin" ? "adm-ico-users" : "adm-ico-bell"}" aria-hidden="true"></span>
+          <span class="sa-recipient-name">${esc(p.key === "role:admin" ? t("admin.smartAlerts.toAdmins") : p.key.replace(/^user:/, ""))}</span>
+          <span class="sa-count">${p.count}</span>
+        </summary>
+        <div class="sa-message">
+          <div class="sa-line"><b>${esc(p.title)}</b></div>
+          ${String(p.message || "").split("\n").map((l) => `<div class="sa-line">${esc(l)}</div>`).join("")}
+        </div>
+      </details>`).join("");
+  }
+
+  async function load(show) {
+    try {
+      const data = await api("/api/admin/loan-completed-alert");
+      setToggle(!!(data.settings && data.settings.enabled));
+      renderLast(data.last);
+      if (show) render(data);
+      return data;
+    } catch (e) {
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.loadFailed"), "error");
+      return null;
+    }
+  }
+
+  async function flip() {
+    const next = !enabled;
+    setToggle(next);
+    try {
+      await api("/api/admin/loan-completed-alert", { method: "PUT", body: JSON.stringify({ enabled: next }) });
+      AdminUI.toast(t(next ? "admin.loanCompletedAlert.on" : "admin.loanCompletedAlert.off"), "success");
+    } catch (e) {
+      setToggle(!next);
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+    }
+  }
+
+  async function runPreview() {
+    if (typeof saButtonLoading === "function") saButtonLoading(el.preview, true);
+    try {
+      await load(true);
+    } finally {
+      if (typeof saButtonLoading === "function") saButtonLoading(el.preview, false);
+      el.send.disabled = batch === 0;
+    }
+  }
+
+  async function sendNow() {
+    const ok = await AdminUI.confirm({
+      title: t("admin.loanCompletedAlert.sendConfirmTitle"),
+      message: t("admin.loanCompletedAlert.sendConfirm", { n: batch }),
+      confirmLabel: t("admin.smartAlerts.sendNow")
+    });
+    if (!ok) return;
+    el.send.disabled = true;
+    try {
+      const data = await api("/api/admin/loan-completed-alert/send", { method: "POST", body: "{}" });
+      AdminUI.toast(t("admin.smartAlerts.sent", { n: data.sent }), "success");
+      load(false);
+    } catch (e) {
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.sendFailed"), "error");
+    } finally {
+      el.send.disabled = batch === 0;
+    }
+  }
+
+  el.toggle.addEventListener("click", flip);
+  el.preview.addEventListener("click", runPreview);
+  el.send.addEventListener("click", sendNow);
+  load(false);
+})();

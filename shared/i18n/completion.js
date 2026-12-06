@@ -17,7 +17,7 @@ CMI18n.register({
   "completion.lc.branch": { km: "សាខា", en: "Branch" },
   "completion.lc.co": { km: "មន្ត្រីឥណទាន", en: "Credit Officer" },
   "completion.lc.all": { km: "ទាំងអស់", en: "All" },
-  "completion.lc.search": { km: "ស្វែងរក LD / CIF / ឈ្មោះ", en: "Search LD / CIF / name" },
+  "completion.lc.search": { km: "ស្វែងរក LD / CIF / ឈ្មោះ / ទីតាំង", en: "Search LD / CIF / name / location" },
   "completion.lc.kpiCount": { km: "កម្ចីបានបញ្ចប់", en: "Loans completed" },
   "completion.lc.kpiLoanSize": { km: "ទំហំកម្ចីសរុប", en: "Total loan size" },
   "completion.lc.kpiOs": { km: "សមតុល្យចុងក្រោយ", en: "Last OS balance" },
@@ -45,6 +45,9 @@ CMI18n.register({
   "completion.lc.colKey": { km: "LD-CIF", en: "LD-CIF" },
   "completion.lc.colName": { km: "ឈ្មោះ", en: "Name" },
   "completion.lc.colProduct": { km: "ផលិតផល", en: "Product" },
+  "completion.lc.class": { km: "ចំណាត់ថ្នាក់", en: "Class" },
+  "completion.lc.coResp": { km: "ទទួលខុសត្រូវ", en: "Responsible" },
+  "completion.lc.location": { km: "ទីតាំង", en: "Location" },
   "completion.lc.colStatus": { km: "ស្ថានភាព", en: "Status" },
   "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" }
 });

@@ -378,6 +378,57 @@
       </div>
 
       <!-- ========================= -->
+      <!-- LOAN COMPLETED (after an OS upload) — GET/PUT -->
+      <!-- /api/admin/loan-completed-alert, POST .../send (06/12/2026) -->
+      <!-- ========================= -->
+      <div class="adm-card sa-card" data-panel="or" id="lcaCard">
+        <div class="sa-card-head">
+          <div class="adm-card-label">
+            <span class="adm-ico adm-ico-bell" aria-hidden="true"></span>
+            <span data-i18n="admin.loanCompletedAlert.label">Loan Completed — after an OS upload</span>
+          </div>
+          <button type="button" class="adm-toggle-switch" id="lcaToggle" role="switch" aria-checked="false">
+            <span class="adm-toggle-knob"></span>
+          </button>
+        </div>
+        <p class="adm-modal-message" data-i18n="admin.loanCompletedAlert.explain">After each OS upload, the new OS is compared with the previous one. Each Credit Officer / FSRO is told which of their loans (owner or area) completed; branch managers get their branch and Admin gets all.</p>
+        <p class="sa-compare" id="lcaLastRun"></p>
+        <div class="adm-modal-footer sa-actions sa-actions-start">
+          <button type="button" class="adm-btn" id="lcaBtnPreview">
+            <span class="adm-ico adm-ico-eye" aria-hidden="true"></span>
+            <span data-i18n="admin.smartAlerts.preview">Preview</span>
+          </button>
+          <button type="button" class="adm-btn adm-btn-primary" id="lcaBtnSend" disabled>
+            <span class="adm-ico adm-ico-bell" aria-hidden="true"></span>
+            <span data-i18n="admin.smartAlerts.sendNow">Send Now</span>
+          </button>
+        </div>
+        <div id="lcaResult" hidden>
+          <div class="sa-kpis or-kpis">
+            <div class="sa-kpi"><b id="lcaKpiOfficers">0</b><span data-i18n="admin.officerReminders.kpiOfficers">Officers</span></div>
+            <div class="sa-kpi"><b id="lcaKpiLoans">0</b><span data-i18n="admin.loanCompletedAlert.kpiLoans">Loans completed</span></div>
+            <div class="sa-kpi"><b id="lcaKpiPaid">0</b><span data-i18n="admin.loanCompletedAlert.kpiPaid">Paid off</span></div>
+            <div class="sa-kpi"><b id="lcaKpiWo">0</b><span data-i18n="admin.loanCompletedAlert.kpiWo">Written off</span></div>
+          </div>
+          <div id="lcaTableWrap" class="sa-table-wrap">
+            <table class="adm-table sa-table">
+              <thead>
+                <tr>
+                  <th data-i18n="admin.officerReminders.colOfficer">Officer</th>
+                  <th data-i18n="admin.loanCompletedAlert.colLoans">Loans</th>
+                  <th data-i18n="admin.loanCompletedAlert.colWo">Written off</th>
+                </tr>
+              </thead>
+              <tbody id="lcaBody"></tbody>
+            </table>
+          </div>
+          <h3 class="sa-sub" id="lcaRecipientsTitle" data-i18n="admin.smartAlerts.recipientsTitle">Recipients &amp; message preview</h3>
+          <div class="sa-recipients" id="lcaRecipients"></div>
+          <p class="sa-empty" id="lcaEmpty" hidden data-i18n="admin.loanCompletedAlert.none">No completed loans in the last OS comparison.</p>
+        </div>
+      </div>
+
+      <!-- ========================= -->
       <!-- CM PRO AI COMPARISON — GET/PUT /api/admin/assistant/settings -->
       <!-- What every user's chat cards compare against by default; users -->
       <!-- can still switch on each card. -->
