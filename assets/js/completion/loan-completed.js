@@ -2,7 +2,9 @@
    loan-completed.js — Completion › Loan Completed (owner, 06/12/2026)
    Loans that were in the previous OS and are gone from the new one
    (GET /api/completion/loans): KPI, filters by month / branch / officer,
-   search by LD / CIF / name, the list and an Excel export. The OS
+   search by LD / CIF / name, a table like Daily Arrear (sort and
+   Excel-style ▾ filter in each header, cr-colfilter.js) and an Excel
+   export in the ⋮ menu. Loan Size / Last OS are USD (OS K / N). The OS
    comparison runs on the server by itself after each OS upload.
    ===================================================== */
 (function () {
@@ -13,7 +15,8 @@
   const $ = id => document.getElementById(id);
   const el = {
     month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), cls: $("cpClass"), search: $("cpSearch"),
-    list: $("cpList"), exp: $("cpExport"),
+    list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
+    menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
     count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo")
   };
   const SHOWN = 300;
@@ -23,12 +26,55 @@
   }
   let last = null;
   let reqSeq = 0;
+  let sortState = { key: "completedOn", type: "date", dir: -1 };
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const usd = v => "$" + Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
   const usd2 = v => "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dmy = k => (/^\d{4}-\d{2}-\d{2}$/.test(k || "") ? `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)}` : (k || "—"));
   const monthLabel = m => (/^\d{4}-\d{2}$/.test(m || "") ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : m);
+
+  const statusText = r => t(r.status === "Written off" ? "completion.lc.writtenOff" : "completion.lc.paidOff");
+  // Table columns: [sort key, type, i18n label, cell value for sorting, cell HTML]
+  const COLS = [
+    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
+    ["key", "text", "completion.lc.colKey", r => r.key, r => esc(r.key)],
+    ["co", "text", "completion.lc.co", r => r.coName || r.coId || "", r => esc(r.coName || r.coId || "—")],
+    ["coResp", "text", "completion.lc.coResp", r => r.coRespName || "", r => esc(r.coRespName || "—")],
+    ["branch", "text", "completion.lc.branch", r => r.branch || "", r => esc(r.branch || "—")],
+    ["location", "text", "completion.lc.location", r => r.location || "", r => esc(r.location || "—")],
+    ["product", "text", "completion.lc.colProduct", r => r.product || "", r => esc(r.product || "—")],
+    ["cls", "text", "completion.lc.class", r => r.loanClass || "", r => (r.loanClass ? `<span class="cp-chip is-class">${esc(r.loanClass)}</span>` : "—")],
+    ["ccy", "text", "completion.lc.colCcy", r => r.ccy || "", r => esc(r.ccy || "—")],
+    ["loanSize", "number", "completion.lc.loanSizeUsd", r => r.loanSize || 0, r => usd(r.loanSize)],
+    ["osUsd", "number", "completion.lc.lastOsUsd", r => r.osUsd || 0, r => usd2(r.osUsd)],
+    ["disbDate", "date", "completion.lc.disbursed", r => r.disbDate || "", r => dmy(r.disbDate)],
+    ["completedOn", "date", "completion.lc.completedOn", r => r.completedOn || "", r => dmy(r.completedOn)],
+    ["status", "text", "completion.lc.colStatus", r => statusText(r), r => `<span class="cp-chip ${r.status === "Written off" ? "is-wo" : "is-paid"}">${esc(statusText(r))}</span>`]
+  ];
+
+  function sortedRows(rows) {
+    const col = COLS.find(c => c[0] === sortState.key);
+    if (!col) return rows;
+    const val = col[3], dir = sortState.dir;
+    const cmp = col[1] === "number" ? (a, b) => val(a) - val(b)
+      : (a, b) => String(val(a)).localeCompare(String(val(b)), undefined, { numeric: true, sensitivity: "base" });
+    return rows.slice().sort((a, b) => cmp(a, b) * dir);
+  }
+
+  function renderHead() {
+    el.head.innerHTML = `<tr>${COLS.map(([key, type, label]) => {
+      const on = sortState.key === key ? (sortState.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
+      const num = type === "number" ? " cp-num" : "";
+      return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(on + num).trim()}${key === "_name" ? " cr-name-col" : ""}">${esc(t(label))}</th>`;
+    }).join("")}</tr>`;
+  }
+
+  function renderTable(rows) {
+    renderHead();
+    el.body.innerHTML = sortedRows(rows).slice(0, SHOWN).map((r, i) =>
+      `<tr>${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
+  }
 
   function fillSelect(sel, items, value, allLabel) {
     sel.innerHTML = (allLabel ? `<option value="">${esc(allLabel)}</option>` : "") +
@@ -45,6 +91,7 @@
     if (el.cls.value) qs.set("cls", el.cls.value);
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
+    el.wrap.classList.add("is-loading");
     try {
       const res = await fetch(`${API_BASE}/api/completion/loans?${qs}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (res.status === 401) { location.replace("/CM_Pro/login.html"); return; }
@@ -55,9 +102,9 @@
       render(data);
     } catch (e) {
       console.error("loan completed load failed:", e);
-      if (seq === reqSeq) el.list.innerHTML = `<div class="cp-empty">${esc(t("completion.lc.loadFailed"))}</div>`;
+      if (seq === reqSeq) { el.wrap.hidden = true; el.list.innerHTML = `<div class="cp-empty">${esc(t("completion.lc.loadFailed"))}</div>`; }
     } finally {
-      if (seq === reqSeq) el.list.classList.remove("is-loading");
+      if (seq === reqSeq) { el.list.classList.remove("is-loading"); el.wrap.classList.remove("is-loading"); }
     }
   }
 
@@ -74,36 +121,15 @@
     el.wo.textContent = d.totals.writtenOff ? t("completion.lc.kpiWo", { n: d.totals.writtenOff.toLocaleString() }) : "";
     el.exp.disabled = !d.rows.length;
 
-    if (!d.months.length) {
-      el.list.innerHTML = `<div class="cp-empty">${esc(t("completion.lc.noData"))}</div>`;
+    const msg = !d.months.length ? "completion.lc.noData" : (!d.rows.length ? "completion.lc.empty" : "");
+    el.wrap.hidden = !!msg;
+    if (msg) {
+      el.head.innerHTML = el.body.innerHTML = "";
+      el.list.innerHTML = `<div class="cp-empty">${esc(t(msg))}</div>`;
       return;
     }
-    if (!d.rows.length) {
-      el.list.innerHTML = `<div class="cp-empty">${esc(t("completion.lc.empty"))}</div>`;
-      return;
-    }
-    const rows = d.rows.slice(0, SHOWN).map(r => {
-      const wo = r.status === "Written off";
-      return `<div class="cp-row">
-        <div class="cp-row-top">
-          <b class="cp-key">${esc(r.key)}</b>
-          <span class="cp-chips">${r.loanClass ? `<span class="cp-chip is-class">${esc(r.loanClass)}</span>` : ""}<span class="cp-chip ${wo ? "is-wo" : "is-paid"}">${esc(t(wo ? "completion.lc.writtenOff" : "completion.lc.paidOff"))}</span></span>
-        </div>
-        <div class="cp-name">${esc(r.name || r.nameEn || "—")}</div>
-        <div class="cp-meta">
-          <span>${esc(r.coName || r.coId || "—")}${r.branch ? ` · ${esc(r.branch)}` : ""}${r.product ? ` · ${esc(r.product)}` : ""}</span>
-        </div>
-        ${r.coRespName || r.location ? `<div class="cp-meta">${r.coRespName ? `${esc(t("completion.lc.coResp"))}: ${esc(r.coRespName)}` : ""}${r.coRespName && r.location ? " · " : ""}${esc(r.location || "")}</div>` : ""}
-        <div class="cp-figs">
-          <span><small>${esc(t("completion.lc.loanSize"))}</small>${usd(r.loanSize)}</span>
-          <span><small>${esc(t("completion.lc.lastOs"))}</small>${usd2(r.osUsd)}</span>
-          <span><small>${esc(t("completion.lc.disbursed"))}</small>${dmy(r.disbDate)}</span>
-          <span><small>${esc(t("completion.lc.completedOn"))}</small>${dmy(r.completedOn)}</span>
-        </div>
-      </div>`;
-    }).join("");
-    const more = d.rows.length > SHOWN ? `<div class="cp-more">${esc(t("completion.lc.more", { n: SHOWN }))}</div>` : "";
-    el.list.innerHTML = rows + more;
+    renderTable(d.rows);
+    el.list.innerHTML = d.rows.length > SHOWN ? `<div class="cp-more">${esc(t("completion.lc.more", { n: SHOWN }))}</div>` : "";
   }
 
   // ---- Excel export (every row of the current selection) ----
@@ -127,13 +153,13 @@
     el.exp.disabled = true;
     try {
       await loadExcelJs();
-      const rows = last.rows;
+      const rows = sortedRows(last.rows);
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet("Loan Completed", { views: [{ state: "frozen", ySplit: 2 }] });
       const headers = [
         t("completion.lc.colNo"), t("completion.lc.colKey"), "CIF", t("completion.lc.colName"), "Name (EN)",
         t("completion.lc.co"), "CO ID", t("completion.lc.coResp"), t("completion.lc.branch"), t("completion.lc.location"), t("completion.lc.colProduct"), t("completion.lc.class"), "CCY",
-        t("completion.lc.loanSize"), t("completion.lc.lastOs"), t("completion.lc.disbursed"), t("completion.lc.completedOn"), t("completion.lc.colStatus")
+        t("completion.lc.loanSizeUsd"), t("completion.lc.lastOsUsd"), t("completion.lc.disbursed"), t("completion.lc.completedOn"), t("completion.lc.colStatus")
       ];
       ws.columns = [6, 22, 12, 26, 26, 22, 10, 22, 14, 30, 16, 14, 7, 13, 13, 12, 12, 13].map(width => ({ width }));
       ws.mergeCells(1, 1, 1, headers.length);
@@ -151,7 +177,7 @@
       rows.forEach((r, i) => {
         const row = ws.addRow([i + 1, r.key, r.cif, r.name, r.nameEn, r.coName, r.coId, r.coRespName, r.branch, r.location, r.product, r.loanClass, r.ccy,
           r.loanSize || 0, r.osUsd || 0, dmy(r.disbDate), dmy(r.completedOn),
-          t(r.status === "Written off" ? "completion.lc.writtenOff" : "completion.lc.paidOff")]);
+          statusText(r)]);
         row.eachCell({ includeEmpty: true }, (c, col) => {
           c.border = border;
           if (col === 14 || col === 15) c.numFmt = "#,##0.00";
@@ -184,6 +210,26 @@
   el.co.addEventListener("change", load);
   el.cls.addEventListener("change", load);
   el.exp.addEventListener("click", exportExcel);
+
+  // Header click: sort (▲ / ▼); the ▾ button opens the column filter instead.
+  el.head.addEventListener("click", e => {
+    const th = e.target.closest("th[data-sort-key]");
+    if (!th || e.target.closest(".cr-colf-btn") || !last) return;
+    const key = th.dataset.sortKey;
+    sortState = { key, type: th.dataset.sortType, dir: sortState.key === key ? -sortState.dir : (th.dataset.sortType === "text" ? 1 : -1) };
+    renderTable(last.rows);
+  });
+  if (window.CRColFilter) {
+    CRColFilter.init({ sort: (key, type, dir) => { sortState = { key, type, dir }; if (last) renderTable(last.rows); }, items: () => null });
+  }
+
+  // ⋮ menu (moved into the topbar by completion-loader.js)
+  if (el.menuBtn && el.menu) {
+    el.menuBtn.addEventListener("click", e => { e.stopPropagation(); el.menu.classList.toggle("show"); });
+    el.menu.addEventListener("click", e => { if (e.target.closest("button")) el.menu.classList.remove("show"); });
+    document.addEventListener("click", e => { if (!el.menu.contains(e.target) && e.target !== el.menuBtn) el.menu.classList.remove("show"); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") el.menu.classList.remove("show"); });
+  }
   window.addEventListener("cm-language-changed", () => { if (last) render(last); });
 
   load();
