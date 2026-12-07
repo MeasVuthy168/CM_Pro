@@ -130,6 +130,20 @@ function opCategories() {
             { key: "disbAmount", label: t("creditreport.plan.amount"), money: true, disb: true, head: true }
         ]
     },
+    // Loan Payoff (owner, 07/12/2026): Loan Completed "Paid off" loans whose
+    // payoff date is in the period — Own by officer ID, Area by OS FL. No plan.
+    {
+        key: "payoff",
+        icon: '<span class="cr-ico cr-ico-money-bag" aria-hidden="true"></span>',
+        label: t("creditreport.detail.sectionPayoff"),
+        chart: false,
+        own: "loanPayoff", area: "loanPayoffArea", byTeam: "loanPayoffAreaByTeam",
+        fields: [loan("ld"), { k: "cif", label: t("creditreport.detail.colCifHash") }, value("value")],
+        clientLists: [
+            { section: "payoff", label: t("creditreport.detail.own") },
+            { section: "payoffArea", label: t("creditreport.detail.area") }
+        ]
+    },
     {
         key: "nbcOverdue",
         icon: '<span class="cr-ico cr-ico-warning" aria-hidden="true"></span>',
@@ -449,6 +463,7 @@ async function opEnsureModeLoaded(card, mode) {
         card._opListCache = card._opListCache || {};
         const renderOpts = {
             arrears: OP_ARREARS_SECTIONS.has(section),
+            payoff: section === "payoff" || section === "payoffArea",
             filenamePrefix: `${opState.officer?.name || "officer"}_${section}`
         };
         if (card._opListCache[mode]) {
@@ -537,6 +552,7 @@ function opClientTableCols() {
         { key: "cif", label: t("creditreport.compare.colCif"), type: "text" },
         { key: "loanNumber", label: t("creditreport.productivity.colLoanNumber"), type: "text" },
         { key: "disburseDate", label: t("creditreport.productivity.colDisburseDate"), type: "date" },
+        { key: "payoffDate", label: t("creditreport.productivity.colPayoffDate"), type: "date" },
         { key: "address", label: t("creditreport.productivity.colAddress"), type: "text" },
         { key: "productType", label: t("creditreport.detail.productType"), type: "text" },
         { key: "loanSize", label: t("creditreport.productivity.colLoanSize"), type: "number" },
@@ -572,10 +588,15 @@ function opTableTdHtml(...args) { return CRPerf.kit.tableTdHtml(...args); }
 // per-day client list below (see opWireDayClientPanel) — showDate is off
 // for the latter since every row on a single day shares the same
 // disburse date, already shown in that panel's own header.
-function opClientTableHtml(rows, { showDate = true } = {}) {
+// The generic list's columns: Disburse Date unless showDate is off,
+// Payoff Date only on the Loan Payoff lists.
+function opListCols({ showDate = true, payoff = false } = {}) {
+    return opClientTableCols().filter(c => (showDate || c.key !== "disburseDate") && (payoff || c.key !== "payoffDate"));
+}
+
+function opClientTableHtml(rows, { showDate = true, payoff = false } = {}) {
     if (!rows.length) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
-    const allCols = opClientTableCols();
-    const cols = showDate ? allCols : allCols.filter(c => c.key !== "disburseDate");
+    const cols = opListCols({ showDate, payoff });
 
     return `
       <div class="op-client-table-wrap">
@@ -696,10 +717,9 @@ function opExportRowsToExcel(...args) { return CRPerf.kit.exportRowsToExcel(...a
 // and the heatmap's per-day panel) — inserts the table (or the "No
 // clients" empty state), then wires sort-by-column and the Export Excel
 // button against the exact rows/columns actually on screen.
-function opRenderClientListInto(container, rows, { arrears = false, showDate = true, filenamePrefix = "clients" } = {}) {
-    const allCols = opClientTableCols();
-    const cols = arrears ? opArrearsTableCols() : (showDate ? allCols : allCols.filter(c => c.key !== "disburseDate"));
-    const buildTableHtml = arrears ? opArrearsTableHtml : (rs => opClientTableHtml(rs, { showDate }));
+function opRenderClientListInto(container, rows, { arrears = false, showDate = true, payoff = false, filenamePrefix = "clients" } = {}) {
+    const cols = arrears ? opArrearsTableCols() : opListCols({ showDate, payoff });
+    const buildTableHtml = arrears ? opArrearsTableHtml : (rs => opClientTableHtml(rs, { showDate, payoff }));
 
     const exportBtnHtml = rows.length
         ? `<div class="op-list-actions"><button type="button" class="op-list-export-btn"><span class="cr-ico cr-ico-download" aria-hidden="true"></span> ${t("creditreport.menu.exportExcel")}</button></div>`
