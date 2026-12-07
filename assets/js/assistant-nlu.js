@@ -10,7 +10,7 @@
      { type: "customer", query }           Customer Search with a keyword
      { type: "ask", metric, rank, text,    a data question; metric is
        compare }
-                                           os | par | npl | disb | summary,
+                                           os | par | npl | disb | payoff | completed | summary,
                                            rank { dir: top|bottom, level:
                                            officer|branch, by: value|loans }
                                            or null; the
@@ -86,9 +86,11 @@
     // ---------- vocabulary ----------
     // LGs Loans (Master Data): loans inside the LGs limit and the ones
     // already refinanced. Declared first — PAGES below uses it.
-    // Loan Completed (Completion page, 06/12/2026): loans that left OS.
-    const COMPLETED_WORDS = ["loan completed", "loans completed", "completed loan", "completed loans", "paid off", "payoff", "pay off",
-        "កម្ចីបានបញ្ចប់", "កម្ចីដែលបានបញ្ចប់", "បានបញ្ចប់", "បង់ផ្តាច់", "បង់ផ្ដាច់", "បិទកម្ចី"];
+    // Loan Completed (Completion page): loans that left OS — answered with
+    // the reports' own Loan Payoff + WO figures (metric "completed"), the
+    // same numbers as everywhere else; "open loan completed" opens the page.
+    const COMPLETED_WORDS = ["loan completed", "loans completed", "completed loan", "completed loans",
+        "កម្ចីបានបញ្ចប់", "កម្ចីដែលបានបញ្ចប់", "បានបញ្ចប់", "បិទកម្ចី"];
     const LGS_WORDS = ["lgs", "lg loan", "lg loans", "lgs loan", "lgs loans", "refinance", "refinanced", "refinancing",
         "ដែនកំណត់", "បុនហិរញ្ញប្បទាន", "ហិរញ្ញប្បទានឡើងវិញ", "បុនរួច"];
     const REFIN_WORDS = ["refinance", "refinanced", "refinancing", "បុនហិរញ្ញប្បទាន", "ហិរញ្ញប្បទានឡើងវិញ", "បុនរួច"];
@@ -131,6 +133,9 @@
         { metric: "overdue", keywords: ["nbc overdue", "overdue", "nbc", "ហួសកាលកំណត់ nbc"] },
         { metric: "par", keywords: ["par", "par t24", "portfolio at risk", "ផារ", "ប៉ារ", "ហានិភ័យឥណទាន", "ហានិភ័យ"] },
         { metric: "wo", keywords: ["write off", "write-off", "written off", "writeoff", "wo", "លុបចេញពីបញ្ជី", "លុបចេញបញ្ជី", "ឥណទានលុប"] },
+        // Loan Payoff — before "disb"/"os"; both Khmer spellings (្ត / ្ដ).
+        { metric: "payoff", keywords: ["loan payoff", "payoff", "payoffs", "pay off", "paid off", "pay-off", "paid-off",
+            "ការបង់ផ្តាច់", "បង់ផ្តាច់", "ការបង់ផ្ដាច់", "បង់ផ្ដាច់", "សងផ្តាច់", "សងផ្ដាច់"] },
         { metric: "disb", keywords: ["disburse", "disbursed", "disbursement", "disbursements", "បញ្ចេញឥណទាន", "ផ្តល់ឥណទាន", "បើកប្រាក់កម្ចី", "បញ្ចេញ"] },
         { metric: "os", keywords: ["os", "outstanding", "loan outstanding", "portfolio", "អូអេស", "សមតុល្យឥណទាន", "ឥណទានសរុប", "ប្រាក់កម្ចីសរុប", "សមតុល្យ"] }
     ];
@@ -299,7 +304,7 @@
         // goes to the page instead.
         if (hasAny(text, COMPLETED_WORDS)) {
             if (wantsOpen) return { type: "navigate", page: "land", text };
-            return { type: "completed", text };
+            return { type: "ask", metric: "completed", rank: findRank(text), text };
         }
 
         // "LGs loans this month", "refinanced Nhor" — "open LGs loans"
