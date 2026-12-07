@@ -256,6 +256,10 @@
 @media (min-width:720px){
     .pi-kpis{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+/* 7 KPIs (with Loan Payoff): 4 + 3 on wide screens */
+@media (min-width:1100px){
+    .pi-kpis{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
 .pi-kpis > .pi-note{ grid-column:1 / -1; margin:0; }
 .pi-kpi{
     background:var(--cr-card-bg);
@@ -293,6 +297,7 @@
 }
 .pi-kpi-change.pi-good{ color:var(--pi-good); background:var(--pi-good-bg); }
 .pi-kpi-change.pi-bad{ color:var(--pi-bad); background:var(--pi-bad-bg); }
+.pi-kpi-change.pi-neutral{ color:var(--pi-navy); background:var(--pi-track); font-weight:400; }
 .pi-kpi-change.pi-flat,
 .pi-kpi-change.pi-na{ color:var(--cr-text-muted); background:var(--pi-track); font-weight:400; }
 
