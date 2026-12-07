@@ -166,6 +166,7 @@ CMI18n.register({
   "creditreport.detail.allSections": { km: "គ្រប់ផ្នែកទាំងអស់", en: "All Sections" },
   "creditreport.detail.sectionOutstanding": { km: "សមតុល្យឥណទានសរុប", en: "Loan Outstanding" },
   "creditreport.detail.sectionDisburse": { km: "ការបញ្ចេញឥណទាន", en: "Loan Disburse" },
+  "creditreport.detail.sectionPayoff": { km: "ការបង់ផ្តាច់ឥណទាន", en: "Loan Payoff" },
   "creditreport.detail.sectionKhr": { km: "កម្ចីជាប្រាក់រៀល", en: "KHR loans" },
   "creditreport.detail.sectionSmall": { km: "ឥណទាន ≤ $50,000", en: "Loans ≤ $50,000" },
   "creditreport.detail.sectionLos": { km: "បញ្ចេញឥណទានតាមប្រព័ន្ធ LOS", en: "Loan Disburse by LOS" },
@@ -184,6 +185,7 @@ CMI18n.register({
   "creditreport.tblhead.asOf": { km: "គិតត្រឹម {date}", en: "As of {date}" },
   "creditreport.tblhead.planMonth": { km: "ផែនការខែ {month}", en: "Plan {month}" },
   "creditreport.tblhead.disb": { km: "បញ្ចេញ {from} → {to}", en: "Disburse {from} → {to}" },
+  "creditreport.tblhead.payoff": { km: "បង់ផ្តាច់ {from} → {to}", en: "Payoff {from} → {to}" },
   "creditreport.tblhead.wo": { km: "Write Off {from} → {to}", en: "Write Off {from} → {to}" },
   "creditreport.lastMonth.col": { km: "ខែមុន", en: "Last Month" },
   // Saved date compare + Saved & Compare (cr-last-month.js, 18/11/2026)
