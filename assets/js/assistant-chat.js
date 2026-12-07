@@ -64,6 +64,9 @@
     const UP_IS_GOOD = { os: true, disb: true, par: false, overdue: false, npl: false, wo: false, payoff: null };
     // What "summary" shows, in order.
     const SUMMARY_METRICS = ["os", "overdue", "npl", "disb", "payoff", "wo"];
+    // "Loans completed" (left OS): paid off + written off in the report period.
+    const COMPLETED_METRICS = ["payoff", "wo"];
+    const metricsOf = m => (m === "summary" ? SUMMARY_METRICS : m === "completed" ? COMPLETED_METRICS : [m]);
 
     function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -487,8 +490,8 @@
     function statCard(row, data, metrics, q) {
         const officer = row.id != null;
         const date = officer ? (data.officerDate || data.date) : data.date;
-        // Loan Payoff on its own: its loan list is the Loan Completed page.
-        const link = metrics.length === 1 && metrics[0] === "payoff"
+        // Loan Payoff / loans completed: the loan list is the Loan Completed page.
+        const link = metrics[0] === "payoff"
             ? { href: PAGE_URLS.land.replace("index.html", "LoanCompleted.html"), label: t("assistant.completed.open") }
             : reportLink(row, data);
         // A PAR (T24) card is dated by the T24 data's own "as of" time
@@ -619,9 +622,10 @@
             const own = data.officers[0] || data.total;
             if (!own) return { html: esc(t("assistant.noData")) };
             const m = intent.metric === "par" ? "overdue" : intent.metric;
-            return { html: `<p>${esc(t("assistant.rank.ownOnly"))}</p>${statCard(own, data, m === "summary" ? SUMMARY_METRICS : [m], q)}` };
+            return { html: `<p>${esc(t("assistant.rank.ownOnly"))}</p>${statCard(own, data, metricsOf(m), q)}` };
         }
-        if (intent.rank) return answerRank(intent, data, q);
+        // "Which CO completed the most loans" ranks by Loan Payoff.
+        if (intent.rank) return answerRank(intent.metric === "completed" ? { ...intent, metric: "payoff" } : intent, data, q);
 
         const nlu = N();
         let row = nlu.matchOfficer(intent.text, data.officers);
@@ -633,9 +637,11 @@
         row = row || data.total;
         if (!row) return { html: esc(t("assistant.noData")) };
 
-        const metrics = intent.metric === "summary" ? SUMMARY_METRICS : [intent.metric];
+        const metrics = metricsOf(intent.metric);
         const lead = intent.metric === "summary"
             ? t("assistant.lead.summary", { who: whoLabel(row, data) })
+            : intent.metric === "completed"
+            ? t("assistant.lead.completed", { who: whoLabel(row, data), payoff: metricValue("payoff", row), wo: metricValue("wo", row) })
             : t("assistant.lead.metric", { metric: metricLabel(intent.metric), who: whoLabel(row, data), value: metricValue(intent.metric, row) });
         return { html: `<p>${esc(lead)}</p>${statCard(row, data, metrics, q)}` };
     }
@@ -694,51 +700,6 @@
                         <div class="ac-lgs-tile ac-lgs-refin"><b>${num(row.refinanced)}</b><span>${esc(t("assistant.lgs.tileRefin"))}</span><small>${esc(t("assistant.lgs.share", { pct: share }))}</small></div>
                     </div>
                     <a class="ac-link" href="${esc(href)}">${esc(t("assistant.lgs.open"))} ›</a>
-                </div>`
-        };
-    }
-
-    // ---------- Loan Completed ----------
-    // GET /api/completion/loans: the latest month's loans that left OS,
-    // already limited to what this user may see (a CO: their own loans
-    // and their area). A branch named in the question narrows it.
-    async function answerCompleted(intent) {
-        let data;
-        try {
-            data = await API.get("/api/completion/loans");
-            if (!data || !data.ok) throw new Error("completion failed");
-        } catch (e) {
-            return { html: esc(t("assistant.loadFailed")) };
-        }
-        if (!data.months || !data.months.length) return { html: esc(t("assistant.completed.none")) };
-        const hit = N().matchBranch(intent.text, (data.branches || []).map(b => ({ branch: b })));
-        const rows = hit ? data.rows.filter(r => r.branch === hit.branch) : data.rows;
-        const num = n => (Number(n) || 0).toLocaleString("en-US");
-        const usd = n => "$" + (Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
-        const wo = rows.filter(r => r.status === "Written off").length;
-        const size = rows.reduce((s, r) => s + (Number(r.loanSize) || 0), 0);
-        const month = /^\d{4}-\d{2}$/.test(data.month || "") ? `${data.month.slice(5)}/${data.month.slice(0, 4)}` : data.month;
-        const who = hit ? hit.branch : t("assistant.completed.yourScope");
-        // The top 3 by branch (several branches) or by officer.
-        const byBranch = new Set(rows.map(r => r.branch)).size > 1;
-        const counts = new Map();
-        rows.forEach(r => { const k = byBranch ? (r.branch || "—") : (r.coName || r.coId || "—"); counts.set(k, (counts.get(k) || 0) + 1); });
-        const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-        const lead = t("assistant.completed.lead", { who, month, n: num(rows.length), p: num(rows.length - wo), w: num(wo), size: usd(size) });
-        return {
-            html: `
-                <p>${esc(lead)}</p>
-                <div class="ac-card ac-lgs">
-                    <div class="ac-card-head">
-                        <span class="ac-card-who">${ico("clipboard", "ac-head-ico")}${esc(t("assistant.completed.title"))}</span>
-                        <span class="ac-card-date">${esc(month)}</span>
-                    </div>
-                    <div class="ac-lgs-tiles">
-                        <div class="ac-lgs-tile"><b>${num(rows.length - wo)}</b><span>${esc(t("assistant.completed.paid"))}</span></div>
-                        <div class="ac-lgs-tile ac-lgs-refin"><b>${num(wo)}</b><span>Written off</span></div>
-                    </div>
-                    ${top.length ? `<div class="ac-foot">${esc(t(byBranch ? "assistant.completed.topBranch" : "assistant.completed.topCo"))}: ${top.map(([k, n]) => `${esc(k)} (${num(n)})`).join(" · ")}</div>` : ""}
-                    <a class="ac-link" href="${esc(PAGE_URLS.land.replace("index.html", "LoanCompleted.html"))}">${esc(t("assistant.completed.open"))} ›</a>
                 </div>`
         };
     }
@@ -891,8 +852,6 @@
                 return answerWork(intent);
             case "lgs":
                 return answerLgs(intent);
-            case "completed":
-                return answerCompleted(intent);
             case "ask":
                 return answerAsk(intent, text);
             case "explain":
