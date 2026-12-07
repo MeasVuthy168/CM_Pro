@@ -136,6 +136,9 @@ function piRenderAlerts(d) {
 const PI_KPIS = [
     { key: "outstanding", label: "creditreport.pi.kOutstanding", fmt: piMoney, sub: k => t("creditreport.pi.loansClients", { loans: piNum(k.loans), clients: piNum(k.clients) }) },
     { key: "disbursement", label: "creditreport.pi.kDisbursement", fmt: piMoney, sub: k => t("creditreport.pi.loans", { loans: piNum(k.loans) }) },
+    // Loan Payoff: Loan Completed "Paid off" in the period (value = last OS);
+    // a change is neither better nor worse (trend "neutral").
+    { key: "payoff", label: "creditreport.pi.kPayoff", fmt: piMoney, sub: k => t("creditreport.pi.loansCif", { loans: piNum(k.loans), cif: piNum(k.clients) }), period: true },
     { key: "nplValue", label: "creditreport.pi.kNplValue", fmt: piMoney },
     { key: "nplAccounts", label: "creditreport.pi.kNplAccounts", fmt: piNum },
     { key: "nplPct", label: "creditreport.pi.kNplPct", fmt: piPct, pts: true },
@@ -159,8 +162,8 @@ function piChange(def, k) {
         ? `${k.diff >= 0 ? "+" : ""}${(k.diff * 100).toFixed(2)} ${t("creditreport.pi.pts")}`
         : `${k.diff >= 0 ? "+" : "−"}${def.fmt(Math.abs(k.diff))}`;
     const pctText = !def.pts && k.pct != null ? ` (${k.pct >= 0 ? "+" : ""}${(k.pct * 100).toFixed(1)}%)` : "";
-    const word = k.trend === "good" ? t("creditreport.pi.better") : k.trend === "bad" ? t("creditreport.pi.worse") : t("creditreport.pi.unchanged");
-    return `<span class="pi-kpi-change pi-${k.trend}"><span aria-hidden="true">${arrow}</span> ${piEsc(diffText + pctText)} · ${piEsc(word)}</span>`;
+    const word = k.trend === "good" ? t("creditreport.pi.better") : k.trend === "bad" ? t("creditreport.pi.worse") : k.trend === "neutral" ? "" : t("creditreport.pi.unchanged");
+    return `<span class="pi-kpi-change pi-${k.trend}"><span aria-hidden="true">${arrow}</span> ${piEsc(diffText + pctText)}${word ? ` · ${piEsc(word)}` : ""}</span>`;
 }
 
 function piRenderKpis(d) {
@@ -170,7 +173,8 @@ function piRenderKpis(d) {
     const prevName = c.available && c.date ? piCompareName(c, true) : t("creditreport.pi.previous");
     // Previous disbursement is the saved day's own disbursement range.
     const disbPrev = c.available && c.fromDate ? `${piDMY(c.fromDate).slice(0, 5)} – ${piDMY(c.toDate).slice(0, 5)}` : prevName;
-    document.getElementById("piKpis").innerHTML = PI_KPIS.map(def => {
+    // A KPI the server doesn't send (an older backend) is left out.
+    document.getElementById("piKpis").innerHTML = PI_KPIS.filter(def => d.kpis && d.kpis[def.key]).map(def => {
         const k = d.kpis[def.key];
         const tipKey = `creditreport.pi.tip.${def.key}`;
         return `
@@ -178,7 +182,7 @@ function piRenderKpis(d) {
             <div class="pi-kpi-label">${piEsc(t(def.label))}${CI.infoBtn()}</div>
             <div class="pi-kpi-value">${piEsc(def.fmt(k.cur))}</div>
             ${def.sub ? `<div class="pi-kpi-sub">${piEsc(def.sub(k))}</div>` : ""}
-            <div class="pi-kpi-prev">${piEsc(def.key === "disbursement" ? disbPrev : prevName)}: ${k.prev == null ? "—" : piEsc(def.fmt(k.prev))}</div>
+            <div class="pi-kpi-prev">${piEsc(def.key === "disbursement" || def.period ? disbPrev : prevName)}: ${k.prev == null ? "—" : piEsc(def.fmt(k.prev))}</div>
             ${piChange(def, k)}
             ${CI.tip(tipKey)}
         </article>`;
@@ -203,6 +207,7 @@ function piRenderSummary(d) {
     const parts = [
         k.outstanding && [t("creditreport.pi.kOutstanding"), money(k.outstanding), tone(k.outstanding)],
         k.disbursement && [t("creditreport.pi.kDisbursement"), piMoney(k.disbursement.cur), tone(k.disbursement)],
+        k.payoff && [t("creditreport.pi.kPayoff"), piMoney(k.payoff.cur), ""],
         k.nplValue && [t("creditreport.pi.kNplValue"), money(k.nplValue), tone(k.nplValue)],
         k.parPct && [t("creditreport.pi.kParPct"), k.parPct.prev == null ? piPct(k.parPct.cur) : `${piPct(k.parPct.prev)} → ${piPct(k.parPct.cur)}`, tone(k.parPct)]
     ].filter(Boolean);
