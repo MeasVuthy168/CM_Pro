@@ -367,6 +367,18 @@
         ].map(g => ({ ...g, label: sideLabel(g.label, which) }));
     }
 
+    // Loan Payoff (owner, 07/12/2026): Loan Completed "Paid off" loans whose
+    // payoff date is in the report's period — #LD, #CIF, Value (last OS
+    // USD). No plan. A day saved before it existed leaves the cells blank.
+    function payoffGroup(prefix, which) {
+        const label = t("creditreport.detail.sectionPayoff");
+        return { label: which ? sideLabel(label, which) : label, fields: [
+            { key: `${prefix}.ld`, label: t("creditreport.detail.colLoanHash") },
+            { key: `${prefix}.cif`, label: t("creditreport.detail.colCifHash") },
+            { key: `${prefix}.value`, label: t("creditreport.detail.colValue"), money: true }
+        ] };
+    }
+
     function branchGroups() {
         return [
             { label: t("creditreport.detail.sectionOutstanding"), fields: [
@@ -381,6 +393,7 @@
                 { key: "loanDisburse.value", label: t("creditreport.detail.colValue"), money: true, planKey: "disbAmount" }
             ] },
             { label: t("creditreport.detail.sectionLos"), fields: [{ key: "loanLos.loan", label: t("creditreport.detail.colLoanHash") }] },
+            payoffGroup("loanPayoff"),
             ...nbcOverdueGroups("nbcOverdue", "total", true),
             ...writeOffGroups("writeOff")
         ];
@@ -396,6 +409,7 @@
                 { key: "loanDisburse.loan", label: t("creditreport.detail.colLoanHash") },
                 { key: "loanDisburse.value", label: t("creditreport.detail.colValue"), money: true }
             ] },
+            payoffGroup("loanPayoff"),
             ...nbcOverdueGroups("nbcOverdue", "total", false),
             ...writeOffGroups("writeOff")
         ];
@@ -420,6 +434,8 @@
                 { key: "loanDisburse.loan", label: t("creditreport.detail.colLoanHash"), planKey: "disbCount" },
                 { key: "loanDisburse.value", label: t("creditreport.detail.colValue"), money: true, planKey: "disbAmount" }
             ] },
+            payoffGroup("loanPayoffArea", "area"),
+            payoffGroup("loanPayoff", "own"),
             ...nbcOverdueGroups("nbcOverdueArea", "total", false, "area", "nplCollectArea"),
             ...nbcOverdueGroups("nbcOverdue", "totalOwn", true, "own", "nplCollectOwn"),
             ...writeOffGroups("writeOffArea", "area"),
