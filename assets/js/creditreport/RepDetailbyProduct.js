@@ -86,6 +86,18 @@ function crSections() {
                 ]
             }]
         },
+        // Loan Payoff (owner, 07/12/2026): Loan Completed "Paid off" loans
+        // whose payoff date is in the period, by Product Type.
+        payoff: {
+            groups: [{
+                label: t("creditreport.detail.sectionPayoff"),
+                fields: [
+                    { key: "loanPayoff.ld", label: t("creditreport.detail.colLoanHash"), optional: true },
+                    { key: "loanPayoff.cif", label: t("creditreport.detail.colCifHash"), optional: true },
+                    { key: "loanPayoff.value", label: t("creditreport.detail.colValue"), money: true, optional: true }
+                ]
+            }]
+        },
         parT24: {
             groups: [{
                 key: "parT24",
@@ -148,6 +160,7 @@ function crSections() {
         groups: [
             ...S.outstanding.groups,
             ...S.disburse.groups,
+            ...S.payoff.groups,
             ...S.parT24.groups,
             ...S.nbcOverdue.groups,
             ...S.writeOff.groups
@@ -191,6 +204,8 @@ function crFmtField(item, field) {
     if (field.lm) return CRLastMonth.cell(item, field);
     const v = crGetByPath(item, field.key);
     const cls = crFieldClass(field);
+    // optional: a figure older snapshots don't have — "—", not 0.
+    if (field.optional && (v === undefined || v === null)) return `<td class="${cls}">—</td>`;
     // PAR % as a coloured pill (cr-table.js: green < 3%, amber < 5%, red).
     if (field.pct) return `<td class="${cls}">${CRTable.parPill(v)}</td>`;
     // A product's Value with a bar: its size against the largest product's.
@@ -854,6 +869,7 @@ function crTableHeadMeta() {
     const keys = crSectionKeys();
     const has = k => !keys.length || keys.includes(k);
     if (has("disburse")) parts.push(span(t("creditreport.tblhead.disb", { from: crFmtDateDMY(d.fromDate), to: crFmtDateDMY(d.toDate) })));
+    if (has("payoff")) parts.push(span(t("creditreport.tblhead.payoff", { from: crFmtDateDMY(d.fromDate), to: crFmtDateDMY(d.toDate) })));
     if (has("writeOff")) parts.push(span(t("creditreport.tblhead.wo", { from: crFmtDateDMY(d.woFromDate), to: crFmtDateDMY(d.woToDate) })));
     if (has("parT24")) parts.push(span(CRLastMonth.headT24(d, `T24 ${document.getElementById("crArrearsPenalty").textContent.trim()}`)));
     return parts.join("");
