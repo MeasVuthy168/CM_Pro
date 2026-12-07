@@ -115,6 +115,19 @@ function crSections() {
                 ]
             }]
         },
+        // Loan Payoff (owner, 07/12/2026): Loan Completed loans paid off in
+        // the period — value = their last OS (USD). Days saved before it
+        // existed show "—".
+        payoff: {
+            groups: [{
+                label: t("creditreport.detail.sectionPayoff"),
+                fields: [
+                    { key: "loanPayoff.ld", label: t("creditreport.detail.colLoanHash"), optional: true },
+                    { key: "loanPayoff.cif", label: t("creditreport.detail.colCifHash"), optional: true },
+                    { key: "loanPayoff.value", label: t("creditreport.detail.colValue"), money: true, optional: true }
+                ]
+            }]
+        },
         parT24: {
             groups: [{
                 key: "parT24",
@@ -180,6 +193,7 @@ function crSections() {
             ...S.small.groups,
             ...S.disburse.groups,
             ...S.los.groups,
+            ...S.payoff.groups,
             ...S.parT24.groups,
             ...S.nbcOverdue.groups,
             ...S.writeOff.groups
@@ -437,6 +451,7 @@ function crTableHeadMeta() {
     const has = k => !keys.length || keys.includes(k);
     if (mode !== "plan" && mode !== "projection") {
         if (has("disburse") || has("los")) parts.push(span(t("creditreport.tblhead.disb", { from: crFmtDateDMY(d.fromDate), to: crFmtDateDMY(d.toDate) })));
+        if (has("payoff")) parts.push(span(t("creditreport.tblhead.payoff", { from: crFmtDateDMY(d.fromDate), to: crFmtDateDMY(d.toDate) })));
         if (has("writeOff")) parts.push(span(t("creditreport.tblhead.wo", { from: crFmtDateDMY(d.woFromDate), to: crFmtDateDMY(d.woToDate) })));
     }
     if (has("parT24")) parts.push(span(CRLastMonth.headT24(d, `T24 ${document.getElementById("crArrearsPenalty").textContent.trim()}`)));
@@ -831,7 +846,7 @@ function crActiveSection() {
     // All Sections: each section's own groups, so the plan columns land
     // beside the figures they belong to.
     const section = crCombinedSection(k => k === "all"
-        ? { groups: ["outstanding", "khr", "small", "disburse", "los", "parT24", "nbcOverdue", "writeOff"].flatMap(sk => crCompareSection(sk, crSections()[sk]).groups) }
+        ? { groups: ["outstanding", "khr", "small", "disburse", "los", "payoff", "parT24", "nbcOverdue", "writeOff"].flatMap(sk => crCompareSection(sk, crSections()[sk]).groups) }
         : crCompareSection(k, crSectionFor(k)));
     return CRTable.tagSectionStarts(CRTable.planBlocks(section));
 }
