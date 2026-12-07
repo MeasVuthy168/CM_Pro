@@ -79,6 +79,19 @@ function mrChange(diff, better, fmt) {
     return `<span class="${good ? "mr-good" : "mr-bad"}">${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}</span>`;
 }
 
+// Loan Payoff (Loan Completed "Paid off" in the period, value = last OS;
+// no plan). A change is neither better nor worse. A row from a day saved
+// before Loan Payoff existed (or an older server) has no payoff: "—".
+function mrPayoffChange(diff) {
+    if (diff === null || diff === undefined || !isFinite(diff)) return `<span class="mr-flat">—</span>`;
+    if (Math.abs(diff) < 1e-9) return `<span class="mr-flat">0</span>`;
+    return `<span class="mr-flat">${diff > 0 ? "▲" : "▼"} ${CI.money(Math.abs(diff))}</span>`;
+}
+function mrPayoffCell(r) {
+    if (!r || !r.hasPayoff) return "—";
+    return `${CI.money(r.payoff)}<div class="mr-sub">${CI.num(r.payoffLoans || 0)} LD · ${CI.num(r.payoffClients || 0)} CIF</div>`;
+}
+
 // The picked data date ("" = latest). A past date builds the report from
 // that day's Daily History snapshots (cm-backend ?asOf=): sections 1, 2
 // and 7 only — causes, follow-up, forecast and customers are live-only.
@@ -208,6 +221,7 @@ function mrRender(d) {
     document.getElementById("mrTiles").innerHTML = [
         tile(t("creditreport.mr.k.os"), CI.money(k.outstanding.cur), mrChange(k.outstanding.diff, "up", CI.money)),
         tile(t("creditreport.mr.k.disb"), CI.money(k.disbursement.cur), mrChange(k.disbursement.diff, "up", CI.money)),
+        ...(k.payoff ? [tile(t("creditreport.mr.k.payoff"), CI.money(k.payoff.cur), mrPayoffChange(k.payoff.diff), CI.esc(`${CI.num(k.payoff.loans || 0)} LD · ${CI.num(k.payoff.clients || 0)} CIF`))] : []),
         tile("PAR %", mrPct(k.parPct.cur), mrChange(k.parPct.diff, "down", v => `${(v * 100).toFixed(2)} ${t("creditreport.pi.pts")}`), CI.esc(CI.money(k.parPct.value))),
         tile("NPL %", mrPct(k.nplPct.cur), mrChange(k.nplPct.diff, "down", v => `${(v * 100).toFixed(2)} ${t("creditreport.pi.pts")}`), CI.esc(CI.money(k.nplValue.cur))),
         ...mrCollectedTiles(d, tile)
@@ -317,6 +331,7 @@ function mrSavedProgress(d) {
         [t("creditreport.mr.k.os"), money(k.outstanding.cur), money(k.outstanding.prev), mrChange(k.outstanding.diff, "up", CI.money)],
         [t("creditreport.plan.m.osCount"), num(k.outstanding.loans), "—", ""],
         [t("creditreport.mr.k.disb"), money(k.disbursement.cur), money(k.disbursement.prev), mrChange(k.disbursement.diff, "up", CI.money)],
+        ...(k.payoff ? [[t("creditreport.mr.k.payoff"), money(k.payoff.cur), money(k.payoff.prev), mrPayoffChange(k.payoff.diff)]] : []),
         ["PAR %", mrPct(k.parPct.cur), mrPct(k.parPct.prev), mrChange(k.parPct.diff, "down", v => `${(v * 100).toFixed(2)} ${t("creditreport.pi.pts")}`)],
         ["NPL %", mrPct(k.nplPct.cur), mrPct(k.nplPct.prev), mrChange(k.nplPct.diff, "down", v => `${(v * 100).toFixed(2)} ${t("creditreport.pi.pts")}`)],
         [t("creditreport.mr.nplValue"), money(k.nplValue.cur), money(k.nplValue.prev), mrChange(k.nplValue.diff, "down", CI.money)],
@@ -366,6 +381,21 @@ function mrTopCause(c) {
     return list[0] && list[0].par > 0 ? list[0] : null;
 }
 
+// Loan Payoff row for the Plan vs Actual table: no plan, so Plan and
+// Achievement read "—". Placed after the last disburse row.
+function mrWithPayoffRow(html, kp, withLm) {
+    if (!html || !kp) return html;
+    const row = `<tr data-key="payoff"><td>${CI.esc(t("creditreport.mr.k.payoff"))}<div class="mr-sub">${CI.esc(`${CI.num(kp.loans || 0)} LD · ${CI.num(kp.clients || 0)} CIF`)}</div></td><td class="num"><b>${CI.money(kp.cur)}</b></td>${withLm ? `<td class="num">${kp.prev === null || kp.prev === undefined ? "—" : CI.money(kp.prev)}</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach">—</td></tr>`;
+    for (const key of ["losCount", "disbCount", "disbAmount"]) {
+        const at = html.indexOf(`<tr data-key="${key}">`);
+        if (at >= 0) {
+            const end = html.indexOf("</tr>", at) + "</tr>".length;
+            return html.slice(0, end) + row + html.slice(end);
+        }
+    }
+    return html.replace(/<\/tbody>$/, `${row}</tbody>`);
+}
+
 function mrRenderProgress(d) {
     const k = d.ov.kpis;
     const p = d.plan;
@@ -383,10 +413,11 @@ function mrRenderProgress(d) {
         nplPct: k.nplPct.prev === null || k.nplPct.prev === undefined ? null : k.nplPct.prev * 100
     } : null;
     document.getElementById("mrProgress").innerHTML = d.asOf && !(p && p.metrics) ? mrSavedProgress(d) : p && p.metrics
-        // + NPL Collect YTD / THIS PERIOD_PRN-INT, between NPL % and WO collected.
-        ? CIPlan.withNplCollected(
+        // + NPL Collect YTD / THIS PERIOD_PRN-INT, between NPL % and WO collected;
+        // + Loan Payoff (no plan) after the disburse rows.
+        ? mrWithPayoffRow(CIPlan.withNplCollected(
             CIPlan.table(p, { lastMonth: lm, lmLabel: d.compare === "month" ? "creditreport.plan.lastMonth" : "creditreport.mr.before", keys: ["osAmount", "osCount", "osClients", "osKhr", "osSmall", "disbAmount", "disbCount", "losCount", "nbcOverduePct", "nplPct", "woCollected", "woCollectedPeriod", "woYtd"] }),
-            d.recB && d.recB.collected, !!lm, d.asOf ? "creditreport.mr.nplNotKept" : "creditreport.mr.nplNoData")
+            d.recB && d.recB.collected, !!lm, d.asOf ? "creditreport.mr.nplNotKept" : "creditreport.mr.nplNoData"), k.payoff, !!lm)
         : "";
     mrRenderTeamSplit(d);
     mrRenderTeam(d);
@@ -417,8 +448,8 @@ function mrRenderTeam(d) {
     const ach = (m, c) => CIPlan.achCell(CIPlan.METRICS.find(x => x.key === m), c);
     const pct = v => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(2)}%`);
     document.getElementById("mrTeam").innerHTML = rows.length ? `<thead>
-        <tr><th rowspan="2">${CI.esc(t("creditreport.mr.officer"))}</th><th colspan="4" class="mr-grp">${CI.esc(t("creditreport.mr.k.os"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.disb"))}</th><th colspan="3" class="mr-grp">PAR %</th><th colspan="2" class="mr-grp">NPL %</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.nplCollected"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.woCollected"))}</th></tr>
-        <tr>${[["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.actual"], ["plan.plan"], ["plan.actual"], ["mr.target"], ["mr.thisMonth"], ["plan.actual"], ["plan.plan"], ["mr.thisMonthWo"]].map(([k]) => `<th class="num">${CI.esc(t(`creditreport.${k}`))}</th>`).join("")}</tr></thead><tbody>
+        <tr><th rowspan="2">${CI.esc(t("creditreport.mr.officer"))}</th><th colspan="4" class="mr-grp">${CI.esc(t("creditreport.mr.k.os"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.disb"))}</th><th class="mr-grp">${CI.esc(t("creditreport.mr.k.payoff"))}</th><th colspan="3" class="mr-grp">PAR %</th><th colspan="2" class="mr-grp">NPL %</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.nplCollected"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.woCollected"))}</th></tr>
+        <tr>${[["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.actual"], ["plan.plan"], ["plan.actual"], ["mr.target"], ["mr.thisMonth"], ["plan.actual"], ["plan.plan"], ["mr.thisMonthWo"]].map(([k]) => `<th class="num">${CI.esc(t(`creditreport.${k}`))}</th>`).join("")}</tr></thead><tbody>
         ${rows.map(r => {
             const pm = plans.get(String(r.key)) || {};
             const os = pm.osAmount || { actual: r.os, plan: null };
@@ -428,6 +459,7 @@ function mrRenderTeam(d) {
             return `<tr><td>${CI.esc(r.name || r.key)}${showBranch && r.branch ? `<div class="mr-sub">${CI.esc(r.branch)}</div>` : ""}</td>
                 <td class="num">${F("amount", r.os)}</td><td class="num">${r.prev ? F("amount", r.prev.os) : "—"}</td><td class="num">${F("amount", os.plan)}</td><td class="num ci-plan-ach">${ach("osAmount", { ...os, actual: r.os })}</td>
                 <td class="num">${F("amount", r.disb)}</td><td class="num">${F("amount", db.plan)}</td><td class="num ci-plan-ach">${ach("disbAmount", { ...db, actual: r.disb })}</td>
+                <td class="num">${mrPayoffCell(r)}</td>
                 <td class="num">${pct(r.parPct)}</td><td class="num">${r.prev ? pct(r.prev.parPct) : "—"}</td><td class="num">${F("pct", par.plan)}</td>
                 <td class="num">${pct(r.nplPct)}</td><td class="num">${F("pct", npl.plan)}</td>
                 ${mrCollectedCells(pm.woCollected, rec.get(String(r.key)), haveO, pm.woCollectedPeriod)}</tr>`;
@@ -454,8 +486,8 @@ function mrRenderBranchDim(d) {
     const ach = (m, c) => CIPlan.achCell(CIPlan.METRICS.find(x => x.key === m), c);
     const pct = v => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(2)}%`);
     document.getElementById("mrBranchDim").innerHTML = rows.length ? `<thead>
-        <tr><th rowspan="2">${CI.esc(t("creditreport.pi.branch"))}</th><th colspan="4" class="mr-grp">${CI.esc(t("creditreport.mr.k.os"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.disb"))}</th><th colspan="3" class="mr-grp">PAR %</th><th colspan="2" class="mr-grp">NPL %</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.nplCollected"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.woCollected"))}</th></tr>
-        <tr>${[["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.actual"], ["plan.plan"], ["plan.actual"], ["mr.target"], ["mr.thisMonth"], ["plan.actual"], ["plan.plan"], ["mr.thisMonthWo"]].map(([k]) => `<th class="num">${CI.esc(t(`creditreport.${k}`))}</th>`).join("")}</tr></thead><tbody>
+        <tr><th rowspan="2">${CI.esc(t("creditreport.pi.branch"))}</th><th colspan="4" class="mr-grp">${CI.esc(t("creditreport.mr.k.os"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.disb"))}</th><th class="mr-grp">${CI.esc(t("creditreport.mr.k.payoff"))}</th><th colspan="3" class="mr-grp">PAR %</th><th colspan="2" class="mr-grp">NPL %</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.nplCollected"))}</th><th colspan="3" class="mr-grp">${CI.esc(t("creditreport.mr.k.woCollected"))}</th></tr>
+        <tr>${[["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.plan"], ["plan.ach"], ["plan.actual"], ["plan.actual"], ["plan.lastMonth"], ["plan.plan"], ["plan.actual"], ["plan.plan"], ["plan.actual"], ["mr.target"], ["mr.thisMonth"], ["plan.actual"], ["plan.plan"], ["mr.thisMonthWo"]].map(([k]) => `<th class="num">${CI.esc(t(`creditreport.${k}`))}</th>`).join("")}</tr></thead><tbody>
         ${rows.map(r => {
             const pm = plans.get(String(r.name || r.key)) || {};
             const os = pm.osAmount || { actual: r.os, plan: null };
@@ -465,6 +497,7 @@ function mrRenderBranchDim(d) {
             return `<tr><td>${CI.esc(r.name || r.key)}</td>
                 <td class="num">${F("amount", r.os)}</td><td class="num">${r.prev ? F("amount", r.prev.os) : "—"}</td><td class="num">${F("amount", os.plan)}</td><td class="num ci-plan-ach">${ach("osAmount", { ...os, actual: r.os })}</td>
                 <td class="num">${F("amount", r.disb)}</td><td class="num">${F("amount", db.plan)}</td><td class="num ci-plan-ach">${ach("disbAmount", { ...db, actual: r.disb })}</td>
+                <td class="num">${mrPayoffCell(r)}</td>
                 <td class="num">${pct(r.parPct)}</td><td class="num">${r.prev ? pct(r.prev.parPct) : "—"}</td><td class="num">${F("pct", par.plan)}</td>
                 <td class="num">${pct(r.nplPct)}</td><td class="num">${F("pct", npl.plan)}</td>
                 ${mrCollectedCells(pm.woCollected, rec.get(String(r.key)), haveB, pm.woCollectedPeriod)}</tr>`;
@@ -492,16 +525,18 @@ function mrRenderTeamSplit(d) {
         ["total", t("creditreport.risk.total")]
     ].filter(([key]) => !mrFsroOnly(s) || key === "fsro" || key === "total");
     const pct = v => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(2)}%`);
-    box.innerHTML = `<thead><tr><th>${CI.esc(t("creditreport.mr.byTeam"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.os"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.disb"))}</th><th class="num">PAR %</th><th class="num">NPL %</th><th class="num">${CI.esc(t("creditreport.detail.woBalanceWO"))}</th></tr></thead><tbody>
+    box.innerHTML = `<thead><tr><th>${CI.esc(t("creditreport.mr.byTeam"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.os"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.disb"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.payoff"))}</th><th class="num">PAR %</th><th class="num">NPL %</th><th class="num">${CI.esc(t("creditreport.detail.woBalanceWO"))}</th></tr></thead><tbody>
         ${buckets.map(([key, label]) => {
             const b = s[key] || {};
             const os = (b.loanOutstanding || {}).value;
             const disb = (b.loanDisburse || {}).value;
+            const pay = b.loanPayoff;
+            const payCell = pay ? `${CI.money(pay.value)}<div class="mr-sub">${CI.num(pay.ld || 0)} LD · ${CI.num(pay.cif || 0)} CIF</div>` : "—";
             const par = (b.parT24 || {}).parPct;
             const npl = (b.nbcOverdue && b.nbcOverdue.nonPerformingLoan || {}).parPct;
             const wo = (b.writeOff || {}).balanceWO || {};
             const woCell = wo.prn === undefined ? "—" : `${CI.money(wo.prn)}${wo.cif ? `<div class="mr-sub">${CI.num(wo.cif)} ${CI.esc(t("creditreport.detail.colCifHash"))}</div>` : ""}`;
-            return `<tr${key === "total" ? ' class="mr-total"' : ""}><td>${CI.esc(label)}</td><td class="num">${CI.money(os)}</td><td class="num">${CI.money(disb)}</td><td class="num">${pct(par)}</td><td class="num">${pct(npl)}</td><td class="num">${woCell}</td></tr>`;
+            return `<tr${key === "total" ? ' class="mr-total"' : ""}><td>${CI.esc(label)}</td><td class="num">${CI.money(os)}</td><td class="num">${CI.money(disb)}</td><td class="num">${payCell}</td><td class="num">${pct(par)}</td><td class="num">${pct(npl)}</td><td class="num">${woCell}</td></tr>`;
         }).join("")}</tbody>`;
 }
 
@@ -509,8 +544,8 @@ function mrRenderTeamSplit(d) {
 function mrRenderDim(id, data, top) {
     const rows = data && data.rows ? data.rows.slice().sort((a, b) => b.os - a.os).slice(0, top) : [];
     const pct = v => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(2)}%`);
-    document.getElementById(id).innerHTML = rows.length ? `<thead><tr><th>${CI.esc(t("creditreport.mr.name"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.os"))}</th><th class="num">${CI.esc(t("creditreport.plan.lastMonth"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.disb"))}</th><th class="num">PAR %</th><th class="num">${CI.esc(t("creditreport.plan.lastMonth"))}</th><th class="num">NPL %</th></tr></thead><tbody>
-        ${rows.map(r => `<tr><td>${CI.esc(r.name || r.key || "—")}</td><td class="num">${CI.money(r.os)}</td><td class="num">${r.prev ? CI.money(r.prev.os) : "—"}</td><td class="num">${CI.money(r.disb)}</td><td class="num">${pct(r.parPct)}${r.prev ? ` ${mrChange(r.parChange, "down", v => (v * 100).toFixed(2))}` : ""}</td><td class="num">${r.prev ? pct(r.prev.parPct) : "—"}</td><td class="num">${pct(r.nplPct)}</td></tr>`).join("")}</tbody>` : `<tbody><tr><td>${CI.esc(t("creditreport.pi.nothing"))}</td></tr></tbody>`;
+    document.getElementById(id).innerHTML = rows.length ? `<thead><tr><th>${CI.esc(t("creditreport.mr.name"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.os"))}</th><th class="num">${CI.esc(t("creditreport.plan.lastMonth"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.disb"))}</th><th class="num">${CI.esc(t("creditreport.mr.k.payoff"))}</th><th class="num">PAR %</th><th class="num">${CI.esc(t("creditreport.plan.lastMonth"))}</th><th class="num">NPL %</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${CI.esc(r.name || r.key || "—")}</td><td class="num">${CI.money(r.os)}</td><td class="num">${r.prev ? CI.money(r.prev.os) : "—"}</td><td class="num">${CI.money(r.disb)}</td><td class="num">${mrPayoffCell(r)}</td><td class="num">${pct(r.parPct)}${r.prev ? ` ${mrChange(r.parChange, "down", v => (v * 100).toFixed(2))}` : ""}</td><td class="num">${r.prev ? pct(r.prev.parPct) : "—"}</td><td class="num">${pct(r.nplPct)}</td></tr>`).join("")}</tbody>` : `<tbody><tr><td>${CI.esc(t("creditreport.pi.nothing"))}</td></tr></tbody>`;
 }
 
 function mrRenderCauses(d) {

@@ -1472,6 +1472,7 @@ CMI18n.register({
   "creditreport.mr.s8": { km: "ការសម្រេចចិត្តក្នុងប្រជុំ និងការងារបន្ត", en: "Meeting decisions and follow-up" },
   "creditreport.mr.k.os": { km: "សមតុល្យឥណទាន", en: "Loan outstanding" },
   "creditreport.mr.k.disb": { km: "ការបញ្ចេញឥណទាន", en: "Disbursement" },
+  "creditreport.mr.k.payoff": { km: "ការបង់ផ្តាច់ឥណទាន", en: "Loan Payoff" },
   "creditreport.mr.k.loans": { km: "ចំនួនគណនីឥណទាន", en: "Loan accounts" },
   "creditreport.mr.k.npl": { km: "ទឹកប្រាក់ NPL", en: "NPL amount" },
   "creditreport.mr.k.nplAcc": { km: "គណនី NPL", en: "NPL accounts" },
