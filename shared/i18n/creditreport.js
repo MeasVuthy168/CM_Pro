@@ -479,6 +479,8 @@ CMI18n.register({
   "creditreport.byCO.sectionSmallOwn": { km: "ឥណទាន ≤ $50,000_ផ្ទាល់ខ្លួន", en: "Loans ≤ $50,000_Own" },
   "creditreport.byCO.sectionLosArea": { km: "បញ្ចេញឥណទានតាមប្រព័ន្ធ LOS_តំបន់", en: "Loan Disburse by LOS_Area" },
   "creditreport.byCO.sectionLosOwn": { km: "បញ្ចេញឥណទានតាមប្រព័ន្ធ LOS_ផ្ទាល់ខ្លួន", en: "Loan Disburse by LOS_Own" },
+  "creditreport.byCO.sectionPayoffArea": { km: "ការបង់ផ្តាច់ឥណទាន_តំបន់", en: "Loan Payoff_Area" },
+  "creditreport.byCO.sectionPayoffOwn": { km: "ការបង់ផ្តាច់ឥណទាន_ផ្ទាល់ខ្លួន", en: "Loan Payoff_Own" },
   "creditreport.byCO.sectionT24Area": { km: "សមតុល្យ​ឥណទានយឺតយ៉ាវ (T24)_តំបន់", en: "Balance Loan at Risk (T24)_Area" },
   "creditreport.byCO.sectionT24Own": { km: "សមតុល្យ​ឥណទានយឺតយ៉ាវ​(T24)_ផ្ទាល់ខ្លួន", en: "Balance Loan at Risk (T24)_Own" },
   "creditreport.byCO.sectionNbcOverdueArea": { km: "សមតុល្យ​ឥណទានយឺតយ៉ាវ (NBC Overdue)_តំបន់", en: "Balance Loan at Risk (NBC Overdue)_Area" },

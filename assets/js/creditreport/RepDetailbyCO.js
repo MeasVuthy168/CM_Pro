@@ -210,6 +210,28 @@ function crSections() {
                 ]
             }]
         },
+        // Loan Payoff (owner, 07/12/2026): Loan Completed "Paid off" loans
+        // whose payoff date is in the period — Area by OS FL, Own by officer ID.
+        payoffArea: {
+            groups: [{
+                label: crAreaLabel("creditreport.detail.sectionPayoff"),
+                fields: [
+                    { key: "loanPayoffArea.ld", label: t("creditreport.detail.colLoanHash"), optional: true },
+                    { key: "loanPayoffArea.cif", label: t("creditreport.detail.colCifHash"), optional: true },
+                    { key: "loanPayoffArea.value", label: t("creditreport.detail.colValue"), money: true, optional: true }
+                ]
+            }]
+        },
+        payoff: {
+            groups: [{
+                label: crOwnLabel("creditreport.detail.sectionPayoff"),
+                fields: [
+                    { key: "loanPayoff.ld", label: t("creditreport.detail.colLoanHash"), optional: true },
+                    { key: "loanPayoff.cif", label: t("creditreport.detail.colCifHash"), optional: true },
+                    { key: "loanPayoff.value", label: t("creditreport.detail.colValue"), money: true, optional: true }
+                ]
+            }]
+        },
         parT24Area: {
             groups: [{
                 key: "parT24",
@@ -345,6 +367,8 @@ function crSections() {
             ...S.small.groups,
             ...S.losArea.groups,
             ...S.los.groups,
+            ...S.payoffArea.groups,
+            ...S.payoff.groups,
             ...S.parT24Area.groups,
             ...S.parT24.groups,
             ...S.nbcOverdueArea.groups,
@@ -1381,6 +1405,7 @@ function crTableHeadMeta() {
     const has = (...ks) => !keys.length || ks.some(k => keys.includes(k));
     if (mode !== "plan" && mode !== "projection") {
         if (has("disburse", "disburseArea", "los", "losArea")) parts.push(span(t("creditreport.tblhead.disb", { from: crFmtDateDMY(d.fromDate), to: crFmtDateDMY(d.toDate) })));
+        if (has("payoff", "payoffArea")) parts.push(span(t("creditreport.tblhead.payoff", { from: crFmtDateDMY(d.fromDate), to: crFmtDateDMY(d.toDate) })));
         if (has("writeOff", "writeOffArea")) parts.push(span(t("creditreport.tblhead.wo", { from: crFmtDateDMY(d.woFromDate), to: crFmtDateDMY(d.woToDate) })));
     }
     if (has("parT24", "parT24Area")) parts.push(span(CRLastMonth.headT24(d, `T24 ${document.getElementById("crArrearsPenalty").textContent.trim()}`)));
@@ -2072,7 +2097,7 @@ crMultiEnhance(["crSection", "crShowBase", "crSide", "crAreaProduct", "crBranch"
 // which the report, the URL and the exports keep reading.
 //   Area & Own + no section picked = All Sections (as before).
 // ========================================
-const CR_SIDE_BASES = ["outstanding", "disburse", "khr", "small", "los", "parT24", "nbcOverdue", "writeOff"];
+const CR_SIDE_BASES = ["outstanding", "disburse", "khr", "small", "los", "payoff", "parT24", "nbcOverdue", "writeOff"];
 let crSideSyncing = false;
 function crSideKeys(bases, side) {
     if (!bases.length && side === "both") return [];
