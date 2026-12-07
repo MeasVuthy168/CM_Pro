@@ -844,6 +844,8 @@ CMI18n.register({
   "admin.loanCompletedAlert.neverRun": { km: "មិនទាន់មានកម្ចីបានបញ្ចប់ — រង់ចាំ Upload OS លើកក្រោយ", en: "No completed loans yet — waiting for the next OS upload" },
   "admin.loanCompletedAlert.kpiLoans": { km: "កម្ចីបានបញ្ចប់", en: "Loans completed" },
   "admin.loanCompletedAlert.kpiPaid": { km: "បង់ផ្តាច់", en: "Paid off" },
+  "admin.loanCompletedAlert.kpiPaidValue": { km: "តម្លៃបង់ផ្តាច់ (OS ចុងក្រោយ)", en: "Paid off (last OS)" },
+  "admin.loanCompletedAlert.colPaidValue": { km: "តម្លៃបង់ផ្តាច់", en: "Paid off (last OS)" },
   "admin.loanCompletedAlert.kpiWo": { km: "Written off", en: "Written off" },
   "admin.loanCompletedAlert.colLoans": { km: "កម្ចី", en: "Loans" },
   "admin.loanCompletedAlert.colWo": { km: "Written off", en: "Written off" },
