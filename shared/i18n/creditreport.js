@@ -533,6 +533,7 @@ CMI18n.register({
   "creditreport.productivity.colNo": { km: "ល.រ", en: "No" },
   "creditreport.productivity.colLoanNumber": { km: "លេខកម្ចី", en: "Loan Number" },
   "creditreport.productivity.colDisburseDate": { km: "កាលបរិច្ឆេទផ្តល់ឱ្យខ្ចី", en: "Disburse Date" },
+  "creditreport.productivity.colPayoffDate": { km: "ថ្ងៃបង់ផ្តាច់", en: "Payoff Date" },
   "creditreport.productivity.colAddress": { km: "អាសយដ្ឋាន", en: "Address" },
   "creditreport.productivity.colLoanSize": { km: "ទំហំកម្ចី", en: "Loan Size" },
   "creditreport.productivity.colOsUsd": { km: "OS USD", en: "OS USD" },
