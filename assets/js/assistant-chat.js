@@ -60,7 +60,10 @@
 
     // A worse direction per metric: PAR / NPL going up is bad news,
     // OS / disbursement going down is.
-    const UP_IS_GOOD = { os: true, disb: true, par: false, overdue: false, npl: false, wo: false };
+    // Loan Payoff (null): a change is neither good nor bad.
+    const UP_IS_GOOD = { os: true, disb: true, par: false, overdue: false, npl: false, wo: false, payoff: null };
+    // What "summary" shows, in order.
+    const SUMMARY_METRICS = ["os", "overdue", "npl", "disb", "payoff", "wo"];
 
     function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -357,17 +360,20 @@
     // One "+1.2%" pill comparing to the comparison snapshot.
     function changePill(metric, cur, prev) {
         if (!prev) return "";
+        // A day saved before Loan Payoff existed has no figure to compare.
+        if (metric === "payoff" && (!cur.hasPayoff || !prev.hasPayoff)) return "";
         const field = metric;
         const a = Number(prev[field]) || 0;
         const b = Number(cur[field]) || 0;
         const delta = b - a;
         if (!delta) return `<span class="ac-pill flat">0</span>`;
+        const neutral = UP_IS_GOOD[metric] === null;
         const good = (delta > 0) === UP_IS_GOOD[metric];
         const sign = delta > 0 ? "+" : "−";
         const body = metric === "npl"
             ? `${sign}${Math.abs(delta)}`
             : a ? `${sign}${changePct(delta, a)}` : `${sign}${usdShort(Math.abs(delta))}`;
-        return `<span class="ac-pill ${good ? "good" : "bad"}">${delta > 0 ? "▲" : "▼"} ${body}</span>`;
+        return `<span class="ac-pill ${neutral ? "flat" : good ? "good" : "bad"}">${delta > 0 ? "▲" : "▼"} ${body}</span>`;
     }
 
     function metricValue(metric, r) {
@@ -376,6 +382,7 @@
         if (metric === "overdue") return usd(r.overdue);
         if (metric === "wo") return usd(r.wo);
         if (metric === "npl") return t("assistant.accounts", { n: r.npl });
+        if (metric === "payoff") return r.hasPayoff ? usd(r.payoff) : "—";
         return usd(r.disb);
     }
 
@@ -385,6 +392,9 @@
         if (metric === "overdue") return t("assistant.sub.overdue", { pct: pct(r.overduePct), loans: (r.overdueLoans || 0).toLocaleString("en-US") });
         if (metric === "wo") return t("assistant.sub.wo", { n: r.woCount || 0, balance: usd(r.woBalance), collected: usd(r.woCollected) });
         if (metric === "npl") return t("assistant.sub.npl", { value: usd(r.nplValue), pct: pct(r.nplPct) });
+        if (metric === "payoff") return r.hasPayoff
+            ? t("assistant.sub.payoff", { loans: (r.payoffLoans || 0).toLocaleString("en-US"), cif: (r.payoffClients || 0).toLocaleString("en-US") })
+            : t("assistant.sub.payoffNone");
         return t("assistant.sub.disb", { loans: r.disbLoans });
     }
 
@@ -477,7 +487,10 @@
     function statCard(row, data, metrics, q) {
         const officer = row.id != null;
         const date = officer ? (data.officerDate || data.date) : data.date;
-        const link = reportLink(row, data);
+        // Loan Payoff on its own: its loan list is the Loan Completed page.
+        const link = metrics.length === 1 && metrics[0] === "payoff"
+            ? { href: PAGE_URLS.land.replace("index.html", "LoanCompleted.html"), label: t("assistant.completed.open") }
+            : reportLink(row, data);
         // A PAR (T24) card is dated by the T24 data's own "as of" time
         // stored with its snapshot (e.g. "27/10/2026 16:07") — the same
         // text the report shows as "Payment in Arrears with Penalty".
@@ -511,7 +524,7 @@
     }
 
     function rankKey(metric) {
-        return { par: "parPct", overdue: "overduePct", npl: "npl", os: "os", disb: "disb", wo: "wo", summary: "overduePct" }[metric] || "overduePct";
+        return { par: "parPct", overdue: "overduePct", npl: "npl", os: "os", disb: "disb", wo: "wo", payoff: "payoff", summary: "overduePct" }[metric] || "overduePct";
     }
 
     function rankValue(metric, r, by) {
@@ -520,6 +533,7 @@
         if (metric === "wo") return `${usdShort(r.wo)} · ${r.woCount || 0}`;
         if (metric === "npl") return `${t("assistant.accounts", { n: r.npl })} · ${usdShort(r.nplValue)}`;
         if (metric === "os") return usdShort(r.os);
+        if (metric === "payoff") return `${usdShort(r.payoff)} · ${t("assistant.loansN", { n: r.payoffLoans || 0 })}`;
         if (by === "loans") return `${t("assistant.loansN", { n: r.disbLoans || 0 })} · ${usdShort(r.disb)}`;
         return `${usdShort(r.disb)} · ${t("assistant.loansN", { n: r.disbLoans || 0 })}`;
     }
@@ -605,7 +619,7 @@
             const own = data.officers[0] || data.total;
             if (!own) return { html: esc(t("assistant.noData")) };
             const m = intent.metric === "par" ? "overdue" : intent.metric;
-            return { html: `<p>${esc(t("assistant.rank.ownOnly"))}</p>${statCard(own, data, m === "summary" ? ["os", "overdue", "npl", "disb", "wo"] : [m], q)}` };
+            return { html: `<p>${esc(t("assistant.rank.ownOnly"))}</p>${statCard(own, data, m === "summary" ? SUMMARY_METRICS : [m], q)}` };
         }
         if (intent.rank) return answerRank(intent, data, q);
 
@@ -619,7 +633,7 @@
         row = row || data.total;
         if (!row) return { html: esc(t("assistant.noData")) };
 
-        const metrics = intent.metric === "summary" ? ["os", "overdue", "npl", "disb", "wo"] : [intent.metric];
+        const metrics = intent.metric === "summary" ? SUMMARY_METRICS : [intent.metric];
         const lead = intent.metric === "summary"
             ? t("assistant.lead.summary", { who: whoLabel(row, data) })
             : t("assistant.lead.metric", { metric: metricLabel(intent.metric), who: whoLabel(row, data), value: metricValue(intent.metric, row) });
