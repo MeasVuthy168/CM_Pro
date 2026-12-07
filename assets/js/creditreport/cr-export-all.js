@@ -797,6 +797,11 @@
             textCol(t("creditreport.mr.byTeam"), r => r.label),
             moneyCol(t("creditreport.mr.k.os"), r => (r.loanOutstanding || {}).value),
             moneyCol(t("creditreport.mr.k.disb"), r => (r.loanDisburse || {}).value),
+            // Loan Payoff (Loan Completed "Paid off" in the period, value =
+            // last OS); blank when the server has none.
+            moneyCol(t("creditreport.mr.k.payoff"), r => r.loanPayoff ? r.loanPayoff.value : null),
+            intCol(`${t("creditreport.mr.k.payoff")} #LD`, r => r.loanPayoff ? r.loanPayoff.ld : null),
+            intCol(`${t("creditreport.mr.k.payoff")} #CIF`, r => r.loanPayoff ? r.loanPayoff.cif : null),
             pctCol("PAR %", r => (r.parT24 || {}).parPct),
             pctCol("NPL %", r => (r.nbcOverdue && r.nbcOverdue.nonPerformingLoan || {}).parPct),
             moneyCol(t("creditreport.detail.woBalanceWO"), r => (r.writeOff && r.writeOff.balanceWO || {}).prn),
