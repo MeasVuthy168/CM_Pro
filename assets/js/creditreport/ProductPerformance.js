@@ -90,6 +90,17 @@ function ppCategories() {
         plan: null,
         clientLists: clientLists()
     },
+    // Loan Payoff (owner, 07/12/2026): Loan Completed "Paid off" loans whose
+    // payoff date is in the period — Value = their last OS (USD). No plan.
+    {
+        key: "payoff",
+        icon: '<span class="cr-ico cr-ico-money-bag" aria-hidden="true"></span>',
+        label: t("creditreport.detail.sectionPayoff"),
+        chart: false,
+        fields: [loan("loanPayoff.ld"), { k: "loanPayoff.cif", label: t("creditreport.detail.colCifHash") }, value("loanPayoff.value")],
+        plan: null,
+        clientLists: clientLists()
+    },
     {
         key: "nbcOverdue",
         icon: '<span class="cr-ico cr-ico-warning" aria-hidden="true"></span>',
@@ -338,6 +349,7 @@ async function ppEnsureModeLoaded(card, mode) {
         card._ppListCache = card._ppListCache || {};
         const renderOpts = {
             arrears: PP_ARREARS_CATEGORIES.has(key),
+            payoff: key === "payoff",
             filenamePrefix: `${ppState.product || "product"}_${key}_${bucket}`
         };
         if (card._ppListCache[mode]) {
@@ -426,6 +438,7 @@ function ppClientTableCols() {
     { key: "cif", label: t("creditreport.compare.colCif"), type: "text" },
     { key: "loanNumber", label: t("creditreport.productivity.colLoanNumber"), type: "text" },
     { key: "disburseDate", label: t("creditreport.productivity.colDisburseDate"), type: "date" },
+    { key: "payoffDate", label: t("creditreport.productivity.colPayoffDate"), type: "date" },
     { key: "address", label: t("creditreport.productivity.colAddress"), type: "text" },
     { key: "loanSize", label: t("creditreport.productivity.colLoanSize"), type: "number" },
     { key: "osUsd", label: t("creditreport.productivity.colOsUsd"), type: "number" }
@@ -455,10 +468,15 @@ function ppArrearsTableCols() {
 function ppTableThHtml(...args) { return CRPerf.kit.tableThHtml(...args); }
 function ppTableTdHtml(...args) { return CRPerf.kit.tableTdHtml(...args); }
 
-function ppClientTableHtml(rows, { showDate = true } = {}) {
+// The generic list's columns: Disburse Date unless showDate is off,
+// Payoff Date only on the Loan Payoff lists.
+function ppListCols({ showDate = true, payoff = false } = {}) {
+    return ppClientTableCols().filter(c => (showDate || c.key !== "disburseDate") && (payoff || c.key !== "payoffDate"));
+}
+
+function ppClientTableHtml(rows, { showDate = true, payoff = false } = {}) {
     if (!rows.length) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
-    const allCols = ppClientTableCols();
-    const cols = showDate ? allCols : allCols.filter(c => c.key !== "disburseDate");
+    const cols = ppListCols({ showDate, payoff });
     return `
       <div class="op-client-table-wrap">
         <table class="op-client-table">
@@ -507,10 +525,9 @@ function ppExportRowsToExcel(...args) { return CRPerf.kit.exportRowsToExcel(...a
 // itself is never mutated — originalRows is a pristine snapshot taken
 // once up front, and every render computes a sorted VIEW from it — so
 // the "default" state always has an intact original order to return to.
-function ppRenderClientListInto(container, rows, { arrears = false, showDate = true, filenamePrefix = "clients" } = {}) {
-    const allCols = ppClientTableCols();
-    const cols = arrears ? ppArrearsTableCols() : (showDate ? allCols : allCols.filter(c => c.key !== "disburseDate"));
-    const buildTableHtml = arrears ? ppArrearsTableHtml : (rs => ppClientTableHtml(rs, { showDate }));
+function ppRenderClientListInto(container, rows, { arrears = false, showDate = true, payoff = false, filenamePrefix = "clients" } = {}) {
+    const cols = arrears ? ppArrearsTableCols() : ppListCols({ showDate, payoff });
+    const buildTableHtml = arrears ? ppArrearsTableHtml : (rs => ppClientTableHtml(rs, { showDate, payoff }));
 
     const originalRows = rows.slice();
     let visibleCount = Math.min(PP_LIST_PAGE_SIZE, rows.length);
