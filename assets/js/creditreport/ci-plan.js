@@ -181,26 +181,31 @@
         const counts = y.loans !== undefined ? `${num(y.loans)} LD · ${num(y.cifs || 0)} CIF · ` : "";
         return `${counts}${how}${missing}`;
     }
-    function nplCollectedRow(c, withLm, emptyKey) {
+    // lmC (optional): the comparison day's /recovery?ytd=1&toDate= `collected`,
+    // for the Last month column ("—" when that day has none).
+    const lmCollected = lmC => (lmC && lmC.available ? lmC : null);
+    function nplCollectedRow(c, withLm, emptyKey, lmC) {
         const npl = nplCollectedOf(c);
+        const lmNpl = lmCollected(lmC);
         const cell = npl ? { actual: npl.actual, plan: npl.plan, ach: npl.plan ? npl.actual / npl.plan : null } : null;
-        return `<tr><td>${esc(t("creditreport.mr.k.nplCollected"))}<div class="ci-plan-sub">${esc(nplCollectedSub(npl, emptyKey))}</div></td><td class="num"><b>${npl ? money(npl.actual) : "—"}</b></td>${withLm ? `<td class="num">—</td>` : ""}<td class="num">${npl && npl.plan ? money(npl.plan) : "—"}</td><td class="num ci-plan-ach">${achCell({ kind: "amount" }, cell)}</td></tr>`;
+        return `<tr><td>${esc(t("creditreport.mr.k.nplCollected"))}<div class="ci-plan-sub">${esc(nplCollectedSub(npl, emptyKey))}</div></td><td class="num"><b>${npl ? money(npl.actual) : "—"}</b></td>${withLm ? `<td class="num">${lmNpl ? money((lmNpl.ytd || {}).prn) : "—"}</td>` : ""}<td class="num">${npl && npl.plan ? money(npl.plan) : "—"}</td><td class="num ci-plan-ach">${achCell({ kind: "amount" }, cell)}</td></tr>`;
     }
     // HQ's "NPL COLLECT THIS PERIOD_PRN-INT": this month's principal +
     // interest collected on the NPL loans (COLL_PRI_PER + COLL_INT_PER),
     // with #LD and #CIF like HQ's columns. No plan.
-    function nplPeriodRow(c, withLm) {
+    function nplPeriodRow(c, withLm, lmC) {
         const p = c && c.available ? c.period || {} : null;
+        const lp = lmCollected(lmC) ? lmC.period || {} : null;
         const sub = p ? t("creditreport.mr.nplPeriodSub", { ld: num(p.loans || 0), cif: num(p.cifs || 0), prn: money(p.prn || 0), int: money(p.int || 0) }) : "";
-        return `<tr><td>${esc(t("creditreport.mr.k.nplPeriod"))}${sub ? `<div class="ci-plan-sub">${esc(sub)}</div>` : ""}</td><td class="num"><b>${p ? money((p.prn || 0) + (p.int || 0)) : "—"}</b></td>${withLm ? `<td class="num">—</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach"><span class="ci-plan-na">—</span></td></tr>`;
+        return `<tr><td>${esc(t("creditreport.mr.k.nplPeriod"))}${sub ? `<div class="ci-plan-sub">${esc(sub)}</div>` : ""}</td><td class="num"><b>${p ? money((p.prn || 0) + (p.int || 0)) : "—"}</b></td>${withLm ? `<td class="num">${lp ? money((lp.prn || 0) + (lp.int || 0)) : "—"}</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach"><span class="ci-plan-na">—</span></td></tr>`;
     }
     // Adds both rows to a table() string, in the reports' order (approved
     // 23/11/2026): NPL % → NPL Collect YTD → NPL Collect This Period
     // → WO collected → WO YTD $. Right before WO collected (or the first WO
     // row), else after NPL %, else at the end.
-    function withNplCollected(html, c, withLm, emptyKey) {
+    function withNplCollected(html, c, withLm, emptyKey, lmC) {
         if (!html) return html;
-        const rows = `${nplCollectedRow(c, withLm, emptyKey)}${nplPeriodRow(c, withLm)}`;
+        const rows = `${nplCollectedRow(c, withLm, emptyKey, lmC)}${nplPeriodRow(c, withLm, lmC)}`;
         for (const k of ["woCollected", "woYtd"]) {
             const at = html.indexOf(`<tr data-key="${k}">`);
             if (at >= 0) return html.slice(0, at) + rows + html.slice(at);
@@ -213,5 +218,20 @@
         return html.replace(/<\/tbody>$/, `${rows}</tbody>`);
     }
 
-    window.CIPlan = { branch, branchRows, officers, table, combine, fmt, achCell, METRICS, nplCollectedOf, nplCollectedSub, nplCollectedRow, nplPeriodRow, withNplCollected };
+    // The Last month column: the comparison day's own actuals (a saved
+    // Daily History day, from branch(…, date)); `known` (the page's KPI
+    // comparison) wins where it has a figure. A metric the saved day
+    // doesn't keep (WO Collected This Period) stays null → "—".
+    function lastMonth(saved, known) {
+        const out = {};
+        const m = (saved && saved.metrics) || {};
+        for (const x of METRICS) {
+            const k = known && known[x.key];
+            const a = m[x.key] && m[x.key].actual;
+            out[x.key] = k !== null && k !== undefined ? k : a !== null && a !== undefined ? a : null;
+        }
+        return out;
+    }
+
+    window.CIPlan = { branch, branchRows, officers, table, combine, fmt, achCell, METRICS, nplCollectedOf, nplCollectedSub, nplCollectedRow, nplPeriodRow, withNplCollected, lastMonth };
 })();
