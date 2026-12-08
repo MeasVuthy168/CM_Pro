@@ -1070,3 +1070,13 @@ a.ci-ews-card:active{ background:var(--pi-track); }
 .ci-done.is-pending { box-shadow: 0 0 0 3px rgba(212, 160, 23, .35); animation: ciDonePulse 1.6s ease-in-out infinite; }
 @keyframes ciDonePulse { 50% { box-shadow: 0 0 0 6px rgba(212, 160, 23, .12); } }
 @media (prefers-reduced-motion: reduce) { .ci-done.is-pending { animation: none; } }
+
+/* Plan card loading state */
+.ci-plan-table .pi-plan-loading{ caption-side:top; text-align:left; color:var(--cr-text-muted); font-size:11.5px; padding:4px 0 8px; display:table-caption; }
+.pi-spin{ display:inline-block; width:12px; height:12px; margin-right:8px; vertical-align:-1px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:pi-spin .8s linear infinite; }
+.pi-skel{ display:block; height:10px; min-width:48px; border-radius:5px; background:rgba(0,0,0,.08); animation:pi-pulse 1.2s ease-in-out infinite; }
+[data-theme="dark"] .pi-skel,
+[data-theme="darkgray"] .pi-skel{ background:rgba(255,255,255,.10); }
+@keyframes pi-spin{ to{ transform:rotate(360deg); } }
+@keyframes pi-pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.4; } }
+@media (prefers-reduced-motion: reduce){ .pi-spin, .pi-skel{ animation:none; } }
