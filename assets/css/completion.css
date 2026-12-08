@@ -19,6 +19,8 @@
 .cp-page { padding-left: 16px; padding-right: 16px; }
 
 .cp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.cp-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 600px) { .cp-kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cp-kpi {
   display: flex; flex-direction: column; gap: 2px; min-width: 0;
   padding: 12px; border-radius: 14px;
@@ -89,6 +91,10 @@
 .cp-chip.is-class { background: rgba(26,46,87,.08); color: var(--cr-text-muted); }
 .cp-chip.is-paid { background: rgba(13,148,136,.13); color: #0F766E; }
 .cp-chip.is-wo { background: rgba(220,38,38,.12); color: #B91C1C; }
+.cp-chip.is-renew { background: rgba(22,163,74,.14); color: #15803D; }
+.cp-chip.is-norenew { background: rgba(100,116,139,.14); color: var(--cr-text-muted); }
+[data-theme="dark"] .cp-chip.is-renew, [data-theme="darkgray"] .cp-chip.is-renew { color: #86EFAC; }
+.cp-renew-sub { display: block; margin-top: 3px; font-size: 10.5px; color: var(--cr-text-muted); white-space: nowrap; }
 [data-theme="dark"] .cp-chip.is-paid, [data-theme="darkgray"] .cp-chip.is-paid { color: #5EEAD4; }
 [data-theme="dark"] .cp-chip.is-wo, [data-theme="darkgray"] .cp-chip.is-wo { color: #FCA5A5; }
 .cp-page > .cp-card { max-width: 1200px; }

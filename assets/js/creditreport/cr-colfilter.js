@@ -68,7 +68,7 @@
     function textOf(td) {
         if (!td) return "";
         const c = td.cloneNode(true);
-        c.querySelectorAll(".cr-rank, .cr-row-expand-btn, .cr-other-toggle-icon, .cr-ach-bar").forEach(n => n.remove());
+        c.querySelectorAll(".cr-rank, .cr-row-expand-btn, .cr-other-toggle-icon, .cr-ach-bar, .cr-colf-skip").forEach(n => n.remove());
         return c.textContent.replace(/\s+/g, " ").trim();
     }
 

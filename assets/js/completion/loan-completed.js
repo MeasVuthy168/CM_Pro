@@ -18,7 +18,7 @@
     list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
     menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
     delPicked: $("btnDelPicked"), delMonth: $("btnDelMonth"), delCount: $("cpDelCount"),
-    count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo")
+    count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo"), renew: $("cpKpiRenew")
   };
   const SHOWN = 300;
   // toast.js's CMToast is a top-level const (not on window).
@@ -41,6 +41,20 @@
   const monthLabel = m => (/^\d{4}-\d{2}$/.test(m || "") ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : m);
 
   const statusText = r => t(r.status === "Written off" ? "completion.lc.writtenOff" : "completion.lc.paidOff");
+  // Renew (owner, 08/12/2026): the same CIF has a new LD in the latest OS
+  // disbursed on/after the payoff date. null = Written off / not known.
+  const renewText = r => (r.renew ? t(r.renew.yes ? "completion.lc.renewYes" : "completion.lc.renewNo") : "—");
+  const renewFirst = r => (r.renew && r.renew.yes && r.renew.loans && r.renew.loans[0]) || null;
+  function renewHtml(r) {
+    if (!r.renew) return "—";
+    if (!r.renew.yes) return `<span class="cp-chip is-norenew">${esc(renewText(r))}</span>`;
+    const loans = r.renew.loans || [];
+    const tip = loans.map(l => `${l.ld || l.key} · ${dmy(l.disbDate)} · ${usd(l.loanSize)}`).join("\n");
+    const f = loans[0];
+    const more = loans.length > 1 ? ` +${loans.length - 1}` : "";
+    return `<span class="cp-chip is-renew" title="${esc(tip)}">${esc(renewText(r))}</span>` +
+      (f ? `<small class="cp-renew-sub cr-colf-skip">${esc(f.ld || f.key)} · ${esc(dmy(f.disbDate))} · ${esc(usd(f.loanSize))}${more}</small>` : "");
+  }
   // Table columns: [sort key, type, i18n label, cell value for sorting, cell HTML]
   const COLS = [
     ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `${isAdmin ? `<input type="checkbox" class="cp-pick" data-key="${esc(r.key)}"${picked.has(r.key) ? " checked" : ""} aria-label="${esc(r.key)}">` : ""}<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
@@ -57,7 +71,8 @@
     ["disbDate", "date", "completion.lc.disbursed", r => r.disbDate || "", r => dmy(r.disbDate)],
     ["maturity", "date", "completion.lc.maturity", r => r.maturity || "", r => dmy(r.maturity)],
     ["completedOn", "date", "completion.lc.completedOn", r => r.completedOn || "", r => dmy(r.completedOn)],
-    ["status", "text", "completion.lc.colStatus", r => statusText(r), r => `<span class="cp-chip ${r.status === "Written off" ? "is-wo" : "is-paid"}">${esc(statusText(r))}</span>`]
+    ["status", "text", "completion.lc.colStatus", r => statusText(r), r => `<span class="cp-chip ${r.status === "Written off" ? "is-wo" : "is-paid"}">${esc(statusText(r))}</span>`],
+    ["renew", "text", "completion.lc.colRenew", r => renewText(r), r => renewHtml(r)]
   ];
 
   function sortedRows(rows) {
@@ -181,6 +196,9 @@
     el.size.textContent = usd(d.totals.loanSize);
     el.os.textContent = usd(d.totals.osUsd);
     el.wo.textContent = d.totals.writtenOff ? t("completion.lc.kpiWo", { n: d.totals.writtenOff.toLocaleString() }) : "";
+    // Renew rate: renewed / paid off (Written off has no Renew).
+    const po = d.totals.paidOff;
+    el.renew.textContent = po ? `${(d.totals.renewed || 0).toLocaleString()} / ${po.toLocaleString()} (${Math.round((d.totals.renewed || 0) / po * 100)}%)` : "—";
     el.exp.disabled = !d.rows.length;
 
     const msg = !d.months.length ? "completion.lc.noData" : (!d.rows.length ? "completion.lc.empty" : "");
@@ -221,9 +239,10 @@
       const headers = [
         t("completion.lc.colNo"), t("completion.lc.colKey"), "CIF", t("completion.lc.colName"), "Name (EN)",
         t("completion.lc.co"), "CO ID", t("completion.lc.coResp"), t("completion.lc.branch"), t("completion.lc.location"), t("completion.lc.colProduct"), t("completion.lc.class"), "CCY",
-        t("completion.lc.loanSizeUsd"), t("completion.lc.lastOsUsd"), t("completion.lc.disbursed"), t("completion.lc.maturity"), t("completion.lc.completedOn"), t("completion.lc.colStatus")
+        t("completion.lc.loanSizeUsd"), t("completion.lc.lastOsUsd"), t("completion.lc.disbursed"), t("completion.lc.maturity"), t("completion.lc.completedOn"), t("completion.lc.colStatus"),
+        t("completion.lc.colRenew"), t("completion.lc.xNewLd"), t("completion.lc.xNewDisb"), t("completion.lc.xNewSize")
       ];
-      ws.columns = [6, 22, 12, 26, 26, 22, 10, 22, 14, 30, 16, 14, 7, 13, 13, 12, 12, 12, 13].map(width => ({ width }));
+      ws.columns = [6, 22, 12, 26, 26, 22, 10, 22, 14, 30, 16, 14, 7, 13, 13, 12, 12, 12, 13, 10, 22, 12, 14].map(width => ({ width }));
       ws.mergeCells(1, 1, 1, headers.length);
       const title = ws.getCell(1, 1);
       title.value = t("completion.lc.exportTitle", { month: (last.pickedMonths || [last.month]).map(monthLabel).join(", "), n: rows.length.toLocaleString() });
@@ -239,10 +258,13 @@
       rows.forEach((r, i) => {
         const row = ws.addRow([i + 1, r.key, r.cif, r.name, r.nameEn, r.coName, r.coId, r.coRespName, r.branch, r.location, r.product, r.loanClass, r.ccy,
           r.loanSize || 0, r.osUsd || 0, dmy(r.disbDate), dmy(r.maturity), dmy(r.completedOn),
-          statusText(r)]);
+          statusText(r), renewText(r),
+          renewFirst(r) ? (r.renew.loans.map(l => l.ld || l.key).join(", ")) : "",
+          renewFirst(r) ? dmy(renewFirst(r).disbDate) : "",
+          renewFirst(r) ? (renewFirst(r).loanSize || 0) : ""]);
         row.eachCell({ includeEmpty: true }, (c, col) => {
           c.border = border;
-          if (col === 14 || col === 15) c.numFmt = "#,##0.00";
+          if (col === 14 || col === 15 || col === 23) c.numFmt = "#,##0.00";
         });
       });
       const sum = ws.addRow(["", "", "", "", "", "", "", "", "", "", "", "", "", rows.reduce((s, r) => s + (r.loanSize || 0), 0), rows.reduce((s, r) => s + (r.osUsd || 0), 0)]);
