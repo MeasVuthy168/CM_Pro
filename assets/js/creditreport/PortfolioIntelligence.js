@@ -80,25 +80,32 @@ async function piRenderPlan(d) {
         box.innerHTML = "";
         return;
     }
-    const [p, rec] = await Promise.all([CIPlan.branch(q.getAll("branch")), CI.collected(d && d.asOf && d.asOf.osDate)]);
+    // The comparison day's own actuals fill the Last month column (saved
+    // Daily History + that day's NPL Collect).
+    const cmp = d && d.comparison && d.comparison.available && d.comparison.date ? d.comparison.date : null;
+    const liveDay = d && d.asOf && d.asOf.osDate;
+    const [p, rec, pPrev, recPrev] = await Promise.all([
+        CIPlan.branch(q.getAll("branch")), CI.collected(liveDay),
+        cmp ? CIPlan.branch(q.getAll("branch"), cmp) : null, cmp ? CI.collected(liveDay, cmp) : null
+    ]);
     if (piData !== d) return;
     if (!p || !p.metrics) { note.textContent = t("creditreport.plan.none"); box.innerHTML = ""; return; }
     note.textContent = p.hasPlan
         ? t("creditreport.plan.note", { month: p.month.split("-").reverse().join("/"), to: piDMY(p.toDate), done: p.daysDone, days: p.daysInMonth })
         : t("creditreport.plan.notSet", { month: p.month.split("-").reverse().join("/") });
     const k = d.kpis || {};
-    const lm = d.comparison && d.comparison.available ? {
+    const lm = d.comparison && d.comparison.available ? CIPlan.lastMonth(pPrev, {
         osAmount: k.outstanding && k.outstanding.prev,
         disbAmount: k.disbursement && k.disbursement.prev,
         nbcOverduePct: k.parPct && k.parPct.prev !== null && k.parPct.prev !== undefined ? k.parPct.prev * 100 : null,
         nplPct: k.nplPct && k.nplPct.prev !== null && k.nplPct.prev !== undefined ? k.nplPct.prev * 100 : null
-    } : null;
+    }) : null;
     // The rows this page shows (CIPlan knows more metrics); + WO YTD $
     // (ceiling, yearly), after WO collected like the Meeting Report.
     // + NPL Collect YTD, as HQ counts it (same row as the Meeting Report's 2.1).
     box.innerHTML = CIPlan.withNplCollected(
         CIPlan.table(p, { lastMonth: lm, lmLabel: d.comparison && d.comparison.mode === "month" ? "creditreport.plan.lastMonth" : "creditreport.mr.before", keys: ["osAmount", "osCount", "osClients", "disbAmount", "disbCount", "nbcOverduePct", "nplPct", "woCollected", "woCollectedPeriod", "woYtd"] }),
-        rec && rec.collected, !!lm);
+        rec && rec.collected, !!lm, undefined, recPrev && recPrev.collected);
 }
 
 function piAlertText(a) {

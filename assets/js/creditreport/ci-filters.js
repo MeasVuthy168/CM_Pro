@@ -679,10 +679,13 @@ ${opts.ytd ? `<button type="button" data-range="ytd">${esc(t("creditreport.ci.qY
     // data's day — an end day on or after it means the live NBC Overdue
     // (its day can be later than the OS day); only a past end day picks a
     // saved day.
-    async function collected(liveDay) {
+    // toDate (optional): that day instead of the page's own (the comparison
+    // day, for a Last month column).
+    async function collected(liveDay, toDate) {
         try {
             const q = query();
             q.delete("fromDate");
+            if (toDate) q.set("toDate", toDate);
             if (!q.get("toDate") || (liveDay && q.get("toDate") >= liveDay)) q.delete("toDate");
             q.set("dim", "branch");
             q.set("ytd", "1");

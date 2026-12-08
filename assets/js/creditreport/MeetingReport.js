@@ -172,8 +172,16 @@ async function mrLoad() {
         if (mine !== mrSeq) return;
         if (!ov) { CI.toast(asOf ? t("creditreport.mr.noSnapshot", { date: CI.dmy(asOf) }) : t("creditreport.pi.loadFailed"), "error"); return; }
         mrFillBranches(ov);
+        // 2.1's Last month column: the comparison day's own actuals (saved
+        // Daily History + that day's NPL Collect), once its date is known.
+        const cmpDate = ov.comparison && ov.comparison.available ? ov.comparison.date : null;
+        const [planPrev, recPrev] = cmpDate ? await Promise.all([
+            CIPlan.branch(branch ? [branch] : [], cmpDate),
+            mrGet("recovery", { branch, dim: "branch", ytd: "1", toDate: cmpDate })
+        ]) : [null, null];
+        if (mine !== mrSeq) return;
         const g = fc && fc.groups ? (branch ? fc.groups.find(x => x.key === branch) : fc.groups[0]) : null;
-        mrRender({ branch, compare, asOf, recB, recO, ov, team, branchRisk, prod, causes, actions, fc, g, pred, cust, plan, teamPlan, branchPlan, teamSplit });
+        mrRender({ branch, compare, asOf, recB, recO, planPrev, recPrev, ov, team, branchRisk, prod, causes, actions, fc, g, pred, cust, plan, teamPlan, branchPlan, teamSplit });
     } finally {
         if (mine === mrSeq && typeof hideAppLoading === "function") hideAppLoading();
     }
@@ -407,17 +415,17 @@ function mrRenderProgress(d) {
     document.getElementById("mrPlanNote").textContent = d.asOf ? `${t("creditreport.mr.savedNote")} ${planNote}` : planNote;
     document.getElementById("mrBranchTitle").textContent = d.branch ? `${t("creditreport.mr.byBranchOne")} — ${d.branch}` : t("creditreport.mr.byBranchAll");
     const avail = d.ov.comparison && d.ov.comparison.available;
-    const lm = avail ? {
+    const lm = avail ? CIPlan.lastMonth(d.planPrev, {
         osAmount: k.outstanding.prev, disbAmount: k.disbursement.prev,
         nbcOverduePct: k.parPct.prev === null || k.parPct.prev === undefined ? null : k.parPct.prev * 100,
         nplPct: k.nplPct.prev === null || k.nplPct.prev === undefined ? null : k.nplPct.prev * 100
-    } : null;
+    }) : null;
     document.getElementById("mrProgress").innerHTML = d.asOf && !(p && p.metrics) ? mrSavedProgress(d) : p && p.metrics
         // + NPL Collect YTD / THIS PERIOD_PRN-INT, between NPL % and WO collected;
         // + Loan Payoff (no plan) after the disburse rows.
         ? mrWithPayoffRow(CIPlan.withNplCollected(
             CIPlan.table(p, { lastMonth: lm, lmLabel: d.compare === "month" ? "creditreport.plan.lastMonth" : "creditreport.mr.before", keys: ["osAmount", "osCount", "osClients", "osKhr", "osSmall", "disbAmount", "disbCount", "losCount", "nbcOverduePct", "nplPct", "woCollected", "woCollectedPeriod", "woYtd"] }),
-            d.recB && d.recB.collected, !!lm, d.asOf ? "creditreport.mr.nplNotKept" : "creditreport.mr.nplNoData"), k.payoff, !!lm)
+            d.recB && d.recB.collected, !!lm, d.asOf ? "creditreport.mr.nplNotKept" : "creditreport.mr.nplNoData", d.recPrev && d.recPrev.collected), k.payoff, !!lm)
         : "";
     mrRenderTeamSplit(d);
     mrRenderTeam(d);
