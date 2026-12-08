@@ -87,9 +87,17 @@ function mrPayoffChange(diff) {
     if (Math.abs(diff) < 1e-9) return `<span class="mr-flat">0</span>`;
     return `<span class="mr-flat">${diff > 0 ? "▲" : "▼"} ${CI.money(Math.abs(diff))}</span>`;
 }
+// Renew (owner, 08/12/2026): of the paid-off loans, those whose client took
+// a new LD within 30 days — "R Renew (x%)" after LD · CIF; nothing when the
+// figure isn't there (a day saved before it, or an older server).
+function mrRenewText(renew, loans) {
+    if (renew === null || renew === undefined) return "";
+    const n = Number(renew) || 0, of = Number(loans) || 0;
+    return ` · ${CI.num(n)} Renew${of ? ` (${Math.round(n / of * 100)}%)` : ""}`;
+}
 function mrPayoffCell(r) {
     if (!r || !r.hasPayoff) return "—";
-    return `${CI.money(r.payoff)}<div class="mr-sub">${CI.num(r.payoffLoans || 0)} LD · ${CI.num(r.payoffClients || 0)} CIF</div>`;
+    return `${CI.money(r.payoff)}<div class="mr-sub">${CI.num(r.payoffLoans || 0)} LD · ${CI.num(r.payoffClients || 0)} CIF${mrRenewText(r.hasRenew ? r.payoffRenew : null, r.payoffLoans)}</div>`;
 }
 
 // The picked data date ("" = latest). A past date builds the report from
@@ -229,7 +237,7 @@ function mrRender(d) {
     document.getElementById("mrTiles").innerHTML = [
         tile(t("creditreport.mr.k.os"), CI.money(k.outstanding.cur), mrChange(k.outstanding.diff, "up", CI.money)),
         tile(t("creditreport.mr.k.disb"), CI.money(k.disbursement.cur), mrChange(k.disbursement.diff, "up", CI.money)),
-        ...(k.payoff ? [tile(t("creditreport.mr.k.payoff"), CI.money(k.payoff.cur), mrPayoffChange(k.payoff.diff), CI.esc(`${CI.num(k.payoff.loans || 0)} LD · ${CI.num(k.payoff.clients || 0)} CIF`))] : []),
+        ...(k.payoff ? [tile(t("creditreport.mr.k.payoff"), CI.money(k.payoff.cur), mrPayoffChange(k.payoff.diff), CI.esc(`${CI.num(k.payoff.loans || 0)} LD · ${CI.num(k.payoff.clients || 0)} CIF${mrRenewText(k.payoff.renew, k.payoff.loans)}`))] : []),
         tile("PAR %", mrPct(k.parPct.cur), mrChange(k.parPct.diff, "down", v => `${(v * 100).toFixed(2)} ${t("creditreport.pi.pts")}`), CI.esc(CI.money(k.parPct.value))),
         tile("NPL %", mrPct(k.nplPct.cur), mrChange(k.nplPct.diff, "down", v => `${(v * 100).toFixed(2)} ${t("creditreport.pi.pts")}`), CI.esc(CI.money(k.nplValue.cur))),
         ...mrCollectedTiles(d, tile)
@@ -393,7 +401,7 @@ function mrTopCause(c) {
 // Achievement read "—". Placed after the last disburse row.
 function mrWithPayoffRow(html, kp, withLm) {
     if (!html || !kp) return html;
-    const row = `<tr data-key="payoff"><td>${CI.esc(t("creditreport.mr.k.payoff"))}<div class="mr-sub">${CI.esc(`${CI.num(kp.loans || 0)} LD · ${CI.num(kp.clients || 0)} CIF`)}</div></td><td class="num"><b>${CI.money(kp.cur)}</b></td>${withLm ? `<td class="num">${kp.prev === null || kp.prev === undefined ? "—" : CI.money(kp.prev)}</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach">—</td></tr>`;
+    const row = `<tr data-key="payoff"><td>${CI.esc(t("creditreport.mr.k.payoff"))}<div class="mr-sub">${CI.esc(`${CI.num(kp.loans || 0)} LD · ${CI.num(kp.clients || 0)} CIF${mrRenewText(kp.renew, kp.loans)}`)}</div></td><td class="num"><b>${CI.money(kp.cur)}</b></td>${withLm ? `<td class="num">${kp.prev === null || kp.prev === undefined ? "—" : CI.money(kp.prev)}</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach">—</td></tr>`;
     for (const key of ["losCount", "disbCount", "disbAmount"]) {
         const at = html.indexOf(`<tr data-key="${key}">`);
         if (at >= 0) {
@@ -539,7 +547,7 @@ function mrRenderTeamSplit(d) {
             const os = (b.loanOutstanding || {}).value;
             const disb = (b.loanDisburse || {}).value;
             const pay = b.loanPayoff;
-            const payCell = pay ? `${CI.money(pay.value)}<div class="mr-sub">${CI.num(pay.ld || 0)} LD · ${CI.num(pay.cif || 0)} CIF</div>` : "—";
+            const payCell = pay ? `${CI.money(pay.value)}<div class="mr-sub">${CI.num(pay.ld || 0)} LD · ${CI.num(pay.cif || 0)} CIF${mrRenewText(pay.renew, pay.ld)}</div>` : "—";
             const par = (b.parT24 || {}).parPct;
             const npl = (b.nbcOverdue && b.nbcOverdue.nonPerformingLoan || {}).parPct;
             const wo = (b.writeOff || {}).balanceWO || {};
