@@ -15,3 +15,8 @@ test("renew words ask for the Renew rate", () => {
   // Pay off words stay Loan Payoff.
   assert.equal(N.parse("បង់ផ្តាច់ សាខាញរ").metric, "payoff");
 });
+
+test("the welcome's new chips are understood (km + en)", () => {
+  assert.deepEqual([N.parse("កម្ចីបានបញ្ចប់ខែនេះ").metric, N.parse("Loans completed this month").metric], ["completed", "completed"]);
+  assert.deepEqual([N.parse("អត្រា Renew ខែនេះ").metric, N.parse("Renew rate this month").metric], ["renew", "renew"]);
+});

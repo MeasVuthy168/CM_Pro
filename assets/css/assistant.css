@@ -829,7 +829,11 @@ body.ac-open{ overflow:hidden; }
 }
 .ac-refresh{ background:#E9EDF4; color:#3A4356; }
 [data-theme="dark"] .ac-refresh, [data-theme="darkgray"] .ac-refresh{ background:rgba(255,255,255,.08); color:#fff; }
-.ac-clear{ background:#E5484D; color:#fff; box-shadow:0 3px 10px rgba(229,72,77,.3); }
+/* Clear: as quiet as Refresh; red only once armed (tap again to clear). */
+.ac-clear{ background:#E9EDF4; color:#3A4356; transition:background .15s, color .15s, box-shadow .15s; }
+[data-theme="dark"] .ac-clear, [data-theme="darkgray"] .ac-clear{ background:rgba(255,255,255,.08); color:#fff; }
+.ac-clear.is-armed, [data-theme="dark"] .ac-clear.is-armed, [data-theme="darkgray"] .ac-clear.is-armed{ background:#E5484D; color:#fff; box-shadow:0 3px 10px rgba(229,72,77,.3); }
+@media (hover: hover){ .ac-clear:hover{ color:#E5484D; } .ac-clear.is-armed:hover{ color:#fff; } }
 .ac-refresh:active, .ac-clear:active{ transform:scale(.94); }
 
 .ac-chip-group + .ac-chip-group{ margin-top:6px; }
@@ -840,6 +844,12 @@ body.ac-open{ overflow:hidden; }
     scrollbar-width:none; -webkit-overflow-scrolling:touch;
 }
 .ac-chip-group .ac-chips::-webkit-scrollbar{ display:none; }
+/* More chips to the right: fade the edge instead of a hard cut. */
+.ac-chips.ac-more, .ac-quick.ac-more{
+    -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 36px), transparent);
+            mask-image:linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.ac-quick[hidden]{ display:none; }
 .ac-chip-group .ac-chip{ flex:none; white-space:nowrap; }
 
 .ac-quick{
