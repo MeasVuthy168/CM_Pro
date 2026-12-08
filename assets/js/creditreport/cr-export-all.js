@@ -803,6 +803,7 @@
             moneyCol(t("creditreport.mr.k.payoff"), r => r.loanPayoff ? r.loanPayoff.value : null),
             intCol(`${t("creditreport.mr.k.payoff")} #LD`, r => r.loanPayoff ? r.loanPayoff.ld : null),
             intCol(`${t("creditreport.mr.k.payoff")} #CIF`, r => r.loanPayoff ? r.loanPayoff.cif : null),
+            intCol(`${t("creditreport.mr.k.payoff")} #Renew`, r => r.loanPayoff && r.loanPayoff.renew != null ? r.loanPayoff.renew : null),
             pctCol("PAR %", r => (r.parT24 || {}).parPct),
             pctCol("NPL %", r => (r.nbcOverdue && r.nbcOverdue.nonPerformingLoan || {}).parPct),
             moneyCol(t("creditreport.detail.woBalanceWO"), r => (r.writeOff && r.writeOff.balanceWO || {}).prn),
