@@ -916,8 +916,8 @@
         return [
             { key: "work", items: ["unfilled", "expired", "promiseToday", "noOfficer"].map(workQuestion).concat(t("assistant.chip.work.all")) },
             { key: "data", items: kind === "officer"
-                ? [t("assistant.chip.summary"), t("assistant.chip.par"), t("assistant.chip.lgs"), t("assistant.chip.alerts")]
-                : [t("assistant.chip.summary"), t("assistant.chip.par"), t("assistant.chip.topCo"), t("assistant.chip.lowDisbCo"), t("assistant.chip.lgs"), t("assistant.chip.alerts")] },
+                ? [t("assistant.chip.summary"), t("assistant.chip.par"), t("assistant.chip.completed"), t("assistant.chip.renew"), t("assistant.chip.lgs"), t("assistant.chip.alerts")]
+                : [t("assistant.chip.summary"), t("assistant.chip.par"), t("assistant.chip.completed"), t("assistant.chip.renew"), t("assistant.chip.topCo"), t("assistant.chip.lowDisbCo"), t("assistant.chip.lgs"), t("assistant.chip.alerts")] },
             { key: "explain", items: [t("assistant.chip.whyNpl"), t("assistant.chip.whyRecovery"),
                 t(kind === "officer" ? "assistant.chip.whyMine" : kind === "branch" ? "assistant.chip.whyRiskCo" : "assistant.chip.whyRisk"),
                 t("assistant.chip.whyWarning")] },
@@ -943,6 +943,7 @@
         el.innerHTML = (role === "bot" ? BOT_AVATAR : "") + `<div class="ac-bubble">${html}</div>`;
         listEl.appendChild(el);
         listEl.scrollTop = listEl.scrollHeight;
+        requestAnimationFrame(() => el.querySelectorAll(".ac-chips").forEach(markOverflow));
         if (save) {
             history.push({ role, html });
             el.dataset.h = history.length - 1;
@@ -998,6 +999,7 @@
         inputEl.value = "";
         updateSend();
         addMessage("me", esc(text));
+        showQuick(true);
         const typing = addMessage("bot", `<span class="ac-typing"><i></i><i></i><i></i></span>`, { save: false });
         setFace("think");
         let reply;
@@ -1134,6 +1136,11 @@
                 recompare(e.target.closest(".ac-cmp"), { mode: "date", date: e.target.value });
             }
         });
+        // Chip rows: fade the end that has more (scroll doesn't bubble: capture).
+        sheet.addEventListener("scroll", (e) => {
+            const row = e.target;
+            if (row && row.classList && (row.classList.contains("ac-chips") || row.classList.contains("ac-quick"))) markOverflow(row);
+        }, true);
         sheet.querySelector(".ac-close").onclick = close;
         sheet.querySelector(".ac-clear").onclick = clearChat;
         sheet.querySelector(".ac-refresh").onclick = refreshChat;
@@ -1156,6 +1163,7 @@
         try { history = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { history = []; }
         if (history.length) {
             history.forEach((m, i) => { addMessage(m.role, m.html, { save: false }).dataset.h = i; });
+            showQuick(true);
         } else {
             welcome();
         }
@@ -1170,13 +1178,54 @@
     }
 
     // Greeting and what to ask.
+    // The name to greet: the account's full name (Khmer names start with the
+    // family name, so the first word alone isn't the person's name); none for
+    // a role account like "System Admin" or a bare username.
+    function welcomeName() {
+        try {
+            const raw = localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser");
+            const u = raw ? JSON.parse(raw) : null;
+            const full = String((u && u.fullname) || "").trim().replace(/\s+/g, " ");
+            if (!full || full.length > 40 || /\b(admin|system|administrator|test|user)\b/i.test(full)) return "";
+            if (u.username && full.toLowerCase() === String(u.username).toLowerCase()) return "";
+            return full;
+        } catch (e) { return ""; }
+    }
     function welcome() {
-        const name = typeof getVoiceUserFirstName === "function" ? getVoiceUserFirstName() : "";
+        const name = welcomeName();
         addMessage("bot", `<p>${esc(name ? t("assistant.hello", { name }) : t("assistant.helloNoName"))}</p>${chipsHtml()}`);
+        showQuick(false);
+    }
+    // The bottom strip repeats the welcome's questions: hidden while the
+    // welcome is all there is, back once a question is asked.
+    function showQuick(on) {
+        const q = sheet && sheet.querySelector(".ac-quick");
+        if (q) { q.hidden = !on; if (on) markOverflow(q); }
+    }
+    // A chip row that scrolls sideways fades at the end that has more.
+    function markOverflow(row) {
+        if (!row) return;
+        const more = row.scrollWidth - row.clientWidth - row.scrollLeft > 4;
+        row.classList.toggle("ac-more", more);
     }
 
+    // Clear asks once: the first tap arms the button for 3 s, the second clears
+    // (nothing to lose when only the welcome is there).
+    let clearArmed = null;
     function clearChat() {
         if (busy) return;
+        const btn = sheet.querySelector(".ac-clear");
+        if (history.some(m => m.role === "me") && !clearArmed) {
+            btn.classList.add("is-armed");
+            btn.title = t("assistant.clearConfirm");
+            btn.setAttribute("aria-label", t("assistant.clearConfirm"));
+            clearArmed = setTimeout(() => { clearArmed = null; btn.classList.remove("is-armed"); btn.title = t("assistant.clearShort"); btn.setAttribute("aria-label", t("assistant.clear")); }, 3000);
+            return;
+        }
+        if (clearArmed) { clearTimeout(clearArmed); clearArmed = null; }
+        btn.classList.remove("is-armed");
+        btn.title = t("assistant.clearShort");
+        btn.setAttribute("aria-label", t("assistant.clear"));
         history = [];
         saveHistory();
         listEl.innerHTML = "";
@@ -1278,6 +1327,7 @@
         }
         if (chatRobot) chatRobot.wave();
         listEl.scrollTop = listEl.scrollHeight;
+        requestAnimationFrame(() => sheet.querySelectorAll(".ac-chips, .ac-quick").forEach(markOverflow));
         if (question) ask(question);
         else if (window.matchMedia("(pointer:fine)").matches) inputEl.focus();
     }

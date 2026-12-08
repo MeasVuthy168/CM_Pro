@@ -18,8 +18,8 @@ CMI18n.register({
   "assistant.voiceLang": { km: "ភាសាសំឡេង", en: "Voice language" },
   "assistant.voiceLangUnsupported": { km: "ឧបករណ៍នេះមិនទាន់គាំទ្រការស្តាប់ភាសានេះទេ — សូមសាកល្បង EN ឬវាយអក្សរ។", en: "This device can't listen in that language yet — try EN or type instead." },
 
-  "assistant.hello": { km: "សួស្តី {name}! ខ្ញុំជា CM Pro AI។ សួរខ្ញុំអំពីការងារថ្ងៃនេះ (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, WO ឬប្រាប់ខ្ញុំឱ្យបើកទំព័រណាមួយ។", en: "Hi {name}! I'm CM Pro AI. Ask me about today's work (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, WO, or tell me which page to open." },
-  "assistant.helloNoName": { km: "សួស្តី! ខ្ញុំជា CM Pro AI។ សួរខ្ញុំអំពីការងារថ្ងៃនេះ (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, WO ឬប្រាប់ខ្ញុំឱ្យបើកទំព័រណាមួយ។", en: "Hi! I'm CM Pro AI. Ask me about today's work (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, WO, or tell me which page to open." },
+  "assistant.hello": { km: "សួស្តី {name}! ខ្ញុំជា CM Pro AI។ សួរខ្ញុំអំពីការងារថ្ងៃនេះ (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, ការបញ្ចេញឥណទាន, ការបង់ផ្តាច់ និង Renew, WO ឬប្រាប់ខ្ញុំឱ្យបើកទំព័រណាមួយ។", en: "Hi {name}! I'm CM Pro AI. Ask me about today's work (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, disbursement, loan payoff & Renew, WO, or tell me which page to open." },
+  "assistant.helloNoName": { km: "សួស្តី! ខ្ញុំជា CM Pro AI។ សួរខ្ញុំអំពីការងារថ្ងៃនេះ (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, ការបញ្ចេញឥណទាន, ការបង់ផ្តាច់ និង Renew, WO ឬប្រាប់ខ្ញុំឱ្យបើកទំព័រណាមួយ។", en: "Hi! I'm CM Pro AI. Ask me about today's work (Reason Arrear), OS, PAR (T24), NBC Overdue, NPL, disbursement, loan payoff & Renew, WO, or tell me which page to open." },
 
   "assistant.chip.summary": { km: "សង្ខេបថ្ងៃនេះ", en: "Today's summary" },
   "assistant.chip.par": { km: "PAR (T24) ថ្ងៃនេះ", en: "PAR (T24) today" },
@@ -28,6 +28,9 @@ CMI18n.register({
   "assistant.chip.lgs": { km: "កម្ចីក្នុងដែនកំណត់ LGs ខែនេះ", en: "LGs loans this month" },
   "assistant.chip.alerts": { km: "Alert ថ្ងៃនេះ", en: "Today's alerts" },
   "assistant.chip.customer": { km: "បើកស្វែងរកអតិថិជន", en: "Open Customer Search" },
+  "assistant.chip.completed": { km: "កម្ចីបានបញ្ចប់ខែនេះ", en: "Loans completed this month" },
+  "assistant.chip.renew": { km: "អត្រា Renew ខែនេះ", en: "Renew rate this month" },
+  "assistant.clearConfirm": { km: "ចុចម្តងទៀតដើម្បីលុបការជជែក", en: "Tap again to clear the chat" },
   "assistant.chip.help": { km: "ជំនួយ", en: "Help" },
   "assistant.chip.whyNpl": { km: "ហេតុអ្វី NPL ប្រែប្រួល?", en: "Why did NPL change?" },
   "assistant.chip.whyRecovery": { km: "ពន្យល់ការប្រមូល NPL", en: "Explain NPL recovery" },
