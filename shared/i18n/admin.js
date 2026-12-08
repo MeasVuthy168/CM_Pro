@@ -846,6 +846,8 @@ CMI18n.register({
   "admin.loanCompletedAlert.kpiPaid": { km: "បង់ផ្តាច់", en: "Paid off" },
   "admin.loanCompletedAlert.kpiPaidValue": { km: "តម្លៃបង់ផ្តាច់ (OS ចុងក្រោយ)", en: "Paid off (last OS)" },
   "admin.loanCompletedAlert.colPaidValue": { km: "តម្លៃបង់ផ្តាច់", en: "Paid off (last OS)" },
+  "admin.loanCompletedAlert.kpiRenew": { km: "Renew (បង់ផ្តាច់)", en: "Renew (paid off)" },
+  "admin.loanCompletedAlert.colRenew": { km: "Renew", en: "Renew" },
   "admin.loanCompletedAlert.kpiWo": { km: "Written off", en: "Written off" },
   "admin.loanCompletedAlert.colLoans": { km: "កម្ចី", en: "Loans" },
   "admin.loanCompletedAlert.colWo": { km: "Written off", en: "Written off" },
