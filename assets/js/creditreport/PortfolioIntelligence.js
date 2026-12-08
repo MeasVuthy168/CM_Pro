@@ -24,6 +24,12 @@ const piMoney = CI.money;
 const piPct = (n, digits = 2) => CI.pct(n || 0, digits);
 const piDMY = CI.dmy;
 const piShortMonth = CI.short;
+// " · R Renew (x%)" for the payoff KPI ("" when Renew isn't known).
+function piRenewText(k) {
+    if (!k || k.renew === null || k.renew === undefined) return "";
+    const n = Number(k.renew) || 0, of = Number(k.loans) || 0;
+    return ` · ${t("creditreport.pi.renew", { n: piNum(n), pct: of ? `${Math.round(n / of * 100)}%` : "—" })}`;
+}
 function piPts(n) {
     return `${((Number(n) || 0) * 100).toFixed(2)} ${t("creditreport.pi.pts")}`;
 }
@@ -164,7 +170,9 @@ const PI_KPIS = [
     { key: "disbursement", label: "creditreport.pi.kDisbursement", fmt: piMoney, sub: k => t("creditreport.pi.loans", { loans: piNum(k.loans) }) },
     // Loan Payoff: Loan Completed "Paid off" in the period (value = last OS);
     // a change is neither better nor worse (trend "neutral").
-    { key: "payoff", label: "creditreport.pi.kPayoff", fmt: piMoney, sub: k => t("creditreport.pi.loansCif", { loans: piNum(k.loans), cif: piNum(k.clients) }), period: true },
+    // + Renew (owner, 08/12/2026): paid-off loans whose client took a new LD
+    // within 30 days; left out when the server has none (saved day / older).
+    { key: "payoff", label: "creditreport.pi.kPayoff", fmt: piMoney, sub: k => t("creditreport.pi.loansCif", { loans: piNum(k.loans), cif: piNum(k.clients) }) + piRenewText(k), period: true },
     { key: "nplValue", label: "creditreport.pi.kNplValue", fmt: piMoney },
     { key: "nplAccounts", label: "creditreport.pi.kNplAccounts", fmt: piNum },
     { key: "nplPct", label: "creditreport.pi.kNplPct", fmt: piPct, pts: true },
@@ -233,7 +241,7 @@ function piRenderSummary(d) {
     const parts = [
         k.outstanding && [t("creditreport.pi.kOutstanding"), money(k.outstanding), tone(k.outstanding)],
         k.disbursement && [t("creditreport.pi.kDisbursement"), piMoney(k.disbursement.cur), tone(k.disbursement)],
-        k.payoff && [t("creditreport.pi.kPayoff"), piMoney(k.payoff.cur), ""],
+        k.payoff && [t("creditreport.pi.kPayoff"), piMoney(k.payoff.cur) + piRenewText(k.payoff), ""],
         k.nplValue && [t("creditreport.pi.kNplValue"), money(k.nplValue), tone(k.nplValue)],
         k.parPct && [t("creditreport.pi.kParPct"), k.parPct.prev == null ? piPct(k.parPct.cur) : `${piPct(k.parPct.prev)} → ${piPct(k.parPct.cur)}`, tone(k.parPct)]
     ].filter(Boolean);
