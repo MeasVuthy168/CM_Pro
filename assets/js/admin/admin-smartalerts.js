@@ -667,7 +667,7 @@ function saButtonLoading(btn, on) {
     toggle: $("lcaToggle"), lastRun: $("lcaLastRun"), preview: $("lcaBtnPreview"), send: $("lcaBtnSend"),
     result: $("lcaResult"), body: $("lcaBody"), tableWrap: $("lcaTableWrap"),
     recipients: $("lcaRecipients"), recipientsTitle: $("lcaRecipientsTitle"), empty: $("lcaEmpty"),
-    kOfficers: $("lcaKpiOfficers"), kLoans: $("lcaKpiLoans"), kPaid: $("lcaKpiPaid"), kPaidValue: $("lcaKpiPaidValue"), kWo: $("lcaKpiWo")
+    kOfficers: $("lcaKpiOfficers"), kLoans: $("lcaKpiLoans"), kPaid: $("lcaKpiPaid"), kPaidValue: $("lcaKpiPaidValue"), kRenew: $("lcaKpiRenew"), kWo: $("lcaKpiWo")
   };
   if (!el.toggle) return;
 
@@ -713,6 +713,9 @@ function saButtonLoading(btn, on) {
     // Loan Payoff value: last OS (USD) of the paid-off loans ("—" from an older server).
     const usd = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
     el.kPaidValue.textContent = tot.paidOffValue == null ? "—" : usd(tot.paidOffValue);
+    // Renew: renewed / paid off ("—" from an older server).
+    const pct = (a, b) => (b ? ` (${Math.round(a / b * 100)}%)` : "");
+    el.kRenew.textContent = tot.renewed == null ? "—" : `${tot.renewed}/${tot.paidOff || 0}${pct(tot.renewed, tot.paidOff)}`;
     el.kWo.textContent = tot.writtenOff || 0;
     el.tableWrap.hidden = el.recipientsTitle.hidden = el.recipients.hidden = !list.length;
     el.empty.hidden = list.length > 0;
@@ -721,6 +724,7 @@ function saButtonLoading(btn, on) {
         <td class="sa-who"><b>${esc(r.name || r.coId || "—")}</b><span class="sa-who-sub">${esc(r.coId)}${r.branch ? " · " + esc(r.branch) : ""}</span></td>
         <td class="or-n or-hot">${r.count}</td>
         <td class="or-n">${r.paidOffValue == null ? "—" : r.paidOffValue ? usd(r.paidOffValue) : "–"}</td>
+        <td class="or-n">${r.renewed == null ? "—" : r.paidOff ? `${r.renewed}/${r.paidOff}` : "–"}</td>
         <td class="or-n${r.writtenOff ? " or-hot" : ""}">${r.writtenOff || "–"}</td>
       </tr>`).join("");
     el.recipients.innerHTML = (data.recipients || []).map((p, i) => `
