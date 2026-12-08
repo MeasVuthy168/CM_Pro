@@ -61,11 +61,11 @@
     // A worse direction per metric: PAR / NPL going up is bad news,
     // OS / disbursement going down is.
     // Loan Payoff (null): a change is neither good nor bad.
-    const UP_IS_GOOD = { os: true, disb: true, par: false, overdue: false, npl: false, wo: false, payoff: null };
+    const UP_IS_GOOD = { os: true, disb: true, par: false, overdue: false, npl: false, wo: false, payoff: null, renew: true };
     // What "summary" shows, in order.
     const SUMMARY_METRICS = ["os", "overdue", "npl", "disb", "payoff", "wo"];
     // "Loans completed" (left OS): paid off + written off in the report period.
-    const COMPLETED_METRICS = ["payoff", "wo"];
+    const COMPLETED_METRICS = ["payoff", "renew", "wo"];
     const metricsOf = m => (m === "summary" ? SUMMARY_METRICS : m === "completed" ? COMPLETED_METRICS : [m]);
 
     function esc(s) {
@@ -365,6 +365,13 @@
         if (!prev) return "";
         // A day saved before Loan Payoff existed has no figure to compare.
         if (metric === "payoff" && (!cur.hasPayoff || !prev.hasPayoff)) return "";
+        // Renew: the rate, in points; a day saved before it has none.
+        if (metric === "renew") {
+            if (!cur.hasRenew || !prev.hasRenew) return "";
+            const d = Math.round(((Number(cur.renewPct) || 0) - (Number(prev.renewPct) || 0)) * 10000) / 100;
+            if (!d) return `<span class="ac-pill flat">0</span>`;
+            return `<span class="ac-pill ${d > 0 ? "good" : "bad"}">${d > 0 ? "▲" : "▼"} ${d > 0 ? "+" : "−"}${Math.abs(d)} pts</span>`;
+        }
         const field = metric;
         const a = Number(prev[field]) || 0;
         const b = Number(cur[field]) || 0;
@@ -386,6 +393,7 @@
         if (metric === "wo") return usd(r.wo);
         if (metric === "npl") return t("assistant.accounts", { n: r.npl });
         if (metric === "payoff") return r.hasPayoff ? usd(r.payoff) : "—";
+        if (metric === "renew") return r.hasRenew && r.payoffLoans ? pct(r.renewPct) : "—";
         return usd(r.disb);
     }
 
@@ -398,6 +406,11 @@
         if (metric === "payoff") return r.hasPayoff
             ? t("assistant.sub.payoff", { loans: (r.payoffLoans || 0).toLocaleString("en-US"), cif: (r.payoffClients || 0).toLocaleString("en-US") })
             : t("assistant.sub.payoffNone");
+        if (metric === "renew") return !r.hasRenew
+            ? t("assistant.sub.renewNone")
+            : r.payoffLoans
+                ? t("assistant.sub.renew", { n: (r.payoffRenew || 0).toLocaleString("en-US"), loans: (r.payoffLoans || 0).toLocaleString("en-US") })
+                : t("assistant.sub.renewZero");
         return t("assistant.sub.disb", { loans: r.disbLoans });
     }
 
@@ -491,7 +504,7 @@
         const officer = row.id != null;
         const date = officer ? (data.officerDate || data.date) : data.date;
         // Loan Payoff / loans completed: the loan list is the Loan Completed page.
-        const link = metrics[0] === "payoff"
+        const link = metrics[0] === "payoff" || metrics[0] === "renew"
             ? { href: PAGE_URLS.land.replace("index.html", "LoanCompleted.html"), label: t("assistant.completed.open") }
             : reportLink(row, data);
         // A PAR (T24) card is dated by the T24 data's own "as of" time
@@ -527,7 +540,7 @@
     }
 
     function rankKey(metric) {
-        return { par: "parPct", overdue: "overduePct", npl: "npl", os: "os", disb: "disb", wo: "wo", payoff: "payoff", summary: "overduePct" }[metric] || "overduePct";
+        return { par: "parPct", overdue: "overduePct", npl: "npl", os: "os", disb: "disb", wo: "wo", payoff: "payoff", renew: "renewPct", summary: "overduePct" }[metric] || "overduePct";
     }
 
     function rankValue(metric, r, by) {
@@ -537,6 +550,7 @@
         if (metric === "npl") return `${t("assistant.accounts", { n: r.npl })} · ${usdShort(r.nplValue)}`;
         if (metric === "os") return usdShort(r.os);
         if (metric === "payoff") return `${usdShort(r.payoff)} · ${t("assistant.loansN", { n: r.payoffLoans || 0 })}`;
+        if (metric === "renew") return `${pct(r.renewPct)} · ${r.payoffRenew || 0}/${r.payoffLoans || 0}`;
         if (by === "loans") return `${t("assistant.loansN", { n: r.disbLoans || 0 })} · ${usdShort(r.disb)}`;
         return `${usdShort(r.disb)} · ${t("assistant.loansN", { n: r.disbLoans || 0 })}`;
     }
