@@ -97,7 +97,7 @@ function ppCategories() {
         icon: '<span class="cr-ico cr-ico-money-bag" aria-hidden="true"></span>',
         label: t("creditreport.detail.sectionPayoff"),
         chart: false,
-        fields: [loan("loanPayoff.ld"), { k: "loanPayoff.cif", label: t("creditreport.detail.colCifHash") }, value("loanPayoff.value")],
+        fields: [loan("loanPayoff.ld"), { k: "loanPayoff.cif", label: t("creditreport.detail.colCifHash") }, { k: "loanPayoff.renew", label: t("creditreport.detail.colRenew") }, value("loanPayoff.value")],
         plan: null,
         clientLists: clientLists()
     },
@@ -439,6 +439,7 @@ function ppClientTableCols() {
     { key: "loanNumber", label: t("creditreport.productivity.colLoanNumber"), type: "text" },
     { key: "disburseDate", label: t("creditreport.productivity.colDisburseDate"), type: "date" },
     { key: "payoffDate", label: t("creditreport.productivity.colPayoffDate"), type: "date" },
+    { key: "renew", label: t("creditreport.productivity.colRenew"), type: "text" },
     { key: "address", label: t("creditreport.productivity.colAddress"), type: "text" },
     { key: "loanSize", label: t("creditreport.productivity.colLoanSize"), type: "number" },
     { key: "osUsd", label: t("creditreport.productivity.colOsUsd"), type: "number" }
@@ -471,7 +472,7 @@ function ppTableTdHtml(...args) { return CRPerf.kit.tableTdHtml(...args); }
 // The generic list's columns: Disburse Date unless showDate is off,
 // Payoff Date only on the Loan Payoff lists.
 function ppListCols({ showDate = true, payoff = false } = {}) {
-    return ppClientTableCols().filter(c => (showDate || c.key !== "disburseDate") && (payoff || c.key !== "payoffDate"));
+    return ppClientTableCols().filter(c => (showDate || c.key !== "disburseDate") && (payoff || (c.key !== "payoffDate" && c.key !== "renew")));
 }
 
 function ppClientTableHtml(rows, { showDate = true, payoff = false } = {}) {
