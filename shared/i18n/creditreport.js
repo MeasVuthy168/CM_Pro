@@ -1556,6 +1556,7 @@ CMI18n.register({
   "creditreport.plan.title": { km: "ធៀបនឹងផែនការប្រចាំខែ", en: "Compared with the monthly plan" },
   "creditreport.plan.note": { km: "ផែនការខែ {month} (ដូចរបាយការណ៍ប្រចាំថ្ងៃតាមសាខា)។ ការបញ្ចេញ គិតពីដើមខែដល់ {to} ({done}/{days} ថ្ងៃ) ហើយធៀបនឹងផែនការដល់ថ្ងៃនេះ។", en: "Plan for {month} (same as the Daily Report by Branch). Disbursement is month to date up to {to} ({done}/{days} days) and is measured against the plan to date." },
   "creditreport.plan.notSet": { km: "មិនទាន់មានផែនការខែ {month} ទេ — admin អាចបញ្ចូលក្នុង ផែនការប្រចាំខែ។", en: "No plan for {month} yet — an admin can enter it in Monthly Plan." },
+  "creditreport.plan.loading": { km: "កំពុងផ្ទុកការធៀបនឹងផែនការ… នឹងបង្ហាញក្នុងពេលបន្តិចទៀត", en: "Loading the plan comparison… it will appear in a moment" },
   "creditreport.plan.none": { km: "មិនអាចទាញផែនការបានទេ។", en: "Couldn't load the plan." },
   "creditreport.plan.branchOnly": { km: "ផែនការមានតាមសាខា — ដកតម្រងមន្ត្រី ឬផលិតផលចេញ ដើម្បីមើលការធៀបនឹងផែនការ។", en: "Plans are per branch — remove the officer or product filter to compare with the plan." },
   "creditreport.plan.metric": { km: "សូចនាករ", en: "Indicator" },

@@ -30,6 +30,12 @@ function piPts(n) {
 
 // ---------- load ----------
 async function piLoad() {
+    // Filter change: don't leave the old plan numbers under new filters.
+    const planCard = document.getElementById("piPlanCard");
+    if (planCard && !planCard.hidden) {
+        document.getElementById("piPlanNote").textContent = "";
+        document.getElementById("piPlan").innerHTML = piPlanSkeleton();
+    }
     const data = await CI.get("overview");
     if (!data) return;
     piData = data;
@@ -69,6 +75,11 @@ function piRenderMrLink() {
 // Plan: the branch Monthly Plan (same as the Daily Report by Branch) for
 // the branches picked, or the Total. Officer / product plans don't add up
 // to a branch, so with those filters the card says so instead.
+// Placeholder shown in the plan card while its data loads.
+function piPlanSkeleton() {
+    const row = `<tr>${'<td><span class="pi-skel"></span></td>'.repeat(4)}</tr>`;
+    return `<caption class="pi-plan-loading" role="status" aria-live="polite"><span class="pi-spin" aria-hidden="true"></span>${piEsc(t("creditreport.plan.loading"))}</caption><tbody>${row.repeat(5)}</tbody>`;
+}
 async function piRenderPlan(d) {
     const card = document.getElementById("piPlanCard");
     const note = document.getElementById("piPlanNote");
@@ -84,10 +95,18 @@ async function piRenderPlan(d) {
     // Daily History + that day's NPL Collect).
     const cmp = d && d.comparison && d.comparison.available && d.comparison.date ? d.comparison.date : null;
     const liveDay = d && d.asOf && d.asOf.osDate;
-    const [p, rec, pPrev, recPrev] = await Promise.all([
-        CIPlan.branch(q.getAll("branch")), CI.collected(liveDay),
-        cmp ? CIPlan.branch(q.getAll("branch"), cmp) : null, cmp ? CI.collected(liveDay, cmp) : null
-    ]);
+    // The plan + NPL Collect fetches take a moment: say the card is coming.
+    note.textContent = "";
+    box.innerHTML = piPlanSkeleton();
+    let p, rec, pPrev, recPrev;
+    try {
+        [p, rec, pPrev, recPrev] = await Promise.all([
+            CIPlan.branch(q.getAll("branch")), CI.collected(liveDay),
+            cmp ? CIPlan.branch(q.getAll("branch"), cmp) : null, cmp ? CI.collected(liveDay, cmp) : null
+        ]);
+    } catch (e) {
+        p = null;
+    }
     if (piData !== d) return;
     if (!p || !p.metrics) { note.textContent = t("creditreport.plan.none"); box.innerHTML = ""; return; }
     note.textContent = p.hasPlan
