@@ -218,6 +218,7 @@ function crSections() {
                 fields: [
                     { key: "loanPayoffArea.ld", label: t("creditreport.detail.colLoanHash"), optional: true },
                     { key: "loanPayoffArea.cif", label: t("creditreport.detail.colCifHash"), optional: true },
+                    { key: "loanPayoffArea.renew", label: t("creditreport.detail.colRenew"), optional: true },
                     { key: "loanPayoffArea.value", label: t("creditreport.detail.colValue"), money: true, optional: true }
                 ]
             }]
@@ -228,6 +229,7 @@ function crSections() {
                 fields: [
                     { key: "loanPayoff.ld", label: t("creditreport.detail.colLoanHash"), optional: true },
                     { key: "loanPayoff.cif", label: t("creditreport.detail.colCifHash"), optional: true },
+                    { key: "loanPayoff.renew", label: t("creditreport.detail.colRenew"), optional: true },
                     { key: "loanPayoff.value", label: t("creditreport.detail.colValue"), money: true, optional: true }
                 ]
             }]

@@ -138,7 +138,7 @@ function opCategories() {
         label: t("creditreport.detail.sectionPayoff"),
         chart: false,
         own: "loanPayoff", area: "loanPayoffArea", byTeam: "loanPayoffAreaByTeam",
-        fields: [loan("ld"), { k: "cif", label: t("creditreport.detail.colCifHash") }, value("value")],
+        fields: [loan("ld"), { k: "cif", label: t("creditreport.detail.colCifHash") }, { k: "renew", label: t("creditreport.detail.colRenew") }, value("value")],
         clientLists: [
             { section: "payoff", label: t("creditreport.detail.own") },
             { section: "payoffArea", label: t("creditreport.detail.area") }
@@ -553,6 +553,7 @@ function opClientTableCols() {
         { key: "loanNumber", label: t("creditreport.productivity.colLoanNumber"), type: "text" },
         { key: "disburseDate", label: t("creditreport.productivity.colDisburseDate"), type: "date" },
         { key: "payoffDate", label: t("creditreport.productivity.colPayoffDate"), type: "date" },
+        { key: "renew", label: t("creditreport.productivity.colRenew"), type: "text" },
         { key: "address", label: t("creditreport.productivity.colAddress"), type: "text" },
         { key: "productType", label: t("creditreport.detail.productType"), type: "text" },
         { key: "loanSize", label: t("creditreport.productivity.colLoanSize"), type: "number" },
@@ -591,7 +592,7 @@ function opTableTdHtml(...args) { return CRPerf.kit.tableTdHtml(...args); }
 // The generic list's columns: Disburse Date unless showDate is off,
 // Payoff Date only on the Loan Payoff lists.
 function opListCols({ showDate = true, payoff = false } = {}) {
-    return opClientTableCols().filter(c => (showDate || c.key !== "disburseDate") && (payoff || c.key !== "payoffDate"));
+    return opClientTableCols().filter(c => (showDate || c.key !== "disburseDate") && (payoff || (c.key !== "payoffDate" && c.key !== "renew")));
 }
 
 function opClientTableHtml(rows, { showDate = true, payoff = false } = {}) {

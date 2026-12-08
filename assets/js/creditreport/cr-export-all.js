@@ -375,6 +375,7 @@
         return { label: which ? sideLabel(label, which) : label, fields: [
             { key: `${prefix}.ld`, label: t("creditreport.detail.colLoanHash") },
             { key: `${prefix}.cif`, label: t("creditreport.detail.colCifHash") },
+            { key: `${prefix}.renew`, label: t("creditreport.detail.colRenew") },
             { key: `${prefix}.value`, label: t("creditreport.detail.colValue"), money: true }
         ] };
     }
