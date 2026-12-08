@@ -133,6 +133,10 @@
         { metric: "overdue", keywords: ["nbc overdue", "overdue", "nbc", "ហួសកាលកំណត់ nbc"] },
         { metric: "par", keywords: ["par", "par t24", "portfolio at risk", "ផារ", "ប៉ារ", "ហានិភ័យឥណទាន", "ហានិភ័យ"] },
         { metric: "wo", keywords: ["write off", "write-off", "written off", "writeoff", "wo", "លុបចេញពីបញ្ជី", "លុបចេញបញ្ជី", "ឥណទានលុប"] },
+        // Renew (paid off, then a new LD within 30 days) — before "payoff",
+        // so "renew of paid off" is Renew.
+        { metric: "renew", keywords: ["renew rate", "renewal", "renewals", "renewed", "renew", "re-new",
+            "អត្រា renew", "ខ្ចីបន្ត", "បន្តកម្ចី", "បន្តឥណទាន", "ខ្ចីឡើងវិញ"] },
         // Loan Payoff — before "disb"/"os"; both Khmer spellings (្ត / ្ដ).
         { metric: "payoff", keywords: ["loan payoff", "payoff", "payoffs", "pay off", "paid off", "pay-off", "paid-off",
             "ការបង់ផ្តាច់", "បង់ផ្តាច់", "ការបង់ផ្ដាច់", "បង់ផ្ដាច់", "សងផ្តាច់", "សងផ្ដាច់"] },
