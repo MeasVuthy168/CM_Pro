@@ -41,8 +41,9 @@
   const monthLabel = m => (/^\d{4}-\d{2}$/.test(m || "") ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : m);
 
   const statusText = r => t(r.status === "Written off" ? "completion.lc.writtenOff" : "completion.lc.paidOff");
-  // Renew (owner, 08/12/2026): the same CIF has a new LD in the latest OS
-  // disbursed on/after the payoff date. null = Written off / not known.
+  // Renew (owner, 08/12/2026): the same CIF has a new LD disbursed within
+  // 30 days after the payoff date; once Yes it stays Yes (the server keeps
+  // it). null = Written off / not known.
   const renewText = r => (r.renew ? t(r.renew.yes ? "completion.lc.renewYes" : "completion.lc.renewNo") : "—");
   const renewFirst = r => (r.renew && r.renew.yes && r.renew.loans && r.renew.loans[0]) || null;
   function renewHtml(r) {
