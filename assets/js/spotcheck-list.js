@@ -447,6 +447,69 @@
         mark();
     }
 
+    // ---------- ☰ Columns: show / hide table columns (owner, 10/12/2026) ----------
+    (function columns() {
+        const bar = document.querySelector(".sc-results-bar");
+        const toggle = document.getElementById("scViewToggle");
+        if (!bar || !toggle || typeof scVisibleCols !== "function") return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sc-cols-btn";
+        btn.id = "scColsBtn";
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/></svg><span class="sc-cols-txt"></span>';
+        toggle.before(btn);
+        const pop = document.createElement("div");
+        pop.className = "sc-cols-pop";
+        pop.hidden = true;
+        pop.setAttribute("role", "dialog");
+        document.body.appendChild(pop);
+
+        const paint = () => {
+            btn.querySelector(".sc-cols-txt").textContent = t("spotcheck.cols.btn");
+            btn.title = t("spotcheck.cols.title");
+            btn.setAttribute("aria-label", btn.title);
+            btn.hidden = (typeof scViewMode !== "undefined" ? scViewMode : "list") !== "list";
+        };
+        const build = () => {
+            const shown = new Set(scVisibleCols().map(c => c.key));
+            pop.innerHTML = `<div class="sc-cols-head"><b>${esc(t("spotcheck.cols.title"))}</b><button type="button" class="sc-cols-reset">${esc(t("spotcheck.cols.reset"))}</button></div>`
+                + SC_COLS.map(c => {
+                    const fixed = c.key === SC_FROZEN_COL;
+                    return `<label class="sc-cols-item${fixed ? " fixed" : ""}"><input type="checkbox" value="${esc(c.key)}"${shown.has(c.key) ? " checked" : ""}${fixed ? " disabled" : ""}><span>${esc(t(c.label))}</span></label>`;
+                }).join("");
+        };
+        const place = () => {
+            const r = btn.getBoundingClientRect();
+            pop.style.top = `${Math.round(r.bottom + 6)}px`;
+            pop.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
+        };
+        const open = () => { build(); pop.hidden = false; place(); btn.classList.add("on"); };
+        const close = () => { pop.hidden = true; btn.classList.remove("on"); };
+        btn.addEventListener("click", e => { e.stopPropagation(); if (pop.hidden) open(); else close(); });
+        pop.addEventListener("change", e => {
+            const box = e.target.closest("input[type=checkbox]");
+            if (!box) return;
+            const hidden = new Set(SC_COLS.filter(c => c.key !== SC_FROZEN_COL && !pop.querySelector(`input[value="${c.key}"]`).checked).map(c => c.key));
+            scSetHiddenCols(hidden);
+            rerender();
+        });
+        pop.addEventListener("click", e => {
+            if (!e.target.closest(".sc-cols-reset")) return;
+            scSetHiddenCols(new Set(SC_COLS_DEFAULT_HIDDEN));
+            build();
+            rerender();
+        });
+        document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) close(); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) close(); });
+        window.addEventListener("resize", () => { if (!pop.hidden) place(); });
+        window.addEventListener("scroll", () => { if (!pop.hidden) place(); }, { capture: true, passive: true });
+        window.addEventListener("cm-language-changed", () => { paint(); if (!pop.hidden) build(); });
+        // The view toggle re-renders: show the button only for the table.
+        document.getElementById("scViewCardBtn")?.addEventListener("click", () => { close(); setTimeout(paint); });
+        document.getElementById("scViewListBtn")?.addEventListener("click", () => setTimeout(paint));
+        paint();
+    })();
+
     window.SCList = {
         match: rec => match(rec),
         sortState: () => sort,
@@ -457,6 +520,8 @@
         remove(key) { filters.delete(key); save(); rerender(); },
         clear() { filters = new Map(); save(); },
         afterRender, formOpened, formClosed, holdQueue, afterSave,
+        // A chunk of rows / cards was added: mark picks, header buttons.
+        refresh() { decorate(); mark(); },
         isDirty: () => dirty()
     };
 })();

@@ -189,6 +189,11 @@ function scPopulateSelectOptions() {
 // Data loading
 // ---------------------------------------------------------
 async function scRefreshList() {
+  // Officer names load beside the records; the list waits up to 2.5 s
+  // for them (so column filters see names from the start), else renders
+  // with IDs and re-renders when the names arrive.
+  let namesIn = scOfficerById.size > 0;
+  const names = namesIn ? null : scLoadOfficerList().then((list) => { scBuildOfficerMap(list); namesIn = true; });
   try {
     const res = await fetch(SC_EP.list, {
       method: "POST",
@@ -198,6 +203,8 @@ async function scRefreshList() {
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "Load failed");
     scAllRecords = data.data || [];
+    if (names) await Promise.race([names, new Promise((r) => setTimeout(r, 2500))]);
+    if (names && !namesIn) names.then(() => { scPopulateOfficerOptions(); scRenderList(); });
     scRebuildOccupationSuggestions();
     scPopulateMonthOptions();
     scPopulateBranchOptions();
@@ -313,7 +320,10 @@ function scPopulateBranchOptions() {
 function scPopulateOfficerOptions() {
   const branch = document.getElementById("filterBranch").value;
   const scoped = branch ? scAllRecords.filter((r) => scRecordToObj(r).branch === branch) : scAllRecords;
-  scSetSelectOptions(document.getElementById("filterOfficer"), scDistinctSorted(scoped, "creditOfficer"));
+  scSetSelectOptions(document.getElementById("filterOfficer"), scDistinctSorted(scoped, "creditOfficer"), (id) => {
+    const n = scOfficerLabel(id);
+    return n !== id ? `${n} (${id})` : id;
+  });
 }
 
 function scPopulateProductTypeOptions() {
@@ -426,8 +436,8 @@ function scCompareDates(aIso, bIso) {
 const SC_SORTERS = {
   name_asc: (a, b) => (a.customerName || "").localeCompare(b.customerName || ""),
   name_desc: (a, b) => (b.customerName || "").localeCompare(a.customerName || ""),
-  officer_asc: (a, b) => (a.creditOfficer || "").localeCompare(b.creditOfficer || ""),
-  officer_desc: (a, b) => (b.creditOfficer || "").localeCompare(a.creditOfficer || ""),
+  officer_asc: (a, b) => scOfficerLabel(a.creditOfficer).localeCompare(scOfficerLabel(b.creditOfficer)),
+  officer_desc: (a, b) => scOfficerLabel(b.creditOfficer).localeCompare(scOfficerLabel(a.creditOfficer)),
   checkdate_desc: (a, b) => scCompareDates(scStoredToIso(b.spotCheckDate), scStoredToIso(a.spotCheckDate)),
   checkdate_asc: (a, b) => scCompareDates(scStoredToIso(a.spotCheckDate), scStoredToIso(b.spotCheckDate)),
   bookdate_desc: (a, b) => scCompareDates(scStoredToIso(b.disbursementDate), scStoredToIso(a.disbursementDate)),
@@ -460,6 +470,7 @@ const scColType = (key) => (SC_COLS.find((c) => c.key === key) || {}).type || "t
 function scColText(rec, key) {
   const v = rec[key];
   if (scColType(key) === "date") return v ? scDisplayDate(v) : "";
+  if (key === "creditOfficer") return scOfficerLabel(v);
   return String(v == null ? "" : v).trim();
 }
 // A header sort { key, dir: 1 | -1 }: blanks last either way.
@@ -495,7 +506,7 @@ function scRenderList() {
       // CIF, name, LD (Loan ID) or credit officer (audit 09/12/2026).
       const matchesSearch =
         !search ||
-        [rec.cif, rec.customerName, rec.loanId, rec.creditOfficer].some((v) => String(v || "").toLowerCase().includes(search));
+        [rec.cif, rec.customerName, rec.loanId, rec.creditOfficer, scOfficerLabel(rec.creditOfficer)].some((v) => String(v || "").toLowerCase().includes(search));
       const matchesMonth = !monthFilter || scMonthKey(rec) === monthFilter;
       const matchesBranch = !branchFilter || rec.branch === branchFilter;
       const matchesOfficer = !officerFilter || rec.creditOfficer === officerFilter;
@@ -553,7 +564,24 @@ function scRenderList() {
   if (scViewMode === "list") {
     container.appendChild(scBuildTable(filtered));
   } else {
-    filtered.forEach((rec, i) => { const card = scBuildCard(rec); card.dataset.index = i; container.appendChild(card); });
+    // Cards: SC_CHUNK at a time, the next when the last card nears view.
+    let shown = 0;
+    const sentinel = document.createElement("div");
+    sentinel.className = "sc-more-sentinel";
+    const more = () => {
+      if (!container.contains(sentinel)) return false;   // re-rendered since
+      const next = Math.min(filtered.length, shown + SC_CHUNK);
+      const frag = document.createDocumentFragment();
+      for (let i = shown; i < next; i++) { const card = scBuildCard(filtered[i]); card.dataset.index = i; frag.appendChild(card); }
+      container.insertBefore(frag, sentinel);
+      shown = next;
+      if (window.SCList && SCList.refresh) SCList.refresh();
+      if (shown >= filtered.length) { sentinel.remove(); return false; }
+      return true;
+    };
+    container.appendChild(sentinel);
+    more();
+    if (shown < filtered.length) scWhenNearEnd(sentinel, null, more);
   }
   if (window.SCList) SCList.afterRender();
 }
@@ -565,14 +593,52 @@ function scMenuSortState() {
   return SC_MENU_SORT_KEYS[k] ? { key: SC_MENU_SORT_KEYS[k], dir: d === "asc" ? 1 : -1 } : null;
 }
 
+// Columns the user hid (☰ Columns, owner 10/12/2026). Name is always
+// shown. Default: hide the columns that rarely tell checks apart.
+const SC_COLS_STORE = "sc_cols_hidden";
+const SC_COLS_DEFAULT_HIDDEN = ["branch", "loanType", "disbursementDate"];
+function scHiddenCols() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SC_COLS_STORE));
+    if (Array.isArray(v)) return new Set(v);
+  } catch (e) { /* default */ }
+  return new Set(SC_COLS_DEFAULT_HIDDEN);
+}
+function scSetHiddenCols(set) {
+  try { localStorage.setItem(SC_COLS_STORE, JSON.stringify([...set])); } catch (e) { /* this visit only */ }
+  scHiddenColsCache = set;
+}
+let scHiddenColsCache = null;
+function scVisibleCols() {
+  const hidden = scHiddenColsCache || (scHiddenColsCache = scHiddenCols());
+  return SC_COLS.filter((c) => c.key === SC_FROZEN_COL || !hidden.has(c.key));
+}
+
+// Rows / cards are built SC_CHUNK at a time; the next chunk is added as
+// the end comes into view (362 rows were ~9,000 nodes, 150–240 ms per
+// sort or filter). Data-wide actions (select all, exports) use the rows.
+const SC_CHUNK = 80;
+function scWhenNearEnd(sentinel, root, more) {
+  if (!("IntersectionObserver" in window)) { while (more()) { /* all at once */ } return; }
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.unobserve(sentinel);
+    // Re-observing reports again at once, so a sentinel still in view
+    // after a chunk pulls the next one.
+    if (more()) io.observe(sentinel); else io.disconnect();
+  }, { root, rootMargin: "600px 0px" });
+  io.observe(sentinel);
+}
+
 function scBuildTable(rows) {
   const wrap = document.createElement("div");
   wrap.className = "sc-table-wrap";
   wrap.id = "scTableWrap";
+  const cols = scVisibleCols();
   // No header sort → show the arrow of the sort the list uses (the sort
   // menu, newest check first by default) so the order is never a guess.
   const sort = (window.SCList && SCList.sortState()) || scMenuSortState();
-  const head = SC_COLS.map((c) => {
+  const head = cols.map((c) => {
     const cls = sort && sort.key === c.key ? (sort.dir === 1 ? " sc-sort-asc" : " sc-sort-desc") : "";
     return `<th class="sc-th${c.key === SC_FROZEN_COL ? " sc-col-key" : ""}${cls}" data-sort-key="${c.key}" data-sort-type="${c.type}"><span class="sc-th-label">${scEscapeHtml(scT(c.label))}</span></th>`;
   }).join("");
@@ -583,20 +649,21 @@ function scBuildTable(rows) {
     // the form) so every row is the same height — like Daily Arrears.
     if (c.key === "conclusion" && rec.conclusion) return `<td class="sc-td-long${scIsRisk(rec) ? " sc-td-risk" : ""}" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
     if (c.key === SC_FROZEN_COL) return `<td class="sc-col-key" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
+    if (c.key === "creditOfficer" && text !== rec.creditOfficer) return `<td class="sc-td-long" title="${scEscapeHtml(rec.creditOfficer)}">${scEscapeHtml(text)}</td>`;
     if (SC_LONG_COLS.has(c.key)) return `<td class="sc-td-long" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
     return `<td>${scEscapeHtml(text)}</td>`;
   };
-  const bodyRows = rows.map((rec, i) => `
+  const dl = scEscapeHtml(scT("spotcheck.downloadBtn"));
+  const rowHtml = (rec, i) => `
     <tr data-index="${i}" data-cif="${scEscapeHtml(rec.cif)}"${scIsRisk(rec) ? ' class="sc-row-risk"' : ""}>
       <td class="sc-col-no">${i + 1}</td>
-      ${SC_COLS.map((c) => cell(rec, c)).join("")}
+      ${cols.map((c) => cell(rec, c)).join("")}
       <td class="sc-col-act" data-stop>
         <div class="sc-table-actions">
-          <button type="button" class="sc-row-dl sc-export-btn" aria-label="${scEscapeHtml(scT("spotcheck.downloadBtn"))}" title="${scEscapeHtml(scT("spotcheck.downloadBtn"))}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button>
+          <button type="button" class="sc-row-dl sc-export-btn" aria-label="${dl}" title="${dl}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button>
         </div>
       </td>
-    </tr>
-  `).join("");
+    </tr>`;
 
   wrap.innerHTML = `
     <table class="sc-table">
@@ -607,9 +674,33 @@ function scBuildTable(rows) {
           <th class="sc-col-act">${scEscapeHtml(scT("spotcheck.colActions"))}</th>
         </tr>
       </thead>
-      <tbody>${bodyRows}</tbody>
+      <tbody></tbody>
     </table>
   `;
+  const tbody = wrap.querySelector("tbody");
+  let shown = 0;
+  const more = () => {
+    if (shown >= rows.length) return false;
+    const next = Math.min(rows.length, shown + SC_CHUNK);
+    tbody.insertAdjacentHTML("beforeend", rows.slice(shown, next).map((rec, j) => rowHtml(rec, shown + j)).join(""));
+    shown = next;
+    if (window.SCList && SCList.refresh) SCList.refresh();
+    if (shown < rows.length) io.observe(tbody.lastElementChild);
+    return shown < rows.length;
+  };
+  // Watch the last row; re-pointed at the new last row after each chunk.
+  let io = { observe() {} };
+  if ("IntersectionObserver" in window) {
+    io = new IntersectionObserver((entries) => {
+      const hit = entries.find((e) => e.isIntersecting);
+      if (!hit) return;
+      io.unobserve(hit.target);
+      more();
+    }, { root: wrap, rootMargin: "0px 0px 600px 0px" });
+    more();
+  } else {
+    while (more()) { /* all at once */ }
+  }
 
   // One listener for the whole table: a row opens the form (edit); the
   // action buttons download / delete. spotcheck-list.js handles header
@@ -813,6 +904,18 @@ const scNormBranch = (b) => String(b || "").trim().toLowerCase();
 const scClassOf = (position) => (/"([ABC])"/.exec(position || "") || [])[1] || "";
 
 let scOfficerList = null;
+// Officer ID → name from List Officer, so the list shows who, not a
+// number (owner, 10/12/2026). Unknown IDs stay as they are. Exports
+// keep the stored ID.
+let scOfficerById = new Map();
+function scBuildOfficerMap(list) {
+  scOfficerById = new Map((list || []).filter((o) => o.officerId).map((o) => [String(o.officerId).trim(), scOfficerName(o)]).filter(([, n]) => n));
+}
+function scOfficerLabel(id) {
+  const v = String(id == null ? "" : id).trim();
+  return (v && scOfficerById.get(v)) || v;
+}
+
 async function scLoadOfficerList() {
   if (scOfficerList) return scOfficerList;
   try {
@@ -1369,7 +1472,7 @@ function scBuildCard(rec) {
   const tone = scRepaymentTone(rec.repaymentHistory);
   const chips = [
     rec.branch && `<span class="sc-chip"><span class="ui-ico ui-ico-map" aria-hidden="true"></span>${scEscapeHtml(rec.branch)}</span>`,
-    rec.creditOfficer && `<span class="sc-chip"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span>${scEscapeHtml(rec.creditOfficer)}</span>`,
+    rec.creditOfficer && `<span class="sc-chip"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span>${scEscapeHtml(scOfficerLabel(rec.creditOfficer))}</span>`,
     rec.cycle && `<span class="sc-chip">${scEscapeHtml(scT("spotcheck.cycleChip"))} ${scEscapeHtml(rec.cycle)}</span>`,
     rec.repaymentHistory && `<span class="sc-chip sc-chip-${tone}">${scEscapeHtml(rec.repaymentHistory)}</span>`,
     // A normal conclusion is the same sentence on most cards — a small
