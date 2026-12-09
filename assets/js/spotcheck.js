@@ -1774,6 +1774,69 @@ function scApplyCollateralLock() {
   }
 }
 
+// ---------------------------------------------------------
+// Form view helpers (10/12/2026)
+// ---------------------------------------------------------
+// The read-only loan-system fields show as text (dates dd-Mon-yyyy, the
+// officer by name) in #scAutofill; the inputs keep the values.
+function scSyncFormView() {
+  document.querySelectorAll("#scAutofill .sc-field").forEach((f) => {
+    const el = f.querySelector("input, select");
+    if (!el) return;
+    let out = f.querySelector(".sc-ro");
+    if (!out) {
+      out = document.createElement("span");
+      out.className = "sc-ro";
+      el.after(out);
+    }
+    let v = String(el.value || "").trim();
+    if (el.type === "date") v = v ? scIsoToStored(v) : "";
+    if (el.id === "txtCreditOfficer" && v) { const n = scOfficerLabel(v); if (n !== v) v = `${n} (${v})`; }
+    out.textContent = v || "—";
+    out.classList.toggle("empty", !v);
+  });
+  scSyncNotes();
+}
+
+// Optional notes stay folded behind "+ label" until used or filled.
+const SC_NOTE_IDS = ["txtLateDays", "txtLoanCompletionNote", "txtOccupationDifferenceNote", "txtCollateralNote", "txtPurposeNote", "txtRepaymentSourceNote"];
+function scInitNoteToggles() {
+  SC_NOTE_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+    const field = el && el.closest(".sc-field");
+    if (!field || field.previousElementSibling?.classList.contains("sc-note-add")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sc-note-add";
+    btn.dataset.for = id;
+    field.before(btn);
+    btn.addEventListener("click", () => {
+      field.hidden = false;
+      btn.hidden = true;
+      el.focus();
+    });
+  });
+  scPaintNoteToggles();
+  window.addEventListener("cm-language-changed", scPaintNoteToggles);
+}
+function scPaintNoteToggles() {
+  document.querySelectorAll(".sc-note-add").forEach((btn) => {
+    const label = document.querySelector(`label[for="${btn.dataset.for}"]`);
+    btn.textContent = scT("spotcheck.form.addNote", { label: label ? label.textContent.trim() : "" });
+  });
+}
+function scSyncNotes() {
+  SC_NOTE_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+    const field = el && el.closest(".sc-field");
+    const btn = field && field.previousElementSibling;
+    if (!btn || !btn.classList.contains("sc-note-add")) return;
+    const has = !!String(el.value || "").trim();
+    field.hidden = !has;
+    btn.hidden = has;
+  });
+}
+
 function scOpenForm(rec) {
   const overlay = document.getElementById("formOverlay");
   const title = document.getElementById("formPanelTitle");
@@ -1786,7 +1849,9 @@ function scOpenForm(rec) {
 
   if (rec) {
     scEditingCIF = rec.cif;
-    title.textContent = scT("spotcheck.formEditTitle", { cif: rec.cif });
+    title.textContent = rec.customerName
+      ? scT("spotcheck.formEditTitleName", { name: `${rec.customerName} (${rec.cif})` })
+      : scT("spotcheck.formEditTitle", { cif: rec.cif });
     document.getElementById("txtCIF").value = rec.cif || "";
     document.getElementById("txtCIF").readOnly = true;
     document.getElementById("txtBranch").value = rec.branch || "";
@@ -1851,6 +1916,8 @@ function scOpenForm(rec) {
     scApplyCollateralLock();
   }
 
+  overlay.classList.remove("sc-tried");
+  scSyncFormView();
   scUpdateSaveButtonMode();
   scUpdateTabBadges();
   if (window.SCList) SCList.formOpened(rec);
@@ -1879,6 +1946,10 @@ function scClearFieldErrors() {
   SC_REQUIRED_IDS.forEach((id) => document.getElementById(id).classList.remove("sc-field-error"));
 }
 
+// The form is novalidate (10/12/2026): the browser's own check stopped
+// Save silently when the empty field sat on the hidden tab, and spoke
+// English. This one switches to the tab, marks every gap and says how
+// many are left where.
 function scValidateForm() {
   scClearFieldErrors();
   let ok = true;
@@ -1889,6 +1960,14 @@ function scValidateForm() {
       ok = false;
     }
   });
+  const cycleEl = document.getElementById("cboCycle");
+  const cycle = Number(cycleEl.value);
+  let cycleBad = false;
+  if (cycleEl.value.trim() && !(Number.isInteger(cycle) && cycle >= 1 && cycle <= 20)) {
+    cycleEl.classList.add("sc-field-error");
+    cycleBad = true;
+    ok = false;
+  }
 
   const conclusionEl = document.getElementById("cboConclusion");
   const otherInput = document.getElementById("txtConclusionOther");
@@ -1900,11 +1979,22 @@ function scValidateForm() {
   }
 
   if (!ok) {
-        const firstError = document.querySelector(".sc-field-error");
+    document.getElementById("formOverlay").classList.add("sc-tried");
+    const errs = [...document.querySelectorAll("#spotCheckForm .sc-field-error")];
+    const per = { tab1: 0, tab2: 0 };
+    errs.forEach((el) => { const p = el.closest(".sc-tab-panel"); if (p) per[p.id] = (per[p.id] || 0) + 1; });
+    const firstError = errs[0];
     if (firstError) {
       const panel = firstError.closest(".sc-tab-panel");
       if (panel) scSwitchTab(panel.id);
       firstError.scrollIntoView({ behavior: "smooth", block: "center" });
+      try { firstError.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+    if (cycleBad && errs.length === 1) {
+      scNotify(scT("spotcheck.form.cycleRange"), "warning");
+    } else {
+      const where = [["tab1", "I"], ["tab2", "II"]].filter(([id]) => per[id]).map(([id, tab]) => scT("spotcheck.form.missingTab", { tab, n: per[id] })).join(", ");
+      scNotify(scT("spotcheck.form.missing", { n: errs.length, where }), "warning");
     }
   }
   return ok;
@@ -2194,6 +2284,7 @@ async function scAutofillFromNbcos(cif) {
     document.getElementById("txtInterestRate").value = scFormatRate(at(SC_NBCOS_MAP.interestRate));
     document.getElementById("txtTerm").value = scFormatTerm(at(SC_NBCOS_MAP.term));
 
+    scSyncFormView();
     scSetCifStatus("found", scT("spotcheck.cif.found"));
     setTimeout(() => {
       if (myToken === scNbcosLookupToken) scSetCifStatus(null, "");
@@ -2228,6 +2319,7 @@ function scBindEvents() {
     }
     scUpdateTabBadges();
   };
+  scInitNoteToggles();
   scFormEl.addEventListener("input", scLiveCheck);
   scFormEl.addEventListener("change", scLiveCheck);
   document.getElementById("spotCheckForm").addEventListener("submit", scSaveRecord);
@@ -2688,5 +2780,8 @@ function scUnformatAmount(val) {
 function scFormatTimestamp(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return iso;
-  return d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+  // dd-Mon-yyyy HH:mm, like every other date in Spot Check.
+  const p2 = (n) => String(n).padStart(2, "0");
+  const mon = d.toLocaleString("en-GB", { month: "short" });
+  return `${p2(d.getDate())}-${mon}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }

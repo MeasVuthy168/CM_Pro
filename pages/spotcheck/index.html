@@ -219,7 +219,7 @@ No Internet Connection
       <button type="button" class="sc-tab-btn" data-tab="tab2"><span data-i18n="spotcheck.tab2Label">II. ការត្រួតពិនិត្យផ្ទាល់</span> <span class="sc-tab-badge" data-tab-badge="tab2" hidden></span></button>
     </div>
 
-    <form id="spotCheckForm" class="sc-form">
+    <form id="spotCheckForm" class="sc-form" novalidate>
 
       <!-- ============ TAB I — Credit Information ============ -->
       <div class="sc-tab-panel" id="tab1" data-tab-panel="tab1">
@@ -245,6 +245,10 @@ No Internet Connection
             </div>
           </div>
 
+          <!-- Filled from the loan system by CIF (read-only): shown as a
+               compact summary, not as empty boxes (owner, 10/12/2026). -->
+          <div class="sc-autofill" id="scAutofill">
+          <div class="sc-autofill-head"><span class="ui-ico ui-ico-idcard" aria-hidden="true"></span><span data-i18n="spotcheck.autofillHead">ព័ត៌មានពីប្រព័ន្ធ — បំពេញស្វ័យប្រវត្តិតាម CIF</span></div>
           <div class="sc-field-row">
             <div class="sc-field">
               <label for="txtBranch" data-i18n="spotcheck.branchLabel">សាខា (Branch)</label>
@@ -294,8 +298,8 @@ No Internet Connection
               <input type="text" inputmode="decimal" id="txtOutstanding" disabled>
             </div>
             <div class="sc-field">
-              <label for="txtInterestRate"><span data-i18n="spotcheck.interestRateLabel">អត្រាការប្រាក់</span> <span class="sc-hint" data-i18n="spotcheck.hintExample18">ឧ. 18</span></label>
-              <input type="text" id="txtInterestRate" placeholder="18" disabled>
+              <label for="txtInterestRate"><span data-i18n="spotcheck.interestRateLabel">អត្រាការប្រាក់</span></label>
+              <input type="text" id="txtInterestRate" disabled>
             </div>
           </div>
 
@@ -305,14 +309,15 @@ No Internet Connection
               <input type="text" id="txtLoanType" disabled>
             </div>
             <div class="sc-field">
-              <label for="txtTerm"><span data-i18n="spotcheck.termLabel">រយៈពេលខ្ចី</span> <span class="sc-hint" data-i18n="spotcheck.hintExample36">ឧ. 36</span></label>
-              <input type="text" id="txtTerm" placeholder="36" disabled>
+              <label for="txtTerm"><span data-i18n="spotcheck.termLabel">រយៈពេលខ្ចី</span></label>
+              <input type="text" id="txtTerm" disabled>
             </div>
           </div>
 
           <div class="sc-field">
             <label for="txtCreditOfficer" data-i18n="spotcheck.creditOfficerLabel">មន្ត្រីឥណទាន</label>
             <input type="text" id="txtCreditOfficer" disabled>
+          </div>
           </div>
         </fieldset>
 
@@ -443,7 +448,7 @@ No Internet Connection
 
         <!-- យ - សន្និដ្ឋាន -->
         <fieldset class="sc-section">
-          <legend data-i18n="spotcheck.legendConclusion">យ - សន្និដ្ឋាន</legend>
+          <legend data-i18n="spotcheck.legendConclusion">ឃ - សន្និដ្ឋាន</legend>
 
           <div class="sc-field">
             <label for="cboConclusion"><span data-i18n="spotcheck.conclusionLabel">សន្និដ្ឋាន</span> <span class="req">*</span></label>
@@ -470,7 +475,7 @@ No Internet Connection
 
     <div class="sc-panel-footer">
       <button type="button" id="btnCancelForm" class="sc-btn sc-btn-outline" data-i18n="common.cancel">បោះបង់</button>
-      <button type="submit" form="spotCheckForm" id="btnSaveForm" class="sc-btn sc-btn-navy" data-i18n="common.save">រក្សាទុក</button>
+      <button type="submit" form="spotCheckForm" id="btnSaveForm" class="sc-btn sc-btn-gold" data-i18n="common.save">រក្សាទុក</button>
     </div>
   </div>
 </div>
