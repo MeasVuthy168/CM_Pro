@@ -140,13 +140,15 @@ function recRenderTable(d) {
     const bar = (v, good) => `<div class="ci-mini${good === null ? "" : good ? " is-good" : " is-bad"}"><span style="width:${Math.max(0, Math.min(100, v * 100))}%"></span></div>`;
     const clickable = ["officer", "branch", "product"].includes(recDim);
     const head = ["creditreport.risk.colName", "creditreport.npl.step.opening", "creditreport.rec.recovered", "creditreport.rec.rate",
-        "creditreport.rec.kReduction", "creditreport.npl.step.new", "creditreport.rec.net", "creditreport.rec.cashMonth"]
+        "creditreport.rec.kReduction", "creditreport.npl.step.new", "creditreport.rec.net", "creditreport.rec.cashMonthPrn", "creditreport.rec.cashMonthInt"]
         .concat(showTarget ? ["creditreport.rec.target"] : []);
     // Cash collected this month (HQ's NPL COLLECT THIS PERIOD_PRN-INT) and
     // the year's collected principal against the row's PLAN-BP.
+    // Principal and interest in their own columns (owner, 09/12/2026).
     const cash = r => r.collected
-        ? `${CI.money((r.collected.period.prn || 0) + (r.collected.period.int || 0))}<div class="ci-sub">${CI.esc(`${CI.num(r.collected.period.loans || 0)} LD · ${CI.num(r.collected.period.cifs || 0)} CIF`)}</div>`
+        ? `${CI.money(r.collected.period.prn || 0)}<div class="ci-sub">${CI.esc(`${CI.num(r.collected.period.loans || 0)} LD · ${CI.num(r.collected.period.cifs || 0)} CIF`)}</div>`
         : CI.money(0);
+    const cashInt = r => CI.money(r.collected ? r.collected.period.int || 0 : 0);
     const targetCell = r => {
         if (!r.target) return CI.esc(t("creditreport.rec.notSet"));
         const got = r.collected ? r.collected.ytd : 0;
@@ -161,6 +163,7 @@ function recRenderTable(d) {
         <td class="num ci-bad">${CI.money(r.newNpl.value)}</td>
         <td class="num${r.net > 0 ? " ci-bad" : r.net < 0 ? " ci-good" : ""}">${r.net > 0 ? "+" : ""}${CI.money(r.net)}</td>
         <td class="num ci-good">${cash(r)}</td>
+        <td class="num ci-good">${cashInt(r)}</td>
         ${showTarget ? `<td class="num">${targetCell(r)}</td>` : ""}
     </tr>`).join("");
     document.getElementById("recTable").innerHTML =

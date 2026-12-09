@@ -1157,6 +1157,8 @@ CMI18n.register({
   "creditreport.rec.title": { km: "លទ្ធផលការប្រមូលមកវិញ", en: "Recovery Performance" },
   "creditreport.rec.recovered": { km: "ចេញពី NPL (សមតុល្យ)", en: "Left NPL (balance)" },
   "creditreport.rec.cashMonth": { km: "ប្រាក់ប្រមូលខែនេះ (PRN+INT)", en: "Cash collected this month (PRN+INT)" },
+  "creditreport.rec.cashMonthPrn": { km: "ប្រមូលខែនេះ – ប្រាក់ដើម", en: "Collected this month – Prn" },
+  "creditreport.rec.cashMonthInt": { km: "ប្រមូលខែនេះ – ការប្រាក់", en: "Collected this month – Int" },
   "creditreport.rec.ofTargetCollected": { km: "ប្រមូលបាន {collected} ({since}) / ផែនការឆ្នាំ {target}", en: "Collected {collected} ({since}) of the yearly plan {target}" },
   "creditreport.rec.sinceDate": { km: "ពី {date}", en: "since {date}" },
   "creditreport.rec.ytdShort": { km: "ពីដើមឆ្នាំ", en: "year to date" },
@@ -1618,9 +1620,14 @@ CMI18n.register({
   // NPL Collect YTD as HQ counts it (NBC Overdue COLL_*_PER, monthly)
   "creditreport.mr.thisMonthWo": { km: "ខែនេះ (PRN+INT)", en: "This month (PRN+INT)" },
   "creditreport.mr.thisMonth": { km: "ខែនេះ (PRN+INT)", en: "This month (PRN+INT)" },
+  "creditreport.mr.thisMonthPrn": { km: "ខែនេះ – ប្រាក់ដើម", en: "This month – Prn" },
+  "creditreport.mr.thisMonthInt": { km: "ខែនេះ – ការប្រាក់", en: "This month – Int" },
   "creditreport.npl.collectTitle": { km: "ប្រាក់ប្រមូលបានពីគណនី NPL", en: "Cash collected on NPL" },
   "creditreport.npl.collectNote": { km: "Recovered NPL = សមតុល្យនៃគណនីដែលចេញពី NPL ក្នុងគ្រានេះ។ ប្រាក់ប្រមូលបាន = ប្រាក់ដែលបានប្រមូលពិតៗ (COLL_*_PER ពី NBC Overdue) ពីគណនី NPL ទាំងអស់ ដែលភាគច្រើននៅតែជា NPL — ដូច្នេះលេខទាំងពីរមិនស្មើគ្នាទេ។", en: "Recovered NPL = the balance of loans that left NPL in the period. Cash collected = money actually collected (NBC Overdue COLL_*_PER) on all NPL loans, most of which are still NPL — so the two figures differ." },
   "creditreport.mr.k.nplPeriod": { km: "NPL Collect This Period", en: "NPL Collect This Period" },
+  "creditreport.mr.nplPeriodPrn": { km: "NPL Collect This Period – ប្រាក់ដើម (Prn)", en: "NPL Collect This Period – Prn" },
+  "creditreport.mr.nplPeriodInt": { km: "NPL Collect This Period – ការប្រាក់ (Int)", en: "NPL Collect This Period – Int" },
+  "creditreport.mr.nplPeriodCounts": { km: "{ld} LD · {cif} CIF (ខែនេះ)", en: "{ld} LD · {cif} CIF (this month)" },
   "creditreport.mr.nplPeriodSub": { km: "{ld} LD · {cif} CIF · ប្រាក់ដើម {prn} · ការប្រាក់ {int} (ខែនេះ)", en: "{ld} LD · {cif} CIF · PRN {prn} · INT {int} (this month)" },
   "creditreport.mr.nplThisPeriod": { km: "ខែនេះ៖ ប្រាក់ដើម {prn} · ការប្រាក់ {int} · សរុប {sum}", en: "This month: PRN {prn} · INT {int} · PRN+INT {sum}" },
   // Year to date = HQ's figure through a month end + later months + this month (COLL_PRI_PER)

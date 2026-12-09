@@ -196,8 +196,10 @@
     function nplPeriodRow(c, withLm, lmC) {
         const p = c && c.available ? c.period || {} : null;
         const lp = lmCollected(lmC) ? lmC.period || {} : null;
-        const sub = p ? t("creditreport.mr.nplPeriodSub", { ld: num(p.loans || 0), cif: num(p.cifs || 0), prn: money(p.prn || 0), int: money(p.int || 0) }) : "";
-        return `<tr><td>${esc(t("creditreport.mr.k.nplPeriod"))}${sub ? `<div class="ci-plan-sub">${esc(sub)}</div>` : ""}</td><td class="num"><b>${p ? money((p.prn || 0) + (p.int || 0)) : "—"}</b></td>${withLm ? `<td class="num">${lp ? money((lp.prn || 0) + (lp.int || 0)) : "—"}</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach"><span class="ci-plan-na">—</span></td></tr>`;
+        const sub = p ? t("creditreport.mr.nplPeriodCounts", { ld: num(p.loans || 0), cif: num(p.cifs || 0) }) : "";
+        // Principal and interest on their own rows (owner, 09/12/2026).
+        const row = (labelKey, k, withSub) => `<tr><td>${esc(t(labelKey))}${withSub && sub ? `<div class="ci-plan-sub">${esc(sub)}</div>` : ""}</td><td class="num"><b>${p ? money(p[k] || 0) : "—"}</b></td>${withLm ? `<td class="num">${lp ? money(lp[k] || 0) : "—"}</td>` : ""}<td class="num">—</td><td class="num ci-plan-ach"><span class="ci-plan-na">—</span></td></tr>`;
+        return row("creditreport.mr.nplPeriodPrn", "prn", true) + row("creditreport.mr.nplPeriodInt", "int", false);
     }
     // Adds both rows to a table() string, in the reports' order (approved
     // 23/11/2026): NPL % → NPL Collect YTD → NPL Collect This Period
