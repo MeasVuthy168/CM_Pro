@@ -207,12 +207,15 @@
   </div>
   <div class="sc-selbar-acts">
     <button type="button" class="sc-selbtn sc-selbtn-main" id="scSelEdit"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span><span data-sc-t="spotcheck.sel.edit"></span></button>
-    <button type="button" class="sc-selbtn" id="scSelWord"><img src="/CM_Pro/assets/icons/arrear/export_word.svg" alt=""><span data-sc-t="spotcheck.sel.word"></span></button>
+    <button type="button" class="sc-selbtn" id="scSelWord" data-sc-title="spotcheck.sel.word"><img src="/CM_Pro/assets/icons/arrear/export_word.svg" alt=""><span data-sc-t="spotcheck.sel.wordShort"></span></button>
     <button type="button" class="sc-selbtn sc-selbtn-danger" id="scSelDelete"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span><span data-sc-t="spotcheck.sel.delete"></span></button>
   </div>
 </div>`;
     document.body.append(...host.children);
-    const paintText = () => document.querySelectorAll("[data-sc-t]").forEach(el => { el.textContent = t(el.dataset.scT); });
+    const paintText = () => {
+        document.querySelectorAll("[data-sc-t]").forEach(el => { el.textContent = t(el.dataset.scT); });
+        document.querySelectorAll("[data-sc-title]").forEach(el => { el.title = t(el.dataset.scTitle); el.setAttribute("aria-label", el.title); });
+    };
     paintText();
     window.addEventListener("cm-language-changed", () => { paintText(); decorate(); mark(); });
 
