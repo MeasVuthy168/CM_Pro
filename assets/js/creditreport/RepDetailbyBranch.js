@@ -619,8 +619,17 @@ let crBarMax = null;
 let crBarItems = new Set();
 
 // Plan vs Actual: a line before each figure's block of columns.
+// The row being drawn, for the NPL Collect This Period drill-down
+// (cr-npl-loans.js): { branch ("" = Total), team } on the live table's
+// rows, null elsewhere (Daily History, saved days).
+let crNplRowCtx = null;
 function crFmtField(item, field) {
-    return CRTable.blockClasses(crFmtFieldCell(item, field), field);
+    const html = CRTable.blockClasses(crFmtFieldCell(item, field), field);
+    return crNplRowCtx && window.CRNplLoans && CRNplLoans.isField(field) ? CRNplLoans.link(html, crNplRowCtx) : html;
+}
+// Live table only: not a saved day's figures.
+function crNplLive() {
+    return !!(crSummaryData && !crSummaryData.savedBase);
 }
 
 function crFmtFieldCell(item, field) {
@@ -732,10 +741,12 @@ function crBuildThead(section) {
 // One CO/FSRO/Digital line nested under a row's own Total-only figures —
 // same column count as crBuildRow (one leading cell, then the section's
 // fields) so it fits the thead.
-function crBuildSummaryBreakdownRow(item, section, team) {
+function crBuildSummaryBreakdownRow(item, section, team, nplCtx = null) {
+    crNplRowCtx = nplCtx;
     const cells = section.groups.map(g =>
         g.fields.map(f => crFmtField(item, f)).join("")
     ).join("");
+    crNplRowCtx = null;
     return `
       <tr class="cr-breakdown-row">
         <td class="cr-branch-col">${crEscapeHtml(team)}</td>
@@ -744,9 +755,11 @@ function crBuildSummaryBreakdownRow(item, section, team) {
 }
 
 function crBuildRow(item, section, isTotal, rank) {
+    crNplRowCtx = crNplLive() ? { branch: isTotal ? "" : item.branch, team: "" } : null;
     const cells = section.groups.map(g =>
         g.fields.map(f => crFmtField(item, f)).join("")
     ).join("");
+    crNplRowCtx = null;
     const branchKey = isTotal ? "All Branch" : item.branch;
     const branchLabel = isTotal ? t("common.total") : item.branch;
     const isExpanded = crExpandedBranches.has(branchKey);
@@ -778,14 +791,15 @@ function crBuildRow(item, section, isTotal, rank) {
             CRLastMonth.attach(fsro, bd.fsro);
             CRLastMonth.attach(digital, bd.digital);
         }
+        const nplCtx = team => (!savedBase && crNplLive() ? { branch: isTotal ? "" : item.branch, team } : null);
         if (co) {
             // An FSRO-only branch manager (Staff scope "fsro") is served the
             // FSRO part only: CO and Digital would always read 0.
             const fsroOnly = (crDetailedData || crSummaryData || {}).staffScope === "fsro";
             html +=
-                (fsroOnly ? "" : crBuildSummaryBreakdownRow(co, section, t("creditreport.byBranch.teamCo"))) +
-                crBuildSummaryBreakdownRow(fsro, section, t("creditreport.byCO.fsro")) +
-                (fsroOnly ? "" : crBuildSummaryBreakdownRow(digital, section, t("creditreport.byBranch.teamDigital")));
+                (fsroOnly ? "" : crBuildSummaryBreakdownRow(co, section, t("creditreport.byBranch.teamCo"), nplCtx("co"))) +
+                crBuildSummaryBreakdownRow(fsro, section, t("creditreport.byCO.fsro"), nplCtx("fsro")) +
+                (fsroOnly ? "" : crBuildSummaryBreakdownRow(digital, section, t("creditreport.byBranch.teamDigital"), nplCtx("digital")));
         }
     }
     return html;
@@ -1300,6 +1314,11 @@ CRColFilter.init({
 });
 
 document.getElementById("crTbody").addEventListener("click", (e) => {
+    const nplLink = e.target.closest(".cr-npl-loans-link");
+    if (nplLink && window.CRNplLoans) {
+        CRNplLoans.open({ branch: nplLink.dataset.nplBranch, team: nplLink.dataset.nplTeam, query: crBuildDateQuery().replace(/^\?/, "") });
+        return;
+    }
     const expandBtn = e.target.closest(".cr-row-expand-btn");
     if (expandBtn && expandBtn.dataset.histKey) {
         // History rows already carry their own CO/FSRO/Digital breakdown
