@@ -656,7 +656,10 @@ function saButtonLoading(btn, on) {
 
 /* ---------- Loan Completed (after an OS upload, 06/12/2026) ----------
    GET/PUT /api/admin/loan-completed-alert (on / off, the last batch per
-   officer and per recipient) and POST .../send (send the last batch again). */
+   officer and per recipient) and POST .../send (send the last batch again).
+   «Compare OS now» (09/12/2026): POST /api/completion/sync runs the OS
+   comparison in the background; GET /api/completion/sync-status gives its
+   progress and result (the button left the Loan Completed page in #736). */
 (function () {
   if (!window.CMAdmin) return;
 
@@ -664,7 +667,7 @@ function saButtonLoading(btn, on) {
   const t = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
   const $ = (id) => document.getElementById(id);
   const el = {
-    toggle: $("lcaToggle"), lastRun: $("lcaLastRun"), preview: $("lcaBtnPreview"), send: $("lcaBtnSend"),
+    toggle: $("lcaToggle"), lastRun: $("lcaLastRun"), preview: $("lcaBtnPreview"), send: $("lcaBtnSend"), compare: $("lcaBtnCompare"),
     result: $("lcaResult"), body: $("lcaBody"), tableWrap: $("lcaTableWrap"),
     recipients: $("lcaRecipients"), recipientsTitle: $("lcaRecipientsTitle"), empty: $("lcaEmpty"),
     kOfficers: $("lcaKpiOfficers"), kLoans: $("lcaKpiLoans"), kPaid: $("lcaKpiPaid"), kPaidValue: $("lcaKpiPaidValue"), kRenew: $("lcaKpiRenew"), kWo: $("lcaKpiWo")
@@ -795,8 +798,82 @@ function saButtonLoading(btn, on) {
     }
   }
 
+  // ---- Compare OS now ----
+  let pollTimer = null;
+  const cmpLabel = () => el.compare.querySelector("span[data-i18n]");
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+  function showProgress(st) {
+    el.compare.disabled = true;
+    const time = mmss(Date.now() - new Date(st.startedAt || Date.now()).getTime());
+    cmpLabel().textContent = st.total && st.phase === "read-os"
+      ? t("admin.loanCompletedAlert.compareReading", { read: Number(st.read || 0).toLocaleString(), total: Number(st.total).toLocaleString(), time })
+      : t("admin.loanCompletedAlert.comparing", { time });
+  }
+  function idle() {
+    clearTimeout(pollTimer); pollTimer = null;
+    el.compare.disabled = false;
+    cmpLabel().textContent = t("admin.loanCompletedAlert.compare");
+  }
+  const failMsg = (reason, msg) => t("admin.loanCompletedAlert.compareFailed", {
+    msg: reason === "os-uploading" ? t("admin.loanCompletedAlert.compareUploading") : (msg || reason || "")
+  });
+  async function syncStatus() {
+    const res = await fetch(`${API_BASE}/api/completion/sync-status`, { headers: { Authorization: `Bearer ${window.CMAdmin.token}` } });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  }
+  // startedAt: the run we wait for (its result is told once).
+  function poll(startedAt) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      try {
+        const st = await syncStatus();
+        if (st.running) { showProgress(st); poll(startedAt); return; }
+        idle();
+        const r = st.lastResult;
+        if (r && (!startedAt || new Date(r.at) >= new Date(startedAt))) {
+          if (!r.ok && r.reason !== "up-to-date") AdminUI.toast(failMsg(r.reason, r.error), "error");
+          else AdminUI.toast(r.first
+            ? t("admin.loanCompletedAlert.compareFirst", { n: Number(r.roster || 0).toLocaleString() })
+            : t("admin.loanCompletedAlert.compareDone", { added: Number(r.added || 0).toLocaleString() }), "success");
+        }
+        load(!el.result.hidden);
+      } catch (e) {
+        poll(startedAt); // a network blip: keep waiting
+      }
+    }, 4000);
+  }
+  async function compareNow() {
+    const ok = await AdminUI.confirm({
+      title: t("admin.loanCompletedAlert.compareConfirmTitle"),
+      message: t("admin.loanCompletedAlert.compareConfirm"),
+      confirmLabel: t("admin.loanCompletedAlert.compare")
+    });
+    if (!ok) return;
+    el.compare.disabled = true;
+    try {
+      const res = await fetch(`${API_BASE}/api/completion/sync`, { method: "POST", headers: { Authorization: `Bearer ${window.CMAdmin.token}` } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) { idle(); AdminUI.toast(failMsg(data.reason, data.message || res.status), "error"); return; }
+      showProgress(data);
+      poll(data.startedAt);
+    } catch (e) {
+      idle();
+      AdminUI.toast(failMsg("", e.message), "error");
+    }
+  }
+  // A comparison already running (an upload's, or one started before a reload).
+  async function resumeIfRunning() {
+    try {
+      const st = await syncStatus();
+      if (st.running) { showProgress(st); poll(st.startedAt); }
+    } catch (e) { /* the button stays usable */ }
+  }
+
   el.toggle.addEventListener("click", flip);
   el.preview.addEventListener("click", runPreview);
   el.send.addEventListener("click", sendNow);
+  if (el.compare) { el.compare.addEventListener("click", compareNow); resumeIfRunning(); }
   load(false);
 })();
