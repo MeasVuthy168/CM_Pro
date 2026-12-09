@@ -28,9 +28,9 @@
 // All = the three):
 //   nplPct     NPL % — ceiling (the class's own group)
 //   nplYtd     NPL Collect YTD          ({prefix}.ytd.ld/cif/value)
-//   nplPeriod  NPL Collect This Period  ({prefix}.period.ld/cif/prn — the
-//              principal, as HQ's _PRN; days saved before 04/12/2026 kept
-//              value = PRN + INT, their prn is read instead)
+//   nplPeriod  NPL Collect This Period  ({prefix}.period.ld/cif/prn/int —
+//              #LD · #CIF · Prn · Int, principal and interest in their own
+//              columns (owner, 09/12/2026); every saved day carries both)
 // Days saved before the columns existed carry no figures: "—".
 // ========================================
 const CR_NPL_ITEMS = ["nplPct", "nplYtd", "nplPeriod"];
@@ -109,7 +109,9 @@ function crNplGroups(nplGroup, prefix, labelOf = k => t(k)) {
             fields: [
                 { key: `${prefix}.period.ld`, label: "#LD" },
                 { key: `${prefix}.period.cif`, label: "#CIF" },
-                { key: `${prefix}.period.total`, label: t("creditreport.detail.colValue"), money: true }
+                // Principal and interest side by side (owner, 09/12/2026).
+                { key: `${prefix}.period.prn`, label: t("creditreport.detail.colPrn"), money: true },
+                { key: `${prefix}.period.int`, label: t("creditreport.detail.colInt"), money: true }
             ]
         }
     };
