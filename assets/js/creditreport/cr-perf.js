@@ -420,6 +420,8 @@ window.CRPerf = (() => {
             if (v === "" || v == null) return "<td></td>";
             if (col.type === "number") return `<td>${escapeHtml(fmtNum(v))}</td>`;
             if (col.type === "date") return `<td>${escapeHtml(fmtDateDMY(v))}</td>`;
+            // Name is a frozen, width-capped column: the full name on hover.
+            if (col.key === "name") return `<td title="${escapeHtml(v)}">${escapeHtml(v)}</td>`;
             return `<td>${escapeHtml(v)}</td>`;
         }
         function errorHtml(err) {

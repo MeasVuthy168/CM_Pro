@@ -462,6 +462,7 @@ function bpClientTableCols() {
         { key: "name", label: t("creditreport.compare.colName"), type: "text" },
         { key: "cif", label: t("creditreport.compare.colCif"), type: "text" },
         { key: "loanNumber", label: t("creditreport.productivity.colLoanNumber"), type: "text" },
+        { key: "class", label: t("creditreport.compare.colClass"), type: "text" },
         { key: "disburseDate", label: t("creditreport.productivity.colDisburseDate"), type: "date" },
         { key: "payoffDate", label: t("creditreport.productivity.colPayoffDate"), type: "date" },
         { key: "renew", label: t("creditreport.productivity.colRenew"), type: "text" },
@@ -519,7 +520,7 @@ function bpArrearsTableHtml(rows) {
     const cols = bpArrearsTableCols();
     return `
       <div class="op-client-table-wrap">
-        <table class="op-client-table">
+        <table class="op-client-table op-client-table--no">
           <thead><tr><th>${t("creditreport.productivity.colNo")}</th>${cols.map(bpTableThHtml).join("")}</tr></thead>
           <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(c => bpTableTdHtml(c, r)).join("")}</tr>`).join("")}</tbody>
         </table>
