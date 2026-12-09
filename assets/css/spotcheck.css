@@ -1508,3 +1508,23 @@ body:has(.sc-overlay:not([hidden]), .app-loading-overlay.show) .sc-selbar { disp
 [data-theme="dark"] .sc-field select.sc-field-error,
 [data-theme="dark"] .sc-field textarea.sc-field-error { background: rgba(220, 38, 38, .12); }
 #btnSaveForm { font-weight: 700; }
+
+/* v1040: iPhone fixes (owner screenshot 10/12/2026)
+   - iOS Safari gives <input type=date> a fixed intrinsic width, so the
+     Check-date box ran past the card; let it shrink like the others.
+   - The summary's Currency cell was a narrow right-hand column; give
+     every summary row two equal columns so labels line up. */
+.sc-field-row .sc-field { min-width: 0; }
+.sc-field input[type="date"], .sc-sign input[type="date"] {
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; min-width: 0; max-width: 100%;
+  min-height: 42px; line-height: 1.3; text-align: left;
+}
+.sc-field input[type="date"]::-webkit-date-and-time-value,
+.sc-sign input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.sc-autofill .sc-field-row .sc-field,
+.sc-autofill .sc-field-sm { flex: 1 1 0 !important; }
+/* <fieldset> defaults to min-width: min-content, so the date box's
+   intrinsic width stretched the whole section past the screen. */
+.sc-section { min-width: 0; max-width: 100%; }
+.sc-autofill .sc-field input[type="date"] { display: none; }
