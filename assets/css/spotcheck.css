@@ -1308,3 +1308,15 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
   .sc-table .sc-col-cif { left: 36px; }
   .sc-table-wrap { max-height: calc(100dvh - 190px); }
 }
+
+/* Delete apart from Download / Edit (audit 09/12/2026): a quiet outlined
+   button after a divider, so a tap meant for Edit can't land on it. */
+.sc-table-actions { align-items: center; }
+.sc-table-actions .sc-delete-btn {
+  margin-left: 10px; position: relative;
+  background: transparent; border: 1px solid color-mix(in srgb, var(--sc-danger) 55%, transparent);
+}
+.sc-table-actions .sc-delete-btn::before {
+  content: ""; position: absolute; left: -7px; top: 15%; bottom: 15%; width: 1px; background: var(--sc-border);
+}
+.sc-table-actions .sc-delete-btn:hover { background: color-mix(in srgb, var(--sc-danger) 18%, transparent); }

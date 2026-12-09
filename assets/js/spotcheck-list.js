@@ -333,11 +333,29 @@
         title.after(nav);
         nav.addEventListener("click", e => {
             const b = e.target.closest("[data-nav]");
-            if (b) openAt(qi + Number(b.dataset.nav));
+            if (!b) return;
+            // Unsaved changes: ask before moving on (audit 09/12/2026).
+            if (dirty() && !window.confirm(t("spotcheck.sel.unsaved"))) return;
+            openAt(qi + Number(b.dataset.nav));
         });
         return nav;
     }
+    // The form as it opened, to tell whether it was changed since.
+    let snapshot = null;
+    // scFormToArray stamps "now" into the timestamp field — blank it so an
+    // untouched form compares equal to its snapshot.
+    const formState = () => {
+        try {
+            const a = scFormToArray();
+            const ts = SC_FIELD_ORDER.indexOf("timestamp");
+            if (ts >= 0) a[ts] = "";
+            return JSON.stringify(a);
+        } catch (e) { return null; }
+    };
+    const dirty = () => snapshot !== null && formState() !== snapshot;
     function formOpened(rec) {
+        snapshot = null;
+        setTimeout(() => { snapshot = formState(); }, 0);
         const nav = navEl();
         if (!nav) return;
         if (!queue || !rec || queue[qi] !== rec.cif) { if (!hold) queue = null; }
