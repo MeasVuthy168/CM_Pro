@@ -1363,9 +1363,30 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 }
 .sc-table td.sc-td-long { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-table td.sc-td-risk { color: #C62828; }
-.sc-table tbody tr.sc-sel td { background: rgba(212,175,55,.35) !important; color: #222; }
+.sc-table tbody tr.sc-sel td { background: #f3e6b8 !important; color: #222; } /* solid: frozen cells must hide what scrolls under them */
 .sc-table tbody tr.sc-sel .sc-col-no { background: #D4AF37 !important; color: #0E1B3C; }
 .sc-table .sc-chip-good { color: #15803D; }
 .sc-table .sc-chip-warn { color: #B45309; }
 .sc-table .sc-chip-bad { color: #B91C1C; }
 .sc-table-wrap::-webkit-scrollbar-thumb { border-color: #fff; }
+
+/* Freeze the "N checks" bar under the top bar (owner, 10/12/2026). The
+   table's height is set in spotcheck-list.js (fitTable) to fill the rest. */
+.sc-results-bar {
+  position: sticky; top: var(--sc-stick-top, 0px); z-index: 30;
+  background: var(--sc-bg); margin-left: -16px; margin-right: -16px;
+  padding: 8px 18px; box-shadow: 0 6px 10px -8px rgba(0,0,0,.35);
+}
+/* Separate borders: with border-collapse the scrolled cells' borders
+   were drawn over the frozen # / Name columns. */
+.sc-table { border-collapse: separate; border-spacing: 0; }
+.sc-table tbody td, .sc-table .sc-col-no, .sc-table .sc-col-key, .sc-table .sc-col-act {
+  border: 0; border-right: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0;
+}
+.sc-table thead th, .sc-table thead .sc-col-no, .sc-table thead .sc-col-key, .sc-table thead .sc-col-act {
+  border: 0; border-right: 1px solid #2f4670; border-bottom: 1px solid #2f4670;
+}
+@media (min-width: 768px) {
+  .sc-results-bar { margin-left: -32px; margin-right: -32px; padding: 8px 34px; }
+  .sc-main { padding-bottom: 96px; }  /* room to scroll the bar up past the bottom nav */
+}
