@@ -1474,3 +1474,37 @@ body:has(.sc-overlay:not([hidden]), .app-loading-overlay.show) .sc-selbar { disp
 .sc-cols-item input { width: 18px; height: 18px; accent-color: #D4AF37; flex: none; }
 .sc-cols-item.fixed { opacity: .6; cursor: default; }
 .sc-more-sentinel { height: 1px; }
+
+/* v1039: add / edit form UX (audit 10/12/2026) */
+/* Loan-system fields: a compact read-only summary, not empty boxes */
+.sc-autofill {
+  margin: 4px 0 12px; padding: 10px 12px 2px; border-radius: 12px;
+  border: 1px dashed var(--sc-border); background: rgba(26, 46, 87, .04);
+}
+[data-theme="dark"] .sc-autofill { background: rgba(255, 255, 255, .03); }
+.sc-autofill-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 11.5px; font-weight: 600; color: var(--sc-text-muted); }
+.sc-autofill-head .ui-ico { font-size: 14px; color: var(--sc-gold); flex: none; }
+.sc-autofill .sc-field { margin-bottom: 8px; min-width: 0; }
+.sc-autofill .sc-field-row { gap: 12px; }
+.sc-autofill .sc-field-sm { flex: 0 0 72px !important; }
+.sc-autofill .sc-field label { font-size: 11px; margin-bottom: 1px; }
+.sc-autofill .sc-field input, .sc-autofill .sc-field select { display: none; }
+.sc-ro { display: block; font-size: 14px; font-weight: 600; color: var(--sc-text); line-height: 1.35; overflow-wrap: anywhere; }
+.sc-ro.empty { color: var(--sc-text-muted); font-weight: 400; }
+/* Optional notes: "+ label" until used */
+.sc-note-add {
+  display: inline-flex; align-items: center; margin: -4px 0 12px; padding: 6px 2px; min-height: 32px;
+  border: 0; background: none; color: var(--sc-gold); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.sc-note-add[hidden], .sc-field[hidden] { display: none; }
+.sc-note-add:hover { text-decoration: underline; }
+/* Tab badges: neutral until a Save attempt finds gaps */
+.sc-tab-badge:not(.done) { background: rgba(120, 130, 150, .16); color: var(--sc-text-muted); }
+[data-theme="dark"] .sc-tab-badge:not(.done) { color: #AEB8CF; }
+#formOverlay.sc-tried .sc-tab-badge:not(.done) { background: rgba(220, 38, 38, .12); color: #B91C1C; }
+[data-theme="dark"] #formOverlay.sc-tried .sc-tab-badge:not(.done) { color: #FCA5A5; }
+.sc-field textarea.sc-field-error { border-color: var(--sc-danger); background: #FDF2F1; }
+[data-theme="dark"] .sc-field input.sc-field-error,
+[data-theme="dark"] .sc-field select.sc-field-error,
+[data-theme="dark"] .sc-field textarea.sc-field-error { background: rgba(220, 38, 38, .12); }
+#btnSaveForm { font-weight: 700; }
