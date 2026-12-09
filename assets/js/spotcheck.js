@@ -116,7 +116,11 @@ let scOriginalCycle = null; // the cycle value a record was opened with, while e
 let scLastSavedCif = null;  // most recently saved/updated CIF — pinned to the top of the list/card view
 let scRiskOnly = false;     // "ត្រូវតាមដាន" tile: only records whose conclusion flags a risk
 
-const scT = (key) => (window.CMI18n ? CMI18n.t(key) : key);
+const scT = (key, vars) => {
+  let out = window.CMI18n ? CMI18n.t(key) : key;
+  Object.entries(vars || {}).forEach(([k, v]) => { out = out.split(`{${k}}`).join(v); });
+  return out;
+};
 
 // Toast instead of a blocking alert() (falls back to alert if toast.js
 // didn't load).
@@ -202,7 +206,7 @@ async function scRefreshList() {
     scRenderList();
   } catch (err) {
     console.error(err);
-    scNotify("មិនអាចទាញយកទិន្នន័យបានទេ");
+    scNotify(scT("spotcheck.msg.loadFailed"));
   }
 }
 
@@ -471,10 +475,10 @@ function scRenderList() {
   const filtered = scAllRecords
     .map((r) => scRecordToObj(r))
     .filter((rec) => {
+      // CIF, name, LD (Loan ID) or credit officer (audit 09/12/2026).
       const matchesSearch =
         !search ||
-        rec.cif.toLowerCase().includes(search) ||
-        (rec.customerName || "").toLowerCase().includes(search);
+        [rec.cif, rec.customerName, rec.loanId, rec.creditOfficer].some((v) => String(v || "").toLowerCase().includes(search));
       const matchesMonth = !monthFilter || scMonthKey(rec) === monthFilter;
       const matchesBranch = !branchFilter || rec.branch === branchFilter;
       const matchesOfficer = !officerFilter || rec.creditOfficer === officerFilter;
@@ -981,16 +985,16 @@ function scExportSummary(rows) {
 async function scExportExcel(rowsArg) {
   const rows = (Array.isArray(rowsArg) ? rowsArg : scCurrentRows).slice();
   if (!rows.length) {
-    scNotify("មិនមានទិន្នន័យសម្រាប់នាំចេញទេ", "warning");
+    scNotify(scT("spotcheck.exportNothing"), "warning");
     return;
   }
   if (!window.ArrExport?.workbook) {
-    scNotify("មិនអាចបង្កើតឯកសារបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្ដងទៀត", "error");
+    scNotify(scT("spotcheck.msg.buildFailed"), "error");
     return;
   }
   const sign = await scAskSignatures(rows);
   if (!sign) return;
-  if (typeof showAppLoading === "function") showAppLoading("កំពុងបង្កើតឯកសារ Excel...");
+  if (typeof showAppLoading === "function") showAppLoading(scT("spotcheck.msg.buildingExcel"));
   try {
     const wb = await ArrExport.workbook();
     const logo = await scLogoBase64();
@@ -1137,7 +1141,7 @@ async function scExportExcel(rowsArg) {
     await ArrExport.save(wb, `SpotCheck_${stamp}${user ? `_${user}` : ""}.xlsx`);
   } catch (err) {
     console.error("[spotcheck export] failed:", err);
-    scNotify("មិនអាចបង្កើតឯកសារបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្ដងទៀត", "error");
+    scNotify(scT("spotcheck.msg.buildFailed"), "error");
   } finally {
     if (typeof hideAppLoading === "function") hideAppLoading();
   }
@@ -1244,12 +1248,12 @@ function scBuildReportElement(rows, sign) {
 async function scExportPdf(rowsArg) {
   const rows = (Array.isArray(rowsArg) ? rowsArg : scCurrentRows).slice();
   if (!rows.length) {
-    scNotify("មិនមានទិន្នន័យសម្រាប់នាំចេញទេ", "warning");
+    scNotify(scT("spotcheck.exportNothing"), "warning");
     return;
   }
   const sign = await scAskSignatures(rows);
   if (!sign) return;
-  if (typeof showAppLoading === "function") showAppLoading("កំពុងបង្កើតឯកសារ PDF...");
+  if (typeof showAppLoading === "function") showAppLoading(scT("spotcheck.msg.buildingPdf"));
   let el = null;
   try {
     await Promise.all(SC_PDF_LIBS.map(scLoadScript));
@@ -1322,7 +1326,7 @@ async function scExportPdf(rowsArg) {
     pdf.save(`SpotCheck_${stamp}${user ? `_${user}` : ""}.pdf`);
   } catch (err) {
     console.error("[spotcheck pdf] failed:", err);
-    scNotify("មិនអាចបង្កើតឯកសារបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្ដងទៀត", "error");
+    scNotify(scT("spotcheck.msg.buildFailed"), "error");
   } finally {
     el?.remove();
     if (typeof hideAppLoading === "function") hideAppLoading();
@@ -1353,10 +1357,10 @@ function scBuildCard(rec) {
     ${chips ? `<div class="sc-card-meta">${chips}</div>` : ""}
     ${rec.conclusion ? `<div class="sc-badge ${scIsRisk(rec) ? "sc-badge-risk" : ""}">${scIsRisk(rec) ? `<span class="ui-ico ui-ico-alert" aria-hidden="true"></span>` : ""}<span class="sc-badge-text">${scEscapeHtml(rec.conclusion)}</span></div>` : ""}
     <div class="sc-card-actions" data-stop>
-      <button type="button" class="sc-action-btn sc-export-btn" aria-label="ទាញយកទម្រង់">
+      <button type="button" class="sc-action-btn sc-export-btn" aria-label="${scEscapeHtml(scT("spotcheck.downloadBtn"))}">
         <span class="ui-ico ui-ico-install" aria-hidden="true"></span><span>${scEscapeHtml(scT("spotcheck.downloadBtn"))}</span>
       </button>
-      <button type="button" class="sc-action-btn sc-delete-btn" aria-label="លុប">
+      <button type="button" class="sc-action-btn sc-delete-btn" aria-label="${scEscapeHtml(scT("spotcheck.deleteBtn"))}">
         <span class="ui-ico ui-ico-trash" aria-hidden="true"></span><span>${scEscapeHtml(scT("spotcheck.deleteBtn"))}</span>
       </button>
       <span class="sc-card-open" aria-hidden="true"><span class="ui-ico ui-ico-edit"></span>›</span>
@@ -1379,7 +1383,7 @@ async function scExportForm(rec, btn) {
   const cif = rec.cif;
   const label = btn.querySelector("span:last-child");
   const original = label.textContent;
-  label.textContent = "កំពុងទាញយក...";
+  label.textContent = scT("spotcheck.msg.downloading");
   btn.disabled = true;
 
   try {
@@ -1402,7 +1406,7 @@ async function scExportForm(rec, btn) {
     URL.revokeObjectURL(url);
   } catch (err) {
     console.error("Export failed:", err);
-    scNotify(`មិនអាចទាញយកទម្រង់បានទេ — ${err.message || ""}`);
+    scNotify(scT("spotcheck.msg.downloadFailed", { err: err.message || "" }));
   } finally {
     label.textContent = original;
     btn.disabled = false;
@@ -1465,7 +1469,7 @@ async function scExportWordBatch(rowsArg) {
     scSaveBlob(blob, `Spotcheck_${total}_forms_${new Date().toISOString().slice(0, 10)}.zip`);
   } catch (err) {
     console.error("Word batch export failed:", err);
-    scNotify(`មិនអាចទាញយកទម្រង់បានទេ — ${err.message || ""}`);
+    scNotify(scT("spotcheck.msg.downloadFailed", { err: err.message || "" }));
   } finally {
     if (typeof hideAppLoading === "function") hideAppLoading();
   }
@@ -1645,7 +1649,7 @@ function scOpenForm(rec) {
 
   if (rec) {
     scEditingCIF = rec.cif;
-    title.textContent = `កែសម្រួល — ${rec.cif}`;
+    title.textContent = scT("spotcheck.formEditTitle", { cif: rec.cif });
     document.getElementById("txtCIF").value = rec.cif || "";
     document.getElementById("txtCIF").readOnly = true;
     document.getElementById("txtBranch").value = rec.branch || "";
@@ -1694,14 +1698,14 @@ function scOpenForm(rec) {
       otherWrap.hidden = true;
     }
 
-    document.getElementById("metaUser").textContent = rec.owner ? `អ្នកបញ្ចូល: ${rec.owner}` : "";
+    document.getElementById("metaUser").textContent = rec.owner ? scT("spotcheck.metaOwner", { who: rec.owner }) : "";
     document.getElementById("metaTimestamp").textContent = rec.uploadedAt
-      ? `ធ្វើបច្ចុប្បន្នភាព: ${scFormatTimestamp(rec.uploadedAt)}`
+      ? scT("spotcheck.metaUpdated", { at: scFormatTimestamp(rec.uploadedAt) })
       : "";
   } else {
     scEditingCIF = null;
     scOriginalCycle = null;
-    title.textContent = "បញ្ចូលថ្មី";
+    title.textContent = scT("spotcheck.addNewBtn");
     document.getElementById("txtCIF").readOnly = false;
     document.getElementById("cboCycle").value = "1";
     document.getElementById("conclusionOtherWrap").hidden = true;
@@ -1776,7 +1780,7 @@ async function scSaveRecord(e) {
   const isNew = !scEditingCIF;
 
   if (isNew && scAllRecords.some((r) => r.k === cif)) {
-    scNotify("CIF នេះមានរួចហើយ", "warning");
+    scNotify(scT("spotcheck.msg.cifExists"), "warning");
     return;
   }
 
@@ -1801,7 +1805,7 @@ async function scSaveRecord(e) {
     if (window.SCList) SCList.afterSave(cif);
   } catch (err) {
     console.error(err);
-    scNotify("មិនអាចរក្សាទុកបានទេ");
+    scNotify(scT("spotcheck.msg.saveFailed"));
   } finally {
     btn.disabled = false;
   }
@@ -1844,7 +1848,7 @@ async function scConfirmDelete() {
     if (scEditingCIF === scDeleteTargetCIF) scCloseForm();
   } catch (err) {
     console.error(err);
-    scNotify("មិនអាចលុបបានទេ");
+    scNotify(scT("spotcheck.msg.deleteFailed"));
   } finally {
     btn.disabled = false;
   }
@@ -1908,7 +1912,7 @@ async function scAutofillFromNbcos(cif) {
   }
 
   const myToken = ++scNbcosLookupToken;
-  scSetCifStatus("loading", "សូមរង់ចាំ កំពុងទាញយកទិន្នន័យ...");
+  scSetCifStatus("loading", scT("spotcheck.cif.loading"));
 
   try {
     const res = await fetch(SC_EP.nbcosByCif + encodeURIComponent(cif), {
@@ -1917,18 +1921,18 @@ async function scAutofillFromNbcos(cif) {
 
     if (res.status === 404) {
       console.error("nbcos autofill: 404 — /api/nbcos/byCif route is not deployed on the server yet.");
-      scSetCifStatus("error", "Route មិនទាន់មាននៅលើ server (404) — server.js ត្រូវ deploy ជាមុន");
+      scSetCifStatus("error", scT("spotcheck.cif.noRoute"));
       return;
     }
     if (res.status === 401 || res.status === 403) {
       console.error(`nbcos autofill: ${res.status} — auth token rejected by /api/nbcos/byCif.`);
-      scSetCifStatus("error", "សិទ្ធិចូលប្រើមិនត្រឹមត្រូវ — សូម login ម្តងទៀត");
+      scSetCifStatus("error", scT("spotcheck.cif.auth"));
       return;
     }
     if (!res.ok) {
       const bodyText = await res.text().catch(() => "");
       console.error(`nbcos autofill: HTTP ${res.status}`, bodyText.slice(0, 300));
-      scSetCifStatus("error", `មានបញ្ហាពី server (HTTP ${res.status})`);
+      scSetCifStatus("error", scT("spotcheck.cif.server", { status: res.status }));
       return;
     }
 
@@ -1938,7 +1942,7 @@ async function scAutofillFromNbcos(cif) {
     if (myToken !== scNbcosLookupToken) return;
 
     if (!data.ok || !Array.isArray(data.values)) {
-      scSetCifStatus("notfound", "រកមិនឃើញទិន្នន័យសម្រាប់ CIF នេះ — សូមបំពេញដោយផ្ទាល់");
+      scSetCifStatus("notfound", scT("spotcheck.cif.notFound"));
       return;
     }
 
@@ -1964,14 +1968,14 @@ async function scAutofillFromNbcos(cif) {
     document.getElementById("txtInterestRate").value = scFormatRate(at(SC_NBCOS_MAP.interestRate));
     document.getElementById("txtTerm").value = scFormatTerm(at(SC_NBCOS_MAP.term));
 
-    scSetCifStatus("found", "✓ បានទាញយកទិន្នន័យដោយជោគជ័យ");
+    scSetCifStatus("found", scT("spotcheck.cif.found"));
     setTimeout(() => {
       if (myToken === scNbcosLookupToken) scSetCifStatus(null, "");
     }, 2500);
   } catch (err) {
     if (myToken !== scNbcosLookupToken) return;
     console.error("nbcos autofill failed (likely CORS or network):", err.message || err);
-    scSetCifStatus("error", `មានបញ្ហាបណ្តាញ — ${err.message || "សូមព្យាយាមម្តងទៀត"}`);
+    scSetCifStatus("error", scT("spotcheck.cif.network", { err: err.message || scT("spotcheck.cif.retry") }));
   }
 }
 
@@ -2210,11 +2214,11 @@ function scUpdateSaveButtonMode() {
   const tab1Complete = SC_TAB1_REQUIRED_IDS.every((id) => document.getElementById(id).value.trim());
 
   if (onTab1 && tab1Complete) {
-    btn.textContent = "បន្ទាប់";
+    btn.textContent = scT("spotcheck.btnNext");
     btn.dataset.mode = "next";
     btn.type = "button";
   } else {
-    btn.textContent = scEditingCIF ? "កែប្រែ" : "រក្សាទុក";
+    btn.textContent = scT(scEditingCIF ? "spotcheck.btnUpdate" : "spotcheck.btnSave");
     btn.dataset.mode = "save";
     btn.type = "submit";
   }
