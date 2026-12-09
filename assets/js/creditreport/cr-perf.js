@@ -460,7 +460,191 @@ window.CRPerf = (() => {
             );
             tooltip.classList.add("show");
         }
-        return { escapeHtml, fmtNum, fmtDateDMY, fmtDateDDMMYY, get, heatBucket, heatDow, shiftMonthKey, skeletonHtml, toDMY, wireDisburseNav, tableThHtml, tableTdHtml, errorHtml, exportRowsToExcel, showHeatTooltip };
+        // ---- Client-list column filters (owner, 10/12/2026) ----
+        // A funnel in each sortable header of a client list opens the same
+        // sheet as the Daily Monitoring reports (cr-colf-* styles in
+        // cr-table.css): the column's values among the rows the other
+        // filters keep, search, Select all, sort. Filters work on the rows'
+        // data as the table shows it; a bar with Reset shows while any is on.
+        //   const lf = kit.listFilter({ cols, onChange(), onSort(key, type, dir) });
+        //   lf.apply(rows)        — the rows kept (.filtered = true when any filter is on)
+        //   lf.decorate(container) — funnels into the container's header
+        //   lf.barHtml(shown, total) / lf.paintBar(container, shown, total)
+        function cellText(col, row) {
+            const v = row[col.key];
+            if (v === "" || v == null) return "";
+            if (col.type === "number") return fmtNum(v);
+            if (col.type === "date") return fmtDateDMY(v);
+            return String(v).trim();
+        }
+        function noMatchRow(span) {
+            return `<tr class="cr-lf-nomatch"><td colspan="${span}">${escapeHtml(t("creditreport.lf.noMatch"))}</td></tr>`;
+        }
+        const LF_MAX = 500;
+        let lfSheet = null, lfCur = null;
+        function lfEnsureSheet() {
+            if (lfSheet) return lfSheet;
+            lfSheet = document.createElement("div");
+            lfSheet.className = "cr-colf-wrap cr-lf-wrap";
+            lfSheet.hidden = true;
+            lfSheet.innerHTML = `
+                <div class="cr-colf-dim" data-lf-close></div>
+                <div class="cr-colf-sheet" role="dialog" aria-modal="true">
+                    <div class="cr-colf-head"><b class="cr-colf-title"></b><button type="button" class="cr-colf-x" data-lf-close aria-label="Close">✕</button></div>
+                    <div class="cr-colf-sort"><button type="button" data-lf-sort="1"></button><button type="button" data-lf-sort="-1"></button></div>
+                    <input type="search" class="cr-colf-search" autocomplete="off">
+                    <label class="cr-colf-all"><input type="checkbox"> <span></span></label>
+                    <div class="cr-colf-list"></div>
+                    <div class="cr-colf-more"></div>
+                    <div class="cr-colf-actions"><button type="button" class="cr-colf-clear"></button><button type="button" class="cr-colf-ok"></button></div>
+                </div>`;
+            document.body.appendChild(lfSheet);
+            const close = () => { lfSheet.hidden = true; document.body.classList.remove("cr-colf-open"); };
+            const done = () => { close(); lfCur.lf._changed(); };
+            lfSheet.addEventListener("click", e => {
+                if (e.target.closest("[data-lf-close]")) return close();
+                const s = e.target.closest("[data-lf-sort]");
+                if (s) { close(); return lfCur.lf._sort(lfCur.col, Number(s.dataset.lfSort)); }
+                if (e.target.closest(".cr-colf-clear")) { lfCur.lf._filters.delete(lfCur.col.key); return done(); }
+                if (e.target.closest(".cr-colf-ok")) {
+                    if (!lfCur.checked.size) return;
+                    if (lfCur.all.every(x => lfCur.checked.has(x.v))) lfCur.lf._filters.delete(lfCur.col.key);
+                    else lfCur.lf._filters.set(lfCur.col.key, new Set(lfCur.checked));
+                    return done();
+                }
+            });
+            lfSheet.querySelector(".cr-colf-list").addEventListener("change", e => {
+                const cb = e.target.closest("input[data-v]");
+                if (!cb) return;
+                if (cb.checked) lfCur.checked.add(cb.dataset.v); else lfCur.checked.delete(cb.dataset.v);
+                lfSyncAll();
+            });
+            lfSheet.querySelector(".cr-colf-all input").addEventListener("change", e => {
+                lfVisible().forEach(x => { if (e.target.checked) lfCur.checked.add(x.v); else lfCur.checked.delete(x.v); });
+                lfRenderList();
+            });
+            lfSheet.querySelector(".cr-colf-search").addEventListener("input", e => { lfCur.q = e.target.value.trim().toLowerCase(); lfRenderList(); });
+            document.addEventListener("keydown", e => { if (e.key === "Escape" && !lfSheet.hidden) close(); });
+            return lfSheet;
+        }
+        const lfVisible = () => (lfCur.q ? lfCur.all.filter(x => (x.v || t("creditreport.colf.blank")).toLowerCase().includes(lfCur.q)) : lfCur.all);
+        function lfSyncAll() {
+            const vis = lfVisible();
+            const box = lfSheet.querySelector(".cr-colf-all input");
+            const n = vis.filter(x => lfCur.checked.has(x.v)).length;
+            box.checked = vis.length > 0 && n === vis.length;
+            box.indeterminate = n > 0 && n < vis.length;
+            lfSheet.querySelector(".cr-colf-ok").disabled = lfCur.checked.size === 0;
+        }
+        function lfRenderList() {
+            const vis = lfVisible();
+            lfSheet.querySelector(".cr-colf-all span").textContent = t(lfCur.q ? "creditreport.colf.selectAllResults" : "creditreport.colf.selectAll");
+            lfSheet.querySelector(".cr-colf-list").innerHTML = vis.length ? vis.slice(0, LF_MAX).map(x => `
+                <label class="cr-colf-item"><input type="checkbox" data-v="${escapeHtml(x.v)}" ${lfCur.checked.has(x.v) ? "checked" : ""}>
+                    <span class="cr-colf-v${x.v ? "" : " blank"}">${escapeHtml(x.v || t("creditreport.colf.blank"))}</span><small>${x.n.toLocaleString()}</small></label>`).join("")
+                : `<div class="cr-colf-none">${escapeHtml(t("creditreport.colf.none"))}</div>`;
+            lfSheet.querySelector(".cr-colf-more").textContent = vis.length > LF_MAX ? `… +${(vis.length - LF_MAX).toLocaleString()}` : "";
+            lfSyncAll();
+        }
+        function listFilter({ cols, rows, onChange, onSort }) {
+            const filters = new Map();   // key -> Set of cell texts kept
+            const colOf = key => cols.find(c => c.key === key);
+            const keeps = (row, exceptKey) => {
+                for (const [key, set] of filters) {
+                    if (key === exceptKey) continue;
+                    const col = colOf(key);
+                    if (col && !set.has(cellText(col, row))) return false;
+                }
+                return true;
+            };
+            const lf = {
+                _filters: filters,
+                _changed() { onChange && onChange(); },
+                _sort(col, dir) { onSort && onSort(col.key, col.type, dir); },
+                active: () => filters.size > 0,
+                apply(list) {
+                    if (!filters.size) return list;
+                    const out = list.filter(r => keeps(r, null));
+                    out.filtered = true;
+                    if (list.overdueAsOf !== undefined) out.overdueAsOf = list.overdueAsOf;
+                    return out;
+                },
+                reset() { filters.clear(); onChange && onChange(); },
+                open(key) {
+                    const col = colOf(key);
+                    if (!col) return;
+                    lfEnsureSheet();
+                    const counts = new Map();
+                    rows.forEach(r => { if (!keeps(r, key)) return; const v = cellText(col, r); counts.set(v, (counts.get(v) || 0) + 1); });
+                    const active = filters.get(key);
+                    if (active) active.forEach(v => { if (!counts.has(v)) counts.set(v, 0); });
+                    const all = [...counts.keys()].sort((a, b) => {
+                        if (a === "") return 1;
+                        if (b === "") return -1;
+                        if (col.type === "number") { const x = parseFloat(a.replace(/[^0-9.\-]/g, "")), y = parseFloat(b.replace(/[^0-9.\-]/g, "")); if (!isNaN(x) && !isNaN(y)) return x - y; }
+                        if (col.type === "date") { const k = v => v.split(/[-/]/).reverse().join(""); return k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0; }
+                        return a.localeCompare(b);
+                    }).map(v => ({ v, n: counts.get(v) }));
+                    lfCur = { lf, col, all, q: "", checked: new Set(active ? [...active] : all.map(x => x.v)) };
+                    lfSheet.querySelector(".cr-colf-title").textContent = col.label;
+                    lfSheet.querySelector('[data-lf-sort="1"]').textContent = t(col.type === "text" ? "creditreport.colf.sortAZ" : "creditreport.colf.sortAsc");
+                    lfSheet.querySelector('[data-lf-sort="-1"]').textContent = t(col.type === "text" ? "creditreport.colf.sortZA" : "creditreport.colf.sortDesc");
+                    lfSheet.querySelector(".cr-colf-sort").hidden = !onSort;
+                    const clear = lfSheet.querySelector(".cr-colf-clear");
+                    clear.textContent = t("creditreport.colf.clear");
+                    clear.disabled = !active;
+                    lfSheet.querySelector(".cr-colf-ok").textContent = t("creditreport.colf.ok");
+                    const search = lfSheet.querySelector(".cr-colf-search");
+                    search.value = "";
+                    search.placeholder = t("creditreport.colf.search");
+                    lfRenderList();
+                    lfSheet.hidden = false;
+                    document.body.classList.add("cr-colf-open");
+                },
+                decorate(container) {
+                    container.querySelectorAll("thead th[data-sort-key]").forEach(th => {
+                        let btn = th.querySelector(":scope > .cr-lf-btn");
+                        if (!btn) {
+                            btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.className = "cr-colf-btn cr-lf-btn";
+                            btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>';
+                            // the header's own click sorts: the funnel only opens the sheet
+                            btn.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); lf.open(th.dataset.sortKey); });
+                            th.appendChild(btn);
+                        }
+                        const on = filters.has(th.dataset.sortKey);
+                        btn.classList.toggle("on", on);
+                        btn.title = t("creditreport.colf.open");
+                        btn.setAttribute("aria-label", t("creditreport.colf.open"));
+                        th.classList.toggle("cr-colf-active", on);
+                    });
+                },
+                barHtml(shown, total) {
+                    return `<span class="cr-lf-bar"${filters.size ? "" : " hidden"}>${filters.size ? lf._barInner(shown, total) : ""}</span>`;
+                },
+                _barInner(shown, total) {
+                    return `<span class="cr-lf-count">${escapeHtml(t("creditreport.lf.filtered", { shown: shown.toLocaleString(), total: total.toLocaleString() }))}</span>`
+                        + `<button type="button" class="cr-lf-reset"><span aria-hidden="true">⟲</span> ${escapeHtml(t("creditreport.lf.reset"))}</button>`;
+                },
+                paintBar(container, shown, total) {
+                    const bar = container.querySelector(".cr-lf-bar");
+                    if (!bar) return;
+                    bar.hidden = !filters.size;
+                    bar.innerHTML = filters.size ? lf._barInner(shown, total) : "";
+                },
+                // Reset clicks inside the container go to its current list
+                // (the container is re-used when the list is drawn again).
+                wire(container) {
+                    container._lf = lf;
+                    if (container._lfWired) return;
+                    container._lfWired = true;
+                    container.addEventListener("click", e => { if (e.target.closest(".cr-lf-reset") && container._lf) container._lf.reset(); });
+                }
+            };
+            return lf;
+        }
+        return { escapeHtml, fmtNum, fmtDateDMY, fmtDateDDMMYY, get, heatBucket, heatDow, shiftMonthKey, skeletonHtml, toDMY, wireDisburseNav, tableThHtml, tableTdHtml, errorHtml, exportRowsToExcel, showHeatTooltip, listFilter, noMatchRow };
     })();
     return { fmt, delta, chip, achCls, bar, ring, switcher, strip, actualTable, lastMonthTable, lastMonthFoot, planTable, compact, controller, headSlot, bodySlot, kit };
 })();

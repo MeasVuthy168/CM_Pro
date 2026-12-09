@@ -471,25 +471,25 @@ function lpListCols({ showDate = true, payoff = false } = {}) {
 }
 
 function lpClientTableHtml(rows, { showDate = true, payoff = false } = {}) {
-    if (!rows.length) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
+    if (!rows.length && !rows.filtered) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
     const cols = lpListCols({ showDate, payoff });
     return `
       <div class="op-client-table-wrap">
         <table class="op-client-table">
           <thead><tr>${cols.map(lpTableThHtml).join("")}</tr></thead>
-          <tbody>${rows.map(r => `<tr>${cols.map(c => lpTableTdHtml(c, r)).join("")}</tr>`).join("")}</tbody>
+          <tbody>${rows.map(r => `<tr>${cols.map(c => lpTableTdHtml(c, r)).join("")}</tr>`).join("") || CRPerf.kit.noMatchRow(cols.length)}</tbody>
         </table>
       </div>`;
 }
 
 function lpArrearsTableHtml(rows) {
-    if (!rows.length) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
+    if (!rows.length && !rows.filtered) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
     const cols = lpArrearsTableCols();
     return `
       <div class="op-client-table-wrap">
         <table class="op-client-table op-client-table--no">
           <thead><tr><th>${t("creditreport.productivity.colNo")}</th>${cols.map(lpTableThHtml).join("")}</tr></thead>
-          <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(c => lpTableTdHtml(c, r)).join("")}</tr>`).join("")}</tbody>
+          <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(c => lpTableTdHtml(c, r)).join("")}</tr>`).join("") || CRPerf.kit.noMatchRow(cols.length + 1)}</tbody>
         </table>
       </div>`;
 }
@@ -530,27 +530,37 @@ function lpRenderClientListInto(container, rows, { arrears = false, showDate = t
     let sortKey = null;
     let sortDir = 1;
     let sortType = "text";
+    // Column filters + Reset (CRPerf.kit.listFilter, owner 10/12/2026).
+    const lf = CRPerf.kit.listFilter({
+        cols, rows: originalRows,
+        onChange: () => { visibleCount = Math.min(LP_LIST_PAGE_SIZE, rows.length); render(); },
+        onSort: (key, type, dir) => { sortKey = key; sortType = type; sortDir = dir; render(); }
+    });
 
     function getDisplayRows() {
-        if (!sortKey) return originalRows;
-        return originalRows.slice().sort((a, b) => sortDir * lpCompareForSort(a[sortKey], b[sortKey], sortType));
+        const sorted = !sortKey ? originalRows
+            : originalRows.slice().sort((a, b) => sortDir * lpCompareForSort(a[sortKey], b[sortKey], sortType));
+        return lf.apply(sorted);
     }
 
     function render() {
         const displayRows = getDisplayRows();
         const visibleRows = displayRows.slice(0, visibleCount);
+        visibleRows.filtered = displayRows.filtered;   // no match: keep the header (and its filters)
         const exportBtnHtml = rows.length
-            ? `<div class="op-list-actions"><button type="button" class="op-list-export-btn"><span class="cr-ico cr-ico-download" aria-hidden="true"></span> ${t("creditreport.menu.exportExcel")}</button></div>`
+            ? `<div class="op-list-actions">${lf.barHtml(displayRows.length, rows.length)}<button type="button" class="op-list-export-btn"><span class="cr-ico cr-ico-download" aria-hidden="true"></span> ${t("creditreport.menu.exportExcel")}</button></div>`
             : "";
-        const countHtml = rows.length
-            ? `<div class="op-list-count">${t("creditreport.productivity.showingXOfY", { shown: visibleRows.length.toLocaleString(), total: rows.length.toLocaleString() })}</div>`
+        const countHtml = displayRows.length
+            ? `<div class="op-list-count">${t("creditreport.productivity.showingXOfY", { shown: visibleRows.length.toLocaleString(), total: displayRows.length.toLocaleString() })}</div>`
             : "";
-        const moreHtml = visibleCount < rows.length
+        const moreHtml = visibleCount < displayRows.length
             ? `<div class="op-list-more-wrap"><button type="button" class="op-list-more-btn">${t("creditreport.productivity.showMore")}</button></div>`
             : "";
         container.innerHTML = lpOverdueNoteHtml(rows) + exportBtnHtml + buildTableHtml(visibleRows) + countHtml + moreHtml;
         container.querySelector("[data-op-refresh]")?.addEventListener("click", lpReloadSummary);
         if (!rows.length) return;
+        lf.wire(container);
+        lf.decorate(container);
 
         const thead = container.querySelector("thead");
         if (thead) {
