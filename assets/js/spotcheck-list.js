@@ -401,6 +401,7 @@
         values: key => [...(filters.get(key) || [])],
         remove(key) { filters.delete(key); save(); rerender(); },
         clear() { filters = new Map(); save(); },
-        afterRender, formOpened, formClosed, holdQueue, afterSave
+        afterRender, formOpened, formClosed, holdQueue, afterSave,
+        isDirty: () => dirty()
     };
 })();
