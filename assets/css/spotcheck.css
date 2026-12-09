@@ -1405,3 +1405,23 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 .sc-menu-sub { font-size: 11px; font-weight: 500; color: var(--sc-text-muted); }
 /* The Word icon is a colour SVG — keep its colours (the filter is for the black PNGs). */
 [data-theme="dark"] .sc-menu-icon[src$=".svg"] { filter: none; }
+
+/* compact cards (v1035) */
+.sc-card { padding: 9px 12px; }
+.sc-card-top { align-items: flex-start; gap: 8px; }
+.sc-card-name { font-size: 15px; line-height: 1.3; }
+.sc-card-cif { margin-top: 1px; font-size: 12px; }
+.sc-card-side { flex: none; display: flex; align-items: center; gap: 6px; }
+.sc-card-dl {
+  width: 32px; height: 32px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border-radius: 50%;
+  border: 1px solid var(--sc-border);
+  background: transparent; cursor: pointer;
+}
+.sc-card-dl .ui-ico { font-size: 15px; color: var(--sc-gold); }
+.sc-card-dl:hover, .sc-card-dl:focus-visible { background: rgba(201, 162, 39, .12); }
+.sc-card-meta { margin-top: 6px; gap: 5px; }
+.sc-card .sc-chip { padding: 2px 8px; font-size: 11px; }
+.sc-card .sc-badge { margin-top: 6px; padding: 5px 8px; }
+.sc-card .sc-badge-text { -webkit-line-clamp: 1; }

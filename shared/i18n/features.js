@@ -548,6 +548,7 @@ CMI18n.register({
   "spotcheck.cif.network": { km: "មានបញ្ហាបណ្តាញ — {err}", en: "Network problem — {err}" },
   "spotcheck.cif.retry": { km: "សូមព្យាយាមម្តងទៀត", en: "please try again" },
   "spotcheck.cycleChip": { km: "វដ្ត", en: "Cycle" },
+  "spotcheck.card.noRisk": { km: "គ្មានហានិភ័យ", en: "No risk" },
   "spotcheck.downloadBtn": { km: "ទាញយក", en: "Download" },
   "spotcheck.deleteBtn": { km: "លុប", en: "Delete" },
   "spotcheck.tabMissing": { km: "នៅខ្វះ {n}", en: "{n} missing" },
