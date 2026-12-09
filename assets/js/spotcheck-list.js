@@ -208,8 +208,7 @@
   <div class="sc-selbar-acts">
     <button type="button" class="sc-selbtn sc-selbtn-main" id="scSelEdit"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span><span data-sc-t="spotcheck.sel.edit"></span></button>
     <button type="button" class="sc-selbtn" id="scSelWord"><img src="/CM_Pro/assets/icons/arrear/export_word.svg" alt=""><span data-sc-t="spotcheck.sel.word"></span></button>
-    <button type="button" class="sc-selbtn" id="scSelExcel"><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt=""><span data-sc-t="spotcheck.sel.excel"></span></button>
-    <button type="button" class="sc-selbtn" id="scSelPdf"><img src="/CM_Pro/assets/icons/arrear/export_pdf.png" alt=""><span data-sc-t="spotcheck.sel.pdf"></span></button>
+    <button type="button" class="sc-selbtn sc-selbtn-danger" id="scSelDelete"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span><span data-sc-t="spotcheck.sel.delete"></span></button>
   </div>
 </div>`;
     document.body.append(...host.children);
@@ -237,7 +236,7 @@
         const allBtn = document.getElementById("scSelAll");
         allBtn.textContent = allOn ? t("spotcheck.sel.none") : t("spotcheck.sel.all", { n: total.toLocaleString() });
         allBtn.classList.toggle("on", allOn);
-        ["scSelEdit", "scSelWord", "scSelExcel", "scSelPdf"].forEach(id => { document.getElementById(id).disabled = !picked.length; });
+        ["scSelEdit", "scSelWord", "scSelDelete"].forEach(id => { document.getElementById(id).disabled = !picked.length; });
     }
     function toggle(cif) {
         if (!sel || !cif) return;
@@ -293,8 +292,12 @@
         sel = new Set(all.map(r => r.cif));
         mark();
     });
-    document.getElementById("scSelExcel").addEventListener("click", () => { const r = selectedRows(); if (r.length) scExportExcel(r); });
-    document.getElementById("scSelPdf").addEventListener("click", () => { const r = selectedRows(); if (r.length) scExportPdf(r); });
+    // Reports (Excel / PDF) live in the ⋮ menu; the bar keeps Edit,
+    // Download form and Delete (owner, 10/12/2026).
+    document.getElementById("scSelDelete").addEventListener("click", () => {
+        const r = selectedRows();
+        if (r.length) scOpenDeleteMany(r.map(x => x.cif), endSelect);
+    });
     document.getElementById("scSelWord").addEventListener("click", e => {
         const r = selectedRows();
         if (!r.length) return;
@@ -410,6 +413,24 @@
     const fitSoon = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitTable(); }); };
     ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, fitSoon));
     document.addEventListener("scroll", fitSoon, { capture: true, passive: true });
+
+    // Like Daily Arrears (arrears-scroll.js onBoxScroll): scrolling the
+    // table down first scrolls the page so the "N checks" bar pins.
+    let tableTop = 0;
+    document.addEventListener("scroll", e => {
+        const box = e.target;
+        if (!box || box.id !== "scTableWrap") return;
+        const prev = tableTop;
+        tableTop = box.scrollTop;
+        if (tableTop <= prev) return;
+        const bar = document.querySelector(".sc-results-bar");
+        if (!bar) return;
+        const stick = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sc-stick-top")) || 0;
+        const by = bar.getBoundingClientRect().top - stick;
+        if (by <= 1) return;
+        const scroller = document.body.scrollHeight > window.innerHeight + 2 ? document.body : document.scrollingElement;
+        scroller.scrollBy({ top: by, behavior: "smooth" });
+    }, { capture: true, passive: true });
 
     function afterRender() {
         fitTable();

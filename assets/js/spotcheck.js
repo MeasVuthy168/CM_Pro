@@ -1854,6 +1854,50 @@ function scOpenDeleteConfirm(cif) {
 function scCloseDeleteConfirm() {
   document.getElementById("deleteOverlay").hidden = true;
   scDeleteTargetCIF = null;
+  scDeleteMany = null;
+  document.querySelector("#deleteOverlay h3").textContent = scT("spotcheck.deleteConfirmTitle");
+}
+
+// Several picked checks (selection bar → Delete): one confirm, then one
+// delete call per CIF — the same endpoint as a single delete.
+let scDeleteMany = null;    // { cifs, onDone }
+function scOpenDeleteMany(cifs, onDone) {
+  if (!cifs.length) return;
+  scDeleteTargetCIF = null;
+  scDeleteMany = { cifs, onDone };
+  document.querySelector("#deleteOverlay h3").textContent = scT("spotcheck.deleteManyTitle", { n: cifs.length });
+  const shown = cifs.slice(0, 10).join(", ");
+  document.getElementById("deleteCifLabel").textContent = cifs.length > 10 ? `${shown} +${cifs.length - 10}` : shown;
+  document.getElementById("deleteOverlay").hidden = false;
+}
+
+async function scConfirmDeleteMany() {
+  const job = scDeleteMany;
+  if (!job) return;
+  const btn = document.getElementById("btnConfirmDelete");
+  btn.disabled = true;
+  const gone = new Set();
+  for (const cif of job.cifs) {
+    try {
+      const res = await fetch(SC_EP.delete, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...scAuthHeaders() },
+        body: JSON.stringify({ k: cif }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) throw new Error(data.error || "Delete failed");
+      gone.add(cif);
+    } catch (err) {
+      console.error("delete", cif, err);
+    }
+  }
+  btn.disabled = false;
+  scAllRecords = scAllRecords.filter((r) => !gone.has(r.k));
+  scCloseDeleteConfirm();
+  scRenderSummary();
+  scRenderList();
+  if (job.onDone) job.onDone();
+  scNotify(scT("spotcheck.msg.deletedMany", { ok: gone.size, n: job.cifs.length }), gone.size === job.cifs.length ? "success" : "warning");
 }
 
 async function scConfirmDelete() {
@@ -2090,7 +2134,7 @@ function scBindEvents() {
   });
 
   document.getElementById("btnCancelDelete").addEventListener("click", scCloseDeleteConfirm);
-  document.getElementById("btnConfirmDelete").addEventListener("click", scConfirmDelete);
+  document.getElementById("btnConfirmDelete").addEventListener("click", () => (scDeleteMany ? scConfirmDeleteMany() : scConfirmDelete()));
 
   const searchInput = document.getElementById("searchInput");
   const searchClearBtn = document.getElementById("searchClear");
