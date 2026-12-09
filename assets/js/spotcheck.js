@@ -109,7 +109,8 @@ let scAllRecords = [];      // raw {k, v, uploadedAt} from server
 let scEditingCIF = null;    // null = adding new
 let scDeleteTargetCIF = null;
 let scOccupationSuggestions = [];
-let scConclusionSuggestions = [];   // conclusions written by hand before (សរសេរផ្ទាល់)
+let scConclusionSuggestions = [];
+let scCollateralTypeSuggestions = [...SC_OPTION_LISTS.cboCollateralType]; // presets + typed before   // conclusions written by hand before (សរសេរផ្ទាល់)
 let scCurrentRows = [];     // whatever's currently displayed (post-filter, post-sort) — feeds Export Excel
 let scViewMode = localStorage.getItem("sc_view") === "list" ? "list" : "card";
 let scOriginalCycle = null; // the cycle value a record was opened with, while editing — see the cboCycle change listener
@@ -160,7 +161,7 @@ async function scInit() {
 function scPopulateSelectOptions() {
   Object.entries(SC_OPTION_LISTS).forEach(([id, options]) => {
     const el = document.getElementById(id);
-    if (!el) return;
+    if (!el || el.tagName !== "SELECT") return;  // Collateral Type is a typed combobox
     options.forEach((opt) => {
       const o = document.createElement("option");
       o.value = opt;
@@ -235,6 +236,17 @@ function scRebuildOccupationSuggestions() {
   });
   scConclusionSuggestions = Array.from(counts.keys())
     .sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b));
+
+  // Collateral Type can be typed: the preset list first, then other
+  // values already saved (legacy wording, types typed by hand).
+  const presets = SC_OPTION_LISTS.cboCollateralType;
+  const seen = new Set(presets.map(scNormalizeKhmer));
+  const extra = new Set();
+  scAllRecords.forEach((r) => {
+    const v = String(scRecordToObj(r).collateralType || "").trim();
+    if (v && !seen.has(scNormalizeKhmer(v))) extra.add(v);
+  });
+  scCollateralTypeSuggestions = [...presets, ...[...extra].sort((a, b) => a.localeCompare(b))];
 }
 
 // ---------------------------------------------------------
@@ -1617,13 +1629,18 @@ function scSetSelectValue(id, value) {
 // Any other Collateral Type is a real property type, so those two
 // unlock again (and reset to blank, since there's no sensible value to
 // carry over from the "NA" state).
-const SC_NO_COLLATERAL_TYPES = new Set(["Payroll", "Clean"]);
+// Matched loosely: older records hold wording like «ប្រាក់បៀវត្សរ៍(Payroll)»,
+// and the type can now be typed by hand.
+function scIsNoCollateral(v) {
+  const s = scNormalizeKhmer(v).toLowerCase();
+  return !!s && (s.includes("payroll") || s.includes("clean") || s.includes("ប្រាក់បៀវត្ស"));
+}
 
 function scApplyCollateralLock() {
   const typeEl = document.getElementById("cboCollateralType");
   const changeEl = document.getElementById("cboCollateralChange");
   const priceEl = document.getElementById("cboCollateralPrice");
-  const noCollateral = SC_NO_COLLATERAL_TYPES.has(typeEl.value);
+  const noCollateral = scIsNoCollateral(typeEl.value);
 
   changeEl.disabled = noCollateral;
   priceEl.disabled = noCollateral;
@@ -1674,7 +1691,7 @@ function scOpenForm(rec) {
     document.getElementById("txtCurrentOccupation").value = rec.currentOccupation || "";
     scSetSelectValue("cboBusinessSituation", rec.businessSituation);
     document.getElementById("txtOccupationDifferenceNote").value = rec.occupationDifferenceNote || "";
-    scSetSelectValue("cboCollateralType", rec.collateralType);
+    document.getElementById("cboCollateralType").value = rec.collateralType || "";
     scSetSelectValue("cboCollateralChange", rec.collateralChange);
     scSetSelectValue("cboCollateralPrice", rec.collateralPrice);
     scApplyCollateralLock();
@@ -1719,6 +1736,13 @@ function scOpenForm(rec) {
   if (window.SCList) SCList.formOpened(rec);
   overlay.hidden = false;
   document.body.style.overflow = "hidden";
+}
+
+// ✕ / Cancel / Esc: ask before throwing away unsaved changes.
+function scRequestCloseForm() {
+  if (document.getElementById("formOverlay").hidden) return;
+  if (window.SCList && SCList.isDirty() && !window.confirm(scT("spotcheck.form.discard"))) return;
+  scCloseForm();
 }
 
 function scCloseForm() {
@@ -1858,29 +1882,67 @@ async function scConfirmDelete() {
 // Autosuggest (Occupation In File / Current Occupation, and the
 // conclusion written by hand). source() -> the values to suggest.
 // ---------------------------------------------------------
-function scBindAutosuggest(inputId, listId, source = () => scOccupationSuggestions) {
+function scBindAutosuggest(inputId, listId, source = () => scOccupationSuggestions, opts = {}) {
   const input = document.getElementById(inputId);
   const list = document.getElementById(listId);
+  let active = -1;
 
-  input.addEventListener("input", () => {
-    const kw = input.value.trim().toLowerCase();
-    if (!kw) {
-      list.hidden = true;
-      return;
-    }
-    const matches = source().filter((s) => s.toLowerCase().includes(kw) && s.toLowerCase() !== kw).slice(0, 20);
+  const items = () => [...list.querySelectorAll("li")];
+  const setActive = (i) => {
+    const li = items();
+    active = li.length ? (i + li.length) % li.length : -1;
+    li.forEach((el, k) => el.classList.toggle("active", k === active));
+    if (li[active]) li[active].scrollIntoView({ block: "nearest" });
+  };
+  const pick = (m) => {
+    input.value = m;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    list.hidden = true;   // after the input event, which re-filters the list
+  };
+  // showAll: an empty field (or the ▾ button) lists every choice.
+  const show = (all) => {
+    const kw = all ? "" : input.value.trim().toLowerCase();
+    if (!kw && !opts.showAll) { list.hidden = true; return; }
+    const matches = source()
+      .filter((s) => !kw || (s.toLowerCase().includes(kw) && (opts.showAll || s.toLowerCase() !== kw)))
+      .slice(0, opts.showAll ? 50 : 20);
     list.innerHTML = "";
     matches.forEach((m) => {
       const li = document.createElement("li");
       li.textContent = m;
-      li.addEventListener("click", () => {
-        input.value = m;
-        list.hidden = true;
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      });
+      // mousedown, so the pick lands before the input's blur hides the list
+      li.addEventListener("mousedown", (e) => { e.preventDefault(); pick(m); });
       list.appendChild(li);
     });
+    active = -1;
     list.hidden = matches.length === 0;
+    if (!list.hidden && opts.showAll) list.scrollIntoView({ block: "nearest" });
+  };
+
+  input.addEventListener("input", () => show(false));
+  if (opts.showAll) input.addEventListener("focus", () => show(!input.value.trim()));
+  if (opts.toggleId) {
+    document.getElementById(opts.toggleId).addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      if (!list.hidden) { list.hidden = true; return; }
+      input.focus();
+      show(true);
+    });
+  }
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (list.hidden) { show(!input.value.trim()); if (list.hidden) return; }
+      e.preventDefault();
+      setActive(active + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Enter" && !list.hidden && active >= 0) {
+      e.preventDefault();
+      pick(items()[active].textContent);
+    } else if (e.key === "Escape" && !list.hidden) {
+      e.preventDefault();       // close the list only, not the whole form
+      e.stopPropagation();
+      list.hidden = true;
+    }
   });
 
   input.addEventListener("blur", () => {
@@ -1985,8 +2047,25 @@ async function scAutofillFromNbcos(cif) {
 function scBindEvents() {
   document.getElementById("btnAddNew").addEventListener("click", () => scOpenForm(null));
   document.getElementById("btnEmptyAdd").addEventListener("click", () => scOpenForm(null));
-  document.getElementById("btnCloseForm").addEventListener("click", scCloseForm);
-  document.getElementById("btnCancelForm").addEventListener("click", scCloseForm);
+  document.getElementById("btnCloseForm").addEventListener("click", scRequestCloseForm);
+  document.getElementById("btnCancelForm").addEventListener("click", scRequestCloseForm);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || document.getElementById("formOverlay").hidden) return;
+    if (!document.getElementById("deleteOverlay").hidden) return;
+    scRequestCloseForm();
+  });
+  // Live feedback while filling: clear a field's red outline once it has
+  // a value, and keep the tab badges' missing counts current.
+  const scFormEl = document.getElementById("spotCheckForm");
+  const scLiveCheck = (e) => {
+    const el = e.target;
+    if (el && el.classList && el.classList.contains("sc-field-error") && String(el.value || "").trim()) {
+      el.classList.remove("sc-field-error");
+    }
+    scUpdateTabBadges();
+  };
+  scFormEl.addEventListener("input", scLiveCheck);
+  scFormEl.addEventListener("change", scLiveCheck);
   document.getElementById("spotCheckForm").addEventListener("submit", scSaveRecord);
   // Next (Tab I -> Tab II) never submits the form — see scUpdateSaveButtonMode()
   // for why — so it's handled on click, independent of the submit event.
@@ -2112,6 +2191,8 @@ function scBindEvents() {
   scBindAutosuggest("txtOccupationInFile", "lstOccupationInFileSuggest");
   scBindAutosuggest("txtCurrentOccupation", "lstCurrentOccupationSuggest");
   scBindAutosuggest("txtConclusionOther", "lstConclusionOtherSuggest", () => scConclusionSuggestions);
+  scBindAutosuggest("cboCollateralType", "lstCollateralTypeSuggest", () => scCollateralTypeSuggestions,
+    { showAll: true, toggleId: "btnCollateralTypeList" });
 
   document.querySelectorAll(".sc-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => scSwitchTab(btn.dataset.tab));
@@ -2124,6 +2205,7 @@ function scBindEvents() {
   });
 
   document.getElementById("cboCollateralType").addEventListener("change", scApplyCollateralLock);
+  document.getElementById("cboCollateralType").addEventListener("input", scApplyCollateralLock);
 
   // Editing an existing record and changing the cycle number means this
   // is a different visit — the previously-saved check date no longer

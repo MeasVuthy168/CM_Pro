@@ -520,6 +520,8 @@ CMI18n.register({
   "spotcheck.sel.word": { km: "ទាញយក Word", en: "Download Word" },
   "spotcheck.sel.excel": { km: "Excel", en: "Excel" },
   "spotcheck.sel.pdf": { km: "PDF", en: "PDF" },
+  "spotcheck.form.discard": { km: "ការកែប្រែមិនទាន់រក្សាទុកទេ — បិទ ហើយបោះបង់ការកែប្រែ?", en: "Changes aren't saved — close and discard them?" },
+  "spotcheck.collateralTypePh": { km: "វាយ ឬជ្រើសរើស…", en: "Type or pick…" },
   "spotcheck.sel.unsaved": { km: "ការកែប្រែមិនទាន់រក្សាទុកទេ — បោះបង់ការកែប្រែ ហើយទៅករណីផ្សេង?", en: "Changes aren't saved — discard them and move on?" },
   "spotcheck.formEditTitle": { km: "កែសម្រួល — {cif}", en: "Edit — {cif}" },
   "spotcheck.metaOwner": { km: "អ្នកបញ្ចូល: {who}", en: "Entered by: {who}" },

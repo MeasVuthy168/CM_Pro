@@ -387,11 +387,11 @@ No Internet Connection
         <fieldset class="sc-section">
           <legend data-i18n="spotcheck.legendCollateralInfo">ខ - ព័ត៌មានទ្រព្យដាក់ធានាឥណទាន</legend>
 
-          <div class="sc-field">
+          <div class="sc-field sc-autosuggest sc-combo">
             <label for="cboCollateralType"><span data-i18n="spotcheck.collateralTypeLabel">ប្រភេទទ្រព្យ</span> <span class="req">*</span></label>
-            <select id="cboCollateralType" required>
-              <option value="" data-i18n="spotcheck.selectOption">-- ជ្រើសរើស --</option>
-            </select>
+            <input type="text" id="cboCollateralType" required autocomplete="off" placeholder="វាយ ឬជ្រើសរើស…" data-i18n-placeholder="spotcheck.collateralTypePh">
+            <button type="button" class="sc-combo-btn" id="btnCollateralTypeList" tabindex="-1" aria-label="▾">▾</button>
+            <ul id="lstCollateralTypeSuggest" class="sc-suggest-list" hidden></ul>
           </div>
 
           <div class="sc-field">

@@ -1320,3 +1320,15 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
   content: ""; position: absolute; left: -7px; top: 15%; bottom: 15%; width: 1px; background: var(--sc-border);
 }
 .sc-table-actions .sc-delete-btn:hover { background: color-mix(in srgb, var(--sc-danger) 18%, transparent); }
+
+/* Collateral Type: a text box you can type in, with a ▾ list (audit 09/12/2026) */
+.sc-combo { position: relative; }
+.sc-combo input { padding-right: 38px; }
+.sc-combo .sc-combo-btn {
+  position: absolute; right: 6px; bottom: 6px;
+  width: 30px; height: 30px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--sc-text-muted, var(--sc-text)); cursor: pointer; font-size: 18px; line-height: 1;
+}
+.sc-combo .sc-combo-btn:hover { background: var(--sc-bg); }
+.sc-combo .sc-suggest-list { max-height: 240px; }
+.sc-suggest-list li.active { background: var(--sc-bg); outline: 2px solid color-mix(in srgb, var(--sc-accent, #d4a017) 60%, transparent); outline-offset: -2px; }
