@@ -2466,7 +2466,11 @@ function scBindEvents() {
     { showAll: true, toggleId: "btnCollateralTypeList" });
 
   document.querySelectorAll(".sc-tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => scSwitchTab(btn.dataset.tab));
+    btn.addEventListener("click", () => {
+      const leaving1 = btn.dataset.tab === "tab2" && !document.getElementById("tab1").hidden;
+      scSwitchTab(btn.dataset.tab);
+      if (leaving1) scWarnTab1Missing();
+    });
   });
 
   document.getElementById("cboConclusion").addEventListener("change", (e) => {
@@ -2558,12 +2562,18 @@ function scFocusField(el) {
   if (panel && panel.hidden) scSwitchTab(panel.id);
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: "center", behavior: "smooth" });
-  if (el.tagName === "SELECT") { try { el.showPicker(); } catch (e) { /* iOS: focus shows the picker */ } }
+  if (el.tagName === "SELECT" || el.type === "date") { try { el.showPicker(); } catch (e) { /* iOS: focus shows the picker */ } }
 }
 
+// Next from CIF went to Cycle — already 1 for a new check, on a number
+// pad with no Next key on iPhone — so Check date was easy to miss
+// (owner, 10/12/2026). Next skips fields that come pre-filled.
+const SC_NEXT_SKIP_FILLED = new Set(["cboCycle"]);
 function scFocusNext(from) {
   const fields = scFormFields();
-  const next = fields[fields.indexOf(from) + 1];
+  let i = fields.indexOf(from) + 1;
+  while (fields[i] && SC_NEXT_SKIP_FILLED.has(fields[i].id) && String(fields[i].value || "").trim()) i++;
+  const next = fields[i];
   if (next) scFocusField(next);
   else from.blur();   // last field: close the keyboard
 }
@@ -2589,7 +2599,7 @@ function scBindNextOrder() {
     const fields = scFormFields();
     const i = fields.indexOf(from), j = fields.indexOf(e.target);
     if (i < 0 || j <= i + 1) return;
-    if (fields.slice(i + 1, j).some((el) => el.tagName === "SELECT")) scFocusNext(from);
+    if (fields.slice(i + 1, j).some((el) => el.tagName === "SELECT" || el.type === "date")) scFocusNext(from);
   });
 
   // Picking a value in a dropdown moves on to the next field, so the
@@ -2608,6 +2618,21 @@ function scBindNextOrder() {
 
   // Keyboards label the Enter key "Next" (tab II ends with a textarea).
   form.querySelectorAll("input").forEach((el) => el.setAttribute("enterkeyhint", "next"));
+}
+
+// Moving on to tab II with tab I gaps (e.g. Check date): say which, now,
+// not only at Save (owner, 10/12/2026). Only once the CIF is in.
+function scWarnTab1Missing() {
+  if (!document.getElementById("txtCIF").value.trim()) return;
+  const missing = SC_TAB1_REQUIRED_IDS.filter((id) => !document.getElementById(id).value.trim());
+  if (!missing.length) return;
+  const names = missing.map((id) => {
+    // Both status selects are labelled «ស្ថានភាព»: name them by their section.
+    const leg = id.startsWith("cbo") && id !== "cboCycle" && document.getElementById(id).closest("fieldset")?.querySelector("legend");
+    const lab = leg || document.querySelector(`label[for="${id}"] [data-i18n], label[for="${id}"]`);
+    return lab ? lab.textContent.replace("*", "").replace(/^\S+\s*-\s*/, "").trim() : id;
+  });
+  scNotify(scT("spotcheck.form.tab1Missing", { list: names.join(", ") }), "warning");
 }
 
 function scSwitchTab(tabId) {

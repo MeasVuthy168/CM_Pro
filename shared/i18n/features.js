@@ -528,6 +528,7 @@ CMI18n.register({
   "spotcheck.tip.ok": { km: "យល់ហើយ", en: "Got it" },
   "spotcheck.menu.selHint": { km: "សម្រាប់ {n} ករណីដែលបានជ្រើស", en: "For the {n} picked check(s)" },
   "spotcheck.menu.wordSel": { km: "ទម្រង់ Word · {n} ករណី", en: "Word forms · {n} check(s)" },
+  "spotcheck.form.tab1Missing": { km: "ផ្ទាំង I នៅខ្វះ៖ {list}", en: "Tab I still needs: {list}" },
   "spotcheck.cols.btn": { km: "ជួរឈរ", en: "Columns" },
   "spotcheck.cols.title": { km: "បង្ហាញជួរឈរ", en: "Show columns" },
   "spotcheck.cols.reset": { km: "លំនាំដើម", en: "Default" },
