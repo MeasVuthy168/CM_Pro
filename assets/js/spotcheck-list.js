@@ -387,7 +387,32 @@
         else queue = null;
     }
 
+    // "N checks" bar freezes under the top bar when the page scrolls up
+    // (owner, 10/12/2026); the table then fills the space between that
+    // bar and the bottom nav, so its own header row stays in view too.
+    function fitTable() {
+        const bar = document.querySelector(".sc-results-bar");
+        const top = document.querySelector(".topbar");
+        const topH = top && getComputedStyle(top).position === "fixed" ? top.getBoundingClientRect().bottom : 0;
+        document.documentElement.style.setProperty("--sc-stick-top", Math.max(0, Math.round(topH)) + "px");
+        const wrap = document.getElementById("scTableWrap");
+        if (!bar || !wrap) return;
+        const nav = document.querySelector(".bottom-nav");
+        const navR = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect() : null;
+        const navH = navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0;
+        const barH = bar.getBoundingClientRect().height + parseFloat(getComputedStyle(bar).marginBottom || 0);
+        const h = window.innerHeight - topH - barH - navH - 10;
+        wrap.style.maxHeight = Math.max(240, Math.round(h)) + "px";
+    }
+    // The top bar / bottom nav are injected by the page loader, maybe after
+    // the first render: measure again on load and (once a frame) on scroll.
+    let fitQueued = false;
+    const fitSoon = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitTable(); }); };
+    ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, fitSoon));
+    document.addEventListener("scroll", fitSoon, { capture: true, passive: true });
+
     function afterRender() {
+        fitTable();
         decorate();
         if (sel) {
             // Drop picks no longer on screen (a filter / search changed).
