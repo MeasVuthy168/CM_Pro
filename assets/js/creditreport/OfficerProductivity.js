@@ -597,14 +597,14 @@ function opListCols({ showDate = true, payoff = false } = {}) {
 }
 
 function opClientTableHtml(rows, { showDate = true, payoff = false } = {}) {
-    if (!rows.length) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
+    if (!rows.length && !rows.filtered) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
     const cols = opListCols({ showDate, payoff });
 
     return `
       <div class="op-client-table-wrap">
         <table class="op-client-table">
           <thead><tr>${cols.map(opTableThHtml).join("")}</tr></thead>
-          <tbody>${rows.map(r => `<tr>${cols.map(c => opTableTdHtml(c, r)).join("")}</tr>`).join("")}</tbody>
+          <tbody>${rows.map(r => `<tr>${cols.map(c => opTableTdHtml(c, r)).join("")}</tr>`).join("") || CRPerf.kit.noMatchRow(cols.length)}</tbody>
         </table>
       </div>`;
 }
@@ -622,14 +622,14 @@ function opClientTableHtml(rows, { showDate = true, payoff = false } = {}) {
 // already follows for e.g. Write Off's Loan Size/OS USD). The leading
 // "No" column is a plain row count, not a sortable field.
 function opArrearsTableHtml(rows) {
-    if (!rows.length) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
+    if (!rows.length && !rows.filtered) return `<div class="op-state">${t("creditreport.productivity.noClientsFound")}</div>`;
     const cols = opArrearsTableCols();
 
     return `
       <div class="op-client-table-wrap">
         <table class="op-client-table op-client-table--no">
           <thead><tr><th>${t("creditreport.productivity.colNo")}</th>${cols.map(opTableThHtml).join("")}</tr></thead>
-          <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(c => opTableTdHtml(c, r)).join("")}</tr>`).join("")}</tbody>
+          <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(c => opTableTdHtml(c, r)).join("")}</tr>`).join("") || CRPerf.kit.noMatchRow(cols.length + 1)}</tbody>
         </table>
       </div>`;
 }
@@ -669,10 +669,12 @@ function opCompareForSort(a, b, type) {
 // sorted VIEW of originalRows, so "default" always has an intact
 // original order to return to. Returns a getDisplayRows() function so
 // the caller (Export Excel) can export whatever is currently shown.
-function opWireSortableTable(container, rows, buildTableHtml) {
+// filter (the column filters' apply) narrows the sorted rows; onRedraw
+// runs after each re-render. Returns { getDisplayRows, redraw, sortBy }.
+function opWireSortableTable(container, rows, buildTableHtml, filter = l => l, onRedraw = () => {}) {
     const table = container.querySelector("table");
     const thead = table && table.querySelector("thead");
-    if (!table || !thead) return () => rows;
+    if (!table || !thead) return { getDisplayRows: () => rows, redraw() {}, sortBy() {} };
 
     const originalRows = rows.slice();
     let sortKey = null;
@@ -680,8 +682,23 @@ function opWireSortableTable(container, rows, buildTableHtml) {
     let sortType = "text";
 
     function getDisplayRows() {
-        if (!sortKey) return originalRows;
-        return originalRows.slice().sort((a, b) => sortDir * opCompareForSort(a[sortKey], b[sortKey], sortType));
+        const sorted = !sortKey ? originalRows
+            : originalRows.slice().sort((a, b) => sortDir * opCompareForSort(a[sortKey], b[sortKey], sortType));
+        return filter(sorted);
+    }
+
+    function redraw() {
+        thead.querySelectorAll("th[data-sort-key]").forEach(t => {
+            t.classList.remove("op-sort-asc", "op-sort-desc");
+            if (sortKey && t.dataset.sortKey === sortKey) t.classList.add(sortDir === 1 ? "op-sort-asc" : "op-sort-desc");
+        });
+        const shown = getDisplayRows();
+        const tmp = document.createElement("div");
+        tmp.innerHTML = buildTableHtml(shown);
+        const newBody = tmp.querySelector("tbody");
+        const oldBody = table.querySelector("tbody");
+        if (newBody && oldBody) oldBody.innerHTML = newBody.innerHTML;
+        onRedraw(shown);
     }
 
     thead.querySelectorAll("th[data-sort-key]").forEach(th => {
@@ -695,19 +712,15 @@ function opWireSortableTable(container, rows, buildTableHtml) {
             } else {
                 sortKey = null; sortType = "text"; sortDir = 1;
             }
-
-            thead.querySelectorAll("th[data-sort-key]").forEach(t => t.classList.remove("op-sort-asc", "op-sort-desc"));
-            if (sortKey) th.classList.add(sortDir === 1 ? "op-sort-asc" : "op-sort-desc");
-
-            const tmp = document.createElement("div");
-            tmp.innerHTML = buildTableHtml(getDisplayRows());
-            const newBody = tmp.querySelector("tbody");
-            const oldBody = table.querySelector("tbody");
-            if (newBody && oldBody) oldBody.innerHTML = newBody.innerHTML;
+            redraw();
         });
     });
 
-    return getDisplayRows;
+    return {
+        getDisplayRows,
+        redraw,
+        sortBy(key, type, dir) { sortKey = key; sortType = type || "text"; sortDir = dir; redraw(); }
+    };
 }
 
 // Exports the CURRENT (possibly sorted) rows to an .xlsx download, using
@@ -724,15 +737,23 @@ function opRenderClientListInto(container, rows, { arrears = false, showDate = t
     const buildTableHtml = arrears ? opArrearsTableHtml : (rs => opClientTableHtml(rs, { showDate, payoff }));
 
     const exportBtnHtml = rows.length
-        ? `<div class="op-list-actions"><button type="button" class="op-list-export-btn"><span class="cr-ico cr-ico-download" aria-hidden="true"></span> ${t("creditreport.menu.exportExcel")}</button></div>`
+        ? `<div class="op-list-actions"><span class="cr-lf-bar" hidden></span><button type="button" class="op-list-export-btn"><span class="cr-ico cr-ico-download" aria-hidden="true"></span> ${t("creditreport.menu.exportExcel")}</button></div>`
         : "";
     container.innerHTML = opOverdueNoteHtml(rows) + exportBtnHtml + buildTableHtml(rows);
     container.querySelector("[data-op-refresh]")?.addEventListener("click", opReloadOfficer);
 
     if (!rows.length) return;
-    const getDisplayRows = opWireSortableTable(container, rows, buildTableHtml);
+    // Column filters + Reset (CRPerf.kit.listFilter, owner 10/12/2026).
+    let lf = null;
+    const table = opWireSortableTable(container, rows, buildTableHtml, list => (lf ? lf.apply(list) : list), shown => {
+        lf.decorate(container);
+        lf.paintBar(container, shown.length, rows.length);
+    });
+    lf = CRPerf.kit.listFilter({ cols, rows, onChange: () => table.redraw(), onSort: (key, type, dir) => table.sortBy(key, type, dir) });
+    lf.wire(container);
+    lf.decorate(container);
     container.querySelector(".op-list-export-btn")?.addEventListener("click", () => {
-        opExportRowsToExcel(getDisplayRows(), cols, filenamePrefix);
+        opExportRowsToExcel(table.getDisplayRows(), cols, filenamePrefix);
     });
 }
 
