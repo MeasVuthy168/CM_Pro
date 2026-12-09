@@ -1434,3 +1434,18 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 .sc-selbar-acts .sc-selbtn img { flex: none; }
 body:has(.sc-overlay:not([hidden]), .app-loading-overlay.show) .sc-selbar { display: none !important; }
 [data-theme="dark"] .sc-sign-role b { color: var(--sc-gold-light, #F5D76E); }
+
+/* v1037: table — one Download button per row (edit = tap the row,
+   delete = long-press select → Delete), like the cards. */
+.sc-table .sc-col-act { width: 1%; text-align: center; }
+.sc-table-actions { justify-content: center; }
+.sc-row-dl {
+  width: 40px; height: 26px; padding: 0; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(26, 46, 87, .25); background: #fff; cursor: pointer;
+}
+.sc-row-dl .ui-ico { font-size: 16px; color: #B8860B; }
+.sc-row-dl:hover, .sc-row-dl:focus-visible { background: #FFF6D6; border-color: #D4AF37; }
+.sc-row-dl:disabled { opacity: .5; cursor: progress; }
+@keyframes sc-busy-pulse { 50% { opacity: .35; } }
+.sc-busy .ui-ico { animation: sc-busy-pulse 1s ease-in-out infinite; }
