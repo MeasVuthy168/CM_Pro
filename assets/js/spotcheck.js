@@ -2067,6 +2067,7 @@ function scBindEvents() {
   scFormEl.addEventListener("input", scLiveCheck);
   scFormEl.addEventListener("change", scLiveCheck);
   document.getElementById("spotCheckForm").addEventListener("submit", scSaveRecord);
+  scBindNextOrder();
   // Next (Tab I -> Tab II) never submits the form — see scUpdateSaveButtonMode()
   // for why — so it's handled on click, independent of the submit event.
   document.getElementById("btnSaveForm").addEventListener("click", (e) => {
@@ -2266,6 +2267,77 @@ function scUpdateTabBadges() {
     badge.textContent = missing === 0 ? "✓" : String(missing);
     badge.title = missing === 0 ? "" : scT("spotcheck.tabMissing").replace("{n}", missing);
   });
+}
+
+// ---------------------------------------------------------
+// Keyboard "Next" order (09/12/2026): Next / Enter in a text box goes to
+// the next field in form order — dropdowns included, opening their list —
+// and from the end of tab I on to tab II. Phones skip <select> when they
+// move focus themselves, so that move is corrected too.
+// ---------------------------------------------------------
+const SC_TEXT_TYPES = new Set(["text", "number", "search", "tel", "email", "url", ""]);
+const scIsTextInput = (el) => !!el && el.tagName === "INPUT" && SC_TEXT_TYPES.has((el.getAttribute("type") || "").toLowerCase());
+
+function scFormFields() {
+  return [...document.querySelectorAll("#spotCheckForm input, #spotCheckForm select, #spotCheckForm textarea")]
+    .filter((el) => !el.disabled && !el.readOnly && el.type !== "hidden" && !el.closest("[hidden]:not(.sc-tab-panel)"));
+}
+
+function scFocusField(el) {
+  const panel = el.closest(".sc-tab-panel");
+  if (panel && panel.hidden) scSwitchTab(panel.id);
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (el.tagName === "SELECT") { try { el.showPicker(); } catch (e) { /* iOS: focus shows the picker */ } }
+}
+
+function scFocusNext(from) {
+  const fields = scFormFields();
+  const next = fields[fields.indexOf(from) + 1];
+  if (next) scFocusField(next);
+  else from.blur();   // last field: close the keyboard
+}
+
+function scBindNextOrder() {
+  const form = document.getElementById("spotCheckForm");
+  let lastPointer = 0, lastTab = 0, prev = null;
+  document.addEventListener("pointerdown", () => { lastPointer = Date.now(); }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Tab") lastTab = Date.now(); }, true);
+
+  form.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.defaultPrevented || e.isComposing) return;
+    if (e.target.tagName !== "INPUT") return;      // textarea: Enter is a new line
+    e.preventDefault();                            // never submit the form from Enter
+    scFocusNext(e.target);
+  });
+
+  form.addEventListener("focusin", (e) => {
+    const from = prev;
+    prev = e.target;
+    if (!scIsTextInput(from) || Date.now() - lastPointer < 400 || Date.now() - lastTab < 400) return;
+    // A forward move that jumped over a dropdown = the phone's own Next key.
+    const fields = scFormFields();
+    const i = fields.indexOf(from), j = fields.indexOf(e.target);
+    if (i < 0 || j <= i + 1) return;
+    if (fields.slice(i + 1, j).some((el) => el.tagName === "SELECT")) scFocusNext(from);
+  });
+
+  // Picking a value in a dropdown moves on to the next field, so the
+  // whole form can be filled in order. (Only a person's pick fires
+  // "change"; values the code sets don't.)
+  // Desktop arrow keys on a closed dropdown fire "change" per key press —
+  // those don't move on.
+  let lastArrow = 0;
+  form.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "SELECT" && /^Arrow|^Home$|^End$|^Page/.test(e.key)) lastArrow = Date.now();
+  });
+  form.addEventListener("change", (e) => {
+    if (e.target.tagName !== "SELECT" || !e.target.value || Date.now() - lastArrow < 400) return;
+    scFocusNext(e.target);
+  });
+
+  // Keyboards label the Enter key "Next" (tab II ends with a textarea).
+  form.querySelectorAll("input").forEach((el) => el.setAttribute("enterkeyhint", "next"));
 }
 
 function scSwitchTab(tabId) {
