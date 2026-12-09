@@ -338,7 +338,8 @@ function scSyncFilterUi() {
   const badge = document.getElementById("scFilterBadge");
   badge.textContent = active;
   badge.hidden = !active;
-  const anyFilter = active > 0 || scRiskOnly || !!document.getElementById("searchInput").value.trim();
+  const colActive = window.SCList ? SCList.active().length : 0;
+  const anyFilter = active > 0 || colActive > 0 || scRiskOnly || !!document.getElementById("searchInput").value.trim();
   document.getElementById("btnClearFilter").hidden = !anyFilter;
   scRenderActiveChips();
   const done = document.getElementById("btnScFilterDone");
@@ -367,6 +368,12 @@ function scRenderActiveChips() {
     const value = el.selectedOptions[0]?.textContent.trim() || el.value;
     return `<button type="button" class="sc-fchip" data-chip="${id}"><span class="sc-fchip-k">${scEscapeHtml(label)}:</span> <b>${scEscapeHtml(value)}</b><span class="sc-fchip-x" aria-hidden="true">✕</span></button>`;
   });
+  // Column filters (the table headers' ▾): "Branch: Nhor, Svay Rieng ✕".
+  if (window.SCList) SCList.active().forEach((key) => {
+    const vals = SCList.values(key).map((v) => v || "—");
+    const shown = vals.length > 2 ? `${vals.slice(0, 2).join(", ")} +${vals.length - 2}` : vals.join(", ");
+    chips.push(`<button type="button" class="sc-fchip" data-chip="col:${scEscapeHtml(key)}"><span class="sc-fchip-k">${scEscapeHtml(SCList.label(key))}:</span> <b>${scEscapeHtml(shown)}</b><span class="sc-fchip-x" aria-hidden="true">✕</span></button>`);
+  });
   if (scRiskOnly) chips.push(`<button type="button" class="sc-fchip sc-fchip-risk" data-chip="risk"><b>${scEscapeHtml(scT("spotcheck.statRiskLabel"))}</b><span class="sc-fchip-x" aria-hidden="true">✕</span></button>`);
   list.innerHTML = chips.join("");
   wrap.hidden = !chips.some(Boolean) && !document.getElementById("searchInput").value.trim();
@@ -389,6 +396,7 @@ function scClearFilters() {
   scPopulateOfficerOptions(); // branch reset -> officer list reverts to unscoped
   document.getElementById("filterOfficer").value = "";
   scRiskOnly = false;
+  if (window.SCList) SCList.clear();
 }
 
 // Empty/invalid dates always sort to the end, regardless of direction.
@@ -409,6 +417,48 @@ const SC_SORTERS = {
   bookdate_desc: (a, b) => scCompareDates(scStoredToIso(b.disbursementDate), scStoredToIso(a.disbursementDate)),
   bookdate_asc: (a, b) => scCompareDates(scStoredToIso(a.disbursementDate), scStoredToIso(b.disbursementDate)),
 };
+
+// The list view's columns (owner, 09/12/2026): every header sorts on
+// tap (▲ / ▼ / off) and has a filter button (spotcheck-list.js), like
+// Daily Arrears. type: text | number | date (stored "dd-Mon-yyyy").
+const SC_COLS = [
+  { key: "cif", label: "spotcheck.colCif", type: "text" },
+  { key: "loanId", label: "spotcheck.colLoanId", type: "text" },
+  { key: "customerName", label: "spotcheck.colName", type: "text" },
+  { key: "branch", label: "spotcheck.colBranch", type: "text" },
+  { key: "creditOfficer", label: "spotcheck.colOfficer", type: "text" },
+  { key: "loanType", label: "spotcheck.colLoanType", type: "text" },
+  { key: "cycle", label: "spotcheck.colCycle", type: "number" },
+  { key: "repaymentHistory", label: "spotcheck.colRepayment", type: "text" },
+  { key: "conclusion", label: "spotcheck.colConclusion", type: "text" },
+  { key: "spotCheckDate", label: "spotcheck.colCheckDate", type: "date" },
+  { key: "disbursementDate", label: "spotcheck.colBookDate", type: "date" },
+];
+const scColType = (key) => (SC_COLS.find((c) => c.key === key) || {}).type || "text";
+// What a cell shows (the column filter lists and compares these).
+function scColText(rec, key) {
+  const v = rec[key];
+  if (scColType(key) === "date") return v ? scDisplayDate(v) : "";
+  return String(v == null ? "" : v).trim();
+}
+// A header sort { key, dir: 1 | -1 }: blanks last either way.
+function scColSorter({ key, dir }) {
+  const type = scColType(key);
+  const val = (rec) => {
+    if (type === "date") return scStoredToIso(rec[key]) || "";
+    if (type === "number") { const n = parseFloat(String(rec[key] ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : ""; }
+    return scColText(rec, key);
+  };
+  return (a, b) => {
+    const x = val(a), y = val(b);
+    if (x === "" && y === "") return 0;
+    if (x === "") return 1;
+    if (y === "") return -1;
+    const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+    return c * dir;
+  };
+}
+let scBaseRows = [];        // the rows left by search / sheet filters, before the column filters
 
 function scRenderList() {
   const search = document.getElementById("searchInput").value.trim().toLowerCase();
@@ -432,7 +482,14 @@ function scRenderList() {
       const matchesRisk = !scRiskOnly || scIsRisk(rec);
       return matchesSearch && matchesMonth && matchesBranch && matchesOfficer && matchesProduct && matchesRisk;
     })
-    .sort(SC_SORTERS[sortBy] || SC_SORTERS.checkdate_desc);
+    ;
+  // The rows before the column filters feed their value lists (cascade).
+  scBaseRows = filtered.slice();
+  const colFiltered = window.SCList ? filtered.filter((rec) => SCList.match(rec)) : filtered;
+  filtered.length = 0;
+  filtered.push(...colFiltered);
+  const headSort = window.SCList ? SCList.sortState() : null;
+  filtered.sort(headSort ? scColSorter(headSort) : (SC_SORTERS[sortBy] || SC_SORTERS.checkdate_desc));
 
   // Pin the just-saved/updated record to the top of whatever sort/filter
   // is currently applied, so the officer sees their own entry right away.
@@ -445,7 +502,7 @@ function scRenderList() {
   }
 
   scCurrentRows = filtered;
-  document.getElementById("scResultCount").textContent = `${filtered.length} ករណី`;
+  document.getElementById("scResultCount").textContent = scT("spotcheck.resultCount").replace("{n}", filtered.length.toLocaleString());
   scSyncFilterUi();
 
   const container = document.getElementById("listContainer");
@@ -464,6 +521,10 @@ function scRenderList() {
 
   if (filtered.length === 0) {
     noResultsState.hidden = false;
+    // Keep the header (its filter buttons) on screen when only the
+    // column filters emptied the list, so they can be undone there.
+    if (scViewMode === "list" && window.SCList && SCList.active().length) container.appendChild(scBuildTable(filtered));
+    if (window.SCList) SCList.afterRender();
     return;
   }
   noResultsState.hidden = true;
@@ -471,28 +532,35 @@ function scRenderList() {
   if (scViewMode === "list") {
     container.appendChild(scBuildTable(filtered));
   } else {
-    filtered.forEach((rec) => container.appendChild(scBuildCard(rec)));
+    filtered.forEach((rec, i) => { const card = scBuildCard(rec); card.dataset.index = i; container.appendChild(card); });
   }
+  if (window.SCList) SCList.afterRender();
 }
 
 function scBuildTable(rows) {
   const wrap = document.createElement("div");
   wrap.className = "sc-table-wrap";
-
-  const bodyRows = rows.map((rec) => `
-    <tr data-cif="${scEscapeHtml(rec.cif)}">
-      <td>${scEscapeHtml(rec.cif)}</td>
-      <td>${scEscapeHtml(rec.customerName || "—")}</td>
-      <td>${scEscapeHtml(rec.branch || "—")}</td>
-      <td>${scEscapeHtml(rec.creditOfficer || "—")}</td>
-      <td>${scEscapeHtml(rec.loanType || "—")}</td>
-      <td>${scEscapeHtml(scDisplayDate(rec.spotCheckDate))}</td>
-      <td>${scEscapeHtml(scDisplayDate(rec.disbursementDate))}</td>
-      <td>
+  wrap.id = "scTableWrap";
+  const sort = window.SCList ? SCList.sortState() : null;
+  const head = SC_COLS.map((c) => {
+    const cls = sort && sort.key === c.key ? (sort.dir === 1 ? " sc-sort-asc" : " sc-sort-desc") : "";
+    return `<th class="sc-th${c.key === "cif" ? " sc-col-cif" : ""}${cls}" data-sort-key="${c.key}" data-sort-type="${c.type}"><span class="sc-th-label">${scEscapeHtml(scT(c.label))}</span></th>`;
+  }).join("");
+  const cell = (rec, c) => {
+    const text = scColText(rec, c.key) || "—";
+    if (c.key === "repaymentHistory" && rec.repaymentHistory) return `<td><span class="sc-chip sc-chip-${scRepaymentTone(rec.repaymentHistory)}">${scEscapeHtml(text)}</span></td>`;
+    if (c.key === "conclusion" && rec.conclusion) return `<td class="sc-td-wrap${scIsRisk(rec) ? " sc-td-risk" : ""}">${scEscapeHtml(text)}</td>`;
+    return `<td${c.key === "cif" ? ' class="sc-col-cif"' : ""}>${scEscapeHtml(text)}</td>`;
+  };
+  const bodyRows = rows.map((rec, i) => `
+    <tr data-index="${i}" data-cif="${scEscapeHtml(rec.cif)}"${scIsRisk(rec) ? ' class="sc-row-risk"' : ""}>
+      <td class="sc-col-no">${i + 1}</td>
+      ${SC_COLS.map((c) => cell(rec, c)).join("")}
+      <td class="sc-col-act" data-stop>
         <div class="sc-table-actions">
-          <button class="sc-action-btn sc-export-btn" aria-label="ទាញយកទម្រង់"><img src="/CM_Pro/assets/icons/spotcheck/download.png" alt=""><span>ទាញយក</span></button>
-          <button class="sc-action-btn sc-edit-btn" aria-label="កែសម្រួល"><img src="/CM_Pro/assets/icons/spotcheck/edit.png" alt=""><span>កែប្រែ</span></button>
-          <button class="sc-action-btn sc-delete-btn" aria-label="លុប"><img src="/CM_Pro/assets/icons/spotcheck/delete.png" alt=""><span>លុប</span></button>
+          <button type="button" class="sc-action-btn sc-export-btn" aria-label="${scEscapeHtml(scT("spotcheck.downloadBtn"))}" title="${scEscapeHtml(scT("spotcheck.downloadBtn"))}"><img src="/CM_Pro/assets/icons/spotcheck/download.png" alt=""><span>${scEscapeHtml(scT("spotcheck.downloadBtn"))}</span></button>
+          <button type="button" class="sc-action-btn sc-edit-btn" aria-label="${scEscapeHtml(scT("spotcheck.editBtn"))}" title="${scEscapeHtml(scT("spotcheck.editBtn"))}"><img src="/CM_Pro/assets/icons/spotcheck/edit.png" alt=""><span>${scEscapeHtml(scT("spotcheck.editBtn"))}</span></button>
+          <button type="button" class="sc-action-btn sc-delete-btn" aria-label="${scEscapeHtml(scT("spotcheck.deleteBtn"))}" title="${scEscapeHtml(scT("spotcheck.deleteBtn"))}"><img src="/CM_Pro/assets/icons/spotcheck/delete.png" alt=""><span>${scEscapeHtml(scT("spotcheck.deleteBtn"))}</span></button>
         </div>
       </td>
     </tr>
@@ -502,39 +570,30 @@ function scBuildTable(rows) {
     <table class="sc-table">
       <thead>
         <tr>
-          <th>CIF</th>
-          <th>ឈ្មោះអតិថិជន</th>
-          <th>សាខា</th>
-          <th>មន្ត្រីឥណទាន</th>
-          <th>ប្រភេទឥណទាន</th>
-          <th>ថ្ងៃត្រួតពិនិត្យ</th>
-          <th>ថ្ងៃបញ្ចេញកម្ចី</th>
-          <th>សកម្មភាព</th>
+          <th class="sc-col-no">#</th>
+          ${head}
+          <th class="sc-col-act">${scEscapeHtml(scT("spotcheck.colActions"))}</th>
         </tr>
       </thead>
       <tbody>${bodyRows}</tbody>
     </table>
   `;
 
-  // Event delegation would need one listener per row anyway for the
-  // row-click-to-open behavior, so bind per-row directly here — same
-  // row count as the card grid it replaces, no extra cost.
-  wrap.querySelectorAll("tbody tr").forEach((tr) => {
-    const rec = rows.find((r) => r.cif === tr.dataset.cif);
+  // One listener for the whole table: a row opens the form (edit); the
+  // action buttons download / delete. spotcheck-list.js handles header
+  // taps (sort / filter) and the long-press multi-select before this.
+  wrap.addEventListener("click", (e) => {
+    const tr = e.target.closest("tbody tr[data-index]");
+    if (!tr) return;
+    const rec = rows[Number(tr.dataset.index)];
     if (!rec) return;
-    tr.querySelector(".sc-edit-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      scOpenForm(rec);
-    });
-    tr.querySelector(".sc-delete-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      scOpenDeleteConfirm(rec.cif);
-    });
-    tr.querySelector(".sc-export-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      scExportForm(rec, e.currentTarget);
-    });
-    tr.addEventListener("click", () => scOpenForm(rec));
+    const del = e.target.closest(".sc-delete-btn");
+    const exp = e.target.closest(".sc-export-btn");
+    if (del) { e.stopPropagation(); scOpenDeleteConfirm(rec.cif); return; }
+    if (exp) { e.stopPropagation(); scExportForm(rec, exp); return; }
+    if (e.target.closest(".sc-edit-btn")) { e.stopPropagation(); scOpenForm(rec); return; }
+    if (e.target.closest("[data-stop]")) return;
+    scOpenForm(rec);
   });
 
   return wrap;
@@ -917,8 +976,10 @@ function scExportSummary(rows) {
   return { head: ["Branch", "ចំនួនត្រួតពិនិត្យ", ...hist, "ត្រូវតាមដាន"], rows: [...list, total].map((g) => [g.branch, g.total, ...g.h, g.risk, !!g.isTotal]) };
 }
 
-async function scExportExcel() {
-  const rows = scCurrentRows.slice();
+// rowsArg: the multi-selected checks (spotcheck-list.js); a click event
+// or nothing = the list on screen.
+async function scExportExcel(rowsArg) {
+  const rows = (Array.isArray(rowsArg) ? rowsArg : scCurrentRows).slice();
   if (!rows.length) {
     scNotify("មិនមានទិន្នន័យសម្រាប់នាំចេញទេ", "warning");
     return;
@@ -1180,8 +1241,8 @@ function scBuildReportElement(rows, sign) {
   return el;
 }
 
-async function scExportPdf() {
-  const rows = scCurrentRows.slice();
+async function scExportPdf(rowsArg) {
+  const rows = (Array.isArray(rowsArg) ? rowsArg : scCurrentRows).slice();
   if (!rows.length) {
     scNotify("មិនមានទិន្នន័យសម្រាប់នាំចេញទេ", "warning");
     return;
@@ -1291,7 +1352,7 @@ function scBuildCard(rec) {
     </div>
     ${chips ? `<div class="sc-card-meta">${chips}</div>` : ""}
     ${rec.conclusion ? `<div class="sc-badge ${scIsRisk(rec) ? "sc-badge-risk" : ""}">${scIsRisk(rec) ? `<span class="ui-ico ui-ico-alert" aria-hidden="true"></span>` : ""}<span class="sc-badge-text">${scEscapeHtml(rec.conclusion)}</span></div>` : ""}
-    <div class="sc-card-actions">
+    <div class="sc-card-actions" data-stop>
       <button type="button" class="sc-action-btn sc-export-btn" aria-label="ទាញយកទម្រង់">
         <span class="ui-ico ui-ico-install" aria-hidden="true"></span><span>${scEscapeHtml(scT("spotcheck.downloadBtn"))}</span>
       </button>
@@ -1350,8 +1411,8 @@ async function scExportForm(rec, btn) {
 
 // ⋮ menu → Download Word (all): every form in the current list (after
 // search / filter / sort) as one .zip of .docx files, in list order.
-async function scExportWordBatch() {
-  const rows = scCurrentRows.filter((rec) => rec.cif);
+async function scExportWordBatch(rowsArg) {
+  const rows = (Array.isArray(rowsArg) ? rowsArg : scCurrentRows).filter((rec) => rec.cif);
   if (!rows.length) {
     scNotify(scT("spotcheck.exportNothing"));
     return;
@@ -1651,6 +1712,7 @@ function scOpenForm(rec) {
 
   scUpdateSaveButtonMode();
   scUpdateTabBadges();
+  if (window.SCList) SCList.formOpened(rec);
   overlay.hidden = false;
   document.body.style.overflow = "hidden";
 }
@@ -1659,6 +1721,7 @@ function scCloseForm() {
   document.getElementById("formOverlay").hidden = true;
   document.body.style.overflow = "";
   scEditingCIF = null;
+  if (window.SCList) SCList.formClosed();
 }
 
 // ---------------------------------------------------------
@@ -1731,8 +1794,11 @@ async function scSaveRecord(e) {
     if (!res.ok || data.ok === false) throw new Error(data.error || "Save failed");
 
     scLastSavedCif = cif;
+    if (window.SCList) SCList.holdQueue();
     scCloseForm();
     await scRefreshList();
+    // Editing several picked checks: the next one opens after a save.
+    if (window.SCList) SCList.afterSave(cif);
   } catch (err) {
     console.error(err);
     scNotify("មិនអាចរក្សាទុកបានទេ");
@@ -1958,7 +2024,8 @@ function scBindEvents() {
   });
   document.getElementById("filterOfficer").addEventListener("change", scRenderList);
   document.getElementById("filterProductType").addEventListener("change", scRenderList);
-  document.getElementById("sortSelect").addEventListener("change", scRenderList);
+  // The sheet's Sort takes over from a header sort.
+  document.getElementById("sortSelect").addEventListener("change", () => { if (window.SCList) SCList.clearSort(); scRenderList(); });
 
   const clearAll = () => {
     scClearFilters();
@@ -1984,6 +2051,9 @@ function scBindEvents() {
     if (!chip) return;
     if (chip.dataset.chip === "risk") {
       scRiskOnly = false;
+    } else if (chip.dataset.chip.startsWith("col:")) {
+      if (window.SCList) SCList.remove(chip.dataset.chip.slice(4));
+      return;
     } else {
       document.getElementById(chip.dataset.chip).value = "";
       if (chip.dataset.chip === "filterBranch") scPopulateOfficerOptions();

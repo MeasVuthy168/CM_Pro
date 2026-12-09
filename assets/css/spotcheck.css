@@ -1175,3 +1175,136 @@ body.sc-fsheet-open { overflow: hidden; }
   background: var(--sc-gold-light); color: #0E1B3C;
   font-family: var(--sc-font); font-size: 15px; font-weight: 800; cursor: pointer;
 }
+
+/* =========================================================
+   List tools (owner, 09/12/2026) — like Daily Arrears:
+   the table is its own scroll box (header row and #/CIF stay in view,
+   a gold horizontal scrollbar), header sort ▲▼ + filter ▾,
+   long-press multi-select with an action bar. spotcheck-list.js.
+   ========================================================= */
+.sc-list.sc-list-table { display: block; }
+.sc-table-wrap {
+  overflow: auto;
+  max-height: calc(100dvh - 210px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sc-gold) transparent;
+}
+.sc-table-wrap::-webkit-scrollbar { height: 10px; width: 8px; }
+.sc-table-wrap::-webkit-scrollbar-track { background: transparent; }
+.sc-table-wrap::-webkit-scrollbar-thumb { background: var(--sc-gold); border-radius: 8px; border: 2px solid var(--sc-card-bg); }
+.sc-table { min-width: 1280px; }
+.sc-table thead th {
+  position: sticky; top: 0; z-index: 3;
+  background: var(--sc-navy); color: #fff; text-transform: none; letter-spacing: 0;
+  font-size: 12px;
+}
+[data-theme="gold"] .sc-table thead th, [data-theme="darkgray"] .sc-table thead th { color: var(--sc-card-bg); }
+.sc-table thead th[data-sort-key] { cursor: pointer; padding-right: 40px; position: sticky; user-select: none; }
+.sc-table thead th[data-sort-key]::after { content: "↕"; margin-left: 6px; opacity: .45; font-size: 11px; }
+.sc-table thead th.sc-sort-asc::after { content: "▲"; opacity: 1; color: var(--sc-gold-light); }
+.sc-table thead th.sc-sort-desc::after { content: "▼"; opacity: 1; color: var(--sc-gold-light); }
+.sc-table thead th.sc-colf-active { box-shadow: inset 0 -3px 0 var(--sc-gold-light); }
+/* # and CIF frozen on the left */
+.sc-table .sc-col-no { position: sticky; left: 0; z-index: 2; width: 44px; min-width: 44px; text-align: center; background: var(--sc-card-bg); color: var(--sc-text-muted); }
+.sc-table .sc-col-cif { position: sticky; left: 44px; z-index: 2; background: var(--sc-card-bg); font-weight: 700; box-shadow: 2px 0 0 var(--sc-border); }
+.sc-table thead .sc-col-no, .sc-table thead .sc-col-cif { z-index: 4; background: var(--sc-navy); color: #fff; }
+.sc-table .sc-col-act { background: var(--sc-card-bg); }
+.sc-table thead .sc-col-act { z-index: 4; background: var(--sc-navy); color: #fff; }
+/* Wide screens: the actions stay in view on the right too. Phones keep
+   the width for the figures (the actions scroll in like any column). */
+@media (min-width: 900px) {
+  .sc-table .sc-col-act { position: sticky; right: 0; z-index: 2; box-shadow: -2px 0 0 var(--sc-border); }
+  .sc-table thead .sc-col-act { z-index: 4; }
+}
+.sc-table tbody tr:nth-child(even) td { background-image: linear-gradient(rgba(127,140,170,.06), rgba(127,140,170,.06)); }
+.sc-table tbody tr:hover td { background-color: color-mix(in srgb, var(--sc-gold) 8%, var(--sc-card-bg)); }
+.sc-table td.sc-td-wrap { white-space: normal; min-width: 180px; max-width: 280px; }
+.sc-table td.sc-td-risk { color: var(--sc-danger); font-weight: 700; }
+.sc-table tr.sc-row-risk .sc-col-no { box-shadow: inset 3px 0 0 var(--sc-danger); }
+.sc-table .sc-chip { font-size: 11.5px; padding: 2px 8px; }
+
+.sc-colf-btn {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 24px; height: 24px; border-radius: 7px; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: rgba(255,255,255,.16);
+}
+.sc-colf-btn svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; opacity: .85; }
+.sc-colf-btn.on { background: var(--sc-gold-light); }
+.sc-colf-btn.on svg { fill: var(--sc-navy-dark); stroke: var(--sc-navy-dark); opacity: 1; }
+
+/* column filter sheet */
+.sc-colf-wrap { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: flex-end; justify-content: center; }
+.sc-colf-wrap[hidden] { display: none; }
+.sc-colf-dim { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+.sc-colf-sheet {
+  position: relative; width: 100%; max-width: 480px; max-height: 82vh; display: flex; flex-direction: column; gap: 10px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0;
+  background: var(--sc-card-bg); color: var(--sc-text); font-family: var(--sc-font);
+}
+@media (min-width: 720px) { .sc-colf-wrap { align-items: center; } .sc-colf-sheet { border-radius: 20px; } }
+.sc-colf-head { display: flex; align-items: center; justify-content: space-between; }
+.sc-colf-x { border: 0; background: transparent; color: var(--sc-text-muted); font-size: 18px; cursor: pointer; }
+.sc-colf-sort { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sc-colf-sort button, .sc-colf-actions button {
+  padding: 10px; border-radius: 12px; border: 1px solid var(--sc-border); background: transparent; color: var(--sc-text);
+  font: inherit; cursor: pointer;
+}
+.sc-colf-search { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--sc-border); background: transparent; color: var(--sc-text); font: inherit; }
+.sc-colf-all, .sc-colf-item { display: flex; align-items: center; gap: 10px; padding: 6px 2px; cursor: pointer; }
+.sc-colf-list { overflow-y: auto; min-height: 60px; border-top: 1px solid var(--sc-border); }
+.sc-colf-item { border-bottom: 1px solid var(--sc-border); }
+.sc-colf-item .sc-colf-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sc-colf-v.blank { color: var(--sc-text-muted); font-style: italic; }
+.sc-colf-item small { color: var(--sc-text-muted); }
+.sc-colf-none, .sc-colf-more { color: var(--sc-text-muted); font-size: 12px; padding: 6px 2px; }
+.sc-colf-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sc-colf-actions .sc-colf-ok { background: var(--sc-gold); border-color: var(--sc-gold); color: var(--sc-navy-dark); font-weight: 700; }
+.sc-colf-actions button:disabled { opacity: .45; cursor: default; }
+
+/* multi-select */
+.sc-table tbody tr.sc-sel td { background: color-mix(in srgb, var(--sc-gold) 30%, var(--sc-card-bg)) !important; }
+.sc-table tbody tr.sc-sel .sc-col-no { background: var(--sc-gold) !important; color: var(--sc-navy-dark); font-weight: 800; }
+.sc-table tbody tr.sc-sel .sc-col-no::before { content: "✓ "; }
+.sc-card.sc-sel { outline: 2.5px solid var(--sc-gold); outline-offset: -2px; box-shadow: 0 0 0 4px rgba(212,175,55,.22); position: relative; }
+.sc-card.sc-sel::before { content: "✓"; position: absolute; top: 10px; right: 10px; z-index: 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sc-gold); color: var(--sc-navy-dark); font-weight: 900; }
+.sc-selecting .sc-card[data-index]:not(.sc-sel) { opacity: .72; }
+.sc-selecting #scTableWrap tbody tr, .sc-selecting .sc-card { -webkit-user-select: none; user-select: none; }
+#scTableWrap tbody tr, .sc-card { -webkit-touch-callout: none; }
+.sc-selbar {
+  position: fixed; left: 12px; right: 12px; z-index: 1100; max-width: 620px; margin: 0 auto; padding: 10px;
+  border-radius: 18px; background: var(--sc-card-bg); border: 1px solid var(--sc-border);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); font-family: var(--sc-font); color: var(--sc-text);
+}
+.sc-selbar[hidden] { display: none; }
+.sc-selbar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.sc-seln { font-weight: 800; color: var(--sc-badge-text); }
+.sc-selbar-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.sc-selbar-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sc-selbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 10px;
+  border-radius: 12px; border: 1px solid var(--sc-border); background: transparent; color: var(--sc-text);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.sc-selbtn img { width: 18px; height: 18px; }
+.sc-selbtn.on { border-color: var(--sc-gold); color: var(--sc-badge-text); }
+.sc-selbtn-main { background: var(--sc-gold); border-color: var(--sc-gold); color: var(--sc-navy-dark); font-weight: 700; }
+.sc-selbtn:disabled { opacity: .45; cursor: default; }
+@media (max-width: 480px) {
+  .sc-selbar-acts { grid-template-columns: 1fr 1fr; }
+}
+body.sc-selecting .sc-main { padding-bottom: 150px; }
+
+/* Edit several picked checks: ‹ 1 / 3 › beside the form title */
+.sc-form-nav { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 8px; }
+.sc-form-nav[hidden] { display: none; }
+.sc-form-nav-btn { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--sc-border); background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.sc-form-nav-btn:disabled { opacity: .35; cursor: default; }
+.sc-form-nav-n { font-weight: 700; font-size: 13px; min-width: 44px; text-align: center; }
+
+@media (max-width: 600px) {
+  .sc-table th, .sc-table td { padding: 8px 10px; }
+  .sc-table .sc-col-no { width: 36px; min-width: 36px; }
+  .sc-table .sc-col-cif { left: 36px; }
+  .sc-table-wrap { max-height: calc(100dvh - 190px); }
+}

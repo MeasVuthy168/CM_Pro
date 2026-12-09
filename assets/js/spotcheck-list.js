@@ -1,0 +1,388 @@
+// =========================================================
+// SPOT CHECK — list tools (owner, 09/12/2026), like Daily Arrears:
+// 1. Header sort: tap a column header → ▲ A→Z, again ▼ Z→A, again off
+//    (the Filters sheet's Sort then applies again).
+// 2. Column filters: the ▾ button on a header opens a sheet with that
+//    column's values (only those left by the other filters), a search,
+//    Select all and A→Z / Z→A. Kept in sessionStorage.
+// 3. Long press a row (table) or card → multi-select. The bar at the
+//    bottom: Edit (the picked checks one after another, ‹ › in the form),
+//    Download Word, Export Excel, Export PDF — for the picked checks only.
+// Uses spotcheck.js globals: scCurrentRows, scBaseRows, scColText,
+// scColType, scRenderList, scOpenForm, scExportExcel, scExportPdf,
+// scExportWordBatch, scExportForm, scAllRecords, scRecordToObj, SC_COLS.
+// =========================================================
+(function () {
+    const STORE = "sc_colfilters_v1", SORT_STORE = "sc_headsort_v1";
+    const MAX_LIST = 500;
+    const t = (k, vars) => {
+        let s = window.CMI18n ? CMI18n.t(k) : k;
+        Object.entries(vars || {}).forEach(([n, v]) => { s = s.split(`{${n}}`).join(v); });
+        return s;
+    };
+    const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const rerender = () => { if (typeof scRenderList === "function") scRenderList(); };
+
+    // ---------- state ----------
+    let filters = new Map();      // key -> Set of shown values kept
+    let sort = null;              // { key, dir }
+    try {
+        const raw = JSON.parse(sessionStorage.getItem(STORE) || "{}");
+        Object.entries(raw).forEach(([k, v]) => { if (Array.isArray(v)) filters.set(k, new Set(v)); });
+        const s = JSON.parse(sessionStorage.getItem(SORT_STORE) || "null");
+        if (s && s.key && (s.dir === 1 || s.dir === -1)) sort = s;
+    } catch (e) {}
+    function save() {
+        try {
+            const out = {};
+            filters.forEach((set, k) => { out[k] = [...set]; });
+            sessionStorage.setItem(STORE, JSON.stringify(out));
+            sessionStorage.setItem(SORT_STORE, JSON.stringify(sort));
+        } catch (e) {}
+    }
+    const valueOf = (rec, key) => (typeof scColText === "function" ? scColText(rec, key) : String(rec[key] ?? "").trim());
+    function match(rec, exceptKey) {
+        for (const [key, set] of filters) {
+            if (key === exceptKey) continue;
+            if (!set.has(valueOf(rec, key))) return false;
+        }
+        return true;
+    }
+    const labelOf = key => {
+        const c = (window.SC_COLS || (typeof SC_COLS !== "undefined" ? SC_COLS : [])).find(x => x.key === key);
+        return c ? t(c.label) : key;
+    };
+
+    // ---------- header: sort + filter buttons ----------
+    function decorate() {
+        document.querySelectorAll("#scTableWrap th[data-sort-key]").forEach(th => {
+            let btn = th.querySelector(".sc-colf-btn");
+            if (!btn) {
+                btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "sc-colf-btn";
+                btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>';
+                th.appendChild(btn);
+            }
+            const on = filters.has(th.dataset.sortKey);
+            btn.classList.toggle("on", on);
+            btn.title = t("spotcheck.colf.open");
+            btn.setAttribute("aria-label", t("spotcheck.colf.open"));
+            th.classList.toggle("sc-colf-active", on);
+        });
+    }
+
+    function setSort(state) {
+        sort = state;
+        save();
+        rerender();
+    }
+
+    document.addEventListener("click", e => {
+        const btn = e.target.closest("#scTableWrap .sc-colf-btn");
+        if (btn) { e.preventDefault(); e.stopPropagation(); openSheet(btn.closest("th")); return; }
+        const th = e.target.closest("#scTableWrap th[data-sort-key]");
+        if (!th) return;
+        const key = th.dataset.sortKey;
+        if (!sort || sort.key !== key) setSort({ key, dir: 1 });
+        else if (sort.dir === 1) setSort({ key, dir: -1 });
+        else setSort(null);
+    });
+
+    // ---------- the filter sheet ----------
+    let sheet = null, cur = null;
+    function sortValues(vals, type) {
+        const num = v => parseFloat(String(v).replace(/,/g, ""));
+        const iso = v => (typeof scStoredToIso === "function" ? scStoredToIso(v) : v) || "";
+        return vals.sort((a, b) => {
+            if (a === "") return 1;
+            if (b === "") return -1;
+            if (type === "number" && !isNaN(num(a)) && !isNaN(num(b))) return num(a) - num(b);
+            if (type === "date") return iso(a).localeCompare(iso(b));
+            return a.localeCompare(b);
+        });
+    }
+    function ensureSheet() {
+        if (sheet) return sheet;
+        sheet = document.createElement("div");
+        sheet.className = "sc-colf-wrap";
+        sheet.hidden = true;
+        sheet.innerHTML = `
+            <div class="sc-colf-dim" data-colf-close></div>
+            <div class="sc-colf-sheet" role="dialog" aria-modal="true">
+                <div class="sc-colf-head"><b class="sc-colf-title"></b><button type="button" class="sc-colf-x" data-colf-close aria-label="close">✕</button></div>
+                <div class="sc-colf-sort"><button type="button" data-colf-sort="1"></button><button type="button" data-colf-sort="-1"></button></div>
+                <input type="search" class="sc-colf-search" autocomplete="off">
+                <label class="sc-colf-all"><input type="checkbox"> <span></span></label>
+                <div class="sc-colf-list"></div>
+                <div class="sc-colf-more"></div>
+                <div class="sc-colf-actions"><button type="button" class="sc-colf-clear"></button><button type="button" class="sc-colf-ok"></button></div>
+            </div>`;
+        document.body.appendChild(sheet);
+        sheet.addEventListener("click", e => {
+            if (e.target.closest("[data-colf-close]")) return closeSheet();
+            const s = e.target.closest("[data-colf-sort]");
+            if (s) { closeSheet(); return setSort({ key: cur.key, dir: Number(s.dataset.colfSort) }); }
+            if (e.target.closest(".sc-colf-clear")) { filters.delete(cur.key); return applySheet(); }
+            if (e.target.closest(".sc-colf-ok")) {
+                if (!cur.checked.size) return;
+                if (cur.all.every(x => cur.checked.has(x.v))) filters.delete(cur.key);
+                else filters.set(cur.key, new Set(cur.checked));
+                return applySheet();
+            }
+        });
+        sheet.querySelector(".sc-colf-list").addEventListener("change", e => {
+            const cb = e.target.closest("input[data-v]");
+            if (!cb) return;
+            if (cb.checked) cur.checked.add(cb.dataset.v); else cur.checked.delete(cb.dataset.v);
+            syncAll();
+        });
+        sheet.querySelector(".sc-colf-all input").addEventListener("change", e => {
+            visible().forEach(x => { if (e.target.checked) cur.checked.add(x.v); else cur.checked.delete(x.v); });
+            renderSheet();
+        });
+        sheet.querySelector(".sc-colf-search").addEventListener("input", e => { cur.q = e.target.value.trim().toLowerCase(); renderSheet(); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet && !sheet.hidden) closeSheet(); });
+        return sheet;
+    }
+    const visible = () => (cur.q ? cur.all.filter(x => (x.v || t("spotcheck.colf.blank")).toLowerCase().includes(cur.q)) : cur.all);
+    function syncAll() {
+        const vis = visible();
+        const box = sheet.querySelector(".sc-colf-all input");
+        const n = vis.filter(x => cur.checked.has(x.v)).length;
+        box.checked = vis.length > 0 && n === vis.length;
+        box.indeterminate = n > 0 && n < vis.length;
+        sheet.querySelector(".sc-colf-ok").disabled = cur.checked.size === 0;
+    }
+    function renderSheet() {
+        const vis = visible();
+        sheet.querySelector(".sc-colf-all span").textContent = t(cur.q ? "spotcheck.colf.selectAllResults" : "spotcheck.colf.selectAll");
+        sheet.querySelector(".sc-colf-list").innerHTML = vis.length ? vis.slice(0, MAX_LIST).map(x => `
+            <label class="sc-colf-item"><input type="checkbox" data-v="${esc(x.v)}" ${cur.checked.has(x.v) ? "checked" : ""}>
+            <span class="sc-colf-v${x.v ? "" : " blank"}">${esc(x.v || t("spotcheck.colf.blank"))}</span><small>${x.n.toLocaleString()}</small></label>`).join("")
+            : `<div class="sc-colf-none">${esc(t("spotcheck.colf.none"))}</div>`;
+        sheet.querySelector(".sc-colf-more").textContent = vis.length > MAX_LIST ? t("spotcheck.colf.more", { n: (vis.length - MAX_LIST).toLocaleString() }) : "";
+        syncAll();
+    }
+    function openSheet(th) {
+        ensureSheet();
+        const key = th.dataset.sortKey;
+        const type = th.dataset.sortType || "text";
+        const base = typeof scBaseRows !== "undefined" ? scBaseRows : [];
+        const counts = new Map();
+        base.forEach(r => { if (!match(r, key)) return; const v = valueOf(r, key); counts.set(v, (counts.get(v) || 0) + 1); });
+        const active = filters.get(key);
+        if (active) active.forEach(v => { if (!counts.has(v)) counts.set(v, 0); });
+        const all = sortValues([...counts.keys()], type).map(v => ({ v, n: counts.get(v) }));
+        cur = { key, type, all, q: "", checked: new Set(active ? [...active] : all.map(x => x.v)) };
+        sheet.querySelector(".sc-colf-title").textContent = labelOf(key);
+        sheet.querySelector('[data-colf-sort="1"]').textContent = t(type === "text" ? "spotcheck.colf.sortAZ" : "spotcheck.colf.sortAsc");
+        sheet.querySelector('[data-colf-sort="-1"]').textContent = t(type === "text" ? "spotcheck.colf.sortZA" : "spotcheck.colf.sortDesc");
+        sheet.querySelector(".sc-colf-clear").textContent = t("spotcheck.colf.clear");
+        sheet.querySelector(".sc-colf-clear").disabled = !active;
+        sheet.querySelector(".sc-colf-ok").textContent = t("spotcheck.colf.ok");
+        const search = sheet.querySelector(".sc-colf-search");
+        search.value = "";
+        search.placeholder = t("spotcheck.colf.search");
+        renderSheet();
+        sheet.hidden = false;
+    }
+    function closeSheet() { if (sheet) sheet.hidden = true; }
+    function applySheet() { save(); closeSheet(); rerender(); }
+
+    // ---------- long press: multi-select ----------
+    const ROW_SEL = "#scTableWrap tbody tr[data-index], #listContainer .sc-card[data-index]";
+    let sel = null;   // Set of CIFs (survives a re-render / re-sort)
+    let timer = null, start = null, longFired = false, skipUntil = 0;
+
+    const host = document.createElement("div");
+    host.innerHTML = `
+<div class="sc-selbar" id="scSelBar" hidden>
+  <div class="sc-selbar-top">
+    <span class="sc-seln" id="scSelN">0</span>
+    <span class="sc-selbar-tools">
+      <button type="button" class="sc-selbtn" id="scSelAll"></button>
+      <button type="button" class="sc-selbtn" id="scSelCancel" data-sc-t="common.cancel"></button>
+    </span>
+  </div>
+  <div class="sc-selbar-acts">
+    <button type="button" class="sc-selbtn sc-selbtn-main" id="scSelEdit"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span><span data-sc-t="spotcheck.sel.edit"></span></button>
+    <button type="button" class="sc-selbtn" id="scSelWord"><img src="/CM_Pro/assets/icons/arrear/export_word.svg" alt=""><span data-sc-t="spotcheck.sel.word"></span></button>
+    <button type="button" class="sc-selbtn" id="scSelExcel"><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt=""><span data-sc-t="spotcheck.sel.excel"></span></button>
+    <button type="button" class="sc-selbtn" id="scSelPdf"><img src="/CM_Pro/assets/icons/arrear/export_pdf.png" alt=""><span data-sc-t="spotcheck.sel.pdf"></span></button>
+  </div>
+</div>`;
+    document.body.append(...host.children);
+    const paintText = () => document.querySelectorAll("[data-sc-t]").forEach(el => { el.textContent = t(el.dataset.scT); });
+    paintText();
+    window.addEventListener("cm-language-changed", () => { paintText(); decorate(); mark(); });
+
+    const rows = () => (typeof scCurrentRows !== "undefined" ? scCurrentRows : []);
+    const cifOf = el => { const r = rows()[Number(el.dataset.index)]; return r ? r.cif : null; };
+    // The picked checks, in the list's order (those still on screen).
+    const selectedRows = () => rows().filter(r => sel && sel.has(r.cif));
+
+    function mark() {
+        document.body.classList.toggle("sc-selecting", !!sel);
+        document.querySelectorAll(ROW_SEL).forEach(el => el.classList.toggle("sc-sel", !!sel && sel.has(cifOf(el))));
+        const bar = document.getElementById("scSelBar");
+        bar.hidden = !sel;
+        if (!sel) return;
+        const nav = document.querySelector(".bottom-nav");
+        bar.style.bottom = `${(nav ? nav.getBoundingClientRect().height : 0) + 10}px`;
+        const picked = selectedRows();
+        document.getElementById("scSelN").textContent = t("spotcheck.sel.n", { n: picked.length });
+        const total = rows().length;
+        const allOn = picked.length >= total;
+        const allBtn = document.getElementById("scSelAll");
+        allBtn.textContent = allOn ? t("spotcheck.sel.none") : t("spotcheck.sel.all", { n: total.toLocaleString() });
+        allBtn.classList.toggle("on", allOn);
+        ["scSelEdit", "scSelWord", "scSelExcel", "scSelPdf"].forEach(id => { document.getElementById(id).disabled = !picked.length; });
+    }
+    function toggle(cif) {
+        if (!sel || !cif) return;
+        if (sel.has(cif)) sel.delete(cif); else sel.add(cif);
+        if (!sel.size) sel = null;
+        mark();
+    }
+    function endSelect() { sel = null; mark(); }
+
+    document.addEventListener("pointerdown", e => {
+        const el = e.target.closest(ROW_SEL);
+        if (!el || sel || e.target.closest("[data-stop]")) return;
+        start = { x: e.clientX, y: e.clientY };
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            timer = null;
+            longFired = true;
+            if (navigator.vibrate) navigator.vibrate(15);
+            const cif = cifOf(el);
+            if (!cif) return;
+            sel = new Set([cif]);
+            mark();
+        }, 450);
+    });
+    document.addEventListener("pointermove", e => {
+        if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { clearTimeout(timer); timer = null; }
+    });
+    ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => {
+        clearTimeout(timer);
+        timer = null;
+        if (longFired) { longFired = false; skipUntil = Date.now() + 250; }
+    }));
+    // Before the list's own handlers: swallow the long press's click; while
+    // selecting, a tap only picks / unpicks.
+    document.addEventListener("click", e => {
+        const el = e.target.closest(ROW_SEL);
+        if (!el) return;
+        if (Date.now() < skipUntil) { e.stopPropagation(); e.preventDefault(); return; }
+        if (sel && !e.target.closest("[data-stop]")) { e.stopPropagation(); e.preventDefault(); toggle(cifOf(el)); }
+    }, true);
+    document.addEventListener("contextmenu", e => { if (e.target.closest(ROW_SEL)) e.preventDefault(); });
+
+    document.getElementById("scSelCancel").addEventListener("click", endSelect);
+    document.getElementById("scSelAll").addEventListener("click", () => {
+        const all = rows();
+        if (selectedRows().length >= all.length) return endSelect();
+        sel = new Set(all.map(r => r.cif));
+        mark();
+    });
+    document.getElementById("scSelExcel").addEventListener("click", () => { const r = selectedRows(); if (r.length) scExportExcel(r); });
+    document.getElementById("scSelPdf").addEventListener("click", () => { const r = selectedRows(); if (r.length) scExportPdf(r); });
+    document.getElementById("scSelWord").addEventListener("click", e => {
+        const r = selectedRows();
+        if (!r.length) return;
+        // One check: its form straight away; several: one .zip.
+        if (r.length === 1) scExportForm(r[0], e.currentTarget);
+        else scExportWordBatch(r);
+    });
+
+    // ---------- Edit the picked checks one after another ----------
+    let queue = null, qi = 0, hold = false;
+    document.getElementById("scSelEdit").addEventListener("click", () => {
+        const r = selectedRows();
+        if (!r.length) return;
+        queue = r.map(x => x.cif);
+        qi = 0;
+        endSelect();
+        openAt(0);
+    });
+    function recOf(cif) {
+        const raw = (typeof scAllRecords !== "undefined" ? scAllRecords : []).find(x => x.k === cif);
+        return raw && typeof scRecordToObj === "function" ? scRecordToObj(raw) : null;
+    }
+    function openAt(i) {
+        if (!queue || i < 0 || i >= queue.length) return;
+        const rec = recOf(queue[i]);
+        if (!rec) return;
+        qi = i;
+        hold = true;          // scOpenForm → formOpened keeps the queue
+        scOpenForm(rec);
+        hold = false;
+    }
+    function navEl() {
+        let nav = document.getElementById("scFormNav");
+        if (nav) return nav;
+        const title = document.getElementById("formPanelTitle");
+        if (!title) return null;
+        nav = document.createElement("div");
+        nav.className = "sc-form-nav";
+        nav.id = "scFormNav";
+        nav.hidden = true;
+        nav.innerHTML = `<button type="button" class="sc-form-nav-btn" data-nav="-1" aria-label="prev">‹</button><span class="sc-form-nav-n"></span><button type="button" class="sc-form-nav-btn" data-nav="1" aria-label="next">›</button>`;
+        title.after(nav);
+        nav.addEventListener("click", e => {
+            const b = e.target.closest("[data-nav]");
+            if (b) openAt(qi + Number(b.dataset.nav));
+        });
+        return nav;
+    }
+    function formOpened(rec) {
+        const nav = navEl();
+        if (!nav) return;
+        if (!queue || !rec || queue[qi] !== rec.cif) { if (!hold) queue = null; }
+        nav.hidden = !queue || queue.length < 2;
+        if (nav.hidden) return;
+        nav.querySelector(".sc-form-nav-n").textContent = `${qi + 1} / ${queue.length}`;
+        nav.querySelector('[data-nav="-1"]').disabled = qi === 0;
+        nav.querySelector('[data-nav="1"]').disabled = qi >= queue.length - 1;
+    }
+    let saving = false;
+    function formClosed() {
+        if (saving || hold) return;
+        queue = null;
+        const nav = document.getElementById("scFormNav");
+        if (nav) nav.hidden = true;
+    }
+    function holdQueue() { saving = true; }
+    function afterSave(cif) {
+        saving = false;
+        if (!queue) return;
+        const i = queue.indexOf(cif);
+        if (i >= 0 && i < queue.length - 1) openAt(i + 1);
+        else queue = null;
+    }
+
+    function afterRender() {
+        decorate();
+        if (sel) {
+            // Drop picks no longer on screen (a filter / search changed).
+            const on = new Set(rows().map(r => r.cif));
+            sel = new Set([...sel].filter(c => on.has(c)));
+            if (!sel.size) sel = null;
+        }
+        mark();
+    }
+
+    window.SCList = {
+        match: rec => match(rec),
+        sortState: () => sort,
+        clearSort() { sort = null; save(); },
+        active: () => [...filters.keys()],
+        label: labelOf,
+        values: key => [...(filters.get(key) || [])],
+        remove(key) { filters.delete(key); save(); rerender(); },
+        clear() { filters = new Map(); save(); },
+        afterRender, formOpened, formClosed, holdQueue, afterSave
+    };
+})();
