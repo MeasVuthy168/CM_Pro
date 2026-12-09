@@ -518,6 +518,7 @@ CMI18n.register({
   "spotcheck.sel.none": { km: "ឈប់ជ្រើសទាំងអស់", en: "Unselect all" },
   "spotcheck.sel.edit": { km: "កែប្រែ", en: "Edit" },
   "spotcheck.sel.word": { km: "ទាញយកទម្រង់", en: "Download form" },
+  "spotcheck.sel.wordShort": { km: "ទម្រង់", en: "Form" },
   "spotcheck.sel.delete": { km: "លុប", en: "Delete" },
   "spotcheck.deleteManyTitle": { km: "លុប {n} ករណី?", en: "Delete {n} checks?" },
   "spotcheck.msg.deletedMany": { km: "បានលុប {ok} / {n} ករណី", en: "Deleted {ok} of {n} checks" },

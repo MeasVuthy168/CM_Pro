@@ -1425,3 +1425,12 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 .sc-card .sc-chip { padding: 2px 8px; font-size: 11px; }
 .sc-card .sc-badge { margin-top: 6px; padding: 5px 8px; }
 .sc-card .sc-badge-text { -webkit-line-clamp: 1; }
+
+/* v1036: select bar — one-line buttons; hidden while a dialog is open */
+.sc-selbtn { white-space: nowrap; min-width: 0; }
+.sc-selbar-acts .sc-selbtn { height: 44px; min-height: 44px; padding: 0 8px; font-size: 14px; }
+.sc-selbar-acts .sc-selbtn > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.sc-selbar-acts .sc-selbtn .ui-ico { font-size: 16px; flex: none; }
+.sc-selbar-acts .sc-selbtn img { flex: none; }
+body:has(.sc-overlay:not([hidden]), .app-loading-overlay.show) .sc-selbar { display: none !important; }
+[data-theme="dark"] .sc-sign-role b { color: var(--sc-gold-light, #F5D76E); }
