@@ -438,9 +438,10 @@ const SC_SORTERS = {
 // tap (▲ / ▼ / off) and has a filter button (spotcheck-list.js), like
 // Daily Arrears. type: text | number | date (stored "dd-Mon-yyyy").
 const SC_COLS = [
+  // Name first, frozen next to # — like Daily Arrears (09/12/2026).
+  { key: "customerName", label: "spotcheck.colName", type: "text" },
   { key: "cif", label: "spotcheck.colCif", type: "text" },
   { key: "loanId", label: "spotcheck.colLoanId", type: "text" },
-  { key: "customerName", label: "spotcheck.colName", type: "text" },
   { key: "branch", label: "spotcheck.colBranch", type: "text" },
   { key: "creditOfficer", label: "spotcheck.colOfficer", type: "text" },
   { key: "loanType", label: "spotcheck.colLoanType", type: "text" },
@@ -450,6 +451,8 @@ const SC_COLS = [
   { key: "spotCheckDate", label: "spotcheck.colCheckDate", type: "date" },
   { key: "disbursementDate", label: "spotcheck.colBookDate", type: "date" },
 ];
+const SC_FROZEN_COL = "customerName";
+const SC_LONG_COLS = new Set(["loanType", "branch"]);
 const scColType = (key) => (SC_COLS.find((c) => c.key === key) || {}).type || "text";
 // What a cell shows (the column filter lists and compares these).
 function scColText(rec, key) {
@@ -560,13 +563,17 @@ function scBuildTable(rows) {
   const sort = window.SCList ? SCList.sortState() : null;
   const head = SC_COLS.map((c) => {
     const cls = sort && sort.key === c.key ? (sort.dir === 1 ? " sc-sort-asc" : " sc-sort-desc") : "";
-    return `<th class="sc-th${c.key === "cif" ? " sc-col-cif" : ""}${cls}" data-sort-key="${c.key}" data-sort-type="${c.type}"><span class="sc-th-label">${scEscapeHtml(scT(c.label))}</span></th>`;
+    return `<th class="sc-th${c.key === SC_FROZEN_COL ? " sc-col-key" : ""}${cls}" data-sort-key="${c.key}" data-sort-type="${c.type}"><span class="sc-th-label">${scEscapeHtml(scT(c.label))}</span></th>`;
   }).join("");
   const cell = (rec, c) => {
     const text = scColText(rec, c.key) || "—";
     if (c.key === "repaymentHistory" && rec.repaymentHistory) return `<td><span class="sc-chip sc-chip-${scRepaymentTone(rec.repaymentHistory)}">${scEscapeHtml(text)}</span></td>`;
-    if (c.key === "conclusion" && rec.conclusion) return `<td class="sc-td-wrap${scIsRisk(rec) ? " sc-td-risk" : ""}">${scEscapeHtml(text)}</td>`;
-    return `<td${c.key === "cif" ? ' class="sc-col-cif"' : ""}>${scEscapeHtml(text)}</td>`;
+    // Long text stays on one line (cut with …, full text on hover / in
+    // the form) so every row is the same height — like Daily Arrears.
+    if (c.key === "conclusion" && rec.conclusion) return `<td class="sc-td-long${scIsRisk(rec) ? " sc-td-risk" : ""}" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
+    if (c.key === SC_FROZEN_COL) return `<td class="sc-col-key" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
+    if (SC_LONG_COLS.has(c.key)) return `<td class="sc-td-long" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
+    return `<td>${scEscapeHtml(text)}</td>`;
   };
   const bodyRows = rows.map((rec, i) => `
     <tr data-index="${i}" data-cif="${scEscapeHtml(rec.cif)}"${scIsRisk(rec) ? ' class="sc-row-risk"' : ""}>
