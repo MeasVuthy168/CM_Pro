@@ -112,7 +112,8 @@ let scOccupationSuggestions = [];
 let scConclusionSuggestions = [];
 let scCollateralTypeSuggestions = [...SC_OPTION_LISTS.cboCollateralType]; // presets + typed before   // conclusions written by hand before (សរសេរផ្ទាល់)
 let scCurrentRows = [];     // whatever's currently displayed (post-filter, post-sort) — feeds Export Excel
-let scViewMode = localStorage.getItem("sc_view") === "list" ? "list" : "card";
+// Table (list) is the default view (owner, 10/12/2026); card only when chosen.
+let scViewMode = localStorage.getItem("sc_view") === "card" ? "card" : "list";
 let scOriginalCycle = null; // the cycle value a record was opened with, while editing — see the cboCycle change listener
 let scLastSavedCif = null;  // most recently saved/updated CIF — pinned to the top of the list/card view
 let scRiskOnly = false;     // "ត្រូវតាមដាន" tile: only records whose conclusion flags a risk
