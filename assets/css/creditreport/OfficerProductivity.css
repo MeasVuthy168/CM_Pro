@@ -366,41 +366,80 @@
 .op-mode-body{ min-height:60px; }
 
 /* ===== Client list table ===== */
-.op-client-table-wrap{ overflow-x:auto; border-radius:10px; border:1px solid var(--cr-border); }
-.op-client-table{ width:100%; border-collapse:collapse; font-size:12.5px; white-space:nowrap; }
+/* Works like the Daily Arrears table (owner, 10/12/2026): the wrap is
+   its own scroll box, the header row stays at its top and the name
+   column(s) stay at its left. border-collapse:separate because collapse
+   breaks position:sticky on iOS; translateZ(0) is arrears.css's
+   .table-scroll repaint fix for far-right columns on iOS. */
+.op-client-table-wrap{
+    overflow:auto;
+    max-height:60vh;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    transform:translateZ(0);
+    border-radius:10px;
+    border:1px solid var(--cr-border);
+}
+.op-client-table{ width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; white-space:nowrap; }
 .op-client-table th{
-    background:var(--cr-row-alt);
-    color:var(--cr-text-muted);
+    position:sticky;
+    top:0;
+    z-index:2;
+    background:#1A2E57;
+    color:#FFD700;
     font-weight:700;
     text-align:left;
     padding:9px 10px;
-    position:sticky;
-    top:0;
+    border-bottom:1px solid #2f4670;
 }
-.op-client-table td{ padding:9px 10px; border-top:1px solid var(--cr-border); }
+.op-client-table td{ padding:9px 10px; border-top:1px solid var(--cr-border); background:var(--cr-card-bg); }
+.op-client-table tbody tr:first-child td{ border-top:none; }
 .op-client-table tr:nth-child(even) td{ background:var(--cr-row-alt); }
+
+/* Frozen columns: Name on the plain lists; No + Customer on the
+   arrears-style lists (T24 / NBC Overdue), as Daily Arrears. */
+.op-client-table th:first-child,
+.op-client-table td:first-child{
+    position:sticky;
+    left:0;
+    z-index:1;
+}
+.op-client-table:not(.op-client-table--no) td:first-child,
+.op-client-table:not(.op-client-table--no) th:first-child,
+.op-client-table--no td:nth-child(2),
+.op-client-table--no th:nth-child(2){
+    max-width:140px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    box-shadow:2px 0 4px rgba(0,0,0,.12);
+}
+.op-client-table--no th:first-child,
+.op-client-table--no td:first-child{ width:40px; min-width:40px; max-width:40px; text-align:center; padding-left:4px; padding-right:4px; }
+.op-client-table--no th:nth-child(2),
+.op-client-table--no td:nth-child(2){ position:sticky; left:40px; z-index:1; }
+.op-client-table th:first-child,
+.op-client-table--no th:nth-child(2){ z-index:3; }
 
 .op-client-table th[data-sort-key]{
     cursor:pointer;
     user-select:none;
     -webkit-user-select:none;
-    padding-right:18px;
-    position:relative;
+    padding-right:22px;
 }
-.op-client-table th[data-sort-key]:hover{ color:var(--cr-text); }
+.op-client-table th[data-sort-key]:hover{ color:#fff; }
 /* Neutral ↕ hints every sortable column is clickable; a click swaps it
    for a directional ▲/▼ on whichever column is currently sorted. */
 .op-client-table th[data-sort-key]::after{
     content:"↕";
     position:absolute;
-    right:6px;
-    opacity:.4;
+    right:7px;
+    top:50%;
+    transform:translateY(-50%);
+    opacity:.6;
     font-size:10px;
 }
-.op-client-table th.op-sort-asc::after{ content:"▲"; opacity:1; color:var(--cr-navy); }
-.op-client-table th.op-sort-desc::after{ content:"▼"; opacity:1; color:var(--cr-navy); }
-[data-theme="dark"] .op-client-table th.op-sort-asc::after,
-[data-theme="dark"] .op-client-table th.op-sort-desc::after{ color:var(--cr-gold-light); }
+.op-client-table th.op-sort-asc::after{ content:"▲"; opacity:1; color:#fff; }
+.op-client-table th.op-sort-desc::after{ content:"▼"; opacity:1; color:#fff; }
 
 .op-list-actions{ text-align:right; margin-bottom:8px; }
 .op-list-export-btn{
