@@ -2441,9 +2441,22 @@ function scBindEvents() {
       if (e.key === "Escape") scMenuDropdown.classList.remove("show");
     });
   }
-  document.getElementById("btnScExportExcel").addEventListener("click", scExportExcel);
-  document.getElementById("btnScExportPdf")?.addEventListener("click", scExportPdf);
-  document.getElementById("btnScExportWordAll")?.addEventListener("click", scExportWordBatch);
+  // While checks are picked (long-press), the ⋮ exports cover just those;
+  // otherwise the list on screen (owner, 10/12/2026).
+  const scMenuRows = () => (window.SCList && SCList.selected && SCList.selected()) || undefined;
+  document.getElementById("btnScExportExcel").addEventListener("click", () => scExportExcel(scMenuRows()));
+  document.getElementById("btnScExportPdf")?.addEventListener("click", () => scExportPdf(scMenuRows()));
+  document.getElementById("btnScExportWordAll")?.addEventListener("click", () => {
+    const rows = scMenuRows();
+    if (rows && rows.length === 1) {
+      // One check: its own .docx, not a one-file zip.
+      const b = document.createElement("button");
+      b.innerHTML = "<span></span>";
+      scExportForm(rows[0], b);
+    } else {
+      scExportWordBatch(rows);
+    }
+  });
 
   scBindAutosuggest("txtOccupationInFile", "lstOccupationInFileSuggest");
   scBindAutosuggest("txtCurrentOccupation", "lstCurrentOccupationSuggest");

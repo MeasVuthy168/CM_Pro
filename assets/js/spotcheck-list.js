@@ -225,6 +225,7 @@
     const selectedRows = () => rows().filter(r => sel && sel.has(r.cif));
 
     function mark() {
+        paintMenu();
         document.body.classList.toggle("sc-selecting", !!sel);
         document.querySelectorAll(ROW_SEL).forEach(el => el.classList.toggle("sc-sel", !!sel && sel.has(cifOf(el))));
         const bar = document.getElementById("scSelBar");
@@ -240,6 +241,22 @@
         allBtn.textContent = allOn ? t("spotcheck.sel.none") : t("spotcheck.sel.all", { n: total.toLocaleString() });
         allBtn.classList.toggle("on", allOn);
         ["scSelEdit", "scSelWord", "scSelDelete"].forEach(id => { document.getElementById(id).disabled = !picked.length; });
+    }
+    // ⋮ menu: say whether the exports cover the picked checks or the list.
+    function paintMenu() {
+        const MENU = [["btnScExportExcel", "spotcheck.exportExcel", "spotcheck.menu.reportHint"],
+                      ["btnScExportPdf", "spotcheck.exportPdf", "spotcheck.menu.reportHint"],
+                      ["btnScExportWordAll", "spotcheck.wordBatch", "spotcheck.menu.formsHint"]];
+        const n = sel ? selectedRows().length : 0;
+        MENU.forEach(([id, key, hint]) => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            const label = btn.querySelector(".sc-menu-txt > span");
+            const sub = btn.querySelector(".sc-menu-sub");
+            if (label) label.textContent = n && id === "btnScExportWordAll" ? t("spotcheck.menu.wordSel", { n }) : t(key);
+            if (sub) sub.textContent = n ? t("spotcheck.menu.selHint", { n }) : t(hint);
+            btn.classList.toggle("sc-menu-sel", !!n);
+        });
     }
     function toggle(cif) {
         if (!sel || !cif) return;
@@ -263,6 +280,7 @@
             try { window.getSelection().removeAllRanges(); } catch (err) { /* ignore */ }
             sel = new Set([cif]);
             mark();
+            tipDone();
         }, 450);
     });
     document.addEventListener("pointermove", e => {
@@ -435,7 +453,35 @@
         scroller.scrollBy({ top: by, behavior: "smooth" });
     }, { capture: true, passive: true });
 
+    // ---------- one-time tip: long-press to pick several (owner, 10/12/2026) ----------
+    const TIP_STORE = "sc_tip_select";
+    const tipSeen = () => { try { return localStorage.getItem(TIP_STORE) === "1"; } catch (e) { return false; } };
+    function tipDone() {
+        try { localStorage.setItem(TIP_STORE, "1"); } catch (e) {}
+        document.getElementById("scSelTip")?.remove();
+    }
+    function showTip() {
+        if (tipSeen() || document.getElementById("scSelTip") || !rows().length) return;
+        const bar = document.querySelector(".sc-results-bar");
+        if (!bar) return;
+        const tip = document.createElement("div");
+        tip.className = "sc-sel-tip";
+        tip.id = "scSelTip";
+        tip.setAttribute("role", "note");
+        tip.innerHTML = `<span class="sc-sel-tip-ico" aria-hidden="true">☝</span><span class="sc-sel-tip-txt"></span><button type="button" class="sc-sel-tip-x"></button>`;
+        const paint = () => {
+            tip.querySelector(".sc-sel-tip-txt").textContent = t("spotcheck.tip.select");
+            const x = tip.querySelector(".sc-sel-tip-x");
+            x.textContent = t("spotcheck.tip.ok");
+        };
+        paint();
+        window.addEventListener("cm-language-changed", paint);
+        tip.querySelector(".sc-sel-tip-x").addEventListener("click", tipDone);
+        bar.after(tip);
+    }
+
     function afterRender() {
+        showTip();
         fitTable();
         decorate();
         if (sel) {
@@ -520,6 +566,7 @@
         remove(key) { filters.delete(key); save(); rerender(); },
         clear() { filters = new Map(); save(); },
         afterRender, formOpened, formClosed, holdQueue, afterSave,
+        selected: () => (sel ? selectedRows() : null),
         // A chunk of rows / cards was added: mark picks, header buttons.
         refresh() { decorate(); mark(); },
         isDirty: () => dirty()
