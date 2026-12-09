@@ -1528,3 +1528,17 @@ body:has(.sc-overlay:not([hidden]), .app-loading-overlay.show) .sc-selbar { disp
    intrinsic width stretched the whole section past the screen. */
 .sc-section { min-width: 0; max-width: 100%; }
 .sc-autofill .sc-field input[type="date"] { display: none; }
+
+/* v1041: long-press tip + ⋮ menu for the picked checks */
+.sc-sel-tip {
+  display: flex; align-items: center; gap: 10px; margin: 0 2px 10px; padding: 9px 10px 9px 12px;
+  border-radius: 12px; border: 1px solid rgba(212, 175, 55, .45); background: rgba(212, 175, 55, .10);
+  color: var(--sc-text); font-family: var(--sc-font); font-size: 13px; line-height: 1.45;
+}
+.sc-sel-tip-ico { flex: none; font-size: 18px; color: var(--sc-gold); }
+.sc-sel-tip-txt { flex: 1; min-width: 0; }
+.sc-sel-tip-x {
+  flex: none; min-height: 34px; padding: 0 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--sc-gold); background: transparent; color: var(--sc-gold); font: inherit; font-size: 12.5px; font-weight: 700;
+}
+.sc-menu-sel .sc-menu-sub { color: var(--sc-gold) !important; font-weight: 600; }
