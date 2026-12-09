@@ -439,16 +439,18 @@ const SC_SORTERS = {
 // Daily Arrears. type: text | number | date (stored "dd-Mon-yyyy").
 const SC_COLS = [
   // Name first, frozen next to # — like Daily Arrears (09/12/2026).
+  // Then what a reviewer reads first: check date, repayment, conclusion;
+  // the reference columns follow (owner, 10/12/2026).
   { key: "customerName", label: "spotcheck.colName", type: "text" },
-  { key: "cif", label: "spotcheck.colCif", type: "text" },
-  { key: "loanId", label: "spotcheck.colLoanId", type: "text" },
-  { key: "branch", label: "spotcheck.colBranch", type: "text" },
-  { key: "creditOfficer", label: "spotcheck.colOfficer", type: "text" },
-  { key: "loanType", label: "spotcheck.colLoanType", type: "text" },
-  { key: "cycle", label: "spotcheck.colCycle", type: "number" },
+  { key: "spotCheckDate", label: "spotcheck.colCheckDate", type: "date" },
   { key: "repaymentHistory", label: "spotcheck.colRepayment", type: "text" },
   { key: "conclusion", label: "spotcheck.colConclusion", type: "text" },
-  { key: "spotCheckDate", label: "spotcheck.colCheckDate", type: "date" },
+  { key: "cif", label: "spotcheck.colCif", type: "text" },
+  { key: "loanId", label: "spotcheck.colLoanId", type: "text" },
+  { key: "creditOfficer", label: "spotcheck.colOfficer", type: "text" },
+  { key: "cycle", label: "spotcheck.colCycle", type: "number" },
+  { key: "branch", label: "spotcheck.colBranch", type: "text" },
+  { key: "loanType", label: "spotcheck.colLoanType", type: "text" },
   { key: "disbursementDate", label: "spotcheck.colBookDate", type: "date" },
 ];
 const SC_FROZEN_COL = "customerName";
@@ -556,11 +558,20 @@ function scRenderList() {
   if (window.SCList) SCList.afterRender();
 }
 
+const SC_MENU_SORT_KEYS = { name: "customerName", officer: "creditOfficer", checkdate: "spotCheckDate", bookdate: "disbursementDate" };
+function scMenuSortState() {
+  const v = (document.getElementById("sortSelect") || {}).value || "checkdate_desc";
+  const [k, d] = v.split("_");
+  return SC_MENU_SORT_KEYS[k] ? { key: SC_MENU_SORT_KEYS[k], dir: d === "asc" ? 1 : -1 } : null;
+}
+
 function scBuildTable(rows) {
   const wrap = document.createElement("div");
   wrap.className = "sc-table-wrap";
   wrap.id = "scTableWrap";
-  const sort = window.SCList ? SCList.sortState() : null;
+  // No header sort → show the arrow of the sort the list uses (the sort
+  // menu, newest check first by default) so the order is never a guess.
+  const sort = (window.SCList && SCList.sortState()) || scMenuSortState();
   const head = SC_COLS.map((c) => {
     const cls = sort && sort.key === c.key ? (sort.dir === 1 ? " sc-sort-asc" : " sc-sort-desc") : "";
     return `<th class="sc-th${c.key === SC_FROZEN_COL ? " sc-col-key" : ""}${cls}" data-sort-key="${c.key}" data-sort-type="${c.type}"><span class="sc-th-label">${scEscapeHtml(scT(c.label))}</span></th>`;
@@ -581,9 +592,7 @@ function scBuildTable(rows) {
       ${SC_COLS.map((c) => cell(rec, c)).join("")}
       <td class="sc-col-act" data-stop>
         <div class="sc-table-actions">
-          <button type="button" class="sc-action-btn sc-export-btn" aria-label="${scEscapeHtml(scT("spotcheck.downloadBtn"))}" title="${scEscapeHtml(scT("spotcheck.downloadBtn"))}"><img src="/CM_Pro/assets/icons/spotcheck/download.png" alt=""><span>${scEscapeHtml(scT("spotcheck.downloadBtn"))}</span></button>
-          <button type="button" class="sc-action-btn sc-edit-btn" aria-label="${scEscapeHtml(scT("spotcheck.editBtn"))}" title="${scEscapeHtml(scT("spotcheck.editBtn"))}"><img src="/CM_Pro/assets/icons/spotcheck/edit.png" alt=""><span>${scEscapeHtml(scT("spotcheck.editBtn"))}</span></button>
-          <button type="button" class="sc-action-btn sc-delete-btn" aria-label="${scEscapeHtml(scT("spotcheck.deleteBtn"))}" title="${scEscapeHtml(scT("spotcheck.deleteBtn"))}"><img src="/CM_Pro/assets/icons/spotcheck/delete.png" alt=""><span>${scEscapeHtml(scT("spotcheck.deleteBtn"))}</span></button>
+          <button type="button" class="sc-row-dl sc-export-btn" aria-label="${scEscapeHtml(scT("spotcheck.downloadBtn"))}" title="${scEscapeHtml(scT("spotcheck.downloadBtn"))}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button>
         </div>
       </td>
     </tr>
@@ -610,11 +619,10 @@ function scBuildTable(rows) {
     if (!tr) return;
     const rec = rows[Number(tr.dataset.index)];
     if (!rec) return;
-    const del = e.target.closest(".sc-delete-btn");
+    // Edit = tap the row; delete = long-press select → Delete (owner,
+    // 10/12/2026: no per-row delete, like the cards).
     const exp = e.target.closest(".sc-export-btn");
-    if (del) { e.stopPropagation(); scOpenDeleteConfirm(rec.cif); return; }
     if (exp) { e.stopPropagation(); scExportForm(rec, exp); return; }
-    if (e.target.closest(".sc-edit-btn")) { e.stopPropagation(); scOpenForm(rec); return; }
     if (e.target.closest("[data-stop]")) return;
     scOpenForm(rec);
   });
@@ -1397,9 +1405,13 @@ function scBuildCard(rec) {
 
 async function scExportForm(rec, btn) {
   const cif = rec.cif;
-  const label = btn.querySelector("span:last-child");
-  const original = label.textContent;
-  label.textContent = scT("spotcheck.msg.downloading");
+  // Icon-only buttons (table row, card) keep their icon and pulse;
+  // labelled ones show "Downloading…".
+  const last = btn.querySelector("span:last-child");
+  const label = last && !last.classList.contains("ui-ico") ? last : null;
+  const original = label ? label.textContent : "";
+  if (label) label.textContent = scT("spotcheck.msg.downloading");
+  btn.classList.add("sc-busy");
   btn.disabled = true;
 
   try {
@@ -1424,7 +1436,8 @@ async function scExportForm(rec, btn) {
     console.error("Export failed:", err);
     scNotify(scT("spotcheck.msg.downloadFailed", { err: err.message || "" }));
   } finally {
-    label.textContent = original;
+    if (label) label.textContent = original;
+    btn.classList.remove("sc-busy");
     btn.disabled = false;
   }
 }
