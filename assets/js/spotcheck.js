@@ -1354,7 +1354,8 @@ async function scExportPdf(rowsArg) {
 
 function scBuildCard(rec) {
   const card = document.createElement("div");
-  card.className = "sc-card" + (scIsRisk(rec) ? " sc-card-risk" : "");
+  const risk = scIsRisk(rec);
+  card.className = "sc-card" + (risk ? " sc-card-risk" : "");
   card.setAttribute("role", "button");
   card.tabIndex = 0;
   const tone = scRepaymentTone(rec.repaymentHistory);
@@ -1363,32 +1364,28 @@ function scBuildCard(rec) {
     rec.creditOfficer && `<span class="sc-chip"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span>${scEscapeHtml(rec.creditOfficer)}</span>`,
     rec.cycle && `<span class="sc-chip">${scEscapeHtml(scT("spotcheck.cycleChip"))} ${scEscapeHtml(rec.cycle)}</span>`,
     rec.repaymentHistory && `<span class="sc-chip sc-chip-${tone}">${scEscapeHtml(rec.repaymentHistory)}</span>`,
+    // A normal conclusion is the same sentence on most cards — a small
+    // chip says it; only a risk conclusion gets the full box below.
+    rec.conclusion && !risk && `<span class="sc-chip sc-chip-good sc-chip-ok" title="${scEscapeHtml(rec.conclusion)}">✓ ${scEscapeHtml(scT("spotcheck.card.noRisk"))}</span>`,
   ].filter(Boolean).join("");
-  // Tapping the card edits; download / delete sit in the footer.
+  // Compact card (owner, 10/12/2026): tap = edit, the small icon =
+  // download its form. Delete is not on the card (long press → Delete,
+  // or the table row) so it can't be hit by mistake while scrolling.
+  const dl = scEscapeHtml(scT("spotcheck.downloadBtn"));
   card.innerHTML = `
     <div class="sc-card-top">
       <div class="sc-card-id">
         <div class="sc-card-name">${scEscapeHtml(rec.customerName || "—")}</div>
         <div class="sc-card-cif">CIF ${scEscapeHtml(rec.cif)}${rec.loanId ? ` · ${scEscapeHtml(rec.loanId)}` : ""}</div>
       </div>
-      <span class="sc-card-date"><span class="ui-ico ui-ico-calendar" aria-hidden="true"></span>${scEscapeHtml(scDisplayDate(rec.spotCheckDate))}</span>
+      <div class="sc-card-side">
+        <span class="sc-card-date"><span class="ui-ico ui-ico-calendar" aria-hidden="true"></span>${scEscapeHtml(scDisplayDate(rec.spotCheckDate))}</span>
+        <button type="button" class="sc-card-dl sc-export-btn" data-stop aria-label="${dl}" title="${dl}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button>
+      </div>
     </div>
     ${chips ? `<div class="sc-card-meta">${chips}</div>` : ""}
-    ${rec.conclusion ? `<div class="sc-badge ${scIsRisk(rec) ? "sc-badge-risk" : ""}">${scIsRisk(rec) ? `<span class="ui-ico ui-ico-alert" aria-hidden="true"></span>` : ""}<span class="sc-badge-text">${scEscapeHtml(rec.conclusion)}</span></div>` : ""}
-    <div class="sc-card-actions" data-stop>
-      <button type="button" class="sc-action-btn sc-export-btn" aria-label="${scEscapeHtml(scT("spotcheck.downloadBtn"))}">
-        <span class="ui-ico ui-ico-install" aria-hidden="true"></span><span>${scEscapeHtml(scT("spotcheck.downloadBtn"))}</span>
-      </button>
-      <button type="button" class="sc-action-btn sc-delete-btn" aria-label="${scEscapeHtml(scT("spotcheck.deleteBtn"))}">
-        <span class="ui-ico ui-ico-trash" aria-hidden="true"></span><span>${scEscapeHtml(scT("spotcheck.deleteBtn"))}</span>
-      </button>
-      <span class="sc-card-open" aria-hidden="true"><span class="ui-ico ui-ico-edit"></span>›</span>
-    </div>
+    ${rec.conclusion && risk ? `<div class="sc-badge sc-badge-risk"><span class="ui-ico ui-ico-alert" aria-hidden="true"></span><span class="sc-badge-text">${scEscapeHtml(rec.conclusion)}</span></div>` : ""}
   `;
-  card.querySelector(".sc-delete-btn").addEventListener("click", (e) => {
-    e.stopPropagation();
-    scOpenDeleteConfirm(rec.cif);
-  });
   card.querySelector(".sc-export-btn").addEventListener("click", (e) => {
     e.stopPropagation();
     scExportForm(rec, e.currentTarget);
