@@ -1207,8 +1207,8 @@ body.sc-fsheet-open { overflow: hidden; }
 .sc-table thead th.sc-colf-active { box-shadow: inset 0 -3px 0 var(--sc-gold-light); }
 /* # and CIF frozen on the left */
 .sc-table .sc-col-no { position: sticky; left: 0; z-index: 2; width: 44px; min-width: 44px; text-align: center; background: var(--sc-card-bg); color: var(--sc-text-muted); }
-.sc-table .sc-col-cif { position: sticky; left: 44px; z-index: 2; background: var(--sc-card-bg); font-weight: 700; box-shadow: 2px 0 0 var(--sc-border); }
-.sc-table thead .sc-col-no, .sc-table thead .sc-col-cif { z-index: 4; background: var(--sc-navy); color: #fff; }
+.sc-table .sc-col-key { position: sticky; left: 44px; z-index: 2; background: var(--sc-card-bg); font-weight: 700; box-shadow: 2px 0 0 var(--sc-border); }
+.sc-table thead .sc-col-no, .sc-table thead .sc-col-key { z-index: 4; background: var(--sc-navy); color: #fff; }
 .sc-table .sc-col-act { background: var(--sc-card-bg); }
 .sc-table thead .sc-col-act { z-index: 4; background: var(--sc-navy); color: #fff; }
 /* Wide screens: the actions stay in view on the right too. Phones keep
@@ -1305,7 +1305,7 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 @media (max-width: 600px) {
   .sc-table th, .sc-table td { padding: 8px 10px; }
   .sc-table .sc-col-no { width: 36px; min-width: 36px; }
-  .sc-table .sc-col-cif { left: 36px; }
+  .sc-table .sc-col-key { left: 36px; }
   .sc-table-wrap { max-height: calc(100dvh - 190px); }
 }
 
@@ -1332,3 +1332,40 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 .sc-combo .sc-combo-btn:hover { background: var(--sc-bg); }
 .sc-combo .sc-suggest-list { max-height: 240px; }
 .sc-suggest-list li.active { background: var(--sc-bg); outline: 2px solid color-mix(in srgb, var(--sc-accent, #d4a017) 60%, transparent); outline-offset: -2px; }
+
+/* =========================================================
+   Table look like Daily Arrears (owner, 09/12/2026): white rows with
+   dark text in every theme, navy header with gold text, # and Name
+   frozen, long text on one line (cut with …) so rows keep one height.
+   Rows never select text on a long press (that's multi-select).
+   ========================================================= */
+#scTableWrap tbody tr[data-index], #listContainer .sc-card[data-index] {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+.sc-table-wrap { background: #fff; }
+.sc-table th, .sc-table td { padding: 8px 10px; font-size: 12.5px; line-height: 1.3; }
+.sc-table thead th,
+.sc-table thead .sc-col-no, .sc-table thead .sc-col-key, .sc-table thead .sc-col-act,
+[data-theme="gold"] .sc-table thead th, [data-theme="darkgray"] .sc-table thead th {
+  background: #1A2E57; color: #FFD700; border: 1px solid #2f4670; font-weight: 700;
+}
+.sc-table thead th.sc-sort-asc::after, .sc-table thead th.sc-sort-desc::after { color: #fff; }
+.sc-table tbody td,
+.sc-table .sc-col-no, .sc-table .sc-col-key, .sc-table .sc-col-act {
+  background: #fff; color: #222; border: 1px solid #e0e0e0;
+}
+.sc-table tbody tr:nth-child(even) td { background: #f5f7fb; background-image: none; }
+.sc-table tbody tr:hover td { background: #fdf6dc; }
+.sc-table .sc-col-no { color: #555; }
+.sc-table .sc-col-key {
+  font-weight: 700; min-width: 130px; max-width: 170px;
+  overflow: hidden; text-overflow: ellipsis; box-shadow: 2px 0 4px rgba(0,0,0,.12);
+}
+.sc-table td.sc-td-long { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-table td.sc-td-risk { color: #C62828; }
+.sc-table tbody tr.sc-sel td { background: rgba(212,175,55,.35) !important; color: #222; }
+.sc-table tbody tr.sc-sel .sc-col-no { background: #D4AF37 !important; color: #0E1B3C; }
+.sc-table .sc-chip-good { color: #15803D; }
+.sc-table .sc-chip-warn { color: #B45309; }
+.sc-table .sc-chip-bad { color: #B91C1C; }
+.sc-table-wrap::-webkit-scrollbar-thumb { border-color: #fff; }

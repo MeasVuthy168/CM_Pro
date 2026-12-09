@@ -258,6 +258,7 @@
             if (navigator.vibrate) navigator.vibrate(15);
             const cif = cifOf(el);
             if (!cif) return;
+            try { window.getSelection().removeAllRanges(); } catch (err) { /* ignore */ }
             sel = new Set([cif]);
             mark();
         }, 450);
@@ -279,6 +280,11 @@
         if (sel && !e.target.closest("[data-stop]")) { e.stopPropagation(); e.preventDefault(); toggle(cifOf(el)); }
     }, true);
     document.addEventListener("contextmenu", e => { if (e.target.closest(ROW_SEL)) e.preventDefault(); });
+    // A long press on a row must select the row, never its text.
+    document.addEventListener("selectstart", e => {
+        const n = e.target.nodeType === 3 ? e.target.parentElement : e.target;
+        if (n && n.closest && n.closest(ROW_SEL)) e.preventDefault();
+    });
 
     document.getElementById("scSelCancel").addEventListener("click", endSelect);
     document.getElementById("scSelAll").addEventListener("click", () => {
