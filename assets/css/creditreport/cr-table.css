@@ -237,3 +237,31 @@ th.cr-colf-active{ box-shadow:inset 0 -3px 0 #FFD700; }
 .cr-colf-actions button:disabled{ opacity:.45; cursor:default; }
 [data-theme="dark"] .cr-colf-ok, [data-theme="darkgray"] .cr-colf-ok{ background:#FFD700 !important; color:#1A2E57 !important; border-color:#FFD700 !important; }
 body.cr-colf-open{ overflow:hidden; }
+
+/* ===== NPL Collect This Period — the loans behind a cell (cr-npl-loans.js) ===== */
+.cr-npl-loans-link{
+    all:unset; cursor:pointer; color:inherit;
+    border-bottom:1px dashed var(--cr-gold-light);
+}
+.cr-npl-loans-link:hover, .cr-npl-loans-link:focus-visible{ color:var(--cr-gold-light); }
+.cr-npl-loans .cr-chart-panel{ max-width:1100px; }
+.cr-npl-loans-bar{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.cr-npl-loans-search{
+    flex:1 1 220px; min-width:0; padding:8px 10px; border-radius:10px;
+    border:1px solid var(--cr-border); background:transparent; color:var(--cr-text); font:inherit;
+}
+.cr-npl-loans-excel{
+    padding:8px 14px; border-radius:10px; border:1px solid var(--cr-gold); cursor:pointer;
+    background:transparent; color:var(--cr-gold-light); font:inherit;
+}
+.cr-npl-loans-note{ font-size:13px; color:var(--cr-text-muted); margin-bottom:8px; }
+.cr-npl-loans-wrap{ overflow-x:auto; }
+.cr-npl-loans-table{ width:100%; border-collapse:collapse; font-size:13px; color:var(--cr-text); }
+.cr-npl-loans-table th, .cr-npl-loans-table td{ padding:7px 8px; border-bottom:1px solid var(--cr-border); text-align:left; white-space:nowrap; }
+.cr-npl-loans-table th{ color:var(--cr-gold-light); position:sticky; top:0; background:var(--cr-card-bg); }
+.cr-npl-loans-table .num{ text-align:right; font-variant-numeric:tabular-nums; }
+.cr-npl-loans-table tfoot td{ font-weight:700; color:var(--cr-gold-light); border-top:2px solid var(--cr-gold-light); }
+.cr-npl-src{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; }
+.cr-npl-src-overdue{ background:rgba(52,152,219,.15); color:#5dade2; }
+.cr-npl-src-payoff{ background:rgba(39,174,96,.16); color:#2ecc71; }
+.cr-npl-loans-empty{ padding:24px 8px; text-align:center; color:var(--cr-text-muted); }
