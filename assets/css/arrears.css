@@ -4835,3 +4835,16 @@ body.arr-colf-open{ overflow:hidden; }
 .arx-seltot b{ color:var(--arr-text); }
 .arx-seltot b.bad{ color:#DC2626; }
 .arx-seltot .nw{ white-space:nowrap; }
+
+/* The header row in a range (arrears-grid.js): a gold tint over the
+   navy, and the gold box when it holds the active cell. */
+#arrearsTable thead th.ag-in{
+    background-image:linear-gradient(rgba(245,197,66,.28),rgba(245,197,66,.28));
+}
+#arrearsTable thead th.ag-act{
+    outline:2px solid #F5C542;
+    outline-offset:-2px;
+    background-image:none;
+}
+#arrearsTable:not(:focus) thead th.ag-act{ outline-color:#9ca3af; }
+@media print{ #arrearsTable thead th.ag-in{ background-image:none; } #arrearsTable thead th.ag-act{ outline:none; } }
