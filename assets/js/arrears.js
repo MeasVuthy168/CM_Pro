@@ -1054,7 +1054,7 @@ function buildRowElement(row, index) {
         <td class="arr-num">${escapeHtml(row.prnDue)}</td>
         <td class="arr-num">${escapeHtml(row.intDue)}</td>
         <td class="arr-num">${escapeHtml(row.penalty)}</td>
-        <td class="arr-num ${arreaClass}">${escapeHtml(row.arreas)}</td>
+        <td class="arr-num arr-bar ${arreaClass}"${arrBarStyle(row.arreas, arrBarMax[row.ccy || ""])}>${escapeHtml(row.arreas)}</td>
         <td class="arr-num">${escapeHtml(row.day)}</td>
         <td>${escapeHtml(row.class)}</td>
         <td class="arr-num ${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
@@ -1299,13 +1299,75 @@ const arrViewMode = "table";
 let arrTableStale = true;   // table DOM is out of date with currentRows (rebuilt when shown)
 
 function renderTable(rows) {
+    arrSetBarMax(rows);
     if (arrGroupMode === "cif") {
         arrTableStale = true;
         renderCifTable(rows);
     } else {
         renderTableView(rows);
     }
+    arrPaintTotals();
+    window.dispatchEvent(new Event("arr-rendered"));
 }
+
+// ========================================
+// ARREARS DATA BARS + TOTALS ROW
+// Arrears cells get a light red bar (Excel "Data Bars"): its length is
+// the cell's arrears against the biggest in the rows shown, in the same
+// currency (CIF customer rows: against the biggest customer). The table
+// ends with a sticky Total row: the money columns summed over the rows
+// shown (the filters' result), one line per currency.
+// ========================================
+let arrBarMax = {};      // biggest LD Arrears per currency
+let arrCifBarMax = 0;    // biggest customer Arrears (approx. USD)
+function arrSetBarMax(rows) {
+    arrBarMax = {};
+    rows.forEach(r => {
+        const x = cifNumber(r.arreas), k = r.ccy || "";
+        if (x > (arrBarMax[k] || 0)) arrBarMax[k] = x;
+    });
+}
+function arrBarStyle(v, max) {
+    const x = typeof v === "number" ? v : cifNumber(v);
+    if (!(x > 0) || !(max > 0)) return "";
+    return ` style="--arr-bar:${Math.max(3, Math.min(100, Math.round(x / max * 100)))}%"`;
+}
+
+const ARR_TOTAL_KEYS = new Set(["osUsd", "prnOS", "intOS", "prnDue", "intDue", "penalty", "arreas", "balance"]);
+function arrTotalsHtml(totals) {
+    const entries = Object.entries(totals);
+    return entries.map(([ccy, v]) =>
+        `<div>${escapeHtml(arrFormatAmount(v))}${ccy ? ` <small>${escapeHtml(ccy)}</small>` : ""}</div>`).join("");
+}
+function arrPaintTotalsOf(table, headRowId, rows, label) {
+    if (!table) return;
+    let foot = table.tFoot;
+    if (!rows.length) { if (foot) foot.hidden = true; return; }
+    if (!foot) { foot = table.createTFoot(); foot.className = "arr-total"; }
+    foot.hidden = false;
+    const heads = [...document.getElementById(headRowId).cells];
+    const cells = heads.map((th, i) => {
+        const key = th.dataset.sortKey || "";
+        if (i === 0) return `<td class="arr-total-sigma">Σ</td>`;
+        if (i === 1) return `<td class="arr-total-label">${escapeHtml(label)}</td>`;
+        if (!ARR_TOTAL_KEYS.has(key)) return "<td></td>";
+        if (key === "osUsd") return `<td class="arr-num">${escapeHtml(arrFormatAmount(rows.reduce((n, r) => n + cifNumber(r.osUsd), 0)))}</td>`;
+        const totals = cifAmountTotals(rows, key);
+        const bad = key === "arreas" && Object.values(totals).some(v => v > 0) ? " cell-negative" : "";
+        return `<td class="arr-num${bad}">${arrTotalsHtml(totals)}</td>`;
+    });
+    foot.innerHTML = `<tr>${cells.join("")}</tr>`;
+}
+function arrPaintTotals() {
+    const rows = currentRows || [];
+    const total = t("arrears.totalRow");
+    arrPaintTotalsOf(document.getElementById("arrearsTable"), "arrearsHeadRow", rows,
+        `${total} · ${rows.length.toLocaleString()} LD`);
+    const cifCount = typeof arrGroups !== "undefined" && arrGroupMode === "cif" ? arrGroups.length : new Set(rows.map(groupKeyOf)).size;
+    arrPaintTotalsOf(document.getElementById("arrCifTable"), "arrCifHeadRow", rows,
+        `${total} · ${cifCount.toLocaleString()} CIF · ${rows.length.toLocaleString()} LD`);
+}
+window.addEventListener("cm-language-changed", () => arrPaintTotals());
 
 function arrFormatAmount(value) {
     const n = parseFloat(String(value ?? "").replace(/,/g, ""));
@@ -1463,6 +1525,13 @@ function cifAmountTotals(rows, key) {
     return totals;
 }
 
+// One rough figure for totals in mixed currencies (KHR at an approximate
+// 4,100 per USD) — for ordering and the Arrears bar's length only,
+// never shown as an amount.
+function cifUsdApprox(totals) {
+    return Object.entries(totals).reduce((n, [ccy, v]) => n + (ccy === "KHR" ? v / 4100 : v), 0);
+}
+
 function cifAmountHtml(totals) {
     const entries = Object.entries(totals);
     if (entries.length === 1) return escapeHtml(arrFormatAmount(entries[0][1]));
@@ -1512,8 +1581,7 @@ function cifGroupSortValue(g, key, type) {
     if (CIF_AMOUNT_KEYS.includes(key)) {
         // Ordering only: one figure per customer even when its LDs mix
         // currencies (KHR counted at an approximate 4,100 per USD).
-        const totals = cifAmountTotals(g.rows, key);
-        return Object.entries(totals).reduce((n, [ccy, v]) => n + (ccy === "KHR" ? v / 4100 : v), 0);
+        return cifUsdApprox(cifAmountTotals(g.rows, key));
     }
     if (type === "date") {
         const times = g.rows.map(r => (r[key] ? parseFlexibleDate(r[key]) : null)).filter(Boolean).map(d => d.getTime());
@@ -1602,7 +1670,7 @@ function buildGroupTbody(g, no) {
             <td class="arr-num">${amount("prnDue")}</td>
             <td class="arr-num">${amount("intDue")}</td>
             <td class="arr-num">${amount("penalty")}</td>
-            <td class="arr-num ${arrearsBad}">${amount("arreas")}</td>
+            <td class="arr-num arr-bar ${arrearsBad}"${arrBarStyle(cifUsdApprox(cifAmountTotals(g.rows, "arreas")), arrCifBarMax)}>${amount("arreas")}</td>
             <td class="arr-num ${classCss}">${g.maxDay !== null ? g.maxDay.toLocaleString() : "-"}</td>
             <td>${escapeHtml(g.worstClass || cifSharedValue(g.rows, "class") || "")}</td>
             <td class="arr-num">${amount("balance")}</td>
@@ -1645,7 +1713,7 @@ function buildGroupTbody(g, no) {
                 <td class="arr-num">${escapeHtml(row.prnDue)}</td>
                 <td class="arr-num">${escapeHtml(row.intDue)}</td>
                 <td class="arr-num">${escapeHtml(row.penalty)}</td>
-                <td class="arr-num ${arreaClass}">${escapeHtml(row.arreas)}</td>
+                <td class="arr-num arr-bar ${arreaClass}"${arrBarStyle(row.arreas, arrBarMax[row.ccy || ""])}>${escapeHtml(row.arreas)}</td>
                 <td class="arr-num ${rowClass}">${escapeHtml(row.day)}</td>
                 <td>${escapeHtml(row.class)}</td>
                 <td class="arr-num ${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
@@ -1682,7 +1750,8 @@ let cifMeasured = false;
 const cifVirtual = new ArrVirtualList({
     box: document.getElementById("arrCifTableWrap"),
     container: arrCifTable,
-    keep: [arrCifTable.tHead],
+    // the Total row too (a <tfoot> shows at the table's end wherever it sits)
+    keep: [arrCifTable.tHead, arrCifTable.tFoot].filter(Boolean),
     makeSpacer: () => {
         const tb = document.createElement("tbody");
         tb.className = "arr-vspace";
@@ -1714,6 +1783,7 @@ function renderCifTable(rows) {
     renderedGroupCount = 0;
     arrGroups = applyCifSort(buildGroups(rows));
     arrGroupByKey = new Map(arrGroups.map(g => [g.key, g]));
+    arrCifBarMax = arrGroups.reduce((m, g) => Math.max(m, cifUsdApprox(cifAmountTotals(g.rows, "arreas"))), 0);
 
     if (!arrGroups.length) {
         const tb = document.createElement("tbody");

@@ -270,7 +270,8 @@ function makeGrid(M) {
         if (M.item(r) >= frzRowsNow()) {   // frozen rows never scroll
             const headH = table.tHead.getBoundingClientRect().height + (frzRowsNow() ? pinH : 0);
             const top = Math.max(b.top, 0) + headH;
-            const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight);
+            const foot = table.tFoot && table.tFoot.offsetHeight ? table.tFoot.getBoundingClientRect().height : 0;
+            const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight) - foot;
             const rr = el.getBoundingClientRect();
             if (rr.top < top) box.scrollTop -= top - rr.top;
             else if (rr.bottom > bottom) box.scrollTop += rr.bottom - bottom;
@@ -1041,6 +1042,24 @@ function makeGrid(M) {
         clear: () => clear(),
         get active() { return act ? { ...act } : null; },
         get range() { return rect(); },
+        shown,
+        // Ctrl+F: every shown cell whose text has q (case-insensitive),
+        // top to bottom, left to right — at most `cap` of them.
+        find(q, cap) {
+            const out = [];
+            if (!q) return out;
+            const cols = [];
+            for (let c = 0; c < NC; c++) if (visible(c)) cols.push(c);
+            const N = n();
+            for (let r = 0; r < N && out.length < cap; r++) {
+                for (const c of cols) {
+                    if (cellText(r, c).toLowerCase().includes(q)) { out.push({ r, c }); if (out.length >= cap) break; }
+                }
+            }
+            return out;
+        },
+        goTo(r, c) { go(r, c); },
+        focus: () => table.focus({ preventScroll: true }),
     };
     grids.push(g);
     return g;
@@ -1230,6 +1249,101 @@ document.getElementById("btnHeadings")?.addEventListener("click", () => {
     syncHeadingsBtn();
 });
 syncHeadingsBtn();
+
+// ---------- Ctrl+F: find in the table ----------
+// The rows are virtual (only those near the screen are in the page), so
+// the browser's own Find can't see most of them: this one reads the
+// data. Enter / ↓ next, Shift+Enter / ↑ previous, Esc closes.
+const FIND_CAP = 5000;
+const findBar = document.createElement("div");
+findBar.className = "ag-find";
+findBar.id = "agFind";
+findBar.hidden = true;
+findBar.setAttribute("role", "search");
+findBar.innerHTML = `<input type="search" class="ag-find-in" id="agFindIn" autocomplete="off" spellcheck="false">
+<span class="ag-find-n" id="agFindN" aria-live="polite"></span>
+<button type="button" class="ag-find-btn" data-find="-1" aria-label="Previous">↑</button>
+<button type="button" class="ag-find-btn" data-find="1" aria-label="Next">↓</button>
+<button type="button" class="ag-find-btn ag-find-x" data-find="x" aria-label="Close">✕</button>`;
+document.body.appendChild(findBar);
+const findIn = findBar.querySelector("#agFindIn");
+const findN = findBar.querySelector("#agFindN");
+let hits = [], hitAt = -1, findGrid = null, findTimer = 0;
+function paintFindText() {
+    findIn.placeholder = tr("arrears.grid.findPh");
+    findBar.querySelector('[data-find="-1"]').title = tr("arrears.grid.findPrev");
+    findBar.querySelector('[data-find="1"]').title = tr("arrears.grid.findNext");
+    findBar.querySelector('[data-find="x"]').title = tr("arrears.grid.findClose");
+}
+paintFindText();
+window.addEventListener("cm-language-changed", paintFindText);
+function paintFindN() {
+    const q = findIn.value.trim();
+    findN.textContent = !q ? "" : hits.length ? `${hitAt + 1}/${hits.length >= FIND_CAP ? FIND_CAP + "+" : hits.length}` : tr("arrears.grid.findNone");
+    findBar.classList.toggle("ag-find-none", !!q && !hits.length);
+}
+function runFind(keep) {
+    findGrid = cur();
+    const q = findIn.value.trim().toLowerCase();
+    hits = findGrid && findGrid.shown() ? findGrid.find(q, FIND_CAP) : [];
+    if (!hits.length) hitAt = -1;
+    else {
+        // the first hit at or after the active cell (Excel finds onward)
+        const a = keep ? null : findGrid.active;
+        hitAt = a ? hits.findIndex(h => h.r > a.r || (h.r === a.r && h.c >= a.c)) : 0;
+        if (hitAt < 0) hitAt = 0;
+        findGrid.goTo(hits[hitAt].r, hits[hitAt].c);
+    }
+    paintFindN();
+}
+function stepFind(d) {
+    if (!findIn.value.trim()) return;
+    if (!hits.length || findGrid !== cur()) { runFind(); return; }
+    hitAt = (hitAt + d + hits.length) % hits.length;
+    findGrid.goTo(hits[hitAt].r, hits[hitAt].c);
+    paintFindN();
+}
+function openFind() {
+    findBar.hidden = false;
+    findIn.focus();
+    findIn.select();
+}
+function closeFind() {
+    if (findBar.hidden) return;
+    findBar.hidden = true;
+    clearTimeout(findTimer);
+    cur()?.focus();
+}
+findIn.addEventListener("input", () => {
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => runFind(), 160);
+});
+findIn.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); clearTimeout(findTimer); if (findGrid !== cur() || !hits.length) runFind(); else stepFind(e.shiftKey ? -1 : 1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); stepFind(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); stepFind(-1); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeFind(); }
+});
+findBar.addEventListener("click", e => {
+    const b = e.target.closest("[data-find]");
+    if (!b) return;
+    if (b.dataset.find === "x") closeFind();
+    else stepFind(Number(b.dataset.find));
+});
+// Ctrl+F / ⌘F while the Daily Arrears table is on screen and no dialog
+// or other text box has the keys; the browser's Find otherwise.
+document.addEventListener("keydown", e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || (e.key !== "f" && e.key !== "F")) return;
+    const g = cur();
+    if (!g || !g.shown()) return;
+    const t = e.target;
+    if (t !== findIn && t && t.closest && t.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']")) return;
+    if ([...document.querySelectorAll(".arx-dim")].some(d => !d.hidden && getComputedStyle(d).pointerEvents !== "none")) return;
+    e.preventDefault();
+    openFind();
+});
+// Another table (LD ⇄ CIF), new data or filters: the hits are stale.
+window.addEventListener("arr-rendered", () => { hits = []; hitAt = -1; if (!findBar.hidden) paintFindN(); });
 
 // arrears.js's table clicks ask first: a mouse click selects, it
 // doesn't open the actions (Enter / double-click does).
