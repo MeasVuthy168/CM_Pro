@@ -4791,7 +4791,7 @@ body.arr-colf-open{ overflow:hidden; }
     background-image:none;
 }
 #arrearsTable:not(:focus) #tbodyArrears td.ag-act{ outline-color:#9ca3af; }
-#tbodyArrears td.ag-rowhd{
+#arrearsTable:not(.ag-headings) #tbodyArrears td.ag-rowhd{
     background-image:linear-gradient(rgba(212,160,23,.35),rgba(212,160,23,.35));
     font-weight:700;
 }
@@ -4900,39 +4900,73 @@ body.arr-colf-open{ overflow:hidden; }
 #arrearsTable thead #agLetters th:nth-child(2){ z-index:3; background:#E9ECF1; }
 #arrearsTable thead #agLetters th.ag-colhd{ background:#D3D8E2; color:#1A2E57; box-shadow:inset 0 -2px 0 #D4A017; }
 #arrearsTable thead #agLetters th.ag-full{ background:#1A2E57; color:#F5C542; }
-#arrearsTable thead #agLetters .ag-corner{ position:sticky; left:0; }
 #arrearsTable thead #agLetters .ag-corner span{
-    position:absolute; right:3px; bottom:3px;
+    position:absolute; left:-15px; bottom:3px; z-index:1;
     border-style:solid; border-width:0 0 9px 9px;
     border-color:transparent transparent #9aa1ad transparent;
 }
-#arrearsTable thead #agLetters .ag-corner:hover span{ border-bottom-color:#1A2E57; }
+#arrearsTable thead #agLetters .ag-corner span:hover{ border-bottom-color:#1A2E57; }
 #arrearsTable.ag-headings #arrearsHeadRow th{ top:var(--ag-letters-h, 0px); }
 [data-theme="dark"] #arrearsTable thead #agLetters th,
 [data-theme="darkgray"] #arrearsTable thead #agLetters th{ background:#2a3142; color:#c9d1e0; border-color:#3a4358; }
 [data-theme="dark"] #arrearsTable thead #agLetters th.ag-colhd,
 [data-theme="darkgray"] #arrearsTable thead #agLetters th.ag-colhd{ background:#3a4560; color:#F5C542; }
 
-/* The No column as the row numbers: grey, centred. */
-#arrearsTable.ag-headings #tbodyArrears td:first-child{
-    background-color:#E9ECF1;
-    color:#3f4654 !important;
+/* Excel's row numbers (1 = the column names, 2 = the first loan): a
+   grey gutter drawn left of the No cells (their ::before, data-rh),
+   so no column is added and every nth-child rule stays. The table
+   moves right to make room; No / Customer stick after the gutter. */
+#arrearsTable.ag-headings{ --ag-rh-w:46px; margin-left:var(--ag-rh-w); }
+#arrearsTable.ag-headings th:first-child,
+#arrearsTable.ag-headings td:first-child{ left:var(--ag-rh-w); }
+#arrearsTable.ag-headings th:nth-child(2),
+#arrearsTable.ag-headings td:nth-child(2){ left:calc(44px + var(--ag-rh-w)); }
+#arrearsTable.ag-headings #tbodyArrears td:first-child::before,
+#arrearsTable.ag-headings thead th:first-child::before{
+    content:attr(data-rh);
+    position:absolute;
+    top:-1px; bottom:-1px;
+    left:calc(-1px - var(--ag-rh-w));
+    width:var(--ag-rh-w);
+    box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center;
+    background:#E9ECF1;
+    color:#3f4654;
+    border:1px solid #c9ced8;
+    font-size:11px; font-weight:600; font-style:normal;
+    font-variant-numeric:tabular-nums;
     text-align:center;
+    cursor:e-resize;
 }
-#arrearsTable.ag-headings #tbodyArrears td.ag-rowhd{
-    background-color:#D3D8E2;
-    color:#1A2E57 !important;
-    box-shadow:inset -2px 0 0 #D4A017;
+#arrearsTable.ag-headings thead #agLetters th:first-child::before{ content:""; cursor:se-resize; }
+#arrearsTable.ag-headings #tbodyArrears td.ag-rowhd::before,
+#arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd::before{ background:#D3D8E2; color:#1A2E57; box-shadow:inset -2px 0 0 #D4A017; }
+#arrearsTable.ag-headings #tbodyArrears td.ag-rhfull::before,
+#arrearsTable.ag-headings #arrearsHeadRow th.ag-rhfull::before{ background:#1A2E57; color:#F5C542; }
+[data-theme="dark"] #arrearsTable.ag-headings #tbodyArrears td:first-child::before,
+[data-theme="darkgray"] #arrearsTable.ag-headings #tbodyArrears td:first-child::before,
+[data-theme="dark"] #arrearsTable.ag-headings thead th:first-child::before,
+[data-theme="darkgray"] #arrearsTable.ag-headings thead th:first-child::before{ background:#2a3142; color:#c9d1e0; border-color:#3a4358; }
+[data-theme="dark"] #arrearsTable.ag-headings #tbodyArrears td.ag-rowhd::before,
+[data-theme="darkgray"] #arrearsTable.ag-headings #tbodyArrears td.ag-rowhd::before,
+[data-theme="dark"] #arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd::before,
+[data-theme="darkgray"] #arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd::before{ background:#3a4560; color:#F5C542; }
+@media (hover:hover) and (pointer:fine){
+    #arrearsTable.ag-headings #tbodyArrears tr[data-index] > td:first-child{ cursor:cell; }
+    #arrearsTable.ag-headings #arrearsHeadRow th:first-child{ cursor:cell; }
+    #arrearsTable.ag-headings thead #agLetters th:first-child{ cursor:s-resize; }
 }
-[data-theme="dark"] #arrearsTable.ag-headings #tbodyArrears td:first-child,
-[data-theme="darkgray"] #arrearsTable.ag-headings #tbodyArrears td:first-child{ background-color:#2a3142; color:#c9d1e0 !important; }
+@media print{
+    #arrearsTable.ag-headings{ margin-left:0; }
+    #arrearsTable.ag-headings td:first-child::before,
+    #arrearsTable.ag-headings th:first-child::before{ display:none; }
+}
 
 /* Resizing a column: the edge cursor, and no selecting text meanwhile. */
 @media (hover:hover) and (pointer:fine){
     #arrearsTable thead.ag-edge th,
     #arrearsTable thead.ag-edge th::after{ cursor:col-resize !important; }
     #arrearsTable thead #agLetters th{ cursor:s-resize; }
-    #arrearsTable thead #agLetters .ag-corner{ cursor:se-resize; }
 }
 body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:none !important; -webkit-user-select:none !important; }
 
@@ -4941,6 +4975,3 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
 /* Freeze Panes (arrears-grid.js): Unfreeze shows only while frozen. */
 .arrears-menu-dropdown button[hidden]{ display:none; }
 
-/* Headings on: the No cell of the names row lit like the row numbers
-   when the names row is in a whole-row selection. */
-#arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd{ box-shadow:inset -3px 0 0 #D4A017; color:#fff; }
