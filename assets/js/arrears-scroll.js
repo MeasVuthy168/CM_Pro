@@ -249,8 +249,8 @@
         const ws = ths.map((th, i) => { const w = th.getBoundingClientRect().width; return w > 0 ? Math.ceil(w) + (i ? 8 : 2) : 0; });
         extra.forEach(el => el.node.remove());
         if (!ws.some(w => w > 0)) return;
-        // Widths the user dragged (LD table, arrears-grid.js) win.
-        const user = table.id === "arrearsTable" && window.ArrGrid?.colWidth;
+        // Widths the user dragged (arrears-grid.js, each table its own) win.
+        const user = window.ArrGrid?.colWidth ? key => ArrGrid.colWidth(key, table) : null;
         ths.forEach((th, i) => {
             const u = user && ws[i] > 0 ? user(th.dataset.sortKey) : 0;
             if (u) ws[i] = u;

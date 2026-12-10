@@ -1390,12 +1390,21 @@ function buildGroups(rows) {
 
 
 
+// A frozen customer (Freeze Panes keeps it in the page) redrawn: the
+// virtual list must keep the new <tbody>, not put the old one back.
+function keepPinned(oldEl, newEl) {
+    const i = cifVirtual.pinEls.indexOf(oldEl);
+    if (i >= 0) cifVirtual.pinEls[i] = newEl;
+}
+
 function toggleGroup(groupEl) {
     const g = arrGroupByKey.get(groupEl.dataset.key);
     if (!g) return;
     if (arrExpandedGroups.has(g.key)) arrExpandedGroups.delete(g.key);
     else arrExpandedGroups.add(g.key);
-    groupEl.replaceWith(buildGroupTbody(g, Number(groupEl.dataset.no)));
+    const fresh = buildGroupTbody(g, Number(groupEl.dataset.no));
+    groupEl.replaceWith(fresh);
+    keepPinned(groupEl, fresh);
     cifVirtual.relayout();   // the spacers below follow the new height
 }
 
@@ -1412,7 +1421,9 @@ function refreshGroupOf(row) {
     fresh.totalLd = old.totalLd;
     arrGroupByKey.set(key, fresh);
     arrGroups[arrGroups.indexOf(old)] = fresh;
-    el.replaceWith(buildGroupTbody(fresh, Number(el.dataset.no)));
+    const tb = buildGroupTbody(fresh, Number(el.dataset.no));
+    el.replaceWith(tb);
+    keepPinned(el, tb);
     return true;
 }
 
@@ -1727,6 +1738,11 @@ function renderCifTable(rows) {
 
 arrCifTable?.addEventListener("click", (e) => {
     if (e.target.closest(".arr-gps-link")) return;   // the map opens; no row action
+    // Computers (arrears-grid.js): a mouse click selects the cell; the ›
+    // opens / closes the customer, double-click / Enter too.
+    const chevron = e.target.closest(".arr-group-chevron");
+    if (window.ArrGrid && ArrGrid.takesClick(arrCifTable) && !chevron) return;
+    if (chevron) { toggleGroup(chevron.closest(".arr-group")); return; }
     const ldRow = e.target.closest("tr.arr-cif-ld[data-index]");
     if (ldRow) {
         const row = currentRows[Number(ldRow.dataset.index)];

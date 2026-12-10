@@ -34,24 +34,40 @@
 // virtual list (arrears-virtual.js) drops and rebuilds rows as the
 // table scrolls, and each row it builds is painted again here. Copy
 // and the totals read the data, so rows not in the page count too.
-// Uses arrears.js globals: currentRows, ldVirtual, arrRowTap,
-// formatRowDateDMY, formatRowDateTime12h, formatPhone, balanceDgText.
+// One engine, two tables: makeGrid(model) runs for the LD table and for
+// the CIF table (a customer row, then its LDs when opened). The model
+// says how rows map to the page: LD rows are currentRows indexes; CIF
+// rows are counted down the table as it shows (customer, its open LDs,
+// next customer …), so row r of the CIF grid is what you see on line r.
+//
+// Uses arrears.js globals: currentRows, ldVirtual, cifVirtual, arrGroups,
+// arrExpandedGroups, buildGroupTbody, toggleGroup, arrRowTap, setLdSort,
+// setCifSort, hiddenColumns, formatRowDateDMY, formatRowDateTime12h,
+// formatPhone, balanceDgText.
 // ========================================
 
 (function () {
-    const table = document.getElementById("arrearsTable");
-    const tbody = document.getElementById("tbodyArrears");
-    const headRow = document.getElementById("arrearsHeadRow");
-    if (!table || !tbody || !headRow || typeof ldVirtual === "undefined") return;
+const tr = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
+const fine = !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
+const busy = () => document.body.classList.contains("arx-selecting");
+const HKEY = "arr_grid_headings";
+// Headings are on unless turned off on this computer (default on, 12/2026).
+let headingsOn = false;
+try { headingsOn = fine && localStorage.getItem(HKEY) !== "0"; } catch (_) { headingsOn = fine; }
+const grids = [];
 
-    const tr = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
-    const box = ldVirtual.box;
+function makeGrid(M) {
+    const table = M.table;
+    const headRow = M.headRow;
+    const V = M.virtual;
+    const T = `#${table.id}`;
+    const box = V.box;
     const heads = [...headRow.children];
     const NC = heads.length;
     const keys = heads.map(th => th.dataset.sortKey || "");
     // Money / count columns: the only ones summed (an LD, CIF or phone
     // number is digits too, but adding them up means nothing).
-    const NUM_KEYS = new Set(["prnOS", "intOS", "prnDue", "intDue", "penalty", "arreas", "day", "balance", "balanceDg"]);
+    const NUM_KEYS = new Set(["osUsd", "prnOS", "intOS", "prnDue", "intDue", "penalty", "arreas", "day", "balance", "balanceDg"]);
 
     let act = null;      // {r, c} — the active cell
     let anc = null;      // {r, c} — the other corner of the range
@@ -61,13 +77,11 @@
     let frzCols = 2;     // frozen columns (No + Customer, the page's own CSS)
     let frzRows = 0;     // frozen data rows (Freeze Panes)
 
-    const fine = !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
-
     table.tabIndex = 0;
     table.classList.add("ag-grid");
 
-    const n = () => currentRows.length;
-    const busy = () => document.body.classList.contains("arx-selecting");
+    const n = () => M.n();
+    const shown = () => !!table.offsetParent;
     // -1 = the header row (the column names)
     const clampR = r => Math.max(-1, Math.min(n() - 1, r));
     const clampC = c => Math.max(0, Math.min(NC - 1, c));
@@ -95,23 +109,7 @@
 
     function cellText(r, c) {
         if (r < 0) return headText(heads[c]);
-        if (c === 0) return String(r + 1);
-        const row = currentRows[r];
-        if (!row) return "";
-        const k = keys[c];
-        const v = row[k];
-        switch (k) {
-            case "disDate":
-            case "alFollowup": return formatRowDateDMY(v);
-            case "dateBackup": return formatRowDateTime12h(v);
-            case "tell": return formatPhone(v);
-            case "balanceDg": return balanceDgText(v);
-            case "gps": {
-                const g = window.ReasonKit && v ? ReasonKit.parseGps(v) : null;
-                return g ? `${g.lat.toFixed(6)}, ${g.lng.toFixed(6)}` : String(v || "");
-            }
-            default: return v == null ? "" : String(v);
-        }
+        return M.cellText(r, c, keys[c]);
     }
 
     function cellNum(r, c) {
@@ -140,9 +138,9 @@
 
     function paint() {
         const R = rect();
-        for (const el of tbody.children) {
-            if (!el.dataset.index) continue;
-            paintRow(el, Number(el.dataset.index), R);
+        for (const el of M.trs()) {
+            const r = M.rowOf(el);
+            if (r >= 0) paintRow(el, r, R);
         }
         // Headings on: the names row's own row number (1), in the gutter.
         heads[0].classList.toggle("ag-rowhd", !!letters && !!R && R.r0 < 0);
@@ -166,22 +164,40 @@
     }
 
     // Rows the virtual list builds later pick up the marks.
-    const build = ldVirtual.build;
-    ldVirtual.build = i => {
+    // Excel's row number (1 = the names) on the No cell, and the marks.
+    function decorate(el) {
+        const R = act ? rect() : null;
+        for (const row of (el.tagName === "TBODY" ? el.rows : [el])) {
+            const r = M.rowOf(row);
+            if (!(r >= 0)) continue;
+            if (row.cells[0]) row.cells[0].dataset.rh = r + 2;
+            if (R) paintRow(row, r, R);
+        }
+    }
+    const build = V.build;
+    V.build = i => {
         const el = build(i);
-        if (el.cells[0]) el.cells[0].dataset.rh = i + 2;   // Excel's row number (1 = the names)
-        if (act) paintRow(el, i, rect());
+        decorate(el);
         return el;
     };
+    // Rows put in the page outside the virtual list (a CIF customer opened
+    // or redrawn after a save) are numbered and marked too.
+    if (M.watch) {
+        new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(el => { if (el.nodeType === 1 && el.tagName === "TBODY") decorate(el); })))
+            .observe(table, { childList: true });
+    }
+    const clampAct = () => {
+        if (!act) return;
+        if (!n()) { clear(true); return; }
+        act = { r: Math.min(act.r, n() - 1), c: act.c };
+        if (anc) anc = { r: Math.min(anc.r, n() - 1), c: anc.c };
+    };
     // New data (search, filter, sort, a save): keep the place if it still exists.
-    const reset = ldVirtual.reset.bind(ldVirtual);
-    ldVirtual.reset = count => {
-        if (act && !count) clear(true);
-        else if (act) {
-            act = { r: Math.min(act.r, count - 1), c: act.c };
-            if (anc) anc = { r: Math.min(anc.r, count - 1), c: anc.c };
-        }
+    const reset = V.reset.bind(V);
+    V.reset = count => {
+        M.dirty?.();
         reset(count);
+        clampAct();
         if (frzRows) paintFreeze();
         if (act) paint();
     };
@@ -196,7 +212,7 @@
     const fmt = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
     function paintBar(R) {
-        if (!R || (R.r0 === R.r1 && R.c0 === R.c1)) { bar.hidden = true; return; }
+        if (!R || !shown() || (R.r0 === R.r1 && R.c0 === R.c1)) { bar.hidden = true; return; }
         let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity;
         for (let r = R.r0; r <= R.r1; r++) {
             for (let c = R.c0; c <= R.c1; c++) {
@@ -225,9 +241,7 @@
     }
 
     // ---------- moving ----------
-    function rowEl(r) {
-        return tbody.querySelector(`tr[data-index="${r}"]`);
-    }
+    const rowEl = r => M.rowEl(r);
 
     // Scroll so the active cell is on screen — not under the sticky
     // header or the frozen No / Customer columns.
@@ -249,18 +263,18 @@
             else if (h.right > right) box.scrollLeft += Math.min(h.right - right, h.left - frozen);
             return;
         }
-        if (!ldVirtual.rendered(r)) ldVirtual.reveal(r);
+        if (!V.rendered(M.item(r))) V.reveal(M.item(r));
         let el = rowEl(r);
         if (!el) return;
         const b = box.getBoundingClientRect();
-        if (r >= frzRowsNow()) {   // frozen rows never scroll
-            const headH = table.tHead.getBoundingClientRect().height + (ldVirtual.off[frzRowsNow()] || 0);
+        if (M.item(r) >= frzRowsNow()) {   // frozen rows never scroll
+            const headH = table.tHead.getBoundingClientRect().height + (frzRowsNow() ? pinH : 0);
             const top = Math.max(b.top, 0) + headH;
             const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight);
             const rr = el.getBoundingClientRect();
             if (rr.top < top) box.scrollTop -= top - rr.top;
             else if (rr.bottom > bottom) box.scrollTop += rr.bottom - bottom;
-            ldVirtual.render();
+            V.render();
             el = rowEl(r);
         }
         if (!el || c < frzCols) return;
@@ -287,8 +301,8 @@
         act = anc = null;
         if (!quiet) paint();
         else {
-            tbody.querySelectorAll(".ag-in, .ag-act").forEach(td => td.classList.remove("ag-in", "ag-act"));
-            tbody.querySelectorAll(".ag-rowhd").forEach(td => td.classList.remove("ag-rowhd", "ag-rhfull"));
+            table.querySelectorAll("tbody .ag-in, tbody .ag-act").forEach(td => td.classList.remove("ag-in", "ag-act"));
+            table.querySelectorAll("tbody .ag-rowhd").forEach(td => td.classList.remove("ag-rowhd", "ag-rhfull"));
             heads.forEach(th => th.classList.remove("ag-colhd", "ag-in", "ag-act", "ag-rowhd", "ag-rhfull"));
             if (letters) [...letters.children].forEach(th => th.classList.remove("ag-colhd", "ag-full"));
             table.classList.remove("ag-has");
@@ -320,16 +334,10 @@
     }
 
     function pageRows() {
-        return Math.max(1, Math.floor((box.clientHeight - table.tHead.getBoundingClientRect().height) / (ldVirtual.heightOf(0) || 33)) - 1);
+        return Math.max(1, Math.floor((box.clientHeight - table.tHead.getBoundingClientRect().height) / (M.rowH() || 33)) - 1);
     }
 
-    function open(r) {
-        const row = currentRows[r];
-        if (!row || typeof arrRowTap !== "function") return;
-        document.querySelectorAll("#tbodyArrears tr").forEach(x => x.classList.remove("row-selected"));
-        rowEl(r)?.classList.add("row-selected");
-        arrRowTap(row);
-    }
+    const open = r => M.open(r);
 
     // ---------- keyboard (only while the table has focus) ----------
     table.addEventListener("keydown", e => {
@@ -415,20 +423,16 @@
     const inGutter = (cell, x) => !!letters && x != null && x < cell.getBoundingClientRect().left;
 
     function cellAt(target, x) {
-        const lt = target.closest && target.closest("#agLetters > th");
-        if (lt) {
-            const c = [...lt.parentElement.children].indexOf(lt);
-            return { r: -2, c, rh: c === 0 && inGutter(lt, x) };
-        }
-        const th = target.closest && target.closest("#arrearsHeadRow > th");
-        if (th) {
-            const c = heads.indexOf(th);
-            return { r: -1, c, rh: c === 0 && inGutter(th, x) };
-        }
-        const td = target.closest && target.closest("#tbodyArrears tr[data-index] > td");
-        if (!td) return null;
-        const c = [...td.parentElement.children].indexOf(td);
-        return { r: Number(td.parentElement.dataset.index), c, rh: c === 0 && inGutter(td, x) };
+        const cell = target && target.closest && target.closest("th, td");
+        if (!cell || cell.closest("table") !== table) return null;
+        const row = cell.parentElement;
+        const c = [...row.children].indexOf(cell);
+        if (letters && row === letters) return { r: -2, c, rh: c === 0 && inGutter(cell, x) };
+        if (row === headRow) return { r: -1, c, rh: c === 0 && inGutter(cell, x) };
+        if (cell.tagName !== "TD") return null;
+        const r = M.rowOf(row);
+        if (!(r >= 0)) return null;
+        return { r, c, rh: c === 0 && inGutter(cell, x) };
     }
     // A press on the row numbers: No itself without Headings, the gutter with.
     const rowHead = at => at.c === 0 && (letters ? at.rh : true);
@@ -447,7 +451,7 @@
     let sizing = null;     // {c, x0, w0, moved} while a column edge is dragged
 
     // ---------- column widths (drag a header's edge) ----------
-    const WKEY = "arr_col_widths";
+    const WKEY = M.key("arr_col_widths");
     const EDGE_PX = 6;
     const MIN_W = 40;
     let widths = {};
@@ -455,11 +459,11 @@
     // A dragged width may be under / over the CSS min / max of a column
     // (DateBackUp 160px, Sync Date 110px …): lift those for that column.
     const widthStyle = document.createElement("style");
-    widthStyle.id = "agWidthsStyle";
+    widthStyle.id = M.id("agWidthsStyle");
     document.head.appendChild(widthStyle);
     function paintWidthRules() {
         widthStyle.textContent = keys.map((k, c) => (k && widths[k]
-            ? `#arrearsTable th:nth-child(${c + 1}),#arrearsTable td:nth-child(${c + 1}){min-width:0 !important;max-width:none !important;}`
+            ? `${T} th:nth-child(${c + 1}),${T} td:nth-child(${c + 1}){min-width:0 !important;max-width:none !important;}`
             : "")).join("");
     }
     paintWidthRules();
@@ -519,7 +523,7 @@
             return;
         }
         if (!n()) return;
-        const isLetter = th.parentElement.id === "agLetters";
+        const isLetter = !!letters && th.parentElement === letters;
         if (!isLetter && inSortZone(th, e.clientX)) return;  // a sort
         e.preventDefault();
         table.focus({ preventScroll: true });
@@ -594,10 +598,12 @@
         e.preventDefault();
     }, true);
 
-    tbody.addEventListener("pointerdown", e => {
+    table.addEventListener("pointerdown", e => {
+        if (!e.target.closest("tbody")) return;
         mouse = e.pointerType === "mouse";
         if (!mouse || e.button !== 0 || busy()) return;
         if (e.target.closest(".arr-gps-link")) return;
+        if (M.chevron && e.target.closest(M.chevron)) return;   // opens / closes a customer
         const at = cellAt(e.target, e.clientX);
         if (!at) return;
         e.preventDefault();               // no text selection while dragging
@@ -644,8 +650,10 @@
     });
     document.addEventListener("pointerup", () => { drag = false; });
 
-    tbody.addEventListener("dblclick", e => {
+    table.addEventListener("dblclick", e => {
+        if (!e.target.closest("tbody")) return;
         if (!mouse || busy() || e.target.closest(".arr-gps-link")) return;
+        if (M.chevron && e.target.closest(M.chevron)) return;
         const at = cellAt(e.target, e.clientX);
         if (at && !rowHead(at)) open(at.r);
     });
@@ -668,11 +676,14 @@
     }
 
     // Long press started selecting loans: the cell selection steps aside.
-    new MutationObserver(() => { if (busy() && act) clear(); })
-        .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    // LD <-> CIF: the hidden table's bar and menu step aside.
+    new MutationObserver(() => {
+        if (busy() && act) clear();
+        if (!shown()) { bar.hidden = true; closeMenu(); }
+        else { if (act) paint(); syncUnfreeze(); }
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
     // ---------- headings (A, B, C… over the columns, 1, 2, 3… in a gutter) ----------
-    const HKEY = "arr_grid_headings";
     // 0 -> A … 25 -> Z, 26 -> AA
     function colLetter(i) {
         let out = "";
@@ -683,12 +694,12 @@
         if (letters) table.style.setProperty("--ag-letters-h", `${letters.getBoundingClientRect().height}px`);
     });
 
-    function setHeadings(on, save) {
+    function setHeadings(on) {
         on = !!on && fine;
-        if (save) { try { localStorage.setItem(HKEY, on ? "1" : "0"); } catch (_) {} }
         if (on && !letters) {
             letters = document.createElement("tr");
-            letters.id = "agLetters";
+            letters.id = M.id("agLetters");
+            letters.className = "ag-letters";
             // No = A; the corner ◢ (select all) sits in the gutter left of it.
             letters.innerHTML = heads.map((th, c) => (c === 0
                 ? `<th class="ag-corner">${colLetter(0)}<span aria-hidden="true" title="${tr("arrears.grid.selectAll")}"></span></th>`
@@ -705,34 +716,31 @@
         }
         table.classList.toggle("ag-headings", on);
         heads[0].dataset.rh = "1";
-        tbody.querySelectorAll("tr[data-index]").forEach(el => { if (el.cells[0]) el.cells[0].dataset.rh = Number(el.dataset.index) + 2; });
         if (frzCols !== 2 || frzRows) paintFreeze();
-        const btn = document.getElementById("btnHeadings");
-        if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
         relock();
         paint();
     }
 
-    document.getElementById("btnHeadings")?.addEventListener("click", () => setHeadings(!letters, true));
     document.getElementById("btnResetWidths")?.addEventListener("click", () => {
+        if (!shown()) return;
         widths = {};
         saveWidths();
         relock();
     });
-    let headOn = false;
-    try { headOn = localStorage.getItem(HKEY) === "1"; } catch (_) {}
-    if (headOn) setHeadings(true);
+    if (headingsOn) setHeadings(true);
 
     // ---------- Freeze Panes (⋮ menu, computers) ----------
     // Like Excel: the rows above and the columns left of the active cell
     // stay put. Columns: sticky left (No + Customer are the default, in
     // the page's CSS). Rows: the virtual list keeps the first k rows in
     // the page (setPin), sticky under the header.
-    const FKEY = "arr_grid_freeze";
+    const FKEY = M.key("arr_grid_freeze");
     const frzStyle = document.createElement("style");
-    frzStyle.id = "agFreezeStyle";
+    frzStyle.id = M.id("agFreezeStyle");
     document.head.appendChild(frzStyle);
-    const frzRowsNow = () => Math.min(frzRows, n());
+    // frozen rows are the virtual list's first items (LD: rows, CIF: customers)
+    const frzRowsNow = () => Math.min(frzRows, V.n);
+    let pinH = 0;        // height of the frozen rows (px)
     const SHADOW = "2px 0 4px rgba(0,0,0,.12)";
     const RH_W = 46;   // the row-number gutter (--ag-rh-w in arrears.css)
 
@@ -751,8 +759,8 @@
         const css = [];
         const BG = underBg();
         if (frzCols !== 2) {
-            css.push(`#arrearsTable th:nth-child(2),#arrearsTable td:nth-child(2){box-shadow:none}`);
-            if (frzCols < 2) css.push(`#arrearsTable tbody td:nth-child(2){position:static}#arrearsTable#arrearsTable thead th:nth-child(2){left:auto}`);
+            css.push(`${T} th:nth-child(2),${T} td:nth-child(2){box-shadow:none}`);
+            if (frzCols < 2) css.push(`${T} tbody td:nth-child(2){position:static}${T}${T} thead th:nth-child(2){left:auto}`);
         }
         // Left offsets from the column widths (hidden columns take none).
         let left = letters ? RH_W : 0, last = 0;   // after the row-number gutter
@@ -760,34 +768,37 @@
             if (!visible(c)) continue;
             const k = c + 1;
             if (c >= 2) {
-                css.push(`#arrearsTable th:nth-child(${k}),#arrearsTable td:nth-child(${k}){position:sticky;left:${left}px}` +
-                    `#arrearsTable tbody td:nth-child(${k}){z-index:2}#arrearsTable thead th:nth-child(${k}),#arrearsTable thead #agLetters th:nth-child(${k}){z-index:3}` +
-                    `:where(#arrearsTable tbody td:nth-child(${k})){background-color:inherit}`);
+                css.push(`${T} th:nth-child(${k}),${T} td:nth-child(${k}){position:sticky;left:${left}px}` +
+                    `${T} tbody td:nth-child(${k}){z-index:2}${T} thead th:nth-child(${k}),${T} thead #${M.id("agLetters")} th:nth-child(${k}){z-index:3}` +
+                    `:where(${T} tbody td:nth-child(${k})){background-color:inherit}`);
             }
             last = k;
             left += headRow.cells[c].getBoundingClientRect().width;
         }
-        if (frzCols > 2 && last) css.push(`#arrearsTable th:nth-child(${last}),#arrearsTable td:nth-child(${last}){box-shadow:${SHADOW}}`);
+        if (frzCols > 2 && last) css.push(`${T} th:nth-child(${last}),${T} td:nth-child(${last}){box-shadow:${SHADOW}}`);
         const rows = frzRowsNow();
         // Frozen cells take the row's background (inherit), so the row must
         // have an opaque one — else the columns scrolling under show through.
         // A picked / pressed row's own is see-through gold: an opaque mix.
         const TINT = `linear-gradient(rgba(212,175,55,.25),rgba(212,175,55,.25)),${BG}`;
-        if (frzCols > 2 || rows) css.push(`:where(#arrearsTable tbody tr){background-color:${BG}}`);
+        if (frzCols > 2 || rows) css.push(`:where(${T} tbody tr){background-color:${BG}}`, M.opaqueRows ? M.opaqueRows(BG) : "");
         for (let c = 2; c < frzCols; c++) {
             if (!visible(c)) continue;
-            css.push(`#arrearsTable tbody tr.row-selected>td:nth-child(${c + 1}),#arrearsTable tbody tr:active>td:nth-child(${c + 1}){background:${TINT}}`);
+            css.push(`${T} tbody tr.row-selected>td:nth-child(${c + 1}),${T} tbody tr:active>td:nth-child(${c + 1}){background:${TINT}}`);
         }
-        // Frozen rows: sticky under the header, the frozen columns' cells on top.
+        // Frozen rows: sticky under the header, the frozen columns' cells on
+        // top; each one's top = the heights of the frozen rows above it.
+        pinH = 0;
         if (rows) {
-            for (let i = 0; i < rows; i++) {
-                const sel = `#tbodyArrears tr[data-index="${i}"]`;
-                css.push(`${sel}>td{position:sticky;top:calc(var(--ag-thead-h,0px) + ${Math.round(ldVirtual.off[i])}px);z-index:2}` +
+            const list = M.pinRows(rows);
+            for (const { sel, el } of list) {
+                css.push(`${sel}>td{position:sticky;top:calc(var(--ag-thead-h,0px) + ${Math.round(pinH)}px);z-index:2}` +
                     `${sel}>td:nth-child(-n+${Math.max(frzCols, 1)}){z-index:4}` +
                     `:where(${sel}>td){background-color:inherit}` +
                     `${sel}.row-selected>td:nth-child(n+3),${sel}:active>td:nth-child(n+3){background:${TINT}}`);
+                pinH += el ? el.getBoundingClientRect().height : (M.rowH() || 33);
             }
-            css.push(`#tbodyArrears tr[data-index="${rows - 1}"]>td{box-shadow:inset 0 -2px 0 #8a93a3}`);
+            if (list.length) css.push(`${list[list.length - 1].sel}>td{box-shadow:inset 0 -2px 0 #8a93a3}`);
         }
         frzStyle.textContent = css.join("");
     }
@@ -796,16 +807,27 @@
         frzCols = Math.max(1, Math.min(NC - 1, cols | 0));
         frzRows = Math.max(0, rows | 0);
         if (save) { try { localStorage.setItem(FKEY, JSON.stringify({ cols: frzCols, rows: frzRows })); } catch (_) {} }
-        if (ldVirtual.pin !== frzRows) ldVirtual.setPin(frzRows);
+        if (V.pin !== frzRows) V.setPin(frzRows);
         paintFreeze();
         if (act) paint();
+        syncUnfreeze();
+    }
+    function syncUnfreeze() {
         const un = document.getElementById("btnUnfreeze");
-        if (un) un.hidden = frzCols === 2 && frzRows === 0;
+        if (un && shown()) un.hidden = frzCols === 2 && frzRows === 0;
     }
 
-    // Row heights measured again: the frozen rows' offsets follow.
-    const relayout = ldVirtual.relayout.bind(ldVirtual);
-    ldVirtual.relayout = () => { relayout(); if (frzRows) paintFreeze(); };
+    // Row heights measured again (a CIF customer opened / closed): the
+    // row numbers below it and the frozen rows' offsets follow.
+    const relayout = V.relayout.bind(V);
+    V.relayout = () => {
+        M.dirty?.();
+        relayout();
+        for (const el of M.items()) decorate(el);
+        clampAct();
+        if (frzRows) paintFreeze();
+        if (act) paint();
+    };
 
     // Theme switched: the colour behind the table changed.
     new MutationObserver(() => { if (frzCols !== 2 || frzRows) paintFreeze(); })
@@ -818,29 +840,29 @@
     // Widths changed (dragged, hidden columns, a new lock): new offsets.
     new ResizeObserver(() => { if (frzCols !== 2 || frzRows) paintFreeze(); }).observe(headRow);
 
-    document.getElementById("btnFreeze")?.addEventListener("click", () => freezeHere());
+    document.getElementById("btnFreeze")?.addEventListener("click", () => { if (shown()) freezeHere(); });
     function freezeHere() {
         if (!act) { toast(tr("arrears.grid.freezePick"), "warning"); return; }
         const cols = Math.max(1, act.c);
-        const rows = Math.max(0, act.r);
+        const rows = act.r < 0 ? 0 : M.item(act.r);   // the items above the active cell's
         // Room must be left to scroll (Excel lets you; here it would only confuse).
         let w = 0;
         for (let c = 0; c < cols; c++) if (visible(c)) w += headRow.cells[c].getBoundingClientRect().width;
-        const h = ldVirtual.off[Math.min(rows, n())] || 0;
+        const h = V.off[Math.min(rows, V.n)] || 0;
         if (w > box.clientWidth * 0.7 || h > (box.clientHeight - table.tHead.getBoundingClientRect().height) * 0.6) {
             toast(tr("arrears.grid.freezeTooBig"), "warning");
             return;
         }
         setFreeze(cols, rows, true);
-        toast(tr("arrears.grid.frozen", { rows, cols: cols }));
+        toast(tr("arrears.grid.frozen", { rows: M.rowsBefore(rows), cols: cols }));
     }
-    document.getElementById("btnUnfreeze")?.addEventListener("click", () => setFreeze(2, 0, true));
+    document.getElementById("btnUnfreeze")?.addEventListener("click", () => { if (shown()) setFreeze(2, 0, true); });
 
     if (fine) {
         let f = null;
         try { f = JSON.parse(localStorage.getItem(FKEY) || "null"); } catch (_) {}
         if (f && (f.cols !== 2 || f.rows)) setFreeze(f.cols, f.rows);
-        else { const un = document.getElementById("btnUnfreeze"); if (un) un.hidden = true; }
+        else syncUnfreeze();
     }
 
     // ---------- right-click menu (computers) ----------
@@ -849,7 +871,7 @@
     // the range. The table is read-only, so no cut / paste / insert.
     const menu = document.createElement("div");
     menu.className = "ag-ctx";
-    menu.id = "agCtx";
+    menu.id = M.id("agCtx");
     menu.setAttribute("role", "menu");
     menu.hidden = true;
     document.body.appendChild(menu);
@@ -857,6 +879,9 @@
     const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
     const inRange = (r, c) => { const R = rect(); return !!R && r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1; };
     const lockedCols = typeof LOCKED_COLUMN_INDEXES !== "undefined" ? LOCKED_COLUMN_INDEXES : [1, 2];
+    // The column picker's number for column c (1-based, LD order), or 0
+    // when it can't be hidden (No, Customer, the CIF table's OS (USD)).
+    const pickerCol = c => { const k = M.pickerCol(c); return k && !lockedCols.includes(k) ? k : 0; };
 
     function closeMenu() {
         if (menu.hidden) return;
@@ -878,7 +903,7 @@
 
     function hideCols(list) {
         if (typeof hiddenColumns === "undefined" || !list.length) return;
-        list.forEach(c => hiddenColumns.add(c + 1));
+        list.forEach(c => { if (pickerCol(c)) hiddenColumns.add(pickerCol(c)); });
         saveHiddenColumns(hiddenColumns);
         applyHiddenColumns();
         if (act && !visible(act.c)) { act = { r: act.r, c: nearC(act.c) }; anc = null; }
@@ -896,18 +921,18 @@
         const sep = () => items.push(null);
         add("copy", tr("arrears.grid.ctx.copy"), "⧉", "Ctrl+C");
         add("copyHead", tr("arrears.grid.ctx.copyHead"), "⧉");
-        if (key && typeof setLdSort === "function") {
+        if (key && M.sort) {
             sep();
             add("sortAsc", tr("arrears.grid.ctx.sortAsc", { col }), "↑");
             add("sortDesc", tr("arrears.grid.ctx.sortDesc", { col }), "↓");
         }
         sep();
         const hideable = [];
-        for (let x = R.c0; x <= R.c1; x++) if (visible(x) && !lockedCols.includes(x + 1)) hideable.push(x);
+        for (let x = R.c0; x <= R.c1; x++) if (visible(x) && pickerCol(x)) hideable.push(x);
         add("hide", tr("arrears.grid.ctx.hide", { n: hideable.length }), "◫", "", !hideable.length);
         if (typeof hiddenColumns !== "undefined" && hiddenColumns.size) add("showAll", tr("arrears.grid.ctx.showAll"), "▦");
         sep();
-        if (r >= 0) add("open", tr("arrears.grid.ctx.open"), "✎", "Enter");
+        if (r >= 0) add("open", M.openLabel ? M.openLabel(r) : tr("arrears.grid.ctx.open"), "✎", "Enter");
         if (fine) {
             add("freeze", tr("arrears.grid.freeze"), "❄");
             if (frzCols !== 2 || frzRows) add("unfreeze", tr("arrears.grid.unfreeze"), "☀");
@@ -940,7 +965,7 @@
             case "copyHead": copyOut(true); break;
             case "sortAsc":
             case "sortDesc":
-                setLdSort({ key, type: th.dataset.sortType || "text", dir: id === "sortAsc" ? 1 : -1 });
+                M.sort({ key, type: th.dataset.sortType || "text", dir: id === "sortAsc" ? 1 : -1 });
                 break;
             case "hide": hideCols((menu.dataset.hide || "").split(",").filter(Boolean).map(Number)); break;
             case "showAll":
@@ -1006,16 +1031,216 @@
     window.addEventListener("resize", closeMenu);
     window.addEventListener("blur", closeMenu);
 
-    // arrears.js's tbody click asks first: a mouse click selects, it
-    // doesn't open the actions (Enter / double-click does).
-    window.ArrGrid = {
+    const g = {
+        table,
         takesClick: () => mouse && !busy(),
         // a width the user dragged (px), or 0 — arrears-scroll.js keeps it
         colWidth: key => (key && widths[key]) || 0,
-        get headings() { return !!letters; },
+        setHeadings,
         get freeze() { return { cols: frzCols, rows: frzRows }; },
         clear: () => clear(),
         get active() { return act ? { ...act } : null; },
         get range() { return rect(); },
     };
+    grids.push(g);
+    return g;
+}
+
+
+// ---------- the LD table: one row per loan, row r = currentRows[r] ----------
+function ldModel() {
+    const table = document.getElementById("arrearsTable");
+    const tbody = document.getElementById("tbodyArrears");
+    const headRow = document.getElementById("arrearsHeadRow");
+    if (!table || !tbody || !headRow || typeof ldVirtual === "undefined") return null;
+    const rowEl = r => tbody.querySelector(`tr[data-index="${r}"]`);
+    return {
+        table, headRow, virtual: ldVirtual,
+        key: k => k,                       // its localStorage keys as before
+        id: k => k,
+        n: () => currentRows.length,
+        rowOf: el => (el.parentElement === tbody || !el.parentElement) && el.dataset.index ? Number(el.dataset.index) : NaN,
+        rowEl,
+        trs: () => tbody.children,
+        items: () => tbody.querySelectorAll("tr[data-index]"),
+        item: r => r,
+        rowsBefore: i => i,
+        rowH: () => ldVirtual.heightOf(0),
+        cellText(r, c, k) {
+            if (c === 0) return String(r + 1);
+            const row = currentRows[r];
+            if (!row) return "";
+            const v = row[k];
+            switch (k) {
+                case "disDate":
+                case "alFollowup": return formatRowDateDMY(v);
+                case "dateBackup": return formatRowDateTime12h(v);
+                case "tell": return formatPhone(v);
+                case "balanceDg": return balanceDgText(v);
+                case "gps": {
+                    const g = window.ReasonKit && v ? ReasonKit.parseGps(v) : null;
+                    return g ? `${g.lat.toFixed(6)}, ${g.lng.toFixed(6)}` : String(v || "");
+                }
+                default: return v == null ? "" : String(v);
+            }
+        },
+        open(r) {
+            const row = currentRows[r];
+            if (!row || typeof arrRowTap !== "function") return;
+            tbody.querySelectorAll("tr").forEach(x => x.classList.remove("row-selected"));
+            rowEl(r)?.classList.add("row-selected");
+            arrRowTap(row);
+        },
+        sort: typeof setLdSort === "function" ? s => setLdSort(s) : null,
+        pickerCol: c => c + 1,
+        pinRows: k => Array.from({ length: k }, (_, i) => ({ sel: `#tbodyArrears tr[data-index="${i}"]`, el: rowEl(i) })),
+    };
+}
+
+// ---------- the CIF table: per customer a <tbody> (its row, then its LDs
+// when opened); rows are counted as shown, top to bottom ----------
+function cifModel() {
+    const table = document.getElementById("arrCifTable");
+    const headRow = document.getElementById("arrCifHeadRow");
+    if (!table || !headRow || typeof cifVirtual === "undefined") return null;
+    // start[i] = the row of customer i; start[groups] = all rows
+    let start = [0];
+    let stale = true;
+    const groups = () => (typeof arrGroups !== "undefined" ? arrGroups : []);
+    const isOpen = g => typeof arrExpandedGroups !== "undefined" && arrExpandedGroups.has(g.key);
+    function flat() {
+        if (!stale) return start;
+        const gs = groups();
+        start = new Array(gs.length + 1);
+        start[0] = 0;
+        for (let i = 0; i < gs.length; i++) start[i + 1] = start[i] + 1 + (isOpen(gs[i]) ? gs[i].rows.length : 0);
+        stale = false;
+        return start;
+    }
+    // row r -> {i: customer, j: -1 its own row, else its j-th LD}
+    function loc(r) {
+        const st = flat();
+        let lo = 0, hi = st.length - 2;
+        while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (st[mid] <= r) lo = mid; else hi = mid - 1;
+        }
+        return { i: lo, j: r - st[lo] - 1 };
+    }
+    const tbodyOf = i => table.querySelector(`tbody.arr-group[data-no="${i}"]`);
+    // What each cell shows, per customer (built once, read for copy / totals).
+    const texts = new WeakMap();
+    const clean = (td, c) => {
+        let t = (td.textContent || "").replace(/\s+/g, " ").trim();
+        if (c === 1) t = t.replace(/^›\s*/, "");
+        return t;
+    };
+    function textsOf(i) {
+        const g = groups()[i];
+        if (!g) return null;
+        const open = isOpen(g);
+        const hit = texts.get(g);
+        if (hit && hit.open === open) return hit.rows;
+        const tb = tbodyOf(i)?.classList.contains("is-open") === open ? tbodyOf(i) : buildGroupTbody(g, i);
+        const rows = [...tb.rows].map((row, j) => [...row.cells].map((td, c) =>
+            (j > 0 && c === 1 ? (g.rows[j - 1]?.customer || "") : clean(td, c))));   // an LD's "↳" = its customer
+        texts.set(g, { open, rows });
+        return rows;
+    }
+    return {
+        table, headRow, virtual: cifVirtual,
+        watch: true,                       // customers redrawn outside the virtual list
+        chevron: ".arr-group-chevron",
+        key: k => k.replace(/^arr_/, "arr_cif_"),
+        id: k => `${k}Cif`,
+        dirty: () => { stale = true; },
+        n: () => flat()[groups().length] || 0,
+        rowOf(el) {
+            const tb = el.parentElement;
+            if (!tb || !tb.classList.contains("arr-group")) return NaN;
+            const i = Number(tb.dataset.no);
+            const st = flat();
+            if (!(i >= 0) || i >= st.length - 1) return NaN;
+            return st[i] + [...tb.rows].indexOf(el);
+        },
+        rowEl(r) {
+            const { i, j } = loc(r);
+            return tbodyOf(i)?.rows[j + 1] || null;
+        },
+        trs: () => table.querySelectorAll("tbody.arr-group > tr"),
+        items: () => table.querySelectorAll("tbody.arr-group"),
+        item: r => loc(r).i,
+        rowsBefore: i => flat()[Math.min(i, groups().length)] || 0,
+        rowH: () => 38,
+        cellText(r, c) {
+            const { i, j } = loc(r);
+            const rows = textsOf(i);
+            return (rows && rows[j + 1] && rows[j + 1][c]) || "";
+        },
+        open(r) {
+            const { i, j } = loc(r);
+            const g = groups()[i];
+            const tb = tbodyOf(i);
+            if (!g) return;
+            if (j < 0) { if (tb && typeof toggleGroup === "function") toggleGroup(tb); return; }
+            const idx = g.indexes[j];
+            const row = currentRows[idx];
+            if (!row || typeof arrRowTap !== "function") return;
+            table.querySelectorAll(".row-selected").forEach(x => x.classList.remove("row-selected"));
+            tb?.rows[j + 1]?.classList.add("row-selected");
+            arrRowTap(row, g.rows);
+        },
+        openLabel(r) {
+            const { i, j } = loc(r);
+            const g = groups()[i];
+            if (j >= 0) return tr("arrears.grid.ctx.open");
+            return tr(g && isOpen(g) ? "arrears.grid.ctx.collapse" : "arrears.grid.ctx.expand");
+        },
+        sort: typeof setCifSort === "function" ? s => setCifSort(s) : null,
+        // CIF column k (1-based) is LD column k, or k-1 after OS (USD) (k = 4)
+        pickerCol: c => (c + 1 === 4 ? 0 : c + 1 > 4 ? c : c + 1),
+        // A customer's LD rows have a see-through tint of their own.
+        opaqueRows: BG => `#arrCifTable tbody tr.arr-cif-ld{background-color:${BG}}`,
+        pinRows(k) {
+            const out = [];
+            for (let i = 0; i < k; i++) {
+                const tb = tbodyOf(i);
+                const count = tb ? tb.rows.length : 1;
+                for (let j = 0; j < count; j++) out.push({ sel: `#arrCifTable tbody.arr-group[data-no="${i}"]>tr:nth-child(${j + 1})`, el: tb?.rows[j] });
+            }
+            return out;
+        },
+    };
+}
+
+const ld = ldModel() && makeGrid(ldModel());
+const cif = cifModel() && makeGrid(cifModel());
+const cur = () => (typeof arrGroupMode !== "undefined" && arrGroupMode === "cif" && cif ? cif : ld);
+const of = table => grids.find(g => g.table === table) || ld;
+
+// Headings: one tick for both tables (⋮ menu, this computer).
+function syncHeadingsBtn() {
+    const btn = document.getElementById("btnHeadings");
+    if (btn) btn.setAttribute("aria-pressed", headingsOn ? "true" : "false");
+}
+document.getElementById("btnHeadings")?.addEventListener("click", () => {
+    headingsOn = fine && !headingsOn;
+    try { localStorage.setItem(HKEY, headingsOn ? "1" : "0"); } catch (_) {}
+    grids.forEach(g => g.setHeadings(headingsOn));
+    syncHeadingsBtn();
+});
+syncHeadingsBtn();
+
+// arrears.js's table clicks ask first: a mouse click selects, it
+// doesn't open the actions (Enter / double-click does).
+window.ArrGrid = {
+    takesClick: table => !!of(table)?.takesClick(),
+    // a width the user dragged (px), or 0 — arrears-scroll.js keeps it
+    colWidth: (key, table) => of(table)?.colWidth(key) || 0,
+    get headings() { return headingsOn; },
+    get freeze() { return cur()?.freeze; },
+    clear: () => cur()?.clear(),
+    get active() { return cur()?.active || null; },
+    get range() { return cur()?.range || null; },
+};
 })();
