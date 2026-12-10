@@ -262,7 +262,6 @@ CMI18n.register({
   "arrears.oaSelectAll": { km: "ជ្រើសទាំងអស់", en: "Select all" },
   "arrears.backAria": { km: "ត្រឡប់ក្រោយ", en: "Back" },
   "arrears.groupOf": { km: "នៃ", en: "of" },
-  "arrears.cifColCustomer": { km: "អតិថិជន", en: "Customer" },
   "arrears.cifColMaxDay": { km: "ថ្ងៃយឺត", en: "Day" },
   "arrears.nrStatMissing": { km: "មិនទាន់បំពេញ", en: "Unfilled" },
   "arrears.nrStatOfficers": { km: "ភ្នាក់ងារ", en: "Officers" },

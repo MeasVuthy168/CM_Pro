@@ -4642,3 +4642,71 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
     }
     #arrCifTable .arr-group-chevron:hover{ background:rgba(212,175,55,.22); }
 }
+
+/* ==========================================
+   LD table in the dark themes — the same colours as the CIF table
+   (it stayed white before). Coloured cells (Class, Promise…) keep
+   their own backgrounds, with dark text on the light ones.
+========================================== */
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card table{ background:var(--arr-card-bg); color:var(--arr-text); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card td{ color:var(--arr-text); border-color:var(--arr-border); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody td:first-child,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody td:nth-child(2){ background:var(--arr-card-bg); color:var(--arr-text) !important; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr.arr-zebra{ background:rgba(255,255,255,.035); }
+[data-theme="dark"] .table-card tbody tr.arr-zebra td:first-child,
+[data-theme="dark"] .table-card tbody tr.arr-zebra td:nth-child(2){ background:#18223A; }
+[data-theme="darkgray"] .table-card tbody tr.arr-zebra td:first-child,
+[data-theme="darkgray"] .table-card tbody tr.arr-zebra td:nth-child(2){ background:#3C4048; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr:active td:first-child,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr.row-selected td:first-child,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr:active td:nth-child(2),
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr.row-selected td:nth-child(2){
+    background:linear-gradient(rgba(212,175,55,.3),rgba(212,175,55,.3)),var(--arr-card-bg);
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card .row-empty td,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card .row-loading td{ color:var(--arr-text-muted); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card .cell-negative{ color:#FF8A8A; }
+/* light fills: keep the text dark so it stays readable */
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card td.cell-promise-today,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card td.cell-promise-upcoming,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card td.cell-followup-default,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card td.cell-duplicate-customer,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr.row-class-substandard td:nth-child(12),
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr.row-class-specialmention td:nth-child(12){ color:#1C2333; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr.row-class-substandard td:first-child,
+:is([data-theme="dark"],[data-theme="darkgray"]) .table-card tbody tr.row-class-specialmention td:first-child{ color:#1C2333 !important; }
+
+/* LD table: numbers on the right (same as the CIF table), and Arrears
+   above 0 / a negative Balance in red — .table-card td's own colour
+   used to win over .cell-negative, so they showed black. */
+.table-card :is(th,td).arr-num{ text-align:right; font-variant-numeric:tabular-nums; }
+.table-card td.cell-negative{ color:#c0392b; }
+
+/* Computers: the customer's panel (Reason Arrear / Account Blocking)
+   opens on the right, between the top bar and the bottom bar, and the
+   table stays visible and usable beside it — double-click another row
+   to switch, ✕ or Esc to close. */
+@media (hover:hover) and (pointer:fine) and (min-width:1024px){
+    #arxPick{
+        inset:var(--arr-top, 0px) 0 var(--arr-bottom, 0px) auto;
+        width:440px;
+        background:transparent;
+        pointer-events:none;
+        align-items:stretch;
+        justify-content:flex-end;
+    }
+    #arxPick .arx-sheet{
+        pointer-events:auto;
+        max-width:none;
+        height:100%;
+        max-height:none;
+        border-radius:18px 0 0 18px;
+        border:1px solid var(--arr-border);
+        border-right:0;
+        padding-bottom:18px;
+        box-shadow:-12px 0 32px -12px rgba(8,14,30,.35);
+        animation:arxSide .18s ease-out;
+    }
+    #arxPick .arx-opts{ bottom:-18px; margin-bottom:-18px; padding-bottom:18px; }
+}
+@keyframes arxSide{ from{ transform:translateX(24px); opacity:.6; } to{ transform:none; opacity:1; } }
