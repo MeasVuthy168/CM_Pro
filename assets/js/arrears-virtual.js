@@ -16,6 +16,8 @@
 //   v.reveal(i)         scroll item i to the middle and render it
 //   v.renderFirst(n)    print / PDF: the first n items, all in the page
 //   v.restore()         back to the window after print / PDF
+//   v.setPin(k)         items 0..k-1 always in the page, before the
+//                       window (frozen rows, arrears-grid.js: sticky)
 // ========================================
 
 (function () {
@@ -41,6 +43,8 @@
             this.e = 0;
             this.off = [0];
             this.full = false;              // renderFirst() in effect
+            this.pin = 0;                   // items always rendered first
+            this.pinEls = [];
             this.queued = false;
             this.active = false;
             const onScroll = () => this.schedule();
@@ -88,14 +92,31 @@
             this.active = true;
             this.offsets();
             this.s = this.e = 0;
+            this.pinEls = [];
             this.container.replaceChildren(...this.keep, this.top, this.bot);
             this.render(true);
+        }
+
+        // Frozen rows: the first k items stay in the page (rebuilt now).
+        setPin(k) {
+            this.pin = Math.max(0, k | 0);
+            this.pinEls = [];
+            if (this.active && !this.full) this.render(true);
+        }
+
+        pinned() {
+            const k = Math.min(this.pin, this.n);
+            if (this.pinEls.length !== k) {
+                this.pinEls = [];
+                for (let i = 0; i < k; i++) this.pinEls.push(this.build(i));
+            }
+            return this.pinEls;
         }
 
         relayout() {
             if (!this.active) return;
             this.offsets();
-            this.setSpacer(this.top, this.off[this.s]);
+            this.setSpacer(this.top, this.off[this.s] - this.off[Math.min(this.pin, this.n)]);
             this.setSpacer(this.bot, this.off[this.n] - this.off[this.e]);
             this.schedule();
         }
@@ -112,11 +133,13 @@
             const box = this.box.getBoundingClientRect();
             const viewTop = Math.max(box.top, 0);
             const viewBottom = Math.min(box.bottom, window.innerHeight);
-            const firstTop = this.top.getBoundingClientRect().top;   // where item 0 starts
+            const k = Math.min(this.pin, this.n);
+            // where item 0 starts (the pinned items sit before the top spacer)
+            const firstTop = this.top.getBoundingClientRect().top - this.off[k];
             const y0 = viewTop - firstTop - buffer;
             const y1 = Math.max(viewBottom, viewTop + 1) - firstTop + buffer;
-            let s = this.indexAt(Math.max(0, y0));
-            let e = Math.min(this.n, this.indexAt(Math.max(0, y1)) + 1);
+            let s = Math.max(k, this.indexAt(Math.max(0, y0)));
+            let e = Math.max(s, Math.min(this.n, this.indexAt(Math.max(0, y1)) + 1));
             return [s, Math.max(e, Math.min(this.n, s + 1))];
         }
 
@@ -135,7 +158,7 @@
                 return frag;
             };
             if (force || e <= this.s || s >= this.e || this.s === this.e) {
-                c.replaceChildren(...this.keep, this.top, make(s, e), this.bot);
+                c.replaceChildren(...this.keep, ...this.pinned(), this.top, make(s, e), this.bot);
             } else {
                 // Drop what scrolled out, then add what scrolled in.
                 for (let k = this.s; k < s; k++) this.top.nextElementSibling?.remove();
@@ -145,18 +168,18 @@
             }
             this.s = s;
             this.e = e;
-            this.setSpacer(this.top, this.off[s]);
+            this.setSpacer(this.top, this.off[s] - this.off[Math.min(this.pin, this.n)]);
             this.setSpacer(this.bot, this.off[this.n] - this.off[e]);
             if (this.measure && this.measure(this.items(), s)) this.relayout();
         }
 
         rendered(i) {
-            return i >= this.s && i < this.e;
+            return (i >= 0 && i < Math.min(this.pin, this.n)) || (i >= this.s && i < this.e);
         }
 
         reveal(i) {
             if (!this.active || i < 0 || i >= this.n) return;
-            const firstTop = this.top.getBoundingClientRect().top + this.box.scrollTop - this.box.getBoundingClientRect().top;
+            const firstTop = this.top.getBoundingClientRect().top - this.off[Math.min(this.pin, this.n)] + this.box.scrollTop - this.box.getBoundingClientRect().top;
             this.box.scrollTop = Math.max(0, firstTop + this.off[i] - this.box.clientHeight / 2);
             this.render(true);
         }
@@ -164,6 +187,7 @@
         renderFirst(count) {
             if (!this.active) return;
             this.full = true;
+            this.pinEls = [];
             const e = Math.min(this.n, count);
             const frag = document.createDocumentFragment();
             for (let i = 0; i < e; i++) frag.appendChild(this.build(i));
@@ -177,6 +201,7 @@
         restore() {
             if (!this.full) return;
             this.full = false;
+            this.pinEls = [];
             this.render(true);
         }
 

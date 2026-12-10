@@ -53,6 +53,8 @@
     let mouse = false;   // the last pointer on the table was a mouse
     let drag = false;
     let letters = null;  // the A, B, C… row while Headings are on
+    let frzCols = 2;     // frozen columns (No + Customer, the page's own CSS)
+    let frzRows = 0;     // frozen data rows (Freeze Panes)
 
     const fine = !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
 
@@ -168,6 +170,7 @@
             if (anc) anc = { r: Math.min(anc.r, count - 1), c: anc.c };
         }
         reset(count);
+        if (frzRows) paintFreeze();
         if (act) paint();
     };
 
@@ -216,11 +219,18 @@
 
     // Scroll so the active cell is on screen — not under the sticky
     // header or the frozen No / Customer columns.
+    // Right edge of the frozen columns (x), from a row's cells.
+    function frozenRight(cells) {
+        let x = cells[0].getBoundingClientRect().right;
+        for (let i = 1; i < frzCols; i++) if (visible(i)) x = Math.max(x, cells[i].getBoundingClientRect().right);
+        return x;
+    }
+
     function show(r, c) {
         if (r < 0) {   // the header is sticky: only sideways
-            if (c < 2) return;
+            if (c < frzCols) return;
             const b = box.getBoundingClientRect();
-            const frozen = heads[1].getBoundingClientRect().right;
+            const frozen = frozenRight(headRow.cells);
             const h = heads[c].getBoundingClientRect();
             const right = b.left + box.clientWidth;
             if (h.left < frozen) box.scrollLeft -= frozen - h.left;
@@ -230,18 +240,20 @@
         if (!ldVirtual.rendered(r)) ldVirtual.reveal(r);
         let el = rowEl(r);
         if (!el) return;
-        const headH = table.tHead.getBoundingClientRect().height;
         const b = box.getBoundingClientRect();
-        const top = Math.max(b.top, 0) + headH;
-        const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight);
-        let rr = el.getBoundingClientRect();
-        if (rr.top < top) box.scrollTop -= top - rr.top;
-        else if (rr.bottom > bottom) box.scrollTop += rr.bottom - bottom;
-        ldVirtual.render();
-        el = rowEl(r);
-        if (!el || c < 2) return;
+        if (r >= frzRowsNow()) {   // frozen rows never scroll
+            const headH = table.tHead.getBoundingClientRect().height + (ldVirtual.off[frzRowsNow()] || 0);
+            const top = Math.max(b.top, 0) + headH;
+            const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight);
+            const rr = el.getBoundingClientRect();
+            if (rr.top < top) box.scrollTop -= top - rr.top;
+            else if (rr.bottom > bottom) box.scrollTop += rr.bottom - bottom;
+            ldVirtual.render();
+            el = rowEl(r);
+        }
+        if (!el || c < frzCols) return;
         const td = el.children[c];
-        const frozen = el.children[1].getBoundingClientRect().right;
+        const frozen = frozenRight(el.children);
         const tr2 = td.getBoundingClientRect();
         const right = b.left + box.clientWidth;
         if (tr2.left < frozen) box.scrollLeft -= frozen - tr2.left;
@@ -347,7 +359,7 @@
         }
         e.preventDefault();
         go(to[0], to[1], sh);
-        if (to[1] < 2) box.scrollLeft = 0;   // back to the first columns, like Excel
+        if (to[1] < frzCols) box.scrollLeft = 0;   // back to the first columns, like Excel
     });
 
     // Ctrl/⌘+C: the range as TSV, read from the data (rows not in the page too).
@@ -368,9 +380,9 @@
         toast(tr("arrears.grid.copied", { n: cells.toLocaleString("en-US") }));
     });
 
-    function toast(msg) {
-        if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type: "success", title: msg, message: "", duration: 1800 });
-        else if (typeof showToast === "function") showToast(msg, "success");
+    function toast(msg, type) {
+        if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type: type || "success", title: msg, message: "", duration: type ? 3000 : 1800 });
+        else if (typeof showToast === "function") showToast(msg, type || "success");
     }
 
     // ---------- mouse ----------
@@ -476,6 +488,17 @@
         table.focus({ preventScroll: true });
         swallowHeadClick = true;
         const c = thIndex(th);
+        if (letters && !isLetter) {
+            // Headings on: the letters pick columns, so the column names
+            // are a row like any other — a click picks the cell; "No" picks
+            // the whole row of names.
+            if (c === 0) { anc = { r: -1, c: 0 }; act = { r: -1, c: NC - 1 }; paint(); return; }
+            if (e.shiftKey && act) { if (!anc) anc = { ...act }; act = { r: -1, c }; }
+            else { anc = null; act = { r: -1, c }; }
+            drag = "cell";
+            paint();
+            return;
+        }
         if (c === 0) { selectAll(); return; }               // "No" / the corner: everything
         if (e.shiftKey && act) {
             const from = wholeCols() ? anc.c : act.c;
@@ -650,6 +673,99 @@
     try { headOn = localStorage.getItem(HKEY) === "1"; } catch (_) {}
     if (headOn) setHeadings(true);
 
+    // ---------- Freeze Panes (⋮ menu, computers) ----------
+    // Like Excel: the rows above and the columns left of the active cell
+    // stay put. Columns: sticky left (No + Customer are the default, in
+    // the page's CSS). Rows: the virtual list keeps the first k rows in
+    // the page (setPin), sticky under the header.
+    const FKEY = "arr_grid_freeze";
+    const frzStyle = document.createElement("style");
+    frzStyle.id = "agFreezeStyle";
+    document.head.appendChild(frzStyle);
+    const frzRowsNow = () => Math.min(frzRows, n());
+    const SHADOW = "2px 0 4px rgba(0,0,0,.12)";
+
+    function paintFreeze() {
+        const css = [];
+        if (frzCols !== 2) {
+            css.push(`#arrearsTable th:nth-child(2),#arrearsTable td:nth-child(2){box-shadow:none}`);
+            if (frzCols < 2) css.push(`#arrearsTable tbody td:nth-child(2){position:static}#arrearsTable thead th:nth-child(2){left:auto}`);
+        }
+        // Left offsets from the column widths (hidden columns take none).
+        let left = 0, last = 0;
+        for (let c = 0; c < frzCols; c++) {
+            if (!visible(c)) continue;
+            const k = c + 1;
+            if (c >= 2) {
+                css.push(`#arrearsTable th:nth-child(${k}),#arrearsTable td:nth-child(${k}){position:sticky;left:${left}px}` +
+                    `#arrearsTable tbody td:nth-child(${k}){z-index:2}#arrearsTable thead th:nth-child(${k}),#arrearsTable thead #agLetters th:nth-child(${k}){z-index:3}` +
+                    `:where(#arrearsTable tbody td:nth-child(${k})){background-color:inherit}`);
+            }
+            last = k;
+            left += headRow.cells[c].getBoundingClientRect().width;
+        }
+        if (frzCols > 2 && last) css.push(`#arrearsTable th:nth-child(${last}),#arrearsTable td:nth-child(${last}){box-shadow:${SHADOW}}`);
+        // Frozen rows: sticky under the header, the frozen columns' cells on top.
+        const rows = frzRowsNow();
+        if (rows) {
+            css.push(`:where(#arrearsTable tbody tr){background-color:var(--arr-card-bg,#fff)}`);
+            for (let i = 0; i < rows; i++) {
+                const sel = `#tbodyArrears tr[data-index="${i}"]`;
+                css.push(`${sel}>td{position:sticky;top:calc(var(--ag-thead-h,0px) + ${Math.round(ldVirtual.off[i])}px);z-index:2}` +
+                    `${sel}>td:nth-child(-n+${Math.max(frzCols, 1)}){z-index:4}` +
+                    `:where(${sel}>td){background-color:inherit}`);
+            }
+            css.push(`#tbodyArrears tr[data-index="${rows - 1}"]>td{box-shadow:inset 0 -2px 0 #8a93a3}`);
+        }
+        frzStyle.textContent = css.join("");
+    }
+
+    function setFreeze(cols, rows, save) {
+        frzCols = Math.max(1, Math.min(NC - 1, cols | 0));
+        frzRows = Math.max(0, rows | 0);
+        if (save) { try { localStorage.setItem(FKEY, JSON.stringify({ cols: frzCols, rows: frzRows })); } catch (_) {} }
+        if (ldVirtual.pin !== frzRows) ldVirtual.setPin(frzRows);
+        paintFreeze();
+        if (act) paint();
+        const un = document.getElementById("btnUnfreeze");
+        if (un) un.hidden = frzCols === 2 && frzRows === 0;
+    }
+
+    // Row heights measured again: the frozen rows' offsets follow.
+    const relayout = ldVirtual.relayout.bind(ldVirtual);
+    ldVirtual.relayout = () => { relayout(); if (frzRows) paintFreeze(); };
+
+    // Header height (the letters row too) for the frozen rows' top.
+    new ResizeObserver(() => {
+        table.style.setProperty("--ag-thead-h", `${table.tHead.getBoundingClientRect().height}px`);
+    }).observe(table.tHead);
+    // Widths changed (dragged, hidden columns, a new lock): new offsets.
+    new ResizeObserver(() => { if (frzCols !== 2 || frzRows) paintFreeze(); }).observe(headRow);
+
+    document.getElementById("btnFreeze")?.addEventListener("click", () => {
+        if (!act) { toast(tr("arrears.grid.freezePick"), "warning"); return; }
+        const cols = Math.max(1, act.c);
+        const rows = Math.max(0, act.r);
+        // Room must be left to scroll (Excel lets you; here it would only confuse).
+        let w = 0;
+        for (let c = 0; c < cols; c++) if (visible(c)) w += headRow.cells[c].getBoundingClientRect().width;
+        const h = ldVirtual.off[Math.min(rows, n())] || 0;
+        if (w > box.clientWidth * 0.7 || h > (box.clientHeight - table.tHead.getBoundingClientRect().height) * 0.6) {
+            toast(tr("arrears.grid.freezeTooBig"), "warning");
+            return;
+        }
+        setFreeze(cols, rows, true);
+        toast(tr("arrears.grid.frozen", { rows, cols: cols }));
+    });
+    document.getElementById("btnUnfreeze")?.addEventListener("click", () => setFreeze(2, 0, true));
+
+    if (fine) {
+        let f = null;
+        try { f = JSON.parse(localStorage.getItem(FKEY) || "null"); } catch (_) {}
+        if (f && (f.cols !== 2 || f.rows)) setFreeze(f.cols, f.rows);
+        else { const un = document.getElementById("btnUnfreeze"); if (un) un.hidden = true; }
+    }
+
     // arrears.js's tbody click asks first: a mouse click selects, it
     // doesn't open the actions (Enter / double-click does).
     window.ArrGrid = {
@@ -657,6 +773,7 @@
         // a width the user dragged (px), or 0 — arrears-scroll.js keeps it
         colWidth: key => (key && widths[key]) || 0,
         get headings() { return !!letters; },
+        get freeze() { return { cols: frzCols, rows: frzRows }; },
         clear: () => clear(),
         get active() { return act ? { ...act } : null; },
         get range() { return rect(); },
