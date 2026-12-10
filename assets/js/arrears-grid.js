@@ -19,6 +19,11 @@
 //   row or drag onto it, and Ctrl+C copies the column names with the data
 //   Ctrl/⌘+C                  the range as tab-separated text (pastes into Excel)
 //   a bar shows Count · Sum · Average · Min · Max of the range
+//   Headings (⋮ menu, ticked per device): letters A… over the columns
+//   (Customer = A), the No column as the row numbers, the corner ◢ =
+//   everything; drag a column's edge to resize it (double-click: auto)
+//   Hidden columns (លាក់/បង្ហាញជួរឈរ) are skipped, and left out of copy
+//   and the totals.
 //
 // The selection is kept as indexes into currentRows, not elements: the
 // virtual list (arrears-virtual.js) drops and rebuilds rows as the
@@ -47,6 +52,9 @@
     let anc = null;      // {r, c} — the other corner of the range
     let mouse = false;   // the last pointer on the table was a mouse
     let drag = false;
+    let letters = null;  // the A, B, C… row while Headings are on
+
+    const fine = !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
 
     table.tabIndex = 0;
     table.classList.add("ag-grid");
@@ -56,6 +64,14 @@
     // -1 = the header row (the column names)
     const clampR = r => Math.max(-1, Math.min(n() - 1, r));
     const clampC = c => Math.max(0, Math.min(NC - 1, c));
+    // Hidden columns (the column picker) take no space.
+    const visible = c => c === 0 || heads[c].offsetWidth > 0;
+    function stepC(c, d) {           // the next shown column that way, or c
+        for (let x = c + d; x >= 0 && x < NC; x += d) if (visible(x)) return x;
+        return c;
+    }
+    const lastC = () => stepC(NC, -1);
+    const nearC = c => (visible(c) ? c : stepC(c, 1) !== c ? stepC(c, 1) : stepC(c, -1));
 
     function rect() {
         if (!act) return null;
@@ -124,6 +140,14 @@
             th.classList.toggle("ag-in", inCols && R.r0 < 0);
             th.classList.toggle("ag-act", !!act && act.r < 0 && act.c === c);
         });
+        if (letters) {
+            const whole = !!R && R.r0 < 0 && R.r1 === n() - 1;
+            [...letters.children].forEach((th, c) => {
+                const inCols = !!R && c >= R.c0 && c <= R.c1;
+                th.classList.toggle("ag-colhd", inCols);
+                th.classList.toggle("ag-full", inCols && whole);
+            });
+        }
         table.classList.toggle("ag-has", !!R);
         paintBar(R);
     }
@@ -161,6 +185,7 @@
         let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity;
         for (let r = R.r0; r <= R.r1; r++) {
             for (let c = R.c0; c <= R.c1; c++) {
+                if (!visible(c)) continue;
                 if (r >= 0 && cellText(r, c) !== "") count++;
                 const x = cellNum(r, c);
                 if (x === null) continue;
@@ -205,7 +230,7 @@
         if (!ldVirtual.rendered(r)) ldVirtual.reveal(r);
         let el = rowEl(r);
         if (!el) return;
-        const headH = headRow.getBoundingClientRect().height;
+        const headH = table.tHead.getBoundingClientRect().height;
         const b = box.getBoundingClientRect();
         const top = Math.max(b.top, 0) + headH;
         const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight);
@@ -226,7 +251,7 @@
     function go(r, c, extend) {
         if (!n()) return;
         r = clampR(r);
-        c = clampC(c);
+        c = nearC(clampC(c));
         if (extend) { if (!anc) anc = act ? { ...act } : { r, c }; }
         else anc = null;
         act = { r, c };
@@ -241,6 +266,7 @@
             tbody.querySelectorAll(".ag-in, .ag-act").forEach(td => td.classList.remove("ag-in", "ag-act"));
             tbody.querySelectorAll(".ag-rowhd").forEach(td => td.classList.remove("ag-rowhd"));
             heads.forEach(th => th.classList.remove("ag-colhd", "ag-in", "ag-act"));
+            if (letters) [...letters.children].forEach(th => th.classList.remove("ag-colhd", "ag-full"));
             table.classList.remove("ag-has");
             bar.hidden = true;
         }
@@ -267,7 +293,7 @@
     }
 
     function pageRows() {
-        return Math.max(1, Math.floor((box.clientHeight - headRow.getBoundingClientRect().height) / (ldVirtual.heightOf(0) || 33)) - 1);
+        return Math.max(1, Math.floor((box.clientHeight - table.tHead.getBoundingClientRect().height) / (ldVirtual.heightOf(0) || 33)) - 1);
     }
 
     function open(r) {
@@ -297,17 +323,17 @@
         switch (k) {
             case "ArrowUp": to = [mod ? (r > 0 ? 0 : -1) : r - 1, c]; break;
             case "ArrowDown": to = [mod ? n() - 1 : r + 1, c]; break;
-            case "ArrowLeft": to = [r, mod ? 0 : c - 1]; break;
-            case "ArrowRight": to = [r, mod ? NC - 1 : c + 1]; break;
+            case "ArrowLeft": to = [r, mod ? 0 : stepC(c, -1)]; break;
+            case "ArrowRight": to = [r, mod ? lastC() : stepC(c, 1)]; break;
             case "Home": to = mod ? [0, 0] : [r, 0]; break;
-            case "End": to = mod ? [n() - 1, NC - 1] : [r, NC - 1]; break;
+            case "End": to = mod ? [n() - 1, lastC()] : [r, lastC()]; break;
             case "PageUp": to = [Math.max(Math.min(r, 0), r - pageRows()), c]; break;
             case "PageDown": to = [r + pageRows(), c]; break;
             case "Tab": {
                 e.preventDefault();
-                let nr = r, nc = c + (sh ? -1 : 1);
-                if (nc >= NC) { nc = 0; nr = Math.min(n() - 1, r + 1); }
-                if (nc < 0) { nc = NC - 1; nr = Math.max(0, r - 1); }
+                let nr = r, nc = stepC(c, sh ? -1 : 1);
+                if (!sh && nc === c) { nc = 0; nr = Math.min(n() - 1, r + 1); }
+                else if (sh && nc === c) { nc = lastC(); nr = Math.max(0, r - 1); }
                 go(nr, nc, false);
                 return;
             }
@@ -331,12 +357,14 @@
         const lines = [];
         for (let r = R.r0; r <= R.r1; r++) {
             const cells = [];
-            for (let c = R.c0; c <= R.c1; c++) cells.push(cellText(r, c).replace(/[\t\r\n]+/g, " "));
+            for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cells.push(cellText(r, c).replace(/[\t\r\n]+/g, " "));
             lines.push(cells.join("\t"));
         }
         e.clipboardData.setData("text/plain", lines.join("\r\n"));
         e.preventDefault();
-        const cells = (R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1);
+        let shown = 0;
+        for (let c = R.c0; c <= R.c1; c++) if (visible(c)) shown++;
+        const cells = (R.r1 - R.r0 + 1) * shown;
         toast(tr("arrears.grid.copied", { n: cells.toLocaleString("en-US") }));
     });
 
@@ -347,6 +375,8 @@
 
     // ---------- mouse ----------
     function cellAt(target) {
+        const lt = target.closest && target.closest("#agLetters > th");
+        if (lt) return { r: -2, c: [...lt.parentElement.children].indexOf(lt) };
         const th = target.closest && target.closest("#arrearsHeadRow > th");
         if (th) return { r: -1, c: heads.indexOf(th) };
         const td = target.closest && target.closest("#tbodyArrears tr[data-index] > td");
@@ -365,19 +395,88 @@
     const wholeRows = () => { const R = rect(); return !!R && R.c0 === 0 && R.c1 === NC - 1; };
 
     let swallowHeadClick = false;
+    let sizing = null;     // {c, x0, w0, moved} while a column edge is dragged
 
-    headRow.addEventListener("pointerdown", e => {
+    // ---------- column widths (drag a header's edge) ----------
+    const WKEY = "arr_col_widths";
+    const EDGE_PX = 6;
+    const MIN_W = 40;
+    let widths = {};
+    try { widths = JSON.parse(localStorage.getItem(WKEY) || "{}") || {}; } catch (_) { widths = {}; }
+    // A dragged width may be under / over the CSS min / max of a column
+    // (DateBackUp 160px, Sync Date 110px …): lift those for that column.
+    const widthStyle = document.createElement("style");
+    widthStyle.id = "agWidthsStyle";
+    document.head.appendChild(widthStyle);
+    function paintWidthRules() {
+        widthStyle.textContent = keys.map((k, c) => (k && widths[k]
+            ? `#arrearsTable th:nth-child(${c + 1}),#arrearsTable td:nth-child(${c + 1}){min-width:0 !important;max-width:none !important;}`
+            : "")).join("");
+    }
+    paintWidthRules();
+    const saveWidths = () => {
+        paintWidthRules();
+        try { localStorage.setItem(WKEY, JSON.stringify(widths)); } catch (_) {}
+    };
+    const thIndex = th => [...th.parentElement.children].indexOf(th);
+
+    // The column whose right edge is under x (this header's, or the
+    // shown one before it at its left edge); -1 = none. No is fixed.
+    function edgeCol(th, x) {
+        if (!fine) return -1;
+        const r = th.getBoundingClientRect();
+        const c = thIndex(th);
+        if (x >= r.right - EDGE_PX) return c >= 1 ? c : -1;
+        if (x <= r.left + EDGE_PX) { const p = stepC(c, -1); return p >= 1 && p < c ? p : -1; }
+        return -1;
+    }
+
+    function setColWidth(c, w) {
+        if (keys[c] && !widths[keys[c]]) { widths[keys[c]] = w; paintWidthRules(); }
+        [...table.tHead.rows].forEach(row => {
+            const cell = row.cells[c];
+            if (!cell) return;
+            cell.style.width = `${w}px`;
+            cell.style.maxWidth = "none";
+        });
+        let sum = 0;
+        [...headRow.cells].forEach((th, i) => { if (visible(i)) sum += i === c ? w : th.getBoundingClientRect().width; });
+        table.style.tableLayout = "fixed";
+        table.style.width = `${Math.round(sum)}px`;
+    }
+
+    const relock = () => window.ArrScroll?.lockSoon(table);
+
+    table.tHead.addEventListener("pointermove", e => {
+        if (sizing || e.buttons) return;
+        const th = e.target.closest && e.target.closest("th");
+        table.tHead.classList.toggle("ag-edge", !!th && e.pointerType === "mouse" && edgeCol(th, e.clientX) >= 0);
+    });
+    table.tHead.addEventListener("pointerleave", () => table.tHead.classList.remove("ag-edge"));
+
+    table.tHead.addEventListener("pointerdown", e => {
         swallowHeadClick = false;
         mouse = e.pointerType === "mouse";
-        if (!mouse || e.button !== 0 || busy() || !n()) return;
+        if (!mouse || e.button !== 0 || busy()) return;
         if (e.target.closest(".arr-colf-btn")) return;      // its filter
         const th = e.target.closest("th");
-        if (!th || inSortZone(th, e.clientX)) return;       // a sort
+        if (!th) return;
+        const edge = edgeCol(th, e.clientX);
+        if (edge >= 0) {                                     // resize
+            e.preventDefault();
+            swallowHeadClick = true;
+            sizing = { c: edge, x0: e.clientX, w0: headRow.cells[edge].getBoundingClientRect().width, moved: false };
+            document.body.classList.add("ag-resizing");
+            return;
+        }
+        if (!n()) return;
+        const isLetter = th.parentElement.id === "agLetters";
+        if (!isLetter && inSortZone(th, e.clientX)) return;  // a sort
         e.preventDefault();
         table.focus({ preventScroll: true });
         swallowHeadClick = true;
-        const c = heads.indexOf(th);
-        if (c === 0) { selectAll(); return; }               // "No": everything, like Excel's corner
+        const c = thIndex(th);
+        if (c === 0) { selectAll(); return; }               // "No" / the corner: everything
         if (e.shiftKey && act) {
             const from = wholeCols() ? anc.c : act.c;
             anc = { r: -1, c: from };
@@ -387,8 +486,36 @@
         drag = "col";
     });
 
-    // Its click must not sort when the press selected a column.
-    headRow.addEventListener("click", e => {
+    document.addEventListener("pointermove", e => {
+        if (!sizing) return;
+        const dx = e.clientX - sizing.x0;
+        if (!sizing.moved && Math.abs(dx) < 2) return;
+        sizing.moved = true;
+        setColWidth(sizing.c, Math.max(MIN_W, Math.round(sizing.w0 + dx)));
+    });
+    document.addEventListener("pointerup", () => {
+        if (!sizing) return;
+        if (sizing.moved) {
+            widths[keys[sizing.c]] = Math.round(headRow.cells[sizing.c].getBoundingClientRect().width);
+            saveWidths();
+        }
+        sizing = null;
+        document.body.classList.remove("ag-resizing");
+    });
+    // Double-click an edge: back to the width that fits.
+    table.tHead.addEventListener("dblclick", e => {
+        const th = e.target.closest && e.target.closest("th");
+        if (!th) return;
+        const c = edgeCol(th, e.clientX);
+        if (c < 0) return;
+        e.preventDefault();
+        delete widths[keys[c]];
+        saveWidths();
+        relock();
+    });
+
+    // Its click must not sort when the press selected or resized.
+    table.tHead.addEventListener("click", e => {
         if (!swallowHeadClick) return;
         swallowHeadClick = false;
         e.stopImmediatePropagation();
@@ -427,7 +554,7 @@
 
     document.addEventListener("pointermove", e => {
         if (!drag || e.pointerType !== "mouse") return;
-        if (!(e.buttons & 1)) { drag = false; return; }
+        if (sizing || !(e.buttons & 1)) { drag = false; return; }
         const at = cellAt(document.elementFromPoint(e.clientX, e.clientY) || e.target);
         if (!at || at.c < 0) return;
         if (drag === "row") {
@@ -439,9 +566,10 @@
             if (act.c === c) return;
             act = { r: n() - 1, c };
         } else {
-            if (at.r === act.r && at.c === act.c) return;
+            const to = { r: Math.max(-1, at.r), c: at.c };
+            if (to.r === act.r && to.c === act.c) return;
             if (!anc) anc = { ...act };
-            act = at;
+            act = to;
         }
         paint();
     });
@@ -474,10 +602,61 @@
     new MutationObserver(() => { if (busy() && act) clear(); })
         .observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
+    // ---------- headings (A, B, C… / the No column as 1, 2, 3…) ----------
+    const HKEY = "arr_grid_headings";
+    // 0 -> A … 25 -> Z, 26 -> AA
+    function colLetter(i) {
+        let out = "";
+        for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) out = String.fromCharCode(65 + ((i - 1) % 26)) + out;
+        return out;
+    }
+    const lettersObs = new ResizeObserver(() => {
+        if (letters) table.style.setProperty("--ag-letters-h", `${letters.getBoundingClientRect().height}px`);
+    });
+
+    function setHeadings(on, save) {
+        on = !!on && fine;
+        if (save) { try { localStorage.setItem(HKEY, on ? "1" : "0"); } catch (_) {} }
+        if (on && !letters) {
+            letters = document.createElement("tr");
+            letters.id = "agLetters";
+            letters.innerHTML = heads.map((th, c) => (c === 0
+                ? `<th class="ag-corner" title="${tr("arrears.grid.selectAll")}"><span aria-hidden="true"></span></th>`
+                : `<th>${colLetter(c - 1)}</th>`)).join("");
+            // Same widths as the header row below it.
+            [...headRow.cells].forEach((th, c) => { if (th.style.width) letters.cells[c].style.width = th.style.width; });
+            table.tHead.prepend(letters);
+            lettersObs.observe(letters);
+        } else if (!on && letters) {
+            lettersObs.disconnect();
+            letters.remove();
+            letters = null;
+            table.style.removeProperty("--ag-letters-h");
+        }
+        table.classList.toggle("ag-headings", on);
+        const btn = document.getElementById("btnHeadings");
+        if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
+        relock();
+        paint();
+    }
+
+    document.getElementById("btnHeadings")?.addEventListener("click", () => setHeadings(!letters, true));
+    document.getElementById("btnResetWidths")?.addEventListener("click", () => {
+        widths = {};
+        saveWidths();
+        relock();
+    });
+    let headOn = false;
+    try { headOn = localStorage.getItem(HKEY) === "1"; } catch (_) {}
+    if (headOn) setHeadings(true);
+
     // arrears.js's tbody click asks first: a mouse click selects, it
     // doesn't open the actions (Enter / double-click does).
     window.ArrGrid = {
         takesClick: () => mouse && !busy(),
+        // a width the user dragged (px), or 0 — arrears-scroll.js keeps it
+        colWidth: key => (key && widths[key]) || 0,
+        get headings() { return !!letters; },
         clear: () => clear(),
         get active() { return act ? { ...act } : null; },
         get range() { return rect(); },

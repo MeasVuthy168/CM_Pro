@@ -236,11 +236,16 @@
     const samplers = new Map();
     function lockTable(table) {
         if (!table || !table.tHead || !table.tHead.rows[0]) return;
-        const ths = [...table.tHead.rows[0].cells];
+        // The column names are the last header row (the LD table may have
+        // Excel-style letters above them, arrears-grid.js); every header
+        // row gets the widths — with a fixed layout the first row decides.
+        const headRows = [...table.tHead.rows];
+        const ths = [...headRows[headRows.length - 1].cells];
+        const allCells = i => headRows.map(r => r.cells[i]).filter(Boolean);
         table.classList.remove("arr-locked");
         table.style.tableLayout = "";
         table.style.width = "";
-        ths.forEach(th => { th.style.width = ""; });
+        headRows.forEach(r => [...r.cells].forEach(th => { th.style.width = ""; th.style.maxWidth = ""; }));
         if (!table.offsetParent) return; // not on screen: measured when shown
         const extra = samplers.get(table)?.() || [];
         extra.forEach(el => el.parent.appendChild(el.node));
@@ -249,7 +254,13 @@
         const ws = ths.map((th, i) => { const w = th.getBoundingClientRect().width; return w > 0 ? Math.ceil(w) + (i ? 8 : 2) : 0; });
         extra.forEach(el => el.node.remove());
         if (!ws.some(w => w > 0)) return;
-        ths.forEach((th, i) => { if (ws[i] > 0) th.style.width = `${ws[i]}px`; });
+        // Widths the user dragged (LD table, arrears-grid.js) win.
+        const user = table.id === "arrearsTable" && window.ArrGrid?.colWidth;
+        ths.forEach((th, i) => {
+            const u = user && ws[i] > 0 ? user(th.dataset.sortKey) : 0;
+            if (u) ws[i] = u;
+            if (ws[i] > 0) allCells(i).forEach(cell => { cell.style.width = `${ws[i]}px`; if (u) cell.style.maxWidth = "none"; });
+        });
         table.style.width = `${ws.reduce((a, b) => a + b, 0)}px`;
         table.style.tableLayout = "fixed";
         table.classList.add("arr-locked");
