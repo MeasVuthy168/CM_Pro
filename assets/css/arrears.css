@@ -4848,3 +4848,21 @@ body.arr-colf-open{ overflow:hidden; }
 }
 #arrearsTable:not(:focus) thead th.ag-act{ outline-color:#9ca3af; }
 @media print{ #arrearsTable thead th.ag-in{ background-image:none; } #arrearsTable thead th.ag-act{ outline:none; } }
+
+/* Computers: a header selects its column (arrears-grid.js); only the
+   ↕ / ▲ / ▼ at its right edge sorts — a bigger target, its own cursor. */
+@media (hover:hover) and (pointer:fine){
+    #arrearsTable thead th, #arrearsTable thead th[data-sort-key]{ cursor:s-resize; }
+    #arrearsTable thead th:first-child{ cursor:se-resize; }
+    #arrearsTable thead th[data-sort-key]::after{
+        cursor:pointer;
+        right:2px;
+        padding:6px 4px;
+        border-radius:4px;
+        top:50%;
+        transform:translateY(-50%);
+        line-height:1;
+    }
+    #arrearsTable thead th[data-sort-key]:hover::after{ opacity:1; background:rgba(255,255,255,.14); }
+    #arrearsTable thead .arr-colf-btn{ cursor:pointer; }
+}

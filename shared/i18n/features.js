@@ -199,6 +199,7 @@ CMI18n.register({
   "arrears.grid.min": { km: "តូចបំផុត", en: "Min" },
   "arrears.grid.max": { km: "ធំបំផុត", en: "Max" },
   "arrears.grid.copied": { km: "បានចម្លង {n} ក្រឡា — អាច Paste ចូល Excel", en: "Copied {n} cells — paste into Excel" },
+  "arrears.grid.sortTip": { km: "ចុចជ្រើសជួរឈរ · ចុច ↕ ខាងស្ដាំដើម្បីតម្រៀប", en: "Click to select the column · click ↕ on the right to sort" },
   "arrears.grid.hint": { km: "ចុចពីរដង ឬចុច Enter ដើម្បីបើក Reason Arrear", en: "Double-click or press Enter to open Reason Arrear" },
   "arrears.act.selectAll": { km: "ជ្រើសទាំងអស់ ({n})", en: "Select all ({n})" },
   "arrears.act.totArrears": { km: "Arreas", en: "Arreas" },
