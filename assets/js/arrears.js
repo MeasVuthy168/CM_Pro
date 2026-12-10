@@ -868,6 +868,31 @@ function formatPhone(value) {
     return v;
 }
 
+// Tell cell in the tables: on a phone a tap calls the number (the
+// first one when a cell holds several); a mouse click doesn't (on a
+// computer the cell is selected, arrears-grid.js). Too short to be a
+// phone number: plain text.
+function telNumber(value) {
+    const first = (formatPhone(value).match(/\+?\d[\d\s.-]*/) || [""])[0].replace(/[^\d+]/g, "");
+    return first.replace(/\D/g, "").length >= 8 ? first : "";
+}
+function telCellHtml(value) {
+    const text = formatPhone(value);
+    const tel = telNumber(value);
+    return tel ? `<span class="arr-tel" data-tel="${escapeHtml(tel)}">${escapeHtml(text)}</span>` : escapeHtml(text);
+}
+let arrLastPointer = "";
+document.addEventListener("pointerdown", e => { arrLastPointer = e.pointerType; }, true);
+// Capture phase: before the row's own tap (actions) and the long press's
+// click swallowing in arrears-row-actions.js (registered after this file).
+document.addEventListener("click", e => {
+    const cell = e.target.closest && e.target.closest(".arr-tel[data-tel]");
+    if (!cell || arrLastPointer === "mouse" || document.body.classList.contains("arx-selecting")) return;
+    e.stopPropagation();
+    e.preventDefault();
+    window.location.href = `tel:${cell.dataset.tel}`;
+}, true);
+
 // Uses /api/arreast24byco/info (buildInfo on the server) which already
 // returns lastUploadAt/lastUploadedBy — cheaper than scanning all rows
 // for this ourselves.
@@ -1036,7 +1061,7 @@ function buildRowElement(row, index) {
         <td class="${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
         <td class="arr-num">${escapeHtml(balanceDgText(row.balanceDg))}</td>
         <td>${escapeHtml(row.accountLoan)}</td>
-        <td>${escapeHtml(formatPhone(row.tell))}</td>
+        <td>${telCellHtml(row.tell)}</td>
         <td>${escapeHtml(row.cif)}</td>
         <td>${escapeHtml(row.occu)}</td>
         <td>${escapeHtml(row.ministry)}</td>
@@ -1846,7 +1871,7 @@ function buildGroupTbody(g, no) {
             <td class="arr-num">${amount("balance")}</td>
             <td class="arr-num">${escapeHtml(balanceDgText(g.rows[0]?.balanceDg))}</td>
             <td>${shared("accountLoan")}</td>
-            <td>${escapeHtml(formatPhone(g.phone))}</td>
+            <td>${telCellHtml(g.phone)}</td>
             <td>${escapeHtml(g.cif || "")}</td>
             <td>${shared("occu")}</td>
             <td>${shared("ministry")}</td>
@@ -1889,7 +1914,7 @@ function buildGroupTbody(g, no) {
                 <td class="arr-num ${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
                 <td class="arr-num">${escapeHtml(balanceDgText(row.balanceDg))}</td>
                 <td>${escapeHtml(row.accountLoan)}</td>
-                <td>${escapeHtml(formatPhone(row.tell))}</td>
+                <td>${telCellHtml(row.tell)}</td>
                 <td>${escapeHtml(row.cif)}</td>
                 <td>${escapeHtml(row.occu)}</td>
                 <td>${escapeHtml(row.ministry)}</td>

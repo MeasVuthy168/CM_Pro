@@ -103,7 +103,7 @@
 </div>
 <div class="arx-selbar" id="arxSelBar" hidden>
   <div class="arx-selbar-top">
-    <span class="arx-seln" id="arxSelN">0</span>
+    <span class="arx-seln-wrap"><span class="arx-seln" id="arxSelN">0</span><span class="arx-seltot" id="arxSelTot"></span></span>
     <span class="arx-selbar-tools">
       <button type="button" class="arx-selbtn arx-selbtn-all" id="arxSelAll"></button>
       <button type="button" class="arx-selbtn" id="arxSelCancel" data-arx-t="common.cancel"></button>
@@ -333,6 +333,7 @@
         bar.style.bottom = `${(nav ? nav.getBoundingClientRect().height : 0) + 10}px`;
         const rows = selectedRows();
         document.getElementById("arxSelN").textContent = tr("arrears.act.selectedN", { n: rows.length });
+        paintTotals(rows);
         // Select all = every row on screen now (the current filters / search).
         const total = currentRows.length;
         const allOn = rows.length >= total;
@@ -344,6 +345,26 @@
         blockBtn.hidden = false;
         blockBtn.classList.toggle("arx-role-blocked", !canBlock());
         blockBtn.disabled = canBlock() && !rows.some(r => String(r.cif || "").trim());
+    }
+
+    // Totals of the picked loans, per currency (USD and KHR never added
+    // together): Arreas and Balance, as the table shows them.
+    function paintTotals(rows) {
+        const num = v => parseFloat(String(v ?? "").replace(/,/g, "")) || 0;
+        const by = new Map();
+        rows.forEach(r => {
+            const k = String(r.ccy || "").trim().toUpperCase();
+            const t = by.get(k) || { arreas: 0, balance: 0 };
+            t.arreas += num(r.arreas);
+            t.balance += num(r.balance);
+            by.set(k, t);
+        });
+        const f = x => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const keys = [...by.keys()].sort((a, b) => (a === "USD" ? -1 : b === "USD" ? 1 : a.localeCompare(b)));
+        document.getElementById("arxSelTot").innerHTML = keys.map(k => {
+            const t = by.get(k);
+            return `<span class="arx-seltot-line">${k ? `<i>${esc(k)}</i> ` : ""}<span class="nw">${esc(tr("arrears.act.totArrears"))} <b class="${t.arreas > 0 ? "bad" : ""}">${f(t.arreas)}</b></span> · <span class="nw">${esc(tr("arrears.act.totBalance"))} <b>${f(t.balance)}</b></span></span>`;
+        }).join("");
     }
 
     function toggle(idx) {

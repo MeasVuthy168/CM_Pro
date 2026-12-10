@@ -201,6 +201,8 @@ CMI18n.register({
   "arrears.grid.copied": { km: "បានចម្លង {n} ក្រឡា — អាច Paste ចូល Excel", en: "Copied {n} cells — paste into Excel" },
   "arrears.grid.hint": { km: "ចុចពីរដង ឬចុច Enter ដើម្បីបើក Reason Arrear", en: "Double-click or press Enter to open Reason Arrear" },
   "arrears.act.selectAll": { km: "ជ្រើសទាំងអស់ ({n})", en: "Select all ({n})" },
+  "arrears.act.totArrears": { km: "Arreas", en: "Arreas" },
+  "arrears.act.totBalance": { km: "Balance", en: "Balance" },
   "arrears.act.unselectAll": { km: "ដកការជ្រើសទាំងអស់", en: "Unselect all" },
   "arrears.act.noCif": { km: "កម្ចីដែលបានជ្រើសគ្មាន CIF ទេ", en: "The selected loans have no CIF" },
   "arrears.act.a.block": { km: "បង្ខាំងគណនី", en: "Block the account" },
