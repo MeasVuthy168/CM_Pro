@@ -3944,6 +3944,15 @@ body .arr-results-bar{
     box-shadow:0 0 0 100vmax var(--arr-page-bg);
     clip-path:inset(0 -100vmax);
 }
+/* CIF sits in the same 10px card inset as the LD table (.table-card
+   padding). A card-coloured border, not padding, so the scroll box and
+   its sticky header / totals row are untouched; the ring is the edge. */
+@media screen{
+    body .arr-cif-table-wrap{
+        border:10px solid var(--arr-card-bg);
+        box-shadow:0 0 0 1px var(--arr-border), var(--arr-shadow);
+    }
+}
 body .table-scroll,
 body .arr-cif-table-wrap{
     max-height:var(--arr-box-h, 60vh);
