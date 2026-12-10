@@ -24,6 +24,9 @@
 //   column names, 2 = the first loan), the corner ◢ = everything; No is
 //   then a column like the others. Drag a column's edge to resize it
 //   (double-click: auto)
+//   right-click             Excel's menu: copy (with headers), sort,
+//                           hide / show columns, open the actions,
+//                           Freeze Panes
 //   Hidden columns (លាក់/បង្ហាញជួរឈរ) are skipped, and left out of copy
 //   and the totals.
 //
@@ -375,22 +378,31 @@
     });
 
     // Ctrl/⌘+C: the range as TSV, read from the data (rows not in the page too).
-    document.addEventListener("copy", e => {
-        if (document.activeElement !== table || !act || busy()) return;
+    // withHead: the column names first (unless the range already has them).
+    function rangeTsv(withHead) {
         const R = rect();
         const lines = [];
-        for (let r = R.r0; r <= R.r1; r++) {
+        const r0 = withHead ? Math.min(R.r0, -1) : R.r0;
+        for (let r = r0; r <= R.r1; r++) {
             const cells = [];
             for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cells.push(cellText(r, c).replace(/[\t\r\n]+/g, " "));
             lines.push(cells.join("\t"));
         }
-        e.clipboardData.setData("text/plain", lines.join("\r\n"));
-        e.preventDefault();
         let shown = 0;
         for (let c = R.c0; c <= R.c1; c++) if (visible(c)) shown++;
-        const cells = (R.r1 - R.r0 + 1) * shown;
-        toast(tr("arrears.grid.copied", { n: cells.toLocaleString("en-US") }));
+        return { text: lines.join("\r\n"), cells: lines.length * shown };
+    }
+    const copiedToast = n => toast(tr("arrears.grid.copied", { n: n.toLocaleString("en-US") }));
+
+    document.addEventListener("copy", e => {
+        if (document.activeElement !== table || !act || busy()) return;
+        const out = rangeTsv(copyHead);
+        copyHead = false;
+        e.clipboardData.setData("text/plain", out.text);
+        e.preventDefault();
+        copiedToast(out.cells);
     });
+    let copyHead = false;   // the menu's "Copy with headers" (execCommand fallback)
 
     function toast(msg, type) {
         if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type: type || "success", title: msg, message: "", duration: type ? 3000 : 1800 });
@@ -806,7 +818,8 @@
     // Widths changed (dragged, hidden columns, a new lock): new offsets.
     new ResizeObserver(() => { if (frzCols !== 2 || frzRows) paintFreeze(); }).observe(headRow);
 
-    document.getElementById("btnFreeze")?.addEventListener("click", () => {
+    document.getElementById("btnFreeze")?.addEventListener("click", () => freezeHere());
+    function freezeHere() {
         if (!act) { toast(tr("arrears.grid.freezePick"), "warning"); return; }
         const cols = Math.max(1, act.c);
         const rows = Math.max(0, act.r);
@@ -820,7 +833,7 @@
         }
         setFreeze(cols, rows, true);
         toast(tr("arrears.grid.frozen", { rows, cols: cols }));
-    });
+    }
     document.getElementById("btnUnfreeze")?.addEventListener("click", () => setFreeze(2, 0, true));
 
     if (fine) {
@@ -829,6 +842,169 @@
         if (f && (f.cols !== 2 || f.rows)) setFreeze(f.cols, f.rows);
         else { const un = document.getElementById("btnUnfreeze"); if (un) un.hidden = true; }
     }
+
+    // ---------- right-click menu (computers) ----------
+    // Like Excel: a right-click outside the selection selects that cell
+    // (row number → the row, letter → the column) first; inside it keeps
+    // the range. The table is read-only, so no cut / paste / insert.
+    const menu = document.createElement("div");
+    menu.className = "ag-ctx";
+    menu.id = "agCtx";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+    document.body.appendChild(menu);
+
+    const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    const inRange = (r, c) => { const R = rect(); return !!R && r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1; };
+    const lockedCols = typeof LOCKED_COLUMN_INDEXES !== "undefined" ? LOCKED_COLUMN_INDEXES : [1, 2];
+
+    function closeMenu() {
+        if (menu.hidden) return;
+        menu.hidden = true;
+    }
+
+    async function copyOut(withHead) {
+        const out = rangeTsv(withHead);
+        try {
+            await navigator.clipboard.writeText(out.text);
+            copiedToast(out.cells);
+        } catch (_) {           // no clipboard API: the copy event above
+            copyHead = withHead;
+            table.focus({ preventScroll: true });
+            document.execCommand("copy");
+            copyHead = false;
+        }
+    }
+
+    function hideCols(list) {
+        if (typeof hiddenColumns === "undefined" || !list.length) return;
+        list.forEach(c => hiddenColumns.add(c + 1));
+        saveHiddenColumns(hiddenColumns);
+        applyHiddenColumns();
+        if (act && !visible(act.c)) { act = { r: act.r, c: nearC(act.c) }; anc = null; }
+        setTimeout(() => { if (act) paint(); }, 0);
+    }
+
+    function buildMenu() {
+        const R = rect();
+        const c = act.c, r = act.r;
+        const key = keys[c];
+        const th = heads[c];
+        const col = headText(th) || "No";
+        const items = [];
+        const add = (id, label, ico, kbd, off) => items.push({ id, label, ico, kbd, off });
+        const sep = () => items.push(null);
+        add("copy", tr("arrears.grid.ctx.copy"), "⧉", "Ctrl+C");
+        add("copyHead", tr("arrears.grid.ctx.copyHead"), "⧉");
+        if (key && typeof setLdSort === "function") {
+            sep();
+            add("sortAsc", tr("arrears.grid.ctx.sortAsc", { col }), "↑");
+            add("sortDesc", tr("arrears.grid.ctx.sortDesc", { col }), "↓");
+        }
+        sep();
+        const hideable = [];
+        for (let x = R.c0; x <= R.c1; x++) if (visible(x) && !lockedCols.includes(x + 1)) hideable.push(x);
+        add("hide", tr("arrears.grid.ctx.hide", { n: hideable.length }), "◫", "", !hideable.length);
+        if (typeof hiddenColumns !== "undefined" && hiddenColumns.size) add("showAll", tr("arrears.grid.ctx.showAll"), "▦");
+        sep();
+        if (r >= 0) add("open", tr("arrears.grid.ctx.open"), "✎", "Enter");
+        if (fine) {
+            add("freeze", tr("arrears.grid.freeze"), "❄");
+            if (frzCols !== 2 || frzRows) add("unfreeze", tr("arrears.grid.unfreeze"), "☀");
+        }
+        menu.innerHTML = items.map(it => (it
+            ? `<button type="button" role="menuitem" data-id="${it.id}"${it.off ? " disabled" : ""}><span class="ag-ctx-ico" aria-hidden="true">${it.ico}</span><span class="ag-ctx-lbl">${esc(it.label)}</span>${it.kbd ? `<kbd>${it.kbd}</kbd>` : ""}</button>`
+            : `<div class="ag-ctx-sep" role="separator"></div>`)).join("")
+            .replace(/^(<div class="ag-ctx-sep"[^>]*><\/div>)+|(<div class="ag-ctx-sep"[^>]*><\/div>)+$/g, "")
+            .replace(/(<div class="ag-ctx-sep"[^>]*><\/div>){2,}/g, '<div class="ag-ctx-sep" role="separator"></div>');
+        menu.dataset.hide = hideable.join(",");
+    }
+
+    function openMenu(x, y) {
+        buildMenu();
+        menu.hidden = false;
+        const w = menu.offsetWidth, h = menu.offsetHeight;
+        menu.style.left = `${Math.max(4, Math.min(x, innerWidth - w - 4))}px`;
+        menu.style.top = `${Math.max(4, y + h > innerHeight - 4 ? y - h : y)}px`;
+        menu.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
+    }
+
+    function runItem(id) {
+        const key = keys[act ? act.c : 0];
+        const th = heads[act ? act.c : 0];
+        const r = act ? act.r : -1;
+        closeMenu();
+        table.focus({ preventScroll: true });
+        switch (id) {
+            case "copy": copyOut(false); break;
+            case "copyHead": copyOut(true); break;
+            case "sortAsc":
+            case "sortDesc":
+                setLdSort({ key, type: th.dataset.sortType || "text", dir: id === "sortAsc" ? 1 : -1 });
+                break;
+            case "hide": hideCols((menu.dataset.hide || "").split(",").filter(Boolean).map(Number)); break;
+            case "showAll":
+                hiddenColumns.clear();
+                saveHiddenColumns(hiddenColumns);
+                applyHiddenColumns();
+                break;
+            case "open": open(r); break;
+            case "freeze": freezeHere(); break;
+            case "unfreeze": setFreeze(2, 0, true); break;
+        }
+    }
+
+    table.addEventListener("contextmenu", e => {
+        if (!fine || busy() || !n()) return;
+        if (e.target.closest(".arr-colf-btn, .arr-gps-link, a")) return;
+        let x = e.clientX, y = e.clientY;
+        const keyboard = !x && !y;            // the menu key / Shift+F10
+        if (!keyboard) {
+            const at = cellAt(e.target, x);
+            if (!at) return;
+            if (at.r === -2) {                  // a letter
+                if (at.rh) selectAll();
+                else if (!(wholeCols() && at.c >= rect().c0 && at.c <= rect().c1)) selectCols(at.c, at.c);
+            } else if (rowHead(at)) {
+                if (!(wholeRows() && at.r >= rect().r0 && at.r <= rect().r1)) selectRows(at.r, at.r);
+            } else if (!inRange(at.r, at.c)) {
+                anc = null;
+                act = { r: at.r, c: at.c };
+                paint();
+            }
+        } else if (act) {
+            const cell = act.r < 0 ? heads[act.c] : rowEl(act.r)?.children[act.c];
+            const b = (cell || table).getBoundingClientRect();
+            x = b.left + 8; y = b.bottom - 4;
+        }
+        if (!act) return;
+        e.preventDefault();
+        table.focus({ preventScroll: true });
+        openMenu(x, y);
+    });
+
+    menu.addEventListener("click", e => {
+        const b = e.target.closest("button[data-id]");
+        if (b && !b.disabled) runItem(b.dataset.id);
+    });
+    menu.addEventListener("contextmenu", e => e.preventDefault());
+    menu.addEventListener("keydown", e => {
+        const btns = [...menu.querySelectorAll("button:not([disabled])")];
+        const i = btns.indexOf(document.activeElement);
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const d = e.key === "ArrowDown" ? 1 : -1;
+            btns[(i + d + btns.length) % btns.length]?.focus();
+        } else if (e.key === "Escape" || e.key === "Tab") {
+            e.preventDefault();
+            closeMenu();
+            table.focus({ preventScroll: true });
+        }
+    });
+    document.addEventListener("pointerdown", e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
+    box.addEventListener("scroll", closeMenu, { passive: true });
+    window.addEventListener("resize", closeMenu);
+    window.addEventListener("blur", closeMenu);
 
     // arrears.js's tbody click asks first: a mouse click selects, it
     // doesn't open the actions (Enter / double-click does).

@@ -4976,3 +4976,41 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
 /* Freeze Panes (arrears-grid.js): Unfreeze shows only while frozen. */
 .arrears-menu-dropdown button[hidden]{ display:none; }
 
+
+/* Right-click menu on the LD table (arrears-grid.js, computers). */
+.ag-ctx{
+    position:fixed;
+    z-index:1000;
+    min-width:230px;
+    max-width:340px;
+    padding:4px;
+    border-radius:8px;
+    background:#fff;
+    border:1px solid #d5d9e2;
+    box-shadow:0 8px 24px rgba(15,23,42,.22);
+    font-size:13px;
+    color:#1f2937;
+}
+.ag-ctx[hidden]{ display:none; }
+.ag-ctx button{
+    display:flex; align-items:center; gap:10px;
+    width:100%;
+    padding:7px 10px;
+    border:0; border-radius:5px;
+    background:none;
+    color:inherit; font:inherit; text-align:left;
+    cursor:pointer;
+}
+.ag-ctx button:hover, .ag-ctx button:focus-visible{ background:#EEF2F8; outline:none; }
+.ag-ctx button:focus{ outline:none; }
+.ag-ctx button[disabled]{ opacity:.45; cursor:default; background:none; }
+.ag-ctx-ico{ width:18px; flex:0 0 18px; text-align:center; color:#1A2E57; font-weight:700; }
+.ag-ctx-lbl{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ag-ctx kbd{ font:11px/1 inherit; color:#6b7280; background:none; border:0; padding:0; }
+.ag-ctx-sep{ height:1px; margin:4px 6px; background:#e5e7eb; }
+[data-theme="dark"] .ag-ctx, [data-theme="darkgray"] .ag-ctx{ background:#1f2636; border-color:#3a4358; color:#e5e7eb; }
+[data-theme="dark"] .ag-ctx button:hover, [data-theme="darkgray"] .ag-ctx button:hover,
+[data-theme="dark"] .ag-ctx button:focus-visible, [data-theme="darkgray"] .ag-ctx button:focus-visible{ background:#2c3549; }
+[data-theme="dark"] .ag-ctx-ico, [data-theme="darkgray"] .ag-ctx-ico{ color:#F5C542; }
+[data-theme="dark"] .ag-ctx-sep, [data-theme="darkgray"] .ag-ctx-sep{ background:#3a4358; }
+@media print{ .ag-ctx{ display:none !important; } }
