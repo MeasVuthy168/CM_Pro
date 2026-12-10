@@ -2241,6 +2241,8 @@ function gpsCellHtml(text) {
 
 tbodyArrears.addEventListener("click", (e) => {
     if (e.target.closest(".arr-gps-link")) return;   // the map opens; no row action
+    // A mouse click selects the cell (arrears-grid.js); Enter / double-click opens.
+    if (window.ArrGrid && ArrGrid.takesClick()) return;
     const tr = e.target.closest("tr[data-index]");
     if (!tr) return;
 

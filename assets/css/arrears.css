@@ -4772,3 +4772,49 @@ body.arr-colf-open{ overflow:hidden; }
 .arr-chart-sheet .arr-chart-tab{ height:32px; font-size:13px; }
 .arr-chart-sheet .arr-fchips[hidden], .arr-chart-legend[hidden], .arr-chart-showall[hidden]{ display:none; }
 .arr-chart-shot-sub{ font-size:13px; font-weight:700; color:#3987E5; margin-top:3px; }
+
+/* ===== LD table like Excel on computers (arrears-grid.js) =====
+   A tint over the cell's own colour (class / promise colours stay),
+   a gold box on the active cell, the row number and column header
+   lit for the range, and the totals bar at the bottom. */
+#arrearsTable.ag-grid:focus{ outline:none; }
+#tbodyArrears td.ag-in{
+    background-image:linear-gradient(rgba(37,99,235,.16),rgba(37,99,235,.16));
+}
+#tbodyArrears td.ag-act{
+    outline:2px solid #D4A017;
+    outline-offset:-2px;
+    background-image:none;
+}
+#arrearsTable:not(:focus) #tbodyArrears td.ag-act{ outline-color:#9ca3af; }
+#tbodyArrears td.ag-rowhd{
+    background-image:linear-gradient(rgba(212,160,23,.35),rgba(212,160,23,.35));
+    font-weight:700;
+}
+#arrearsTable thead th.ag-colhd{
+    box-shadow:inset 0 -3px 0 #D4A017;
+    color:#fff;
+}
+@media (hover:hover) and (pointer:fine){
+    #tbodyArrears tr[data-index] > td{ cursor:cell; }
+    #tbodyArrears tr[data-index] > td:first-child{ cursor:e-resize; }
+}
+.ag-bar{
+    position:fixed;
+    right:16px;
+    z-index:60;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 14px;
+    max-width:calc(100vw - 32px);
+    padding:7px 14px;
+    border-radius:10px;
+    background:#1A2E57;
+    color:#e5e7eb;
+    font-size:12.5px;
+    box-shadow:0 6px 20px rgba(0,0,0,.25);
+    pointer-events:none;
+}
+.ag-bar[hidden]{ display:none; }
+.ag-bar b{ color:#F5C542; font-weight:700; font-variant-numeric:tabular-nums; }
+@media print{ .ag-bar{ display:none !important; } #tbodyArrears td.ag-in, #tbodyArrears td.ag-rowhd{ background-image:none; } #tbodyArrears td.ag-act{ outline:none; } }
