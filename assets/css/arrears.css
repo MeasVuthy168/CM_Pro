@@ -2773,83 +2773,11 @@ display:none !important;
     margin:0;
     text-align:left;
 }
-.arr-view-toggle{
-    display:flex;
-    gap:6px;
-    flex:0 0 auto;
-}
-.arr-view-btn{
-    width:34px;
-    height:34px;
-    border-radius:10px;
-    border:1px solid var(--arr-border);
-    background:var(--arr-card-bg);
-    color:var(--arr-text-muted);
-    cursor:pointer;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-}
-.arr-view-btn:active{ transform:scale(.95); }
-.arr-view-btn.active{
-    background:linear-gradient(180deg,#FFD700,#D4AF37);
-    border-color:transparent;
-    color:#0E1B3C;
-}
 
-/* Only the active view is on screen */
-body.arr-view-card .table-card{ display:none; }
-body:not(.arr-view-card) .arr-card-list{ display:none; }
-
-/* Card view */
-.arr-card-list{
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
-    gap:10px;
-}
-.arr-card{
-    display:block;
-    width:100%;
-    text-align:left;
-    font:inherit;
-    color:var(--arr-text);
-    background:var(--arr-card-bg);
-    border:1px solid var(--arr-border);
-    border-left:5px solid var(--arr-border);
-    border-radius:14px;
-    padding:12px 12px 12px 12px;
-    box-shadow:var(--arr-shadow);
-    cursor:pointer;
-    transition:transform .15s, border-color .15s;
-}
-.arr-card:active{ transform:scale(.99); }
-.arr-card.is-selected{ box-shadow:0 0 0 2px #D4AF37, var(--arr-shadow); }
+/* A CIF row with a change waiting to save */
 .arr-card-pending{ outline:2px dashed #FFD700; outline-offset:-2px; }
 
-/* Loan class — same colors as the table's class column */
-.arr-card.row-class-loss{ border-left-color:#8B0000; }
-.arr-card.row-class-doubtful{ border-left-color:#FF0000; }
-.arr-card.row-class-substandard{ border-left-color:#FFA500; }
-.arr-card.row-class-specialmention{ border-left-color:#E6D200; }
-
-.arr-card-top{
-    display:flex;
-    align-items:flex-start;
-    justify-content:space-between;
-    gap:8px;
-}
-.arr-card-name{
-    font-size:16px;
-    font-weight:700;
-    line-height:1.35;
-    overflow-wrap:anywhere;
-}
-.arr-card-dup{
-    background:#FAC090;
-    color:#1C2333;
-    border-radius:6px;
-    padding:0 6px;
-}
+/* Days-in-arrears badge (Reason panel, Work, Out-of-area) */
 .arr-day-badge{
     flex:0 0 auto;
     padding:3px 9px;
@@ -2863,142 +2791,8 @@ body:not(.arr-view-card) .arr-card-list{ display:none; }
 }
 .arr-day-badge small{ font-size:11px; font-weight:600; }
 [data-theme="dark"] .arr-day-badge{ background:rgba(248,113,113,.16); color:#FCA5A5; }
-
-.arr-card-ids{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:4px 10px;
-    margin-top:3px;
-    font-size:12px;
-    color:var(--arr-text-muted);
-    font-variant-numeric:tabular-nums;
-}
-.arr-class-chip{
-    padding:1px 8px;
-    border-radius:999px;
-    border:1px solid var(--arr-border);
-    font-size:11px;
-}
-
-.arr-card-amounts{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:8px;
-    margin:10px 0 8px;
-}
-.arr-amount{
-    display:flex;
-    flex-direction:column;
-    padding:7px 10px;
-    border-radius:10px;
-    background:rgba(26,46,87,.05);
-    min-width:0;
-}
-[data-theme="dark"] .arr-amount{ background:rgba(255,255,255,.05); }
-.arr-amount span{
-    font-size:11px;
-    color:var(--arr-text-muted);
-}
-.arr-amount strong{
-    font-size:16px;
-    color:var(--arr-text);
-    font-variant-numeric:tabular-nums;
-}
 .arr-amount-bad strong{ color:#C0392B; }
 [data-theme="dark"] .arr-amount-bad strong{ color:#FF8A8A; }
-
-.arr-card-metas{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:6px 12px;
-}
-.arr-card-meta{
-    display:inline-flex;
-    align-items:center;
-    gap:4px;
-    font-size:13px;
-    color:var(--arr-text-muted);
-    text-decoration:none;
-    font-variant-numeric:tabular-nums;
-}
-.arr-card-phone{
-    color:var(--arr-navy);
-    font-weight:600;
-}
-[data-theme="dark"] .arr-card-phone{ color:#FFD700; }
-.arr-promise{
-    padding:2px 8px;
-    border-radius:999px;
-    font-size:11px;
-    font-weight:700;
-    background:rgba(26,46,87,.07);
-    color:var(--arr-text);
-}
-.arr-promise.cell-promise-today,
-.arr-promise.cell-promise-upcoming{ color:#1C2333; }
-
-.arr-card-location{
-    display:flex;
-    align-items:flex-start;
-    gap:5px;
-    margin-top:7px;
-    font-size:12px;
-    line-height:1.45;
-    color:var(--arr-text-muted);
-}
-.arr-card-location .ui-ico{ margin-top:1px; }
-.arr-card-location span:last-child{
-    display:-webkit-box;
-    -webkit-line-clamp:1;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-}
-
-/* Reason Arrear strip — same Promise Status colors as the table */
-.arr-card-reason{
-    margin-top:9px;
-    padding:8px 10px;
-    border-radius:10px;
-    font-size:13px;
-    line-height:1.45;
-    color:#1C2333;
-}
-.arr-card-reason.cell-promise-expired{ color:#fff; }
-.arr-card-reason-empty{
-    display:flex;
-    align-items:center;
-    gap:6px;
-    background:transparent !important;
-    border:1px dashed var(--arr-border);
-    color:var(--arr-text-muted);
-}
-.arr-reason-text{
-    display:-webkit-box;
-    -webkit-line-clamp:2;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-}
-.arr-reason-date{
-    display:inline-flex;
-    align-items:center;
-    gap:4px;
-    margin-top:3px;
-    font-weight:700;
-    font-variant-numeric:tabular-nums;
-}
-
-.arr-card-empty{
-    grid-column:1 / -1;
-    padding:40px 16px;
-    text-align:center;
-    color:var(--arr-text-muted);
-}
-
-@media (max-width:480px){
-    .arr-card-list{ grid-template-columns:1fr; }
-}
 
 /* ==========================================
    OUT-OF-AREA ARREARS — UX refresh
@@ -3279,8 +3073,6 @@ body:not(.arr-view-card) .arr-card-list{ display:none; }
     background:rgba(26,46,87,.07);
 }
 [data-theme="dark"] .arr-group-switch{ background:rgba(255,255,255,.07); }
-/* LD / CIF only applies to the card view */
-body:not(.arr-view-card) .arr-group-switch{ display:none; }
 .arr-group-btn{
     min-width:40px;
     height:28px;
@@ -3300,19 +3092,10 @@ body:not(.arr-view-card) .arr-group-switch{ display:none; }
 }
 [data-theme="dark"] .arr-group-btn.active{ background:#FFD700; color:#0E1B3C; }
 
-/* Group card */
+/* A CIF customer (tbody of the CIF table) */
 .arr-group{
     border-radius:14px;
     min-width:0;
-}
-.arr-group .arr-group-head{ border-left-color:inherit; }
-.arr-group.row-class-loss .arr-group-head{ border-left-color:#8B0000; }
-.arr-group.row-class-doubtful .arr-group-head{ border-left-color:#FF0000; }
-.arr-group.row-class-substandard .arr-group-head{ border-left-color:#FFA500; }
-.arr-group.row-class-specialmention .arr-group-head{ border-left-color:#E6D200; }
-.arr-group.is-open .arr-group-head{
-    border-bottom-left-radius:0;
-    border-bottom-right-radius:0;
 }
 
 .arr-ld-count{
@@ -3338,17 +3121,6 @@ body:not(.arr-view-card) .arr-group-switch{ display:none; }
     border-radius:inherit;
     background:linear-gradient(90deg,#16A34A,#22C55E);
 }
-
-.arr-group-toggle{
-    margin-left:auto;
-    display:inline-flex;
-    align-items:center;
-    gap:4px;
-    font-size:12.5px;
-    font-weight:700;
-    color:var(--arr-navy, #1A2E57);
-}
-[data-theme="dark"] .arr-group-toggle{ color:#FFD700; }
 .arr-group-chevron{
     display:inline-block;
     font-size:18px;
@@ -3357,78 +3129,11 @@ body:not(.arr-view-card) .arr-group-switch{ display:none; }
 }
 .arr-group.is-open .arr-group-chevron{ transform:rotate(90deg); }
 
-/* The group's LDs */
-.arr-group-lds{
-    display:flex;
-    flex-direction:column;
-    gap:6px;
-    padding:8px;
-    border:1px solid var(--arr-border);
-    border-top:none;
-    border-radius:0 0 14px 14px;
-    background:rgba(26,46,87,.035);
-}
-[data-theme="dark"] .arr-group-lds{ background:rgba(255,255,255,.03); }
-.arr-group-lds[hidden]{ display:none; }
-
-.arr-group-ld{
-    display:block;
-    width:100%;
-    text-align:left;
-    font:inherit;
-    color:var(--arr-text);
-    background:var(--arr-card-bg);
-    border:1px solid var(--arr-border);
-    border-left:4px solid var(--arr-border);
-    border-radius:10px;
-    padding:9px 10px;
-    cursor:pointer;
-}
-.arr-group-ld.is-selected{ box-shadow:0 0 0 2px #D4AF37; }
-.arr-group-ld.row-class-loss{ border-left-color:#8B0000; }
-.arr-group-ld.row-class-doubtful{ border-left-color:#FF0000; }
-.arr-group-ld.row-class-substandard{ border-left-color:#FFA500; }
-.arr-group-ld.row-class-specialmention{ border-left-color:#E6D200; }
-.arr-group-ld-top{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-}
-.arr-group-ld-no{
-    font-size:13.5px;
-    font-weight:700;
-    font-variant-numeric:tabular-nums;
-}
-.arr-group-ld-meta{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:4px 12px;
-    margin-top:4px;
-    font-size:12px;
-    color:var(--arr-text-muted);
-}
-.arr-group-ld-meta strong{ color:var(--arr-text); font-variant-numeric:tabular-nums; }
-.arr-group-ld-meta .arr-amount-bad{ color:#C0392B; }
-[data-theme="dark"] .arr-group-ld-meta .arr-amount-bad{ color:#FF8A8A; }
-.arr-group-ld-reason{
-    margin-top:5px;
-    font-size:12px;
-    line-height:1.4;
-    color:var(--arr-text);
-    display:-webkit-box;
-    -webkit-line-clamp:2;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-}
-.arr-group-ld-reason-empty{ color:var(--arr-text-muted); font-style:italic; }
-
 /* ==========================================
    CIF table (table view + CIF switch)
 ========================================== */
 
-/* LD | CIF now applies to both views */
+/* LD | CIF switch */
 body:not(.arr-view-card) .arr-group-switch{ display:flex; }
 
 /* Which list is on screen */
@@ -3842,96 +3547,7 @@ body.arr-group-cif:not(.arr-view-card) .table-card{ display:none; }
 }
 #outAreaCard .oa-actions .outarea-delete-btn[style*="none"]{ display:none !important; }
 
-/* ========================================
-   CARD SORT — ⇅ button, active-sort chip and the Sort sheet
-   ======================================== */
-.arr-sort-btn{ display:none; }
-body.arr-view-card .arr-sort-btn{ display:flex; }
-.arr-sort-btn.is-sorted{
-    background:linear-gradient(180deg,#FFD700,#D4AF37);
-    border-color:transparent;
-    color:#0E1B3C;
-}
 .arr-results-tools{ gap:6px; }
-
-.arr-sort-chip-row{
-    display:none;
-    align-items:center;
-    gap:4px;
-    margin:-4px 2px 10px;
-}
-body.arr-view-card .arr-sort-chip-row:not([hidden]){ display:flex; }
-.arr-sort-chip,
-.arr-sort-chip-x{
-    height:30px;
-    border:1px solid rgba(212,175,55,.6);
-    background:rgba(212,175,55,.12);
-    color:var(--arr-text);
-    font-family:'KRASAR',sans-serif;
-    font-size:12.5px;
-    font-weight:700;
-    cursor:pointer;
-}
-.arr-sort-chip{ padding:0 12px; border-radius:999px 0 0 999px; border-right:none; }
-.arr-sort-chip-x{
-    width:32px;
-    border-radius:0 999px 999px 0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-}
-.arr-sort-chip-x .ui-ico{ font-size:13px; }
-
-/* sheet: bottom-anchored on phones, centred on wider screens */
-.arr-sort-card{ max-width:440px; }
-@media (max-width:600px){
-    .arr-sort-backdrop{ align-items:flex-end; padding:0; }
-    .arr-sort-backdrop .arr-sort-card{
-        max-width:none;
-        border-radius:20px 20px 0 0;
-        padding-bottom:calc(14px + env(safe-area-inset-bottom));
-    }
-}
-.arr-sort-options{
-    display:flex;
-    flex-direction:column;
-    gap:6px;
-    margin:4px 0 12px;
-}
-.arr-sort-option{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    min-height:48px;
-    padding:8px 12px;
-    border:1px solid var(--arr-border);
-    border-radius:12px;
-    background:var(--arr-card-bg);
-    color:var(--arr-text);
-    font-family:'KRASAR',sans-serif;
-    font-size:14px;
-    font-weight:600;
-    text-align:left;
-    cursor:pointer;
-}
-.arr-sort-option.active{
-    border-color:#D4AF37;
-    background:rgba(212,175,55,.12);
-}
-.arr-sort-radio{
-    flex:0 0 auto;
-    width:18px;
-    height:18px;
-    border-radius:50%;
-    border:2px solid var(--arr-border);
-    box-sizing:border-box;
-}
-.arr-sort-option.active .arr-sort-radio{ border:5px solid #D4AF37; }
-.arr-sort-label{ flex:1; min-width:0; display:flex; flex-direction:column; }
-.arr-sort-label small{ font-size:11.5px; font-weight:500; color:var(--arr-text-muted); }
-.arr-sort-arrow{ color:#B8860B; font-size:13px; }
-[data-theme="dark"] .arr-sort-arrow{ color:#FFD700; }
-.arr-sort-dir .oa-tab:disabled{ opacity:.45; cursor:default; }
 
 /* Opened from an Officer Reminder: which clients are shown, x clears */
 .arr-focus-bar{
@@ -4116,14 +3732,13 @@ body.arr-view-card .arr-sort-chip-row:not([hidden]){ display:flex; }
    Tap a loan: Reason Arrear or Account Blocking. Long press: select
    several, then the bar at the bottom.
 ========================================== */
-.arr-card[data-index], .arr-group-ld[data-index], #tbodyArrears tr[data-index], tr.arr-cif-ld[data-index]{
+#tbodyArrears tr[data-index],
+tr.arr-cif-ld[data-index]{
     -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
 }
-.arr-card.arx-sel, .arr-group-ld.arx-sel{ outline:2.5px solid var(--arr-gold); outline-offset:-2px; box-shadow:0 0 0 4px rgba(212,175,55,.22); }
 /* A tint over the cell's own background: the frozen No / Customer cells
    stay opaque, so the columns scrolled under them don't show through. */
 #tbodyArrears tr.arx-sel > td, tr.arr-cif-ld.arx-sel > td{ background-image:linear-gradient(rgba(212,175,55,.32),rgba(212,175,55,.32)) !important; }
-.arx-selecting .arr-card[data-index]:not(.arx-sel), .arx-selecting .arr-group-ld[data-index]:not(.arx-sel){ opacity:.72; }
 
 .arx-dim{ position:fixed; inset:0; z-index:1200; background:rgba(8,14,30,.45); display:flex; align-items:flex-end; justify-content:center; }
 .arx-dim[hidden]{ display:none; }
@@ -4240,8 +3855,6 @@ button.arx-gps:active{ transform:translateY(2px); border-bottom-width:1px; box-s
 body.arx-selecting::after{ content:""; display:block; height:150px; }
 #tbodyArrears tr.arx-sel > td:first-child, tr.arr-cif-ld.arx-sel > td:first-child{ background:#D4AF37 !important; color:#0E1B3C !important; font-weight:800; }
 #tbodyArrears tr.arx-sel > td:first-child::before, tr.arr-cif-ld.arx-sel > td:first-child::before{ content:"✓ "; }
-.arr-card.arx-sel::before, .arr-group-ld.arx-sel::before{ content:"✓"; position:absolute; top:10px; right:10px; z-index:2; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:#D4AF37; color:#0E1B3C; font-weight:900; font-size:15px; }
-.arr-card.arx-sel, .arr-group-ld.arx-sel{ position:relative; }
 
 /* Tags: Reason Arrear done / waiting, CIF on today's blocking list. */
 .arx-tags{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px; }
@@ -4975,7 +4588,6 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
 
 /* Freeze Panes (arrears-grid.js): Unfreeze shows only while frozen. */
 .arrears-menu-dropdown button[hidden]{ display:none; }
-
 
 /* Right-click menu on the LD table (arrears-grid.js, computers). */
 .ag-ctx{

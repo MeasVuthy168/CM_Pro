@@ -9,8 +9,8 @@
 // CIFs to the blocking list. Account Blocking is admin-only, but every
 // role sees it — it just stays dimmed and explains itself on tap
 // instead of opening, for anyone but admin.
-// Uses arrears.js globals: currentRows, openWorkFor, arrCardList,
-// tbodyArrears, arrCifTable.
+// Uses arrears.js globals: currentRows, openWorkFor, tbodyArrears,
+// arrCifTable.
 // ========================================
 
 (function () {
@@ -19,7 +19,7 @@
     const ACTIONS = ["Block", "Unblock", "Update", "Update&Unblock"];
     const ACT_CLASS = { "Block": "block", "Unblock": "unblock", "Update": "update", "Update&Unblock": "updunblock" };
     const BLOCK_ROLES = ["admin"];
-    const ROW_SEL = ".arr-card[data-index], .arr-group-ld[data-index], #tbodyArrears tr[data-index], tr.arr-cif-ld[data-index]";
+    const ROW_SEL = "#tbodyArrears tr[data-index], tr.arr-cif-ld[data-index]";
 
     // The signed-in user sits in localStorage ("stay signed in") or
     // sessionStorage. The server has the final say (canEdit on the
@@ -453,18 +453,10 @@
         const box = document.createElement(compact ? "span" : "div");
         box.className = "arx-tags";
         box.innerHTML = html;
-        if (el.classList.contains("arr-card")) {
-            const ids = el.querySelector(".arr-card-ids");
-            if (ids) ids.after(box); else el.prepend(box);
-        } else if (el.classList.contains("arr-group-ld")) {
-            const top = el.querySelector(".arr-group-ld-top");
-            if (top) top.after(box); else el.prepend(box);
-        } else {
-            // Table (LD rows and a CIF group's LDs): two small round icons
-            // on the right of the frozen No cell, stacked beside the number.
-            box.classList.add("arx-tags-corner");
-            if (el.cells[0]) el.cells[0].append(box);
-        }
+        // Table (LD rows and a CIF group's LDs): two small round icons
+        // on the right of the frozen No cell, stacked beside the number.
+        box.classList.add("arx-tags-corner");
+        if (el.cells[0]) el.cells[0].append(box);
     }
 
     let tagQueued = false;
@@ -507,7 +499,7 @@
             });
         });
     });
-    [typeof arrCardList !== "undefined" ? arrCardList : null, typeof tbodyArrears !== "undefined" ? tbodyArrears : null, typeof arrCifTable !== "undefined" ? arrCifTable : null]
+    [typeof tbodyArrears !== "undefined" ? tbodyArrears : null, typeof arrCifTable !== "undefined" ? arrCifTable : null]
         .filter(Boolean).forEach(el => observer.observe(el, { childList: true, subtree: true }));
 
     document.getElementById("arxSelCancel").addEventListener("click", endSelect);

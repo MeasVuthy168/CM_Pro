@@ -217,7 +217,6 @@ function setLdSort(state) {
     syncSortHeader("arrearsHeadRow", arrearsSortState);
     currentRows = applyArrearsSort(arrearsUnsortedRows);
     renderTable(currentRows);
-    updateSortUi();
 }
 
 // ========================================
@@ -1556,7 +1555,6 @@ function setCifSort(state) {
     } catch (e) {}
     syncSortHeader("arrCifHeadRow", cifSortState);
     renderTable(currentRows);
-    updateSortUi();
 }
 
 function buildGroupTbody(g, no) {
@@ -1779,120 +1777,7 @@ function applyArrearsViewMode() {
     document.body.classList.toggle("arr-group-cif", arrGroupMode === "cif");
     document.getElementById("arrGroupLdBtn")?.classList.toggle("active", arrGroupMode === "ld");
     document.getElementById("arrGroupCifBtn")?.classList.toggle("active", arrGroupMode === "cif");
-    updateSortUi();
 }
-
-// ========================================
-// CARD SORT
-// The tables sort from their headers; the card views get a ⇅ button
-// that opens a sheet with the fields a card shows. Same state as the
-// table of the same mode (LD -> arrearsSortState, CIF -> cifSortState),
-// so switching views keeps the order, and ‹ › in the Reason panel
-// follows it. A chip under the toolbar shows the active sort.
-// ========================================
-
-function cardSortOptions() {
-    // [key, type, default direction, label]
-    return arrGroupMode === "cif"
-        ? [
-            ["day", "number", -1, t("arrears.sortDay")],
-            ["osUsd", "number", -1, "OS (USD)"],
-            ["loanNumber", "number", -1, t("arrears.sortLdCount")],
-            ["reasonPct", "number", 1, "Reason Arrear", t("arrears.sortReasonHint")],
-            ["promiseRank", "number", -1, "Promise Status"],
-            ["customer", "text", 1, t("arrears.sortCustomer")]
-        ]
-        : [
-            ["day", "number", -1, t("arrears.sortDay")],
-            ["arreas", "number", -1, "Arrears"],
-            ["osUsd", "number", -1, "OS (USD)"],
-            ["akSolution", "text", 1, "Reason Arrear", t("arrears.sortReasonHint")],
-            ["alFollowup", "date", 1, t("arrears.sortPromiseDate")],
-            ["customer", "text", 1, t("arrears.sortCustomer")]
-        ];
-}
-
-function currentCardSort() {
-    return arrGroupMode === "cif" ? cifSortState : arrearsSortState;
-}
-
-function setCardSort(state) {
-    if (arrGroupMode === "cif") setCifSort(state);
-    else setLdSort(state);
-}
-
-function sortLabelFor(key) {
-    const opt = cardSortOptions().find(o => o[0] === key);
-    if (opt) return opt[3];
-    // set from a table header the sheet doesn't list
-    const th = document.querySelector(`#${arrGroupMode === "cif" ? "arrCifHeadRow" : "arrearsHeadRow"} th[data-sort-key="${CSS.escape(key)}"]`);
-    return th ? th.textContent.trim() : key;
-}
-
-function updateSortUi() {
-    const state = currentCardSort();
-    document.getElementById("arrSortBtn")?.classList.toggle("is-sorted", !!state.key);
-    const row = document.getElementById("arrSortChipRow");
-    const chip = document.getElementById("arrSortChip");
-    if (row && chip) {
-        row.hidden = !state.key;
-        if (state.key) chip.textContent = `${t("arrears.sortChip")} ${sortLabelFor(state.key)} ${state.dir === 1 ? "▲" : "▼"}`;
-    }
-    if (document.getElementById("arrSortBackdrop")?.classList.contains("show")) renderSortSheet();
-}
-
-function renderSortSheet() {
-    const state = currentCardSort();
-    const list = document.getElementById("arrSortOptions");
-    list.innerHTML = cardSortOptions().map(([key, , , label, hint]) => `
-        <button type="button" role="radio" aria-checked="${state.key === key}"
-            class="arr-sort-option ${state.key === key ? "active" : ""}" data-sort-key="${key}">
-            <span class="arr-sort-radio" aria-hidden="true"></span>
-            <span class="arr-sort-label">${escapeHtml(label)}${hint ? `<small>${escapeHtml(hint)}</small>` : ""}</span>
-            ${state.key === key ? `<span class="arr-sort-arrow">${state.dir === 1 ? "▲" : "▼"}</span>` : ""}
-        </button>`).join("");
-    document.querySelectorAll("[data-sort-dir]").forEach(b => {
-        b.classList.toggle("active", !!state.key && Number(b.dataset.sortDir) === state.dir);
-        b.disabled = !state.key;
-    });
-}
-
-function openSortSheet() {
-    renderSortSheet();
-    document.getElementById("arrSortBackdrop").classList.add("show");
-}
-
-function closeSortSheet() {
-    document.getElementById("arrSortBackdrop").classList.remove("show");
-}
-
-document.getElementById("arrSortBtn")?.addEventListener("click", openSortSheet);
-document.getElementById("arrSortChip")?.addEventListener("click", openSortSheet);
-document.getElementById("arrSortChipX")?.addEventListener("click", () => setCardSort(null));
-document.getElementById("btnArrSortDefault")?.addEventListener("click", () => setCardSort(null));
-document.getElementById("btnArrSortDone")?.addEventListener("click", closeSortSheet);
-document.getElementById("btnArrSortCloseX")?.addEventListener("click", closeSortSheet);
-document.getElementById("arrSortBackdrop")?.addEventListener("click", (e) => {
-    if (e.target.id === "arrSortBackdrop") closeSortSheet();
-});
-
-document.getElementById("arrSortOptions")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-sort-key]");
-    if (!btn) return;
-    const opt = cardSortOptions().find(o => o[0] === btn.dataset.sortKey);
-    if (!opt) return;
-    const state = currentCardSort();
-    // picking the active field again flips the direction
-    const dir = state.key === opt[0] ? -state.dir : opt[2];
-    setCardSort({ key: opt[0], type: opt[1], dir });
-});
-
-document.querySelectorAll("[data-sort-dir]").forEach(btn => btn.addEventListener("click", () => {
-    const state = currentCardSort();
-    if (!state.key) return;
-    setCardSort({ ...state, dir: Number(btn.dataset.sortDir) });
-}));
-
 
 // Print / Export PDF capture the table, so make sure it's
 // the one on screen (and up to date) first.
