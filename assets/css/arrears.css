@@ -970,7 +970,9 @@ background:#f5f7fb;
 .table-card tbody tr:active td:nth-child(2),
 .table-card tbody tr.row-selected td:nth-child(2){
 
-background:rgba(212,175,55,.4);
+/* gold over white: opaque, so the columns scrolled under the frozen
+   No / Customer cells don't show through */
+background:linear-gradient(rgba(212,175,55,.4),rgba(212,175,55,.4)),#fff;
 
 }
 
@@ -4118,7 +4120,9 @@ body.arr-view-card .arr-sort-chip-row:not([hidden]){ display:flex; }
     -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
 }
 .arr-card.arx-sel, .arr-group-ld.arx-sel{ outline:2.5px solid var(--arr-gold); outline-offset:-2px; box-shadow:0 0 0 4px rgba(212,175,55,.22); }
-#tbodyArrears tr.arx-sel > td, tr.arr-cif-ld.arx-sel > td{ background:rgba(212,175,55,.28) !important; }
+/* A tint over the cell's own background: the frozen No / Customer cells
+   stay opaque, so the columns scrolled under them don't show through. */
+#tbodyArrears tr.arx-sel > td, tr.arr-cif-ld.arx-sel > td{ background-image:linear-gradient(rgba(212,175,55,.32),rgba(212,175,55,.32)) !important; }
 .arx-selecting .arr-card[data-index]:not(.arx-sel), .arx-selecting .arr-group-ld[data-index]:not(.arx-sel){ opacity:.72; }
 
 .arx-dim{ position:fixed; inset:0; z-index:1200; background:rgba(8,14,30,.45); display:flex; align-items:flex-end; justify-content:center; }
@@ -4818,3 +4822,16 @@ body.arr-colf-open{ overflow:hidden; }
 .ag-bar[hidden]{ display:none; }
 .ag-bar b{ color:#F5C542; font-weight:700; font-variant-numeric:tabular-nums; }
 @media print{ .ag-bar{ display:none !important; } #tbodyArrears td.ag-in, #tbodyArrears td.ag-rowhd{ background-image:none; } #tbodyArrears td.ag-act{ outline:none; } }
+
+/* Phones: Tell cell calls on tap (arrears.js telCellHtml); the
+   multi-select bar shows the picked loans' totals per currency. */
+.arr-tel{ color:#1F6FD1; text-decoration:underline; text-decoration-style:dotted; white-space:nowrap; }
+[data-theme="dark"] .arr-tel, [data-theme="darkgray"] .arr-tel{ color:#8AB8FF; }
+@media (hover:hover) and (pointer:fine){ .arr-tel{ color:inherit; text-decoration:none; } }
+.arx-seln-wrap{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.arx-seltot{ display:flex; flex-direction:column; gap:1px; padding-left:4px; font-size:12px; color:var(--arr-text-muted); font-variant-numeric:tabular-nums; }
+.arx-seltot:empty{ display:none; }
+.arx-seltot i{ font-style:normal; font-weight:700; color:var(--arr-text); }
+.arx-seltot b{ color:var(--arr-text); }
+.arx-seltot b.bad{ color:#DC2626; }
+.arx-seltot .nw{ white-space:nowrap; }
