@@ -10,12 +10,13 @@
 //   PageUp / PageDown         one screen     Esc  clear
 //   Enter / double-click      the row's actions (Reason Arrear …)
 //   Shift+click, Shift+arrow, drag      a range
-//   click the No cell         the whole row  Ctrl/⌘ + click a header  the column
+//   click / drag the No cells whole rows     click / drag headers  columns
+//   (Shift+click extends; the "No" header = everything; ↕ at a header's
+//   right edge sorts)
 //   Shift+Space / Ctrl+Space  row / column of the active cell
 //   Ctrl/⌘+A                  every row shown (after search / filters)
 //   the header row is row "−1", like Excel's row 1: ↑ from the first
-//   row, Shift+click a header, or drag onto it, and Ctrl+C copies the
-//   column names with the data (a plain header click still sorts)
+//   row or drag onto it, and Ctrl+C copies the column names with the data
 //   Ctrl/⌘+C                  the range as tab-separated text (pastes into Excel)
 //   a bar shows Count · Sum · Average · Min · Max of the range
 //
@@ -353,6 +354,47 @@
         return { r: Number(td.parentElement.dataset.index), c: [...td.parentElement.children].indexOf(td) };
     }
 
+    // The ↕ / ▲ / ▼ at a header's right edge (its ::after) is where a
+    // mouse click sorts; the rest of the header selects the column.
+    const SORT_ZONE_PX = 22;
+    const inSortZone = (th, x) => !!th.dataset.sortKey && x >= th.getBoundingClientRect().right - SORT_ZONE_PX;
+
+    // The column / row the range started from, when the range is whole
+    // columns / rows (so Shift+click extends it).
+    const wholeCols = () => { const R = rect(); return !!R && R.r0 < 0 && R.r1 === n() - 1; };
+    const wholeRows = () => { const R = rect(); return !!R && R.c0 === 0 && R.c1 === NC - 1; };
+
+    let swallowHeadClick = false;
+
+    headRow.addEventListener("pointerdown", e => {
+        swallowHeadClick = false;
+        mouse = e.pointerType === "mouse";
+        if (!mouse || e.button !== 0 || busy() || !n()) return;
+        if (e.target.closest(".arr-colf-btn")) return;      // its filter
+        const th = e.target.closest("th");
+        if (!th || inSortZone(th, e.clientX)) return;       // a sort
+        e.preventDefault();
+        table.focus({ preventScroll: true });
+        swallowHeadClick = true;
+        const c = heads.indexOf(th);
+        if (c === 0) { selectAll(); return; }               // "No": everything, like Excel's corner
+        if (e.shiftKey && act) {
+            const from = wholeCols() ? anc.c : act.c;
+            anc = { r: -1, c: from };
+            act = { r: n() - 1, c };
+            paint();
+        } else selectCols(c, c);
+        drag = "col";
+    });
+
+    // Its click must not sort when the press selected a column.
+    headRow.addEventListener("click", e => {
+        if (!swallowHeadClick) return;
+        swallowHeadClick = false;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+    }, true);
+
     tbody.addEventListener("pointerdown", e => {
         mouse = e.pointerType === "mouse";
         if (!mouse || e.button !== 0 || busy()) return;
@@ -361,9 +403,13 @@
         if (!at) return;
         e.preventDefault();               // no text selection while dragging
         table.focus({ preventScroll: true });
-        if (at.c === 0 && !e.shiftKey) {  // the row number: the whole row
-            act = { r: at.r, c: 0 };
-            selectRows(at.r, at.r);
+        if (at.c === 0) {                 // the row number: whole rows
+            if (e.shiftKey && act) {
+                const from = wholeRows() ? anc.r : act.r;
+                anc = { r: Math.max(0, from), c: 0 };
+                act = { r: at.r, c: NC - 1 };
+                paint();
+            } else selectRows(at.r, at.r);
             drag = "row";
             return;
         }
@@ -383,11 +429,15 @@
         if (!drag || e.pointerType !== "mouse") return;
         if (!(e.buttons & 1)) { drag = false; return; }
         const at = cellAt(document.elementFromPoint(e.clientX, e.clientY) || e.target);
-        if (!at) return;
+        if (!at || at.c < 0) return;
         if (drag === "row") {
-            const r0 = anc.r;
-            act = { r: Math.max(0, at.r), c: NC - 1 };
-            anc = { r: r0, c: 0 };
+            const r = Math.max(0, at.r);
+            if (act.r === r) return;
+            act = { r, c: NC - 1 };
+        } else if (drag === "col") {
+            const c = Math.max(1, at.c);
+            if (act.c === c) return;
+            act = { r: n() - 1, c };
         } else {
             if (at.r === act.r && at.c === act.c) return;
             if (!anc) anc = { ...act };
@@ -400,28 +450,15 @@
     tbody.addEventListener("dblclick", e => {
         if (!mouse || busy() || e.target.closest(".arr-gps-link")) return;
         const at = cellAt(e.target);
-        if (at) open(at.r);
+        if (at && at.c > 0) open(at.r);
     });
 
-    // Ctrl/⌘ + click a header: its column (a plain click still sorts).
-    // Shift + click a header: the range reaches up to the header row.
-    headRow.addEventListener("click", e => {
-        const mod = e.ctrlKey || e.metaKey;
-        if (!(mod || (e.shiftKey && act)) || e.target.closest(".arr-colf-btn")) return;
-        const th = e.target.closest("th");
-        if (!th) return;
-        e.stopImmediatePropagation();
-        e.preventDefault();
-        const c = heads.indexOf(th);
-        table.focus({ preventScroll: true });
-        if (mod && e.shiftKey && act) selectCols(Math.min(rect().c0, c), Math.max(rect().c1, c));
-        else if (mod) selectCols(c, c);
-        else {
-            if (!anc) anc = { ...act };
-            act = { r: -1, c };
-            paint();
-        }
-    }, true);
+    // Header tooltips (computers): how to sort now.
+    if (window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches) {
+        const tip = () => heads.forEach(th => { if (th.dataset.sortKey) th.title = tr("arrears.grid.sortTip"); });
+        tip();
+        window.addEventListener("cm-language-changed", tip);
+    }
 
     // The first mouse click: tell how the actions open now.
     function hint() {
