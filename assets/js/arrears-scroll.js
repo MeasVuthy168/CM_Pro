@@ -287,8 +287,8 @@
         clearTimeout(relockTimer);
         relockTimer = setTimeout(relockAll, 250);
     });
-    // Card/table, LD/CIF or fullscreen switched: the table shown changed.
-    const viewKey = () => ["arr-view-card", "arr-group-cif", "arr-fullscreen"].map(c => document.body.classList.contains(c) ? 1 : 0).join("");
+    // LD/CIF or fullscreen switched: the table shown changed.
+    const viewKey = () => ["arr-group-cif", "arr-fullscreen"].map(c => document.body.classList.contains(c) ? 1 : 0).join("");
     let lastView = viewKey();
     new MutationObserver(() => {
         const k = viewKey();
