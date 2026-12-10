@@ -4810,3 +4810,78 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
     .ag-find{ left:12px; right:12px; }
     .ag-find-in{ flex:1; width:auto; min-width:0; }
 }
+
+/* Sort with several levels (Shift+click ↕): ▲1 ▼2 … on the headers */
+:is(#arrearsHeadRow,#arrCifHeadRow) th.arrears-sort-asc[data-sort-n]::after{ content:"▲" attr(data-sort-n); }
+:is(#arrearsHeadRow,#arrCifHeadRow) th.arrears-sort-desc[data-sort-n]::after{ content:"▼" attr(data-sort-n); }
+:is(#arrearsHeadRow,#arrCifHeadRow) th[data-sort-key]{ -webkit-user-select:none; user-select:none; }
+
+/* Zoom (computers, arrears-grid.js): Ctrl + wheel / Ctrl +/−/0 on a
+   table scales its text and cell padding by --ag-zoom (70–150%). */
+@media (hover:hover) and (pointer:fine){
+    body.ag-zoomed .table-card table,
+    body.ag-zoomed .table-card thead th,
+    body.ag-zoomed .table-card td,
+    body.ag-zoomed .arr-cif-table,
+    body.ag-zoomed .arr-cif-table thead th,
+    body.ag-zoomed .arr-cif-table td{ font-size:calc(12px * var(--ag-zoom, 1)); }
+    body.ag-zoomed .table-card td{ padding:calc(7px * var(--ag-zoom, 1)) calc(8px * var(--ag-zoom, 1)); }
+    body.ag-zoomed .table-card thead th,
+    body.ag-zoomed .arr-cif-table thead th{ padding:calc(10px * var(--ag-zoom, 1)) calc(8px * var(--ag-zoom, 1)); }
+    body.ag-zoomed .arr-cif-table td{ padding:calc(8px * var(--ag-zoom, 1)); }
+    body.ag-zoomed .table-card th:first-child,
+    body.ag-zoomed .table-card td:first-child{ width:calc(44px * var(--ag-zoom, 1)); min-width:calc(44px * var(--ag-zoom, 1)); max-width:calc(44px * var(--ag-zoom, 1)); }
+    body.ag-zoomed .table-card th:nth-child(2),
+    body.ag-zoomed .table-card td:nth-child(2){ left:calc(44px * var(--ag-zoom, 1)); }
+    body.ag-zoomed .arr-cif-table th:first-child,
+    body.ag-zoomed .arr-cif-table td:first-child{ width:calc(36px * var(--ag-zoom, 1)); min-width:calc(36px * var(--ag-zoom, 1)); max-width:calc(36px * var(--ag-zoom, 1)); }
+    body.ag-zoomed .arr-cif-table th:nth-child(2),
+    body.ag-zoomed .arr-cif-table td:nth-child(2){ left:calc(36px * var(--ag-zoom, 1)); }
+    body.ag-zoomed #arrearsTable{ --ag-no-w:calc(44px * var(--ag-zoom, 1)); }
+    body.ag-zoomed #arrCifTable{ --ag-no-w:calc(36px * var(--ag-zoom, 1)); }
+}
+.ag-zoom-badge{
+    position:fixed;
+    left:50%;
+    top:calc(var(--arr-top, 64px) + 10px);
+    transform:translateX(-50%);
+    z-index:1300;
+    padding:6px 14px;
+    border-radius:999px;
+    background:#0E1B3C;
+    color:#FFD700;
+    font-size:14px;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+    box-shadow:0 8px 22px -8px rgba(8,14,30,.5);
+    pointer-events:none;
+}
+.ag-zoom-badge[hidden]{ display:none; }
+
+/* Saved views dialog */
+.arr-view-save{ display:flex; gap:8px; margin:4px 0 12px; }
+.arr-view-save input{
+    flex:1; min-width:0; height:42px; padding:0 12px;
+    border-radius:12px; border:1px solid var(--arr-border);
+    background:var(--arr-card-bg); color:var(--arr-text); font:inherit; font-size:14px;
+}
+.arr-view-save input:focus{ outline:none; border-color:#D4AF37; box-shadow:0 0 0 2px rgba(212,175,55,.3); }
+.arr-view-save button{
+    flex:0 0 auto; height:42px; padding:0 16px; border:none; border-radius:12px;
+    background:linear-gradient(180deg,#FFD700,#D4AF37); color:#0E1B3C; font:inherit; font-weight:800; cursor:pointer;
+}
+.arr-views-list{ display:flex; flex-direction:column; gap:8px; max-height:50vh; overflow-y:auto; margin-bottom:8px; }
+.arr-views-empty{ padding:16px 8px; text-align:center; color:var(--arr-text-muted); font-size:13px; }
+.arr-view-item{ display:flex; align-items:stretch; border:1px solid var(--arr-border); border-radius:12px; overflow:hidden; }
+.arr-view-apply{
+    flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    padding:10px 12px; border:none; background:transparent; color:var(--arr-text); font:inherit; text-align:left; cursor:pointer;
+}
+.arr-view-apply:hover{ background:rgba(212,175,55,.12); }
+.arr-view-apply b{ font-size:14px; overflow-wrap:anywhere; }
+.arr-view-apply small{ font-size:12px; color:var(--arr-text-muted); }
+.arr-view-del{
+    flex:0 0 44px; border:none; border-left:1px solid var(--arr-border);
+    background:transparent; color:var(--arr-text-muted); font-size:15px; cursor:pointer;
+}
+.arr-view-del:hover{ background:rgba(220,38,38,.1); color:#dc2626; }

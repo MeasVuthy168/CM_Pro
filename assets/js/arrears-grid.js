@@ -55,6 +55,9 @@ const HKEY = "arr_grid_headings";
 let headingsOn = false;
 try { headingsOn = fine && localStorage.getItem(HKEY) !== "0"; } catch (_) { headingsOn = fine; }
 const grids = [];
+const ZKEY = "arr_grid_zoom", ZOOM_MIN = 0.7, ZOOM_MAX = 1.5;
+let zoom = 1, zoomTimer = 0;
+try { const z = Number(localStorage.getItem(ZKEY)); if (fine && z >= ZOOM_MIN && z <= ZOOM_MAX) zoom = z; } catch (_) {}
 
 function makeGrid(M) {
     const table = M.table;
@@ -911,6 +914,24 @@ function makeGrid(M) {
         setTimeout(() => { if (act) paint(); }, 0);
     }
 
+    // Export to Excel: the selected rows, and the selected columns (all of
+    // them when whole rows are selected). CIF: the customers the range
+    // touches, plus their LDs.
+    function exportSel() {
+        const R = rect();
+        if (!R || typeof arrExportSelection !== "function") return;
+        const items = [];
+        const seen = new Set();
+        for (let r = Math.max(0, R.r0); r <= R.r1; r++) {
+            const i = M.item(r);
+            if (i >= 0 && !seen.has(i)) { seen.add(i); items.push(i); }
+        }
+        const allCols = R.c0 === 0 && R.c1 === NC - 1;
+        const cols = [];
+        if (!allCols) for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cols.push(c);
+        arrExportSelection(M.exportKind, items, allCols ? null : cols);
+    }
+
     function buildMenu() {
         const R = rect();
         const c = act.c, r = act.r;
@@ -926,6 +947,9 @@ function makeGrid(M) {
             sep();
             add("sortAsc", tr("arrears.grid.ctx.sortAsc", { col }), "↑");
             add("sortDesc", tr("arrears.grid.ctx.sortDesc", { col }), "↓");
+            // not when this column is already the only level (it would just flip it)
+            const lv = M.sortState && typeof sortLevels === "function" ? sortLevels(M.sortState()) : [];
+            if (M.sortThen && lv.length && !(lv.length === 1 && lv[0].key === key)) add("sortThen", tr("arrears.grid.ctx.sortThen", { col }), "⇅", "Shift+↕");
         }
         sep();
         const hideable = [];
@@ -933,10 +957,13 @@ function makeGrid(M) {
         add("hide", tr("arrears.grid.ctx.hide", { n: hideable.length }), "◫", "", !hideable.length);
         if (typeof hiddenColumns !== "undefined" && hiddenColumns.size) add("showAll", tr("arrears.grid.ctx.showAll"), "▦");
         sep();
+        if (typeof arrExportSelection === "function") add("exportSel", tr("arrears.grid.ctx.exportSel"), "⤓");
+        sep();
         if (r >= 0) add("open", M.openLabel ? M.openLabel(r) : tr("arrears.grid.ctx.open"), "✎", "Enter");
         if (fine) {
             add("freeze", tr("arrears.grid.freeze"), "❄");
             if (frzCols !== 2 || frzRows) add("unfreeze", tr("arrears.grid.unfreeze"), "☀");
+            if (zoom !== 1) add("zoomReset", tr("arrears.grid.ctx.zoomReset", { pct: Math.round(zoom * 100) }), "⌕", "Ctrl+0");
         }
         menu.innerHTML = items.map(it => (it
             ? `<button type="button" role="menuitem" data-id="${it.id}"${it.off ? " disabled" : ""}><span class="ag-ctx-ico" aria-hidden="true">${it.ico}</span><span class="ag-ctx-lbl">${esc(it.label)}</span>${it.kbd ? `<kbd>${it.kbd}</kbd>` : ""}</button>`
@@ -974,6 +1001,9 @@ function makeGrid(M) {
                 saveHiddenColumns(hiddenColumns);
                 applyHiddenColumns();
                 break;
+            case "sortThen": M.sortThen(key, th.dataset.sortType || "text"); break;
+            case "exportSel": exportSel(); break;
+            case "zoomReset": setZoom(1); break;
             case "open": open(r); break;
             case "freeze": freezeHere(); break;
             case "unfreeze": setFreeze(2, 0, true); break;
@@ -1059,6 +1089,16 @@ function makeGrid(M) {
             return out;
         },
         goTo(r, c) { go(r, c); },
+        reveal: () => { if (act) show(act.r, act.c); },
+        // Saved views (arrears.js): this table's widths and frozen panes.
+        get layout() { return { widths: { ...widths }, freeze: { cols: frzCols, rows: frzRows } }; },
+        setLayout(l) {
+            widths = l && l.widths && typeof l.widths === "object" ? { ...l.widths } : {};
+            saveWidths();
+            relock();
+            const f = (l && l.freeze) || {};
+            setFreeze(f.cols || 2, f.rows || 0, true);
+        },
         focus: () => table.focus({ preventScroll: true }),
     };
     grids.push(g);
@@ -1111,6 +1151,9 @@ function ldModel() {
             arrRowTap(row);
         },
         sort: typeof setLdSort === "function" ? s => setLdSort(s) : null,
+        sortThen: typeof setLdSort === "function" ? (key, type) => setLdSort(nextSortState(arrearsSortState, key, type, true)) : null,
+        exportKind: "ld",
+        sortState: () => arrearsSortState,
         pickerCol: c => c + 1,
         pinRows: k => Array.from({ length: k }, (_, i) => ({ sel: `#tbodyArrears tr[data-index="${i}"]`, el: rowEl(i) })),
     };
@@ -1216,6 +1259,9 @@ function cifModel() {
             return tr(g && isOpen(g) ? "arrears.grid.ctx.collapse" : "arrears.grid.ctx.expand");
         },
         sort: typeof setCifSort === "function" ? s => setCifSort(s) : null,
+        sortThen: typeof setCifSort === "function" ? (key, type) => setCifSort(nextSortState(cifSortState, key, type, true)) : null,
+        exportKind: "cif",
+        sortState: () => cifSortState,
         // CIF column k (1-based) is LD column k, or k-1 after OS (USD) (k = 4)
         pickerCol: c => (c + 1 === 4 ? 0 : c + 1 > 4 ? c : c + 1),
         // A customer's LD rows have a see-through tint of their own.
@@ -1249,6 +1295,66 @@ document.getElementById("btnHeadings")?.addEventListener("click", () => {
     syncHeadingsBtn();
 });
 syncHeadingsBtn();
+
+// ---------- Zoom (computers): Ctrl + mouse wheel over a table, or
+// Ctrl + / Ctrl − / Ctrl 0 while it has the keys. Only the tables' text
+// and cell padding scale (--ag-zoom); kept per computer.
+// ----------
+function setZoom(z) {
+    z = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) * 10) / 10;
+    if (z === zoom) { zoomBadge(); return; }
+    zoom = z;
+    try { if (z === 1) localStorage.removeItem(ZKEY); else localStorage.setItem(ZKEY, String(z)); } catch (_) {}
+    applyZoom(true);
+    zoomBadge();
+}
+function applyZoom(rerender) {
+    document.documentElement.style.setProperty("--ag-zoom", String(zoom));
+    document.body.classList.toggle("ag-zoomed", zoom !== 1);
+    if (!rerender) return;
+    // Row heights are measured once per render: draw the table again,
+    // keeping the place in it.
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(() => {
+        const g = cur();
+        const box = g && g.table.closest(".table-scroll, .arr-cif-table-wrap");
+        const at = box ? box.scrollTop / Math.max(1, box.scrollHeight) : 0;
+        if (typeof renderTable === "function" && typeof currentRows !== "undefined") renderTable(currentRows);
+        requestAnimationFrame(() => {
+            if (box) box.scrollTop = at * box.scrollHeight;
+            requestAnimationFrame(() => g && g.reveal());
+        });
+    }, 180);
+}
+const zoomBadgeEl = document.createElement("div");
+zoomBadgeEl.className = "ag-zoom-badge";
+zoomBadgeEl.hidden = true;
+document.body.appendChild(zoomBadgeEl);
+let zoomBadgeTimer = 0;
+function zoomBadge() {
+    zoomBadgeEl.textContent = `${Math.round(zoom * 100)}%`;
+    zoomBadgeEl.hidden = false;
+    clearTimeout(zoomBadgeTimer);
+    zoomBadgeTimer = setTimeout(() => { zoomBadgeEl.hidden = true; }, 1200);
+}
+if (fine) {
+    applyZoom(false);   // the first render measures with it
+    document.addEventListener("wheel", e => {
+        if (!e.ctrlKey) return;
+        const g = cur();
+        if (!g || !g.shown() || !e.target.closest || !e.target.closest(".table-scroll, .arr-cif-table-wrap")) return;
+        e.preventDefault();
+        setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+    }, { passive: false });
+    document.addEventListener("keydown", e => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+        const g = cur();
+        if (!g || document.activeElement !== g.table) return;
+        if (e.key === "+" || e.key === "=") { e.preventDefault(); setZoom(zoom + 0.1); }
+        else if (e.key === "-" || e.key === "_") { e.preventDefault(); setZoom(zoom - 0.1); }
+        else if (e.key === "0") { e.preventDefault(); setZoom(1); }
+    });
+}
 
 // ---------- Ctrl+F: find in the table ----------
 // The rows are virtual (only those near the screen are in the page), so
@@ -1356,5 +1462,18 @@ window.ArrGrid = {
     clear: () => cur()?.clear(),
     get active() { return cur()?.active || null; },
     get range() { return cur()?.range || null; },
+    // Saved views: Headings + each table's widths / frozen panes.
+    snapshot: () => ({ headings: headingsOn, ld: ld?.layout || null, cif: cif?.layout || null }),
+    restore(v) {
+        if (!v) return;
+        if (fine && typeof v.headings === "boolean" && v.headings !== headingsOn) {
+            headingsOn = v.headings;
+            try { localStorage.setItem(HKEY, headingsOn ? "1" : "0"); } catch (_) {}
+            grids.forEach(g => g.setHeadings(headingsOn));
+            syncHeadingsBtn();
+        }
+        if (ld) ld.setLayout(v.ld);
+        if (cif) cif.setLayout(v.cif);
+    },
 };
 })();
