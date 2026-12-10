@@ -136,6 +136,7 @@
             if (!el.dataset.index) continue;
             paintRow(el, Number(el.dataset.index), R);
         }
+        heads[0].classList.toggle("ag-rowhd", !!letters && !!R && R.r0 < 0 && R.c0 === 0 && R.c1 === NC - 1);
         heads.forEach((th, c) => {
             const inCols = !!R && c >= R.c0 && c <= R.c1;
             th.classList.toggle("ag-colhd", inCols);
@@ -291,8 +292,11 @@
         paint();
     }
 
+    // Whole rows may take in the names row (-1) while Headings are on.
+    const minRow = () => (letters ? -1 : 0);
+
     function selectRows(r0, r1) {
-        anc = { r: Math.max(0, r0), c: 0 };
+        anc = { r: Math.max(minRow(), r0), c: 0 };
         act = { r: r1, c: NC - 1 };
         paint();
     }
@@ -492,7 +496,18 @@
             // Headings on: the letters pick columns, so the column names
             // are a row like any other — a click picks the cell; "No" picks
             // the whole row of names.
-            if (c === 0) { anc = { r: -1, c: 0 }; act = { r: -1, c: NC - 1 }; paint(); return; }
+            // "No" here is the names row's row number: click, Shift+click
+            // and drag like the No cells below it (whole rows).
+            if (c === 0) {
+                if (e.shiftKey && act) {
+                    const from = wholeRows() ? anc.r : act.r;
+                    anc = { r: from, c: 0 };
+                    act = { r: -1, c: NC - 1 };
+                    paint();
+                } else selectRows(-1, -1);
+                drag = "row";
+                return;
+            }
             if (e.shiftKey && act) { if (!anc) anc = { ...act }; act = { r: -1, c }; }
             else { anc = null; act = { r: -1, c }; }
             drag = "cell";
@@ -556,7 +571,7 @@
         if (at.c === 0) {                 // the row number: whole rows
             if (e.shiftKey && act) {
                 const from = wholeRows() ? anc.r : act.r;
-                anc = { r: Math.max(0, from), c: 0 };
+                anc = { r: Math.max(minRow(), from), c: 0 };
                 act = { r: at.r, c: NC - 1 };
                 paint();
             } else selectRows(at.r, at.r);
@@ -581,7 +596,7 @@
         const at = cellAt(document.elementFromPoint(e.clientX, e.clientY) || e.target);
         if (!at || at.c < 0) return;
         if (drag === "row") {
-            const r = Math.max(0, at.r);
+            const r = Math.max(minRow(), at.r);
             if (act.r === r) return;
             act = { r, c: NC - 1 };
         } else if (drag === "col") {
@@ -685,8 +700,20 @@
     const frzRowsNow = () => Math.min(frzRows, n());
     const SHADOW = "2px 0 4px rgba(0,0,0,.12)";
 
+    // What shows through a row with no background of its own: the first
+    // opaque background behind the table (the card; it differs by theme).
+    function underBg() {
+        for (let el = table; el && el.nodeType === 1; el = el.parentElement) {
+            const bg = getComputedStyle(el).backgroundColor;
+            const m = bg.match(/rgba?\(([^)]+)\)/);
+            if (m && (m[1].split(",").length < 4 || parseFloat(m[1].split(",")[3]) > 0.95)) return bg;
+        }
+        return "#fff";
+    }
+
     function paintFreeze() {
         const css = [];
+        const BG = underBg();
         if (frzCols !== 2) {
             css.push(`#arrearsTable th:nth-child(2),#arrearsTable td:nth-child(2){box-shadow:none}`);
             if (frzCols < 2) css.push(`#arrearsTable tbody td:nth-child(2){position:static}#arrearsTable thead th:nth-child(2){left:auto}`);
@@ -705,15 +732,24 @@
             left += headRow.cells[c].getBoundingClientRect().width;
         }
         if (frzCols > 2 && last) css.push(`#arrearsTable th:nth-child(${last}),#arrearsTable td:nth-child(${last}){box-shadow:${SHADOW}}`);
-        // Frozen rows: sticky under the header, the frozen columns' cells on top.
         const rows = frzRowsNow();
+        // Frozen cells take the row's background (inherit), so the row must
+        // have an opaque one — else the columns scrolling under show through.
+        // A picked / pressed row's own is see-through gold: an opaque mix.
+        const TINT = `linear-gradient(rgba(212,175,55,.25),rgba(212,175,55,.25)),${BG}`;
+        if (frzCols > 2 || rows) css.push(`:where(#arrearsTable tbody tr){background-color:${BG}}`);
+        for (let c = 2; c < frzCols; c++) {
+            if (!visible(c)) continue;
+            css.push(`#arrearsTable tbody tr.row-selected>td:nth-child(${c + 1}),#arrearsTable tbody tr:active>td:nth-child(${c + 1}){background:${TINT}}`);
+        }
+        // Frozen rows: sticky under the header, the frozen columns' cells on top.
         if (rows) {
-            css.push(`:where(#arrearsTable tbody tr){background-color:var(--arr-card-bg,#fff)}`);
             for (let i = 0; i < rows; i++) {
                 const sel = `#tbodyArrears tr[data-index="${i}"]`;
                 css.push(`${sel}>td{position:sticky;top:calc(var(--ag-thead-h,0px) + ${Math.round(ldVirtual.off[i])}px);z-index:2}` +
                     `${sel}>td:nth-child(-n+${Math.max(frzCols, 1)}){z-index:4}` +
-                    `:where(${sel}>td){background-color:inherit}`);
+                    `:where(${sel}>td){background-color:inherit}` +
+                    `${sel}.row-selected>td:nth-child(n+3),${sel}:active>td:nth-child(n+3){background:${TINT}}`);
             }
             css.push(`#tbodyArrears tr[data-index="${rows - 1}"]>td{box-shadow:inset 0 -2px 0 #8a93a3}`);
         }
@@ -734,6 +770,10 @@
     // Row heights measured again: the frozen rows' offsets follow.
     const relayout = ldVirtual.relayout.bind(ldVirtual);
     ldVirtual.relayout = () => { relayout(); if (frzRows) paintFreeze(); };
+
+    // Theme switched: the colour behind the table changed.
+    new MutationObserver(() => { if (frzCols !== 2 || frzRows) paintFreeze(); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     // Header height (the letters row too) for the frozen rows' top.
     new ResizeObserver(() => {

@@ -4940,3 +4940,7 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
 
 /* Freeze Panes (arrears-grid.js): Unfreeze shows only while frozen. */
 .arrears-menu-dropdown button[hidden]{ display:none; }
+
+/* Headings on: the No cell of the names row lit like the row numbers
+   when the names row is in a whole-row selection. */
+#arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd{ box-shadow:inset -3px 0 0 #D4A017; color:#fff; }
