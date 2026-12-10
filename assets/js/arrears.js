@@ -1283,35 +1283,24 @@ function longestIndexes(items, valueOf = x => x) {
 }
 
 // ========================================
-// CARD VIEW
-// Phone-friendly alternative to the 26-column table: one card per
-// loan with the fields an officer acts on (who, how late, how much,
-// phone, promise status, reason). Same data (currentRows), same
-// batching (RENDER_BATCH_SIZE, more on scroll) and same tap ->
-// Work to complete on that loan as the table rows. Toggle state is remembered
-// in localStorage ("arr_view"); Print / Export PDF work on
-// the table, so they switch back to it first (ensureTableView()).
+// VIEW
+// The card view was removed (owner, 12/2026): the table (LD or CIF)
+// is the only view, on phones too. arrViewMode stays for the other
+// scripts that ask; a remembered "card" is dropped.
 // ========================================
 
-const arrCardList = document.getElementById("arrCardList");
-// Default (approved 11/11/2026): the list (table) view, by CIF. Applied
-// once for everyone (arr_default_v2), then each person's own choice is kept.
 try {
     if (!localStorage.getItem("arr_default_v2")) {
-        localStorage.setItem("arr_view", "table");
         localStorage.setItem("arr_group", "cif");
         localStorage.setItem("arr_default_v2", "1");
     }
+    localStorage.removeItem("arr_view");
 } catch (e) {}
-let arrViewMode = (localStorage.getItem("arr_view") || "table") === "card" ? "card" : "table";
+const arrViewMode = "table";
 let arrTableStale = true;   // table DOM is out of date with currentRows (rebuilt when shown)
-let renderedCardCount = 0;
 
 function renderTable(rows) {
-    if (arrViewMode === "card") {
-        arrTableStale = true;
-        renderCards(rows);
-    } else if (arrGroupMode === "cif") {
+    if (arrGroupMode === "cif") {
         arrTableStale = true;
         renderCifTable(rows);
     } else {
@@ -1325,155 +1314,11 @@ function arrFormatAmount(value) {
     return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function buildCardElement(row, index) {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "arr-card";
-    card.dataset.index = index;
 
-    const classCss = classRowCssClass(row.class);
-    if (classCss) card.classList.add(classCss);
-    if (row.__pendingSubmit) card.classList.add("arr-card-pending");
-    if (selectedRow === row) card.classList.add("is-selected");
 
-    const dup = (customerCountsForRender.get(row.customer) || 0) > 1;
-    const arrears = parseFloat(row.arreas) || 0;
-    const day = parseInt(row.day, 10);
-    const promiseCss = promiseCellCssClass(row.promiseStatus);
-    const phone = formatPhone(row.tell);
-    const phoneDigits = String(row.tell || "").replace(/[^\d+]/g, "");
-    const hasReason = row.ajReason || row.akSolution || row.alFollowup;
-
-    card.innerHTML = `
-        <div class="arr-card-top">
-            <div class="arr-card-name ${dup ? "arr-card-dup" : ""}">${escapeHtml(row.customer || "-")}</div>
-            ${Number.isFinite(day) ? `<span class="arr-day-badge">${day.toLocaleString()} <small>${escapeHtml(t("arrears.cardDays"))}</small></span>` : ""}
-        </div>
-        <div class="arr-card-ids">
-            <span>${escapeHtml(row.loanNumber || "-")}</span>
-            <span>CIF ${escapeHtml(row.cif || "-")}</span>
-            ${row.class ? `<span class="arr-class-chip">${escapeHtml(row.class)}</span>` : ""}
-        </div>
-        <div class="arr-card-amounts">
-            <div class="arr-amount ${arrears > 0 ? "arr-amount-bad" : ""}">
-                <span>Arrears</span><strong>${escapeHtml(arrFormatAmount(row.arreas))}</strong>
-            </div>
-            <div class="arr-amount">
-                <span>Prn.OS${row.ccy ? ` · ${escapeHtml(row.ccy)}` : ""}</span><strong>${escapeHtml(arrFormatAmount(row.prnOS))}</strong>
-            </div>
-        </div>
-        <div class="arr-card-metas">
-            ${phone ? `<a class="arr-card-meta arr-card-phone" href="tel:${escapeHtml(phoneDigits)}" data-stop><span class="ui-ico ui-ico-phone" aria-hidden="true"></span>${escapeHtml(phone)}</a>` : ""}
-            ${row.occu ? `<span class="arr-card-meta">${escapeHtml(row.occu)}</span>` : ""}
-            ${row.coId ? `<span class="arr-card-meta">CO ${escapeHtml(row.coId)}</span>` : ""}
-            ${row.promiseStatus ? `<span class="arr-promise ${promiseCss}">${escapeHtml(row.promiseStatus)}</span>` : ""}
-        </div>
-        ${row.location ? `<div class="arr-card-location"><span class="ui-ico ui-ico-pin" aria-hidden="true"></span><span>${escapeHtml(row.location)}</span></div>` : ""}
-        <div class="arr-card-reason ${hasReason ? (promiseCss || "cell-followup-default") : "arr-card-reason-empty"}">
-            ${hasReason
-                ? `<div class="arr-reason-text">${escapeHtml([row.ajReason, row.akSolution].filter(Boolean).join(" · ") || "-")}</div>
-                   ${row.alFollowup ? `<div class="arr-reason-date"><span class="ui-ico ui-ico-calendar" aria-hidden="true"></span>${escapeHtml(formatRowDateDMY(row.alFollowup))}</div>` : ""}`
-                : `<span class="ui-ico ui-ico-edit" aria-hidden="true"></span> ${escapeHtml(t("arrears.cardNoReason"))}`}
-        </div>
-    `;
-    return card;
-}
-
-function appendMoreCards() {
-    if (renderedCardCount >= currentRows.length) return;
-
-    const start = renderedCardCount;
-    const end = Math.min(start + RENDER_BATCH_SIZE, currentRows.length);
-
-    const frag = document.createDocumentFragment();
-    for (let i = start; i < end; i++) {
-        frag.appendChild(buildCardElement(currentRows[i], i));
-    }
-    arrCardList.appendChild(frag);
-    renderedCardCount = end;
-
-    const note = document.getElementById("renderedCountNote");
-    if (note) {
-        note.textContent = renderedCardCount < currentRows.length
-            ? `កំពុងបង្ហាញ ${renderedCardCount.toLocaleString()} នៃ ${currentRows.length.toLocaleString()} — រំកិលចុះក្រោមដើម្បីមើលបន្ថែម`
-            : `បង្ហាញទាំងអស់ ${currentRows.length.toLocaleString()}`;
-    }
-}
-
-function renderCards(rows) {
-    if (arrGroupMode === "cif") {
-        renderCifCards(rows);
-        return;
-    }
-
-    arrCardList.innerHTML = "";
-    renderedCardCount = 0;
-
-    if (!rows.length) {
-        arrCardList.innerHTML = `<div class="arr-card-empty">${escapeHtml(t("arrears.cardNoData"))}</div>`;
-        const note = document.getElementById("renderedCountNote");
-        if (note) note.textContent = "";
-        return;
-    }
-
-    customerCountsForRender = new Map();
-    rows.forEach(row => {
-        if (!row.customer) return;
-        customerCountsForRender.set(row.customer, (customerCountsForRender.get(row.customer) || 0) + 1);
-    });
-
-    appendMoreCards();
-}
 
 // More cards as the page (body) scrolls near the bottom.
-function arrCardScrollCheck() {
-    if (arrViewMode !== "card" && arrGroupMode !== "cif") return;
-    const more = arrGroupMode === "cif"
-        ? renderedGroupCount < arrGroups.length
-        : renderedCardCount < currentRows.length;
-    if (!more) return;
-    const scroller = document.body.scrollHeight > window.innerHeight + 2 ? document.body : document.scrollingElement;
-    if (scroller.scrollTop + window.innerHeight >= scroller.scrollHeight - 600) {
-        if (arrGroupMode === "cif") appendMoreGroups();
-        else appendMoreCards();
-    }
-}
-document.body.addEventListener("scroll", arrCardScrollCheck, { passive: true });
-window.addEventListener("scroll", arrCardScrollCheck, { passive: true });
 
-arrCardList.addEventListener("click", (e) => {
-    if (e.target.closest("[data-stop]")) return; // phone link dials instead
-
-    // CIF mode: an LD row inside an expanded group opens the Reason
-    // panel with ‹ › limited to that customer's LDs.
-    const ldRow = e.target.closest(".arr-group-ld[data-index]");
-    if (ldRow) {
-        const row = currentRows[Number(ldRow.dataset.index)];
-        const group = arrGroupByKey.get(ldRow.closest(".arr-group").dataset.key);
-        if (!row) return;
-        arrCardList.querySelectorAll(".is-selected").forEach(c => c.classList.remove("is-selected"));
-        ldRow.classList.add("is-selected");
-        arrRowTap(row, group ? group.rows : null);
-        return;
-    }
-
-    // CIF mode: the group's header expands / collapses its LDs.
-// (Card view only — the CIF table has its own listener below.)
-    const groupHead = e.target.closest(".arr-group-head");
-    if (groupHead) {
-        const groupEl = groupHead.closest(".arr-group");
-        toggleGroup(groupEl);
-        return;
-    }
-
-    const card = e.target.closest(".arr-card[data-index]");
-    if (!card) return;
-    const row = currentRows[Number(card.dataset.index)];
-    if (!row) return;
-    arrCardList.querySelectorAll(".arr-card.is-selected").forEach(c => c.classList.remove("is-selected"));
-    card.classList.add("is-selected");
-    arrRowTap(row);
-});
 
 // ========================================
 // CIF GROUPING (card view)
@@ -1543,96 +1388,15 @@ function buildGroups(rows) {
     return groups;
 }
 
-function buildGroupLdRow(row, index) {
-    const promiseCss = promiseCellCssClass(row.promiseStatus);
-    const hasReason = row.ajReason || row.akSolution || row.alFollowup;
-    const day = parseInt(row.day, 10);
-    return `
-        <button type="button" class="arr-group-ld ${classRowCssClass(row.class)} ${row.__pendingSubmit ? "arr-card-pending" : ""}" data-index="${index}">
-            <div class="arr-group-ld-top">
-                <span class="arr-group-ld-no">${escapeHtml(row.loanNumber || "-")}</span>
-                ${Number.isFinite(day) ? `<span class="arr-day-badge">${day.toLocaleString()} <small>${escapeHtml(t("arrears.cardDays"))}</small></span>` : ""}
-            </div>
-            <div class="arr-group-ld-meta">
-                <span>Arrears <strong class="${(parseFloat(row.arreas) || 0) > 0 ? "arr-amount-bad" : ""}">${escapeHtml(arrFormatAmount(row.arreas))}${row.ccy ? ` ${escapeHtml(row.ccy)}` : ""}</strong></span>
-                <span>OS <strong>${escapeHtml(formatShortAmount(parseFloat(row.osUsd) || 0))} USD</strong></span>
-                ${row.disDate ? `<span>DisDate <strong>${escapeHtml(formatRowDateDMY(row.disDate))}</strong></span>` : ""}
-                ${row.promiseStatus ? `<span class="arr-promise ${promiseCss}">${escapeHtml(row.promiseStatus)}</span>` : ""}
-            </div>
-            <div class="arr-group-ld-reason ${hasReason ? "" : "arr-group-ld-reason-empty"}">
-                ${hasReason
-                    ? escapeHtml([row.ajReason, row.akSolution].filter(Boolean).join(" · ") || "-") + (row.alFollowup ? ` · ${escapeHtml(formatRowDateDMY(row.alFollowup))}` : "")
-                    : escapeHtml(t("arrears.cardNoReason"))}
-            </div>
-        </button>`;
-}
 
-function buildGroupElement(g) {
-    const el = document.createElement("div");
-    el.className = "arr-group";
-    el.dataset.key = g.key;
-    const classCss = classRowCssClass(g.worstClass);
-    if (classCss) el.classList.add(classCss);
-    const open = arrExpandedGroups.has(g.key);
-    if (open) el.classList.add("is-open");
-    const phone = formatPhone(g.phone);
-    const phoneDigits = String(g.phone || "").replace(/[^\d+]/g, "");
-    const promiseCss = promiseCellCssClass(g.promise);
-    const pct = g.rows.length ? Math.round(g.withReason / g.rows.length * 100) : 0;
-    const reasonRow = cifReason(g.rows);
-    const ldText = g.totalLd > g.rows.length
-        ? `${g.rows.length.toLocaleString()} ${t("arrears.groupOf")} ${g.totalLd.toLocaleString()} LD`
-        : `${g.rows.length.toLocaleString()} LD`;
-
-    el.innerHTML = `
-        <button type="button" class="arr-card arr-group-head ${g.pending ? "arr-card-pending" : ""}" aria-expanded="${open}">
-            <div class="arr-card-top">
-                <div class="arr-card-name">${escapeHtml(g.customer || "-")}</div>
-                ${g.maxDay !== null ? `<span class="arr-day-badge">${g.maxDay.toLocaleString()} <small>${escapeHtml(t("arrears.cardDays"))}</small></span>` : ""}
-            </div>
-            <div class="arr-card-ids">
-                <span>CIF ${escapeHtml(g.cif || "-")}</span>
-                <span class="arr-ld-count">${escapeHtml(ldText)}</span>
-                ${g.worstClass ? `<span class="arr-class-chip">${escapeHtml(g.worstClass)}</span>` : ""}
-            </div>
-            <div class="arr-card-amounts arr-group-amounts">
-                <div class="arr-amount">
-                    <span>OS (USD)</span><strong>${escapeHtml(arrFormatAmount(g.osUsd))}</strong>
-                </div>
-                <div class="arr-amount">
-                    <span>Reason Arrear</span>
-                    <strong>${g.withReason.toLocaleString()} / ${g.rows.length.toLocaleString()}</strong>
-                    <span class="arr-progress"><span style="width:${pct}%"></span></span>
-                </div>
-            </div>
-            ${reasonRow.any ? `
-            <div class="arr-card-reason ${promiseCss || "cell-followup-default"}">
-                <div class="arr-reason-text">${escapeHtml([reasonRow.ajReason, reasonRow.akSolution].filter(Boolean).join(" · ") || "-")}</div>
-                ${reasonRow.alFollowup ? `<div class="arr-reason-date"><span class="ui-ico ui-ico-calendar" aria-hidden="true"></span>${escapeHtml(formatRowDateDMY(reasonRow.alFollowup))}</div>` : ""}
-            </div>` : ""}
-            <div class="arr-card-metas">
-                ${phone ? `<a class="arr-card-meta arr-card-phone" href="tel:${escapeHtml(phoneDigits)}" data-stop><span class="ui-ico ui-ico-phone" aria-hidden="true"></span>${escapeHtml(phone)}</a>` : ""}
-                ${g.coId ? `<span class="arr-card-meta">CO ${escapeHtml(g.coId)}</span>` : ""}
-                ${g.promise ? `<span class="arr-promise ${promiseCss}">${escapeHtml(g.promise)}</span>` : ""}
-                <span class="arr-group-toggle">${escapeHtml(t(open ? "arrears.groupHide" : "arrears.groupShow"))} <span class="arr-group-chevron" aria-hidden="true">›</span></span>
-            </div>
-        </button>
-        <div class="arr-group-lds" ${open ? "" : "hidden"}>
-            ${open ? g.rows.map((r, i) => buildGroupLdRow(r, g.indexes[i])).join("") : ""}
-        </div>`;
-    return el;
-}
 
 function toggleGroup(groupEl) {
     const g = arrGroupByKey.get(groupEl.dataset.key);
     if (!g) return;
     if (arrExpandedGroups.has(g.key)) arrExpandedGroups.delete(g.key);
     else arrExpandedGroups.add(g.key);
-    groupEl.replaceWith(groupEl.tagName === "TBODY"
-        ? buildGroupTbody(g, Number(groupEl.dataset.no))
-        : buildGroupElement(g));
-    // CIF table: the spacers below follow the new height.
-    if (groupEl.tagName === "TBODY") cifVirtual.relayout();
+    groupEl.replaceWith(buildGroupTbody(g, Number(groupEl.dataset.no)));
+    cifVirtual.relayout();   // the spacers below follow the new height
 }
 
 // After a Reason Arrear save in CIF mode: recompute and redraw just the
@@ -1640,8 +1404,7 @@ function toggleGroup(groupEl) {
 function refreshGroupOf(row) {
     const key = groupKeyOf(row);
     const old = arrGroupByKey.get(key);
-    const el = (arrViewMode === "card" ? arrCardList : arrCifTable)
-        .querySelector(`.arr-group[data-key="${CSS.escape(key)}"]`);
+    const el = arrCifTable.querySelector(`.arr-group[data-key="${CSS.escape(key)}"]`);
     if (!old || !el) return false;
     const fresh = buildGroups(old.rows.map(r => r)).find(x => x.key === key);
     if (!fresh) return false;
@@ -1649,46 +1412,11 @@ function refreshGroupOf(row) {
     fresh.totalLd = old.totalLd;
     arrGroupByKey.set(key, fresh);
     arrGroups[arrGroups.indexOf(old)] = fresh;
-    el.replaceWith(el.tagName === "TBODY"
-        ? buildGroupTbody(fresh, Number(el.dataset.no))
-        : buildGroupElement(fresh));
+    el.replaceWith(buildGroupTbody(fresh, Number(el.dataset.no)));
     return true;
 }
 
-function appendMoreGroups() {
-    if (renderedGroupCount >= arrGroups.length) return;
-    const start = renderedGroupCount;
-    const end = Math.min(start + RENDER_BATCH_SIZE, arrGroups.length);
-    const inTable = arrViewMode !== "card";
-    const frag = document.createDocumentFragment();
-    for (let i = start; i < end; i++) {
-        frag.appendChild(inTable ? buildGroupTbody(arrGroups[i], i) : buildGroupElement(arrGroups[i]));
-    }
-    (inTable ? arrCifTable : arrCardList).appendChild(frag);
-    renderedGroupCount = end;
 
-    const note = document.getElementById("renderedCountNote");
-    if (note) {
-        note.textContent = renderedGroupCount < arrGroups.length
-            ? `កំពុងបង្ហាញ ${renderedGroupCount.toLocaleString()} នៃ ${arrGroups.length.toLocaleString()} CIF — រំកិលចុះក្រោមដើម្បីមើលបន្ថែម`
-            : `បង្ហាញទាំងអស់ ${arrGroups.length.toLocaleString()} CIF (${currentRows.length.toLocaleString()} LD)`;
-    }
-}
-
-function renderCifCards(rows) {
-    arrCardList.innerHTML = "";
-    renderedGroupCount = 0;
-    arrGroups = applyCifSort(buildGroups(rows));
-    arrGroupByKey = new Map(arrGroups.map(g => [g.key, g]));
-
-    if (!arrGroups.length) {
-        arrCardList.innerHTML = `<div class="arr-card-empty">${escapeHtml(t("arrears.cardNoData"))}</div>`;
-        const note = document.getElementById("renderedCountNote");
-        if (note) note.textContent = "";
-        return;
-    }
-    appendMoreGroups();
-}
 
 // ---- CIF table (table view + CIF) ----
 // Same columns as the LD table, plus OS (USD) after Loan Number. The
@@ -2018,8 +1746,7 @@ function setArrearsGroupMode(mode) {
     arrGroupMode = mode;
     try { localStorage.setItem("arr_group", mode); } catch (e) {}
     applyArrearsViewMode();
-    if (arrViewMode === "card") renderCards(currentRows);
-    else if (mode === "cif") renderCifTable(currentRows);
+    if (mode === "cif") renderCifTable(currentRows);
     else if (arrTableStale) renderTableView(currentRows);
     else {
         const note = document.getElementById("renderedCountNote");
@@ -2033,12 +1760,9 @@ document.getElementById("arrGroupLdBtn")?.addEventListener("click", () => setArr
 document.getElementById("arrGroupCifBtn")?.addEventListener("click", () => setArrearsGroupMode("cif"));
 
 function applyArrearsViewMode() {
-    document.body.classList.toggle("arr-view-card", arrViewMode === "card");
     document.body.classList.toggle("arr-group-cif", arrGroupMode === "cif");
     document.getElementById("arrGroupLdBtn")?.classList.toggle("active", arrGroupMode === "ld");
     document.getElementById("arrGroupCifBtn")?.classList.toggle("active", arrGroupMode === "cif");
-    document.getElementById("arrViewCardBtn")?.classList.toggle("active", arrViewMode === "card");
-    document.getElementById("arrViewTableBtn")?.classList.toggle("active", arrViewMode === "table");
     updateSortUi();
 }
 
@@ -2153,35 +1877,16 @@ document.querySelectorAll("[data-sort-dir]").forEach(btn => btn.addEventListener
     setCardSort({ ...state, dir: Number(btn.dataset.sortDir) });
 }));
 
-function setArrearsViewMode(mode) {
-    if (mode === arrViewMode) return;
-    arrViewMode = mode;
-    try { localStorage.setItem("arr_view", mode); } catch (e) {}
-    applyArrearsViewMode();
-    if (mode === "card") renderCards(currentRows);
-    else if (arrGroupMode === "cif") renderCifTable(currentRows);
-    else if (arrTableStale) renderTableView(currentRows);
-    else {
-        // table DOM already current — just restore its count note
-        const note = document.getElementById("renderedCountNote");
-        if (note) note.textContent = renderedCount < currentRows.length
-            ? `កំពុងបង្ហាញ ${renderedCount.toLocaleString()} នៃ ${currentRows.length.toLocaleString()} — រំកិលចុះក្រោមដើម្បីមើលបន្ថែម`
-            : `បង្ហាញទាំងអស់ ${currentRows.length.toLocaleString()}`;
-    }
-}
 
 // Print / Export PDF capture the table, so make sure it's
 // the one on screen (and up to date) first.
 function ensureTableView() {
-    setArrearsViewMode("table");
     setArrearsGroupMode("ld");
 }
 
 syncSortHeader("arrearsHeadRow", arrearsSortState);
 syncSortHeader("arrCifHeadRow", cifSortState);
 
-document.getElementById("arrViewCardBtn")?.addEventListener("click", () => setArrearsViewMode("card"));
-document.getElementById("arrViewTableBtn")?.addEventListener("click", () => setArrearsViewMode("table"));
 applyArrearsViewMode();
 
 // ========================================
@@ -2201,20 +1906,9 @@ function updateRowInTable(row) {
     const idx = currentRows.indexOf(row);
     if (idx === -1) return false; // row isn't in the currently-filtered view — nothing on screen to update
 
-    if (arrViewMode !== "card" && arrGroupMode === "cif") {
+    if (arrGroupMode === "cif") {
         arrTableStale = true;
         return refreshGroupOf(row);
-    }
-
-    if (arrViewMode === "card") {
-        // The table isn't on screen; redraw just this one card, and
-        // rebuild the table from currentRows when it's next shown.
-        arrTableStale = true;
-        if (arrGroupMode === "cif") return refreshGroupOf(row);
-        const card = arrCardList.querySelector(`.arr-card[data-index="${idx}"]`);
-        if (!card) return false;
-        card.replaceWith(buildCardElement(row, idx));
-        return true;
     }
 
     const tr = tbodyArrears.querySelector(`tr[data-index="${idx}"]`);
@@ -2537,7 +2231,6 @@ async function refreshArrears() {
         console.error(err);
         notify(err.message || "Failed to load arrears data.", "error");
         tbodyArrears.innerHTML = `<tr class="row-empty"><td colspan="34">Failed to load data</td></tr>`;
-        arrCardList.innerHTML = `<div class="arr-card-empty">Failed to load data</div>`;
         if (typeof hideAppLoading === "function") hideAppLoading();
         return;
     }
@@ -3473,22 +3166,14 @@ function revealArrearsRow(concate) {
     const idx = currentRows.indexOf(row);
     const find = () => {
         if (arrGroupMode === "cif") {
-            const host = arrViewMode === "card" ? arrCardList : arrCifTable;
-            return host?.querySelector(`.arr-group-ld[data-index="${idx}"], tr.arr-cif-ld[data-index="${idx}"]`)
-                || host?.querySelector(`.arr-group[data-key="${CSS.escape(groupKeyOf(row))}"]`);
+            return arrCifTable.querySelector(`tr.arr-cif-ld[data-index="${idx}"]`)
+                || arrCifTable.querySelector(`.arr-group[data-key="${CSS.escape(groupKeyOf(row))}"]`);
         }
-        return arrViewMode === "card"
-            ? arrCardList.querySelector(`.arr-card[data-index="${idx}"]`)
-            : tbodyArrears.querySelector(`tr[data-index="${idx}"]`);
+        return tbodyArrears.querySelector(`tr[data-index="${idx}"]`);
     };
     const more = () => {
-        if (arrGroupMode === "cif") {
-            if (renderedGroupCount >= arrGroups.length) return false;
-            appendMoreGroups();
-        } else if (arrViewMode === "card") {
-            if (renderedCardCount >= currentRows.length) return false;
-            appendMoreCards();
-        } else {
+        if (arrGroupMode === "cif") return false;
+        else {
             if (renderedCount >= currentRows.length) return false;
             appendMoreRows(true);
         }
@@ -3496,7 +3181,7 @@ function revealArrearsRow(concate) {
     };
     let el = find();
     // Tables are virtual: bring the row's part of the table into the page.
-    if (!el && arrViewMode !== "card") {
+    if (!el) {
         if (arrGroupMode === "cif") cifVirtual.reveal(arrGroups.findIndex(g => g.key === groupKeyOf(row)));
         else ldVirtual.reveal(idx);
         el = find();

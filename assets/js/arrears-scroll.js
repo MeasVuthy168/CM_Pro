@@ -10,7 +10,7 @@
 // 3. A gold vertical scrollbar on the table's right edge, like the
 //    horizontal one. Both show on computers only; phones scroll by touch.
 // Uses arrears.js globals: arrViewMode, arrGroupMode, arrGroups,
-// renderedGroupCount, appendMoreGroups.
+// renderedGroupCount.
 // ========================================
 
 (function () {
@@ -189,11 +189,6 @@
             const by = bar.getBoundingClientRect().top - topH;
             const scroller = document.body.scrollHeight > window.innerHeight + 2 ? document.body : document.scrollingElement;
             scroller.scrollBy({ top: by, behavior: "smooth" });
-        }
-        // CIF table: more customers near its own bottom (it used to grow with the page).
-        if (box === cifBox && typeof renderedGroupCount !== "undefined" && renderedGroupCount < arrGroups.length
-            && box.scrollTop + box.clientHeight >= box.scrollHeight - 400) {
-            appendMoreGroups();
         }
     }
     ldBox.addEventListener("scroll", onBoxScroll, { passive: true });
