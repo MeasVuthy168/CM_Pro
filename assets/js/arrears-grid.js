@@ -24,9 +24,9 @@
 //   column names, 2 = the first loan), the corner ◢ = everything; No is
 //   then a column like the others. Drag a column's edge to resize it
 //   (double-click: auto)
-//   right-click             Excel's menu: copy (with headers), sort, filter
-//                           by the value, hide / show columns, open the
-//                           actions, Freeze Panes
+//   right-click             Excel's menu: copy (with headers), sort,
+//                           hide / show columns, open the actions,
+//                           Freeze Panes
 //   Hidden columns (លាក់/បង្ហាញជួរឈរ) are skipped, and left out of copy
 //   and the totals.
 //
@@ -901,14 +901,6 @@
             add("sortAsc", tr("arrears.grid.ctx.sortAsc", { col }), "↑");
             add("sortDesc", tr("arrears.grid.ctx.sortDesc", { col }), "↓");
         }
-        if (key && window.ArrColFilter) {
-            if (r >= 0 && currentRows[r]) {
-                const v = cellText(r, c).trim();   // as the cell shows it (the filter keeps its own form)
-                const shown = v === "" ? tr("arrears.grid.ctx.blank") : (v.length > 24 ? v.slice(0, 23) + "…" : v);
-                add("filterVal", tr("arrears.grid.ctx.filterVal", { v: shown }), "⏷");
-            }
-            if (ArrColFilter.active().includes(key)) add("clearFilter", tr("arrears.grid.ctx.clearFilter", { col }), "✕");
-        }
         sep();
         const hideable = [];
         for (let x = R.c0; x <= R.c1; x++) if (visible(x) && !lockedCols.includes(x + 1)) hideable.push(x);
@@ -950,8 +942,6 @@
             case "sortDesc":
                 setLdSort({ key, type: th.dataset.sortType || "text", dir: id === "sortAsc" ? 1 : -1 });
                 break;
-            case "filterVal": if (currentRows[r]) ArrColFilter.only(key, ArrColFilter.valueOf(currentRows[r], key)); break;
-            case "clearFilter": ArrColFilter.drop(key); break;
             case "hide": hideCols((menu.dataset.hide || "").split(",").filter(Boolean).map(Number)); break;
             case "showAll":
                 hiddenColumns.clear();

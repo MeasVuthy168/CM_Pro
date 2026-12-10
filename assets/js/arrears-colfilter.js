@@ -276,10 +276,6 @@
         },
         values: key => [...(filters.get(key) || [])],
         remove(key) { filters.delete(key); save(); decorateHeaders(); },
-        // The right-click menu (arrears-grid.js): keep one value / drop the
-        // column's filter, and show the result.
-        only(key, value) { filters.set(key, new Set([String(value == null ? "" : value).trim()])); apply(); },
-        drop(key) { filters.delete(key); apply(); },
         clear() { filters = new Map(); save(); decorateHeaders(); },
         refresh: decorateHeaders
     };
