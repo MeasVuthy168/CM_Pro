@@ -1049,15 +1049,15 @@ function buildRowElement(row, index) {
         <td>${escapeHtml(row.loanNumber)}</td>
         <td>${escapeHtml(row.location)}</td>
         <td>${escapeHtml(formatRowDateDMY(row.disDate))}</td>
-        <td>${escapeHtml(row.prnOS)}</td>
-        <td>${escapeHtml(row.intOS)}</td>
-        <td>${escapeHtml(row.prnDue)}</td>
-        <td>${escapeHtml(row.intDue)}</td>
-        <td>${escapeHtml(row.penalty)}</td>
-        <td class="${arreaClass}">${escapeHtml(row.arreas)}</td>
-        <td>${escapeHtml(row.day)}</td>
+        <td class="arr-num">${escapeHtml(row.prnOS)}</td>
+        <td class="arr-num">${escapeHtml(row.intOS)}</td>
+        <td class="arr-num">${escapeHtml(row.prnDue)}</td>
+        <td class="arr-num">${escapeHtml(row.intDue)}</td>
+        <td class="arr-num">${escapeHtml(row.penalty)}</td>
+        <td class="arr-num ${arreaClass}">${escapeHtml(row.arreas)}</td>
+        <td class="arr-num">${escapeHtml(row.day)}</td>
         <td>${escapeHtml(row.class)}</td>
-        <td class="${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
+        <td class="arr-num ${balClass} ${balPdClass}">${escapeHtml(row.balance)}</td>
         <td class="arr-num">${escapeHtml(balanceDgText(row.balanceDg))}</td>
         <td>${escapeHtml(row.accountLoan)}</td>
         <td>${telCellHtml(row.tell)}</td>
