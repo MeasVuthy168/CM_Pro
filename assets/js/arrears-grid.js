@@ -20,8 +20,10 @@
 //   Ctrl/⌘+C                  the range as tab-separated text (pastes into Excel)
 //   a bar shows Count · Sum · Average · Min · Max of the range
 //   Headings (⋮ menu, ticked per device): letters A… over the columns
-//   (Customer = A), the No column as the row numbers, the corner ◢ =
-//   everything; drag a column's edge to resize it (double-click: auto)
+//   (No = A), Excel's row numbers in a grey gutter left of No (1 = the
+//   column names, 2 = the first loan), the corner ◢ = everything; No is
+//   then a column like the others. Drag a column's edge to resize it
+//   (double-click: auto)
 //   Hidden columns (លាក់/បង្ហាញជួរឈរ) are skipped, and left out of copy
 //   and the totals.
 //
@@ -127,7 +129,10 @@
             const isAct = !!act && act.r === r && act.c === c;
             if (isAct) td.classList.add("ag-act"); else if (td.classList.contains("ag-act")) td.classList.remove("ag-act");
         }
-        if (cells[0]) cells[0].classList.toggle("ag-rowhd", !!inRows);
+        if (cells[0]) {
+            cells[0].classList.toggle("ag-rowhd", !!inRows);
+            cells[0].classList.toggle("ag-rhfull", !!inRows && R.c0 === 0 && R.c1 === NC - 1);
+        }
     }
 
     function paint() {
@@ -136,7 +141,9 @@
             if (!el.dataset.index) continue;
             paintRow(el, Number(el.dataset.index), R);
         }
-        heads[0].classList.toggle("ag-rowhd", !!letters && !!R && R.r0 < 0 && R.c0 === 0 && R.c1 === NC - 1);
+        // Headings on: the names row's own row number (1), in the gutter.
+        heads[0].classList.toggle("ag-rowhd", !!letters && !!R && R.r0 < 0);
+        heads[0].classList.toggle("ag-rhfull", !!letters && !!R && R.r0 < 0 && R.c0 === 0 && R.c1 === NC - 1);
         heads.forEach((th, c) => {
             const inCols = !!R && c >= R.c0 && c <= R.c1;
             th.classList.toggle("ag-colhd", inCols);
@@ -159,6 +166,7 @@
     const build = ldVirtual.build;
     ldVirtual.build = i => {
         const el = build(i);
+        if (el.cells[0]) el.cells[0].dataset.rh = i + 2;   // Excel's row number (1 = the names)
         if (act) paintRow(el, i, rect());
         return el;
     };
@@ -277,8 +285,8 @@
         if (!quiet) paint();
         else {
             tbody.querySelectorAll(".ag-in, .ag-act").forEach(td => td.classList.remove("ag-in", "ag-act"));
-            tbody.querySelectorAll(".ag-rowhd").forEach(td => td.classList.remove("ag-rowhd"));
-            heads.forEach(th => th.classList.remove("ag-colhd", "ag-in", "ag-act"));
+            tbody.querySelectorAll(".ag-rowhd").forEach(td => td.classList.remove("ag-rowhd", "ag-rhfull"));
+            heads.forEach(th => th.classList.remove("ag-colhd", "ag-in", "ag-act", "ag-rowhd", "ag-rhfull"));
             if (letters) [...letters.children].forEach(th => th.classList.remove("ag-colhd", "ag-full"));
             table.classList.remove("ag-has");
             bar.hidden = true;
@@ -390,15 +398,28 @@
     }
 
     // ---------- mouse ----------
-    function cellAt(target) {
+    // Headings on, the row numbers are drawn left of the No cells (their
+    // ::before), so a point there hits the No cell: x tells them apart.
+    const inGutter = (cell, x) => !!letters && x != null && x < cell.getBoundingClientRect().left;
+
+    function cellAt(target, x) {
         const lt = target.closest && target.closest("#agLetters > th");
-        if (lt) return { r: -2, c: [...lt.parentElement.children].indexOf(lt) };
+        if (lt) {
+            const c = [...lt.parentElement.children].indexOf(lt);
+            return { r: -2, c, rh: c === 0 && inGutter(lt, x) };
+        }
         const th = target.closest && target.closest("#arrearsHeadRow > th");
-        if (th) return { r: -1, c: heads.indexOf(th) };
+        if (th) {
+            const c = heads.indexOf(th);
+            return { r: -1, c, rh: c === 0 && inGutter(th, x) };
+        }
         const td = target.closest && target.closest("#tbodyArrears tr[data-index] > td");
         if (!td) return null;
-        return { r: Number(td.parentElement.dataset.index), c: [...td.parentElement.children].indexOf(td) };
+        const c = [...td.parentElement.children].indexOf(td);
+        return { r: Number(td.parentElement.dataset.index), c, rh: c === 0 && inGutter(td, x) };
     }
+    // A press on the row numbers: No itself without Headings, the gutter with.
+    const rowHead = at => at.c === 0 && (letters ? at.rh : true);
 
     // The ↕ / ▲ / ▼ at a header's right edge (its ::after) is where a
     // mouse click sorts; the rest of the header selects the column.
@@ -492,13 +513,14 @@
         table.focus({ preventScroll: true });
         swallowHeadClick = true;
         const c = thIndex(th);
+        const gut = c === 0 && inGutter(th, e.clientX);
+        if (gut && isLetter) { selectAll(); return; }           // the corner ◢
         if (letters && !isLetter) {
             // Headings on: the letters pick columns, so the column names
-            // are a row like any other — a click picks the cell; "No" picks
-            // the whole row of names.
-            // "No" here is the names row's row number: click, Shift+click
-            // and drag like the No cells below it (whole rows).
-            if (c === 0) {
+            // are a row like any other — a click picks the cell (No too).
+            // The gutter's "1" is the names row's row number: click,
+            // Shift+click and drag like the row numbers below it.
+            if (gut) {
                 if (e.shiftKey && act) {
                     const from = wholeRows() ? anc.r : act.r;
                     anc = { r: from, c: 0 };
@@ -514,7 +536,7 @@
             paint();
             return;
         }
-        if (c === 0) { selectAll(); return; }               // "No" / the corner: everything
+        if (c === 0 && !letters) { selectAll(); return; }   // "No": everything (letter A = the No column)
         if (e.shiftKey && act) {
             const from = wholeCols() ? anc.c : act.c;
             anc = { r: -1, c: from };
@@ -564,11 +586,11 @@
         mouse = e.pointerType === "mouse";
         if (!mouse || e.button !== 0 || busy()) return;
         if (e.target.closest(".arr-gps-link")) return;
-        const at = cellAt(e.target);
+        const at = cellAt(e.target, e.clientX);
         if (!at) return;
         e.preventDefault();               // no text selection while dragging
         table.focus({ preventScroll: true });
-        if (at.c === 0) {                 // the row number: whole rows
+        if (rowHead(at)) {                // the row number: whole rows
             if (e.shiftKey && act) {
                 const from = wholeRows() ? anc.r : act.r;
                 anc = { r: Math.max(minRow(), from), c: 0 };
@@ -580,11 +602,8 @@
         }
         if (e.shiftKey && act) {
             if (!anc) anc = { ...act };
-            act = at;
-        } else {
-            anc = null;
-            act = at;
-        }
+        } else anc = null;
+        act = { r: at.r, c: at.c };
         drag = "cell";
         paint();
         hint();
@@ -593,14 +612,14 @@
     document.addEventListener("pointermove", e => {
         if (!drag || e.pointerType !== "mouse") return;
         if (sizing || !(e.buttons & 1)) { drag = false; return; }
-        const at = cellAt(document.elementFromPoint(e.clientX, e.clientY) || e.target);
+        const at = cellAt(document.elementFromPoint(e.clientX, e.clientY) || e.target, e.clientX);
         if (!at || at.c < 0) return;
         if (drag === "row") {
             const r = Math.max(minRow(), at.r);
             if (act.r === r) return;
             act = { r, c: NC - 1 };
         } else if (drag === "col") {
-            const c = Math.max(1, at.c);
+            const c = Math.max(letters ? 0 : 1, at.c);
             if (act.c === c) return;
             act = { r: n() - 1, c };
         } else {
@@ -615,8 +634,8 @@
 
     tbody.addEventListener("dblclick", e => {
         if (!mouse || busy() || e.target.closest(".arr-gps-link")) return;
-        const at = cellAt(e.target);
-        if (at && at.c > 0) open(at.r);
+        const at = cellAt(e.target, e.clientX);
+        if (at && !rowHead(at)) open(at.r);
     });
 
     // Header tooltips (computers): how to sort now.
@@ -640,7 +659,7 @@
     new MutationObserver(() => { if (busy() && act) clear(); })
         .observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
-    // ---------- headings (A, B, C… / the No column as 1, 2, 3…) ----------
+    // ---------- headings (A, B, C… over the columns, 1, 2, 3… in a gutter) ----------
     const HKEY = "arr_grid_headings";
     // 0 -> A … 25 -> Z, 26 -> AA
     function colLetter(i) {
@@ -658,9 +677,10 @@
         if (on && !letters) {
             letters = document.createElement("tr");
             letters.id = "agLetters";
+            // No = A; the corner ◢ (select all) sits in the gutter left of it.
             letters.innerHTML = heads.map((th, c) => (c === 0
-                ? `<th class="ag-corner" title="${tr("arrears.grid.selectAll")}"><span aria-hidden="true"></span></th>`
-                : `<th>${colLetter(c - 1)}</th>`)).join("");
+                ? `<th class="ag-corner">${colLetter(0)}<span aria-hidden="true" title="${tr("arrears.grid.selectAll")}"></span></th>`
+                : `<th>${colLetter(c)}</th>`)).join("");
             // Same widths as the header row below it.
             [...headRow.cells].forEach((th, c) => { if (th.style.width) letters.cells[c].style.width = th.style.width; });
             table.tHead.prepend(letters);
@@ -672,6 +692,9 @@
             table.style.removeProperty("--ag-letters-h");
         }
         table.classList.toggle("ag-headings", on);
+        heads[0].dataset.rh = "1";
+        tbody.querySelectorAll("tr[data-index]").forEach(el => { if (el.cells[0]) el.cells[0].dataset.rh = Number(el.dataset.index) + 2; });
+        if (frzCols !== 2 || frzRows) paintFreeze();
         const btn = document.getElementById("btnHeadings");
         if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
         relock();
@@ -699,6 +722,7 @@
     document.head.appendChild(frzStyle);
     const frzRowsNow = () => Math.min(frzRows, n());
     const SHADOW = "2px 0 4px rgba(0,0,0,.12)";
+    const RH_W = 46;   // the row-number gutter (--ag-rh-w in arrears.css)
 
     // What shows through a row with no background of its own: the first
     // opaque background behind the table (the card; it differs by theme).
@@ -716,10 +740,10 @@
         const BG = underBg();
         if (frzCols !== 2) {
             css.push(`#arrearsTable th:nth-child(2),#arrearsTable td:nth-child(2){box-shadow:none}`);
-            if (frzCols < 2) css.push(`#arrearsTable tbody td:nth-child(2){position:static}#arrearsTable thead th:nth-child(2){left:auto}`);
+            if (frzCols < 2) css.push(`#arrearsTable tbody td:nth-child(2){position:static}#arrearsTable#arrearsTable thead th:nth-child(2){left:auto}`);
         }
         // Left offsets from the column widths (hidden columns take none).
-        let left = 0, last = 0;
+        let left = letters ? RH_W : 0, last = 0;   // after the row-number gutter
         for (let c = 0; c < frzCols; c++) {
             if (!visible(c)) continue;
             const k = c + 1;
