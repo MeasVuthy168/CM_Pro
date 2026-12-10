@@ -4953,7 +4953,8 @@ body.arr-colf-open{ overflow:hidden; }
 [data-theme="darkgray"] #arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd::before{ background:#3a4560; color:#F5C542; }
 @media (hover:hover) and (pointer:fine){
     #arrearsTable.ag-headings #tbodyArrears tr[data-index] > td:first-child{ cursor:cell; }
-    #arrearsTable.ag-headings #arrearsHeadRow th:first-child{ cursor:cell; }
+    /* the names are cells then (the letters pick columns): Excel's white cross */
+    #arrearsTable.ag-headings #arrearsHeadRow th{ cursor:cell; }
     #arrearsTable.ag-headings thead #agLetters th:first-child{ cursor:s-resize; }
 }
 @media print{
