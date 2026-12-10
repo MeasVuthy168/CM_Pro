@@ -58,7 +58,7 @@ const COL = {
     TOTAL_BALANCE: 40
 };
 
-const t = (key) => (window.CMI18n ? CMI18n.t(key) : key);
+const t = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
 
 const DIGITAL_PRODUCTS = [
     "Advance Salary Loan",
@@ -145,12 +145,41 @@ let selectedRow = null;  // the loan last opened in Work to complete (highlighte
 // ========================================
 // Remembered per device ("arr_sort_ld"), shared by the LD table header
 // and the card-view Sort sheet.
+// Several levels (Excel's "Sort by … then by …"): { key, type, dir,
+// then: [{ key, type, dir }, …] } — Shift+click a header's ↕ adds the
+// next level.
+const okLevel = v => v && typeof v.key === "string" && (v.dir === 1 || v.dir === -1);
 function loadSortState(storageKey) {
     try {
         const v = JSON.parse(localStorage.getItem(storageKey) || "null");
-        if (v && typeof v.key === "string" && (v.dir === 1 || v.dir === -1)) return { key: v.key, type: v.type || "text", dir: v.dir };
+        if (okLevel(v)) {
+            const then = Array.isArray(v.then) ? v.then.filter(okLevel).map(l => ({ key: l.key, type: l.type || "text", dir: l.dir })) : [];
+            return { key: v.key, type: v.type || "text", dir: v.dir, then };
+        }
     } catch (e) {}
     return { key: null, type: null, dir: 1 };
+}
+function sortLevels(state) {
+    return state && state.key ? [{ key: state.key, type: state.type, dir: state.dir }, ...(state.then || [])] : [];
+}
+function stateFromLevels(levels) {
+    if (!levels.length) return null;
+    const [first, ...then] = levels;
+    return { ...first, then };
+}
+// A header's ↕ was clicked: plain click — that column alone (▲, ▼, off);
+// Shift+click — add it as the next level, flip it, then take it out.
+function nextSortState(state, key, type, shift) {
+    const levels = sortLevels(state);
+    if (!shift || !levels.length) {
+        if (state.key !== key || levels.length > 1) return { key, type, dir: 1, then: [] };
+        return state.dir === 1 ? { key, type, dir: -1, then: [] } : null;
+    }
+    const i = levels.findIndex(l => l.key === key);
+    if (i < 0) levels.push({ key, type, dir: 1 });
+    else if (levels[i].dir === 1) levels[i] = { ...levels[i], dir: -1 };
+    else levels.splice(i, 1);
+    return stateFromLevels(levels);
 }
 let arrearsSortState = loadSortState("arr_sort_ld");
 
@@ -180,9 +209,15 @@ function arrearsCompareForSort(a, b, type) {
 }
 
 function applyArrearsSort(rows) {
-    if (!arrearsSortState.key) return rows.slice();
-    const { key, dir, type } = arrearsSortState;
-    return rows.slice().sort((a, b) => dir * arrearsCompareForSort(a[key], b[key], type));
+    const levels = sortLevels(arrearsSortState);
+    if (!levels.length) return rows.slice();
+    return rows.slice().sort((a, b) => {
+        for (const { key, type, dir } of levels) {
+            const d = arrearsCompareForSort(a[key], b[key], type);
+            if (d) return dir * d;
+        }
+        return 0;
+    });
 }
 
 document.getElementById("arrearsHeadRow")?.addEventListener("click", (e) => {
@@ -190,26 +225,25 @@ document.getElementById("arrearsHeadRow")?.addEventListener("click", (e) => {
     const th = e.target.closest("th[data-sort-key]");
     if (!th) return;
 
-    const key = th.dataset.sortKey;
-    const type = th.dataset.sortType || "text";
-    if (arrearsSortState.key !== key) setLdSort({ key, type, dir: 1 });
-    else if (arrearsSortState.dir === 1) setLdSort({ key, type, dir: -1 });
-    else setLdSort(null);
+    setLdSort(nextSortState(arrearsSortState, th.dataset.sortKey, th.dataset.sortType || "text", e.shiftKey));
 });
 
 // ▲ / ▼ on whichever header matches the state (the card Sort sheet can
 // set a key the table has no column for, e.g. OS (USD) — then none).
 function syncSortHeader(headRowId, state) {
+    const levels = sortLevels(state);
     document.querySelectorAll(`#${headRowId} th[data-sort-key]`).forEach(h => {
         h.classList.remove("arrears-sort-asc", "arrears-sort-desc");
-        if (state.key && h.dataset.sortKey === state.key) {
-            h.classList.add(state.dir === 1 ? "arrears-sort-asc" : "arrears-sort-desc");
-        }
+        delete h.dataset.sortN;
+        const i = levels.findIndex(l => l.key === h.dataset.sortKey);
+        if (i < 0) return;
+        h.classList.add(levels[i].dir === 1 ? "arrears-sort-asc" : "arrears-sort-desc");
+        if (levels.length > 1) h.dataset.sortN = i + 1;   // ▲1 ▼2 …
     });
 }
 
 function setLdSort(state) {
-    arrearsSortState = state || { key: null, type: null, dir: 1 };
+    arrearsSortState = state ? { ...state, then: state.then || [] } : { key: null, type: null, dir: 1 };
     try {
         if (arrearsSortState.key) localStorage.setItem("arr_sort_ld", JSON.stringify(arrearsSortState));
         else localStorage.removeItem("arr_sort_ld");
@@ -1591,32 +1625,39 @@ function cifGroupSortValue(g, key, type) {
 }
 
 function applyCifSort(groups) {
-    const { key, type, dir } = cifSortState;
-    if (!key) return groups;
+    const levels = sortLevels(cifSortState);
+    if (!levels.length) return groups;
     groups.forEach(g => {
         const pairs = g.rows.map((r, i) => [r, g.indexes[i]]);
-        pairs.sort((a, b) => dir * arrearsCompareForSort(a[0][key], b[0][key], type));
+        pairs.sort((a, b) => {
+            for (const { key, type, dir } of levels) {
+                const d = arrearsCompareForSort(a[0][key], b[0][key], type);
+                if (d) return dir * d;
+            }
+            return 0;
+        });
         g.rows = pairs.map(p => p[0]);
         g.indexes = pairs.map(p => p[1]);
     });
-    const groupType = key === "loanNumber" ? "number" : type;
-    return groups.slice().sort((a, b) =>
-        dir * arrearsCompareForSort(cifGroupSortValue(a, key, type), cifGroupSortValue(b, key, type), groupType));
+    return groups.slice().sort((a, b) => {
+        for (const { key, type, dir } of levels) {
+            const groupType = key === "loanNumber" ? "number" : type;
+            const d = arrearsCompareForSort(cifGroupSortValue(a, key, type), cifGroupSortValue(b, key, type), groupType);
+            if (d) return dir * d;
+        }
+        return 0;
+    });
 }
 
 document.getElementById("arrCifHeadRow")?.addEventListener("click", (e) => {
     if (e.target.closest(".arr-colf-btn")) return; // its filter, not a sort
     const th = e.target.closest("th[data-sort-key]");
     if (!th) return;
-    const key = th.dataset.sortKey;
-    const type = th.dataset.sortType || "text";
-    if (cifSortState.key !== key) setCifSort({ key, type, dir: 1 });
-    else if (cifSortState.dir === 1) setCifSort({ key, type, dir: -1 });
-    else setCifSort(null);
+    setCifSort(nextSortState(cifSortState, th.dataset.sortKey, th.dataset.sortType || "text", e.shiftKey));
 });
 
 function setCifSort(state) {
-    cifSortState = state || { key: null, type: null, dir: 1 };
+    cifSortState = state ? { ...state, then: state.then || [] } : { key: null, type: null, dir: 1 };
     try {
         if (cifSortState.key) localStorage.setItem("arr_sort_cif", JSON.stringify(cifSortState));
         else localStorage.removeItem("arr_sort_cif");
@@ -2556,6 +2597,44 @@ function exportPdf() {
             title: EXPORT_TITLE,
             cols: upToMinistry(ldExportCols(rows)),
             rows
+        });
+    });
+}
+
+// Right-click → Export selection (arrears-grid.js): the rows of the
+// selected range, only its columns (table column indexes — the export
+// columns are in the table's order; null = all), same colours and
+// formats as Export Excel. LD: items are currentRows indexes, the
+// No column keeps the table's numbers. CIF: items are customers (the
+// CIF sheet), with their LDs on a second sheet.
+function arrExportSelection(kind, items, colIdx) {
+    if (!items.length) return;
+    const pick = cols => (colIdx ? colIdx.filter(c => c < cols.length).map(c => cols[c]) : cols);
+    // No keeps the table's own numbers (the export numbers its rows 1, 2 …)
+    const keepNo = (cols, noOf) => cols.map(c => (c.label === "No" ? { ...c, value: r => noOf.get(r) } : c));
+    return runExport(exportL("កំពុងបង្កើតឯកសារ Excel...", "Creating the Excel file..."), onProgress => {
+        const info = exportInfoLines(currentRows);
+        const base = buildExportFilename();
+        if (kind === "cif") {
+            const groups = items.map(i => arrGroups[i]).filter(Boolean);
+            const rows = groups.flatMap(g => g.rows);
+            const noOf = new Map(groups.map(g => [g, arrGroups.indexOf(g) + 1]));
+            const cifCols = keepNo(pick(cifExportCols()), noOf);
+            // CIF column k is LD column k, or k-1 after OS (USD) (index 3)
+            const ldIdx = colIdx ? colIdx.filter(c => c !== 3).map(c => (c > 3 ? c - 1 : c)) : null;
+            const ldAll = ldExportCols(rows);
+            const ldCols = ldIdx ? ldIdx.filter(c => c < ldAll.length).map(c => ldAll[c]) : ldAll;
+            const sheets = [{ name: "CIF", title: `${EXPORT_TITLE} — CIF`, info, cols: cifCols.length ? cifCols : cifExportCols(), rows: groups }];
+            if (ldCols.length) sheets.push({ name: "LD", title: EXPORT_TITLE, info, cols: ldCols, rows });
+            return ArrExport.excel({ filename: `${base.replace(/^Arrear_/, "Arrear_CIF_")}_selection.xlsx`, onProgress, sheets });
+        }
+        const rows = items.map(i => currentRows[i]).filter(Boolean);
+        const noOf = new Map(items.map(i => [currentRows[i], i + 1]));
+        const cols = keepNo(pick(ldExportCols(rows)), noOf);
+        return ArrExport.excel({
+            filename: `${base}_selection.xlsx`,
+            onProgress,
+            sheets: [{ name: "LD", title: EXPORT_TITLE, info, cols: cols.length ? cols : ldExportCols(rows), rows }]
         });
     });
 }
@@ -3617,6 +3696,109 @@ function renderColumnsPicker() {
 }
 
 applyHiddenColumns(); // restore saved column visibility on page load
+
+// ========================================
+// SAVED VIEWS — a named layout of the table: hidden columns, sort levels
+// (LD and CIF), and from arrears-grid.js column widths, frozen panes and
+// Headings. Kept on this device ("arr_views"), newest first.
+// ========================================
+const VIEWS_KEY = "arr_views";
+const VIEWS_MAX = 20;
+const viewsBackdrop = document.getElementById("viewsBackdrop");
+function loadViews() {
+    try {
+        const v = JSON.parse(localStorage.getItem(VIEWS_KEY) || "[]");
+        return Array.isArray(v) ? v.filter(x => x && typeof x.name === "string") : [];
+    } catch (e) { return []; }
+}
+function saveViews(list) {
+    try { localStorage.setItem(VIEWS_KEY, JSON.stringify(list.slice(0, VIEWS_MAX))); } catch (e) {}
+}
+function currentView(name) {
+    return {
+        name,
+        at: Date.now(),
+        hidden: Array.from(hiddenColumns),
+        ldSort: arrearsSortState.key ? arrearsSortState : null,
+        cifSort: cifSortState.key ? cifSortState : null,
+        grid: window.ArrGrid?.snapshot ? ArrGrid.snapshot() : null,
+    };
+}
+function applyView(v) {
+    hiddenColumns = new Set((v.hidden || []).filter(n => Number.isInteger(n)));
+    saveHiddenColumns(hiddenColumns);
+    applyHiddenColumns();
+    window.ArrGrid?.restore?.(v.grid);
+    // one render for both sorts
+    arrearsSortState = v.ldSort && v.ldSort.key ? { ...v.ldSort, then: v.ldSort.then || [] } : { key: null, type: null, dir: 1 };
+    setCifSort(v.cifSort && v.cifSort.key ? v.cifSort : null);   // renders
+    setLdSort(arrearsSortState.key ? arrearsSortState : null);   // renders with the LD order
+}
+function renderViewsList() {
+    const list = document.getElementById("viewsList");
+    const views = loadViews();
+    if (!views.length) {
+        list.innerHTML = `<div class="arr-views-empty">${escapeHtml(t("arrears.views.empty"))}</div>`;
+        return;
+    }
+    list.innerHTML = views.map((v, i) => {
+        const bits = [];
+        if (v.hidden && v.hidden.length) bits.push(t("arrears.views.hiddenN", { n: v.hidden.length }));
+        const lv = sortLevels(v.ldSort || {}).length;
+        if (lv) bits.push(t("arrears.views.sortN", { n: lv }));
+        const f = v.grid && v.grid.ld && v.grid.ld.freeze;
+        if (f && (f.cols !== 2 || f.rows)) bits.push("❄");
+        return `<div class="arr-view-item">
+            <button type="button" class="arr-view-apply" data-view="${i}"><b>${escapeHtml(v.name)}</b><small>${escapeHtml(bits.join(" · "))}</small></button>
+            <button type="button" class="arr-view-del" data-del="${i}" aria-label="${escapeHtml(t("arrears.views.delete"))}" title="${escapeHtml(t("arrears.views.delete"))}">✕</button>
+        </div>`;
+    }).join("");
+}
+function openViews() {
+    document.getElementById("arrearsMenuDropdown")?.classList.remove("show");
+    renderViewsList();
+    viewsBackdrop.classList.add("show");
+}
+function closeViews() { viewsBackdrop.classList.remove("show"); }
+document.getElementById("btnViews")?.addEventListener("click", openViews);
+document.getElementById("btnViewsClose")?.addEventListener("click", closeViews);
+document.getElementById("btnViewsCloseX")?.addEventListener("click", closeViews);
+viewsBackdrop?.addEventListener("click", e => { if (e.target === viewsBackdrop) closeViews(); });
+document.getElementById("viewSaveForm")?.addEventListener("submit", e => {
+    e.preventDefault();
+    const input = document.getElementById("viewName");
+    const name = input.value.trim().slice(0, 40);
+    if (!name) return;
+    // the same name: replaced (moves to the top)
+    const views = loadViews().filter(v => v.name !== name);
+    views.unshift(currentView(name));
+    saveViews(views);
+    input.value = "";
+    renderViewsList();
+    notify(t("arrears.views.saved", { name }), "success");
+});
+document.getElementById("viewsList")?.addEventListener("click", e => {
+    const del = e.target.closest("[data-del]");
+    if (del) {
+        const views = loadViews();
+        views.splice(Number(del.dataset.del), 1);
+        saveViews(views);
+        renderViewsList();
+        return;
+    }
+    const btn = e.target.closest("[data-view]");
+    if (!btn) return;
+    const v = loadViews()[Number(btn.dataset.view)];
+    if (!v) return;
+    closeViews();
+    applyView(v);
+    notify(t("arrears.views.applied", { name: v.name }), "success");
+});
+document.getElementById("btnViewDefault")?.addEventListener("click", () => {
+    closeViews();
+    applyView({ hidden: [], ldSort: null, cifSort: null, grid: { headings: true, ld: null, cif: null } });
+    notify(t("arrears.views.applied", { name: t("arrears.views.default") }), "success");
+});
 
 const columnsBackdrop = document.getElementById("columnsBackdrop");
 

@@ -251,6 +251,7 @@ No Internet Connection
 <button id="btnFullscreen"><img src="/CM_Pro/assets/icons/arrear/fullscreen.svg" alt="" class="menu-icon"><span data-i18n="arrears.fullscreen">Fullscreen</span></button>
 <button id="btnArrChart"><img src="/CM_Pro/assets/icons/arrear/chart.svg" alt="" class="menu-icon"><span data-i18n="arrears.chart.menu">គំនូសតាង</span></button>
 <button id="btnColumns"><img src="/CM_Pro/assets/icons/arrear/columns.png" alt="" class="menu-icon"><span data-i18n="arrears.menuColumns">លាក់/បង្ហាញជួរឈរ</span></button>
+<button id="btnViews"><span class="ag-menu-ico" aria-hidden="true">▤</span><span data-i18n="arrears.views.menu">View ដែលបានរក្សាទុក</span></button>
 <button id="btnHeadings" class="ag-menu-pc" aria-pressed="false"><span class="ag-tick" aria-hidden="true"></span><span data-i18n="arrears.grid.headings">បង្ហាញ Headings (A, B, C… / 1, 2, 3…)</span></button>
 <button id="btnResetWidths" class="ag-menu-pc"><span class="ag-menu-ico" aria-hidden="true">↔</span><span data-i18n="arrears.grid.resetWidths">កំណត់ទទឹងជួរឈរឡើងវិញ</span></button>
 <button id="btnFreeze" class="ag-menu-pc"><span class="ag-menu-ico" aria-hidden="true">❄</span><span data-i18n="arrears.grid.freeze">បង្កកផ្ទាំង (Freeze Panes)</span></button>
@@ -560,6 +561,31 @@ No Internet Connection
 <ul id="arrChartBars" class="arr-chart-bars"></ul>
 <button type="button" id="arrChartShowAll" class="arr-chart-showall arr-chart-noshot" hidden></button>
 <div class="arr-chart-tablewrap"><table id="arrChartTable" class="arr-chart-table"></table></div>
+</div>
+</div>
+</div>
+
+<!-- ========================= -->
+<!-- SAVED VIEWS (arrears.js): name the table's layout — hidden columns,
+     sort levels, column widths, frozen panes, Headings — and switch
+     back to it later. Kept on this device. -->
+<!-- ========================= -->
+
+<div id="viewsBackdrop" class="reason-backdrop">
+<div id="viewsCard" class="reason-card noreason-card" role="dialog" aria-modal="true" aria-labelledby="viewsTitle">
+<div class="outarea-sticky-header">
+<div class="reason-title" id="viewsTitle" style="margin:0;" data-i18n="arrears.views.menu">View ដែលបានរក្សាទុក</div>
+<button type="button" id="btnViewsCloseX" class="outarea-close-x" aria-label="បិទ" data-i18n-aria-label="common.close">✕</button>
+</div>
+<div class="reason-subtitle" data-i18n="arrears.views.hint">រក្សាទុករបៀបតារាង (ជួរឈរលាក់, ការតម្រៀប, ទទឹងជួរឈរ, ការបង្កក, Headings) ហើយត្រឡប់មកវិញពេលក្រោយ។ រក្សាទុកលើឧបករណ៍នេះតែប៉ុណ្ណោះ។</div>
+<form class="arr-view-save" id="viewSaveForm" autocomplete="off">
+<input type="text" id="viewName" maxlength="40" required data-i18n-placeholder="arrears.views.namePh" placeholder="ឈ្មោះ View">
+<button type="submit" id="btnViewSave" data-i18n="arrears.views.save">រក្សាទុក</button>
+</form>
+<div id="viewsList" class="arr-views-list"></div>
+<div class="reason-actions">
+<button type="button" id="btnViewDefault" data-i18n="arrears.views.default">របៀបដើម</button>
+<button type="button" id="btnViewsClose" data-i18n="common.close">Close</button>
 </div>
 </div>
 </div>
