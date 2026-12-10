@@ -621,40 +621,19 @@ No Internet Connection
 <!-- TABLE -->
 <!-- ========================= -->
 
-<!-- RESULTS TOOLBAR — count + card / table toggle (same pattern as
-     Spot Check / Customer Search, remembered in localStorage "arr_view") -->
+<!-- RESULTS TOOLBAR — count + the LD / CIF switch (the card view was removed) -->
 <div class="arr-results-bar">
 <div class="rendered-count-note" id="renderedCountNote"></div>
 <div class="arr-results-tools">
 <button type="button" class="arr-fs-exit" id="btnExitFullscreen" aria-label="Exit fullscreen" data-i18n-aria-label="arrears.exitFullscreenAria">✕ <span data-i18n="arrears.exitFullscreen">ចេញ</span></button>
-<!-- LD = one card per loan, CIF = one card per customer (card view only) -->
+<!-- LD = one row per loan, CIF = one row per customer (its LDs open under it) -->
 <div class="arr-group-switch" role="group" aria-label="LD / CIF">
 <button type="button" class="arr-group-btn" id="arrGroupLdBtn">LD</button>
 <button type="button" class="arr-group-btn" id="arrGroupCifBtn">CIF</button>
 </div>
-<!-- Sort for the card views (the tables sort from their headers) -->
-<button type="button" class="arr-view-btn arr-sort-btn" id="arrSortBtn" aria-label="តម្រៀប" data-i18n-aria-label="arrears.sortBtn">
-<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5"/><path d="M17 20V4M13.5 16.5 17 20l3.5-3.5"/></svg>
-</button>
-<div class="arr-view-toggle">
-<button type="button" class="arr-view-btn" id="arrViewCardBtn" data-view="card" aria-label="Card view" data-i18n-aria-label="customers.viewCardAria">
-<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
-</button>
-<button type="button" class="arr-view-btn" id="arrViewTableBtn" data-view="table" aria-label="Table view" data-i18n-aria-label="arrears.viewTableAria">
-<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-</button>
-</div>
 </div>
 </div>
 
-<!-- Active card sort: tap the label to change it, ✕ for default order -->
-<div class="arr-sort-chip-row" id="arrSortChipRow" hidden>
-<button type="button" class="arr-sort-chip" id="arrSortChip"></button>
-<button type="button" class="arr-sort-chip-x" id="arrSortChipX" aria-label="លំនាំដើម" data-i18n-aria-label="arrears.sortDefault"><span class="ui-ico ui-ico-close" aria-hidden="true"></span></button>
-</div>
-
-<!-- CARD VIEW (arrears.js renderCards) -->
-<div id="arrCardList" class="arr-card-list"></div>
 
 <!-- CIF TABLE (table view + CIF switch) — one <tbody> per customer:
      a summary row, plus the customer's LD rows when expanded -->

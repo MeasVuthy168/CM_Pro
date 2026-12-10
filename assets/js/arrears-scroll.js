@@ -10,7 +10,7 @@
 // 3. A gold vertical scrollbar on the table's right edge, like the
 //    horizontal one. Both show on computers only; phones scroll by touch.
 // Uses arrears.js globals: arrViewMode, arrGroupMode, arrGroups,
-// renderedGroupCount, appendMoreGroups.
+// renderedGroupCount.
 // ========================================
 
 (function () {
@@ -190,11 +190,6 @@
             const scroller = document.body.scrollHeight > window.innerHeight + 2 ? document.body : document.scrollingElement;
             scroller.scrollBy({ top: by, behavior: "smooth" });
         }
-        // CIF table: more customers near its own bottom (it used to grow with the page).
-        if (box === cifBox && typeof renderedGroupCount !== "undefined" && renderedGroupCount < arrGroups.length
-            && box.scrollTop + box.clientHeight >= box.scrollHeight - 400) {
-            appendMoreGroups();
-        }
     }
     ldBox.addEventListener("scroll", onBoxScroll, { passive: true });
     cifBox?.addEventListener("scroll", onBoxScroll, { passive: true });
@@ -254,8 +249,8 @@
         const ws = ths.map((th, i) => { const w = th.getBoundingClientRect().width; return w > 0 ? Math.ceil(w) + (i ? 8 : 2) : 0; });
         extra.forEach(el => el.node.remove());
         if (!ws.some(w => w > 0)) return;
-        // Widths the user dragged (LD table, arrears-grid.js) win.
-        const user = table.id === "arrearsTable" && window.ArrGrid?.colWidth;
+        // Widths the user dragged (arrears-grid.js, each table its own) win.
+        const user = window.ArrGrid?.colWidth ? key => ArrGrid.colWidth(key, table) : null;
         ths.forEach((th, i) => {
             const u = user && ws[i] > 0 ? user(th.dataset.sortKey) : 0;
             if (u) ws[i] = u;

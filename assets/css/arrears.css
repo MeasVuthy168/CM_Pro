@@ -4777,31 +4777,31 @@ body.arr-colf-open{ overflow:hidden; }
 .arr-chart-sheet .arr-fchips[hidden], .arr-chart-legend[hidden], .arr-chart-showall[hidden]{ display:none; }
 .arr-chart-shot-sub{ font-size:13px; font-weight:700; color:#3987E5; margin-top:3px; }
 
-/* ===== LD table like Excel on computers (arrears-grid.js) =====
+/* ===== LD and CIF tables like Excel on computers (arrears-grid.js) =====
    A tint over the cell's own colour (class / promise colours stay),
    a gold box on the active cell, the row number and column header
    lit for the range, and the totals bar at the bottom. */
-#arrearsTable.ag-grid:focus{ outline:none; }
-#tbodyArrears td.ag-in{
+:is(#arrearsTable,#arrCifTable).ag-grid:focus{ outline:none; }
+:is(#arrearsTable,#arrCifTable) tbody td.ag-in{
     background-image:linear-gradient(rgba(37,99,235,.16),rgba(37,99,235,.16));
 }
-#tbodyArrears td.ag-act{
+:is(#arrearsTable,#arrCifTable) tbody td.ag-act{
     outline:2px solid #D4A017;
     outline-offset:-2px;
     background-image:none;
 }
-#arrearsTable:not(:focus) #tbodyArrears td.ag-act{ outline-color:#9ca3af; }
-#arrearsTable:not(.ag-headings) #tbodyArrears td.ag-rowhd{
+:is(#arrearsTable,#arrCifTable):not(:focus) tbody td.ag-act{ outline-color:#9ca3af; }
+:is(#arrearsTable,#arrCifTable):not(.ag-headings) tbody td.ag-rowhd{
     background-image:linear-gradient(rgba(212,160,23,.35),rgba(212,160,23,.35));
     font-weight:700;
 }
-#arrearsTable thead th.ag-colhd{
+:is(#arrearsTable,#arrCifTable) thead th.ag-colhd{
     box-shadow:inset 0 -3px 0 #D4A017;
     color:#fff;
 }
 @media (hover:hover) and (pointer:fine){
-    #tbodyArrears tr[data-index] > td{ cursor:cell; }
-    #tbodyArrears tr[data-index] > td:first-child{ cursor:e-resize; }
+    :is(#arrearsTable,#arrCifTable) tbody tr > td{ cursor:cell; }
+    :is(#arrearsTable,#arrCifTable) tbody tr > td:first-child{ cursor:e-resize; }
 }
 .ag-bar{
     position:fixed;
@@ -4821,7 +4821,7 @@ body.arr-colf-open{ overflow:hidden; }
 }
 .ag-bar[hidden]{ display:none; }
 .ag-bar b{ color:#F5C542; font-weight:700; font-variant-numeric:tabular-nums; }
-@media print{ .ag-bar{ display:none !important; } #tbodyArrears td.ag-in, #tbodyArrears td.ag-rowhd{ background-image:none; } #tbodyArrears td.ag-act{ outline:none; } }
+@media print{ .ag-bar{ display:none !important; } :is(#arrearsTable,#arrCifTable) tbody td.ag-in, :is(#arrearsTable,#arrCifTable) tbody td.ag-rowhd{ background-image:none; } :is(#arrearsTable,#arrCifTable) tbody td.ag-act{ outline:none; } }
 
 /* Phones: Tell cell calls on tap (arrears.js telCellHtml); the
    multi-select bar shows the picked loans' totals per currency. */
@@ -4838,23 +4838,23 @@ body.arr-colf-open{ overflow:hidden; }
 
 /* The header row in a range (arrears-grid.js): a gold tint over the
    navy, and the gold box when it holds the active cell. */
-#arrearsTable thead th.ag-in{
+:is(#arrearsTable,#arrCifTable) thead th.ag-in{
     background-image:linear-gradient(rgba(245,197,66,.28),rgba(245,197,66,.28));
 }
-#arrearsTable thead th.ag-act{
+:is(#arrearsTable,#arrCifTable) thead th.ag-act{
     outline:2px solid #F5C542;
     outline-offset:-2px;
     background-image:none;
 }
-#arrearsTable:not(:focus) thead th.ag-act{ outline-color:#9ca3af; }
-@media print{ #arrearsTable thead th.ag-in{ background-image:none; } #arrearsTable thead th.ag-act{ outline:none; } }
+:is(#arrearsTable,#arrCifTable):not(:focus) thead th.ag-act{ outline-color:#9ca3af; }
+@media print{ :is(#arrearsTable,#arrCifTable) thead th.ag-in{ background-image:none; } :is(#arrearsTable,#arrCifTable) thead th.ag-act{ outline:none; } }
 
 /* Computers: a header selects its column (arrears-grid.js); only the
    ↕ / ▲ / ▼ at its right edge sorts — a bigger target, its own cursor. */
 @media (hover:hover) and (pointer:fine){
-    #arrearsTable thead th, #arrearsTable thead th[data-sort-key]{ cursor:s-resize; }
-    #arrearsTable thead th:first-child{ cursor:se-resize; }
-    #arrearsTable thead th[data-sort-key]::after{
+    :is(#arrearsTable,#arrCifTable) thead th, :is(#arrearsTable,#arrCifTable) thead th[data-sort-key]{ cursor:s-resize; }
+    :is(#arrearsTable,#arrCifTable) thead th:first-child{ cursor:se-resize; }
+    :is(#arrearsTable,#arrCifTable) thead th[data-sort-key]::after{
         cursor:pointer;
         right:2px;
         padding:6px 4px;
@@ -4863,8 +4863,8 @@ body.arr-colf-open{ overflow:hidden; }
         transform:translateY(-50%);
         line-height:1;
     }
-    #arrearsTable thead th[data-sort-key]:hover::after{ opacity:1; background:rgba(255,255,255,.14); }
-    #arrearsTable thead .arr-colf-btn{ cursor:pointer; }
+    :is(#arrearsTable,#arrCifTable) thead th[data-sort-key]:hover::after{ opacity:1; background:rgba(255,255,255,.14); }
+    :is(#arrearsTable,#arrCifTable) thead .arr-colf-btn{ cursor:pointer; }
 }
 
 /* ===== Excel-style Headings (arrears-grid.js, computers) =====
@@ -4885,7 +4885,7 @@ body.arr-colf-open{ overflow:hidden; }
 
 /* The letters row: Excel grey, sticky on top; the column names stick
    just under it. The corner (over No) = select all. */
-#arrearsTable thead #agLetters th{
+:is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th{
     top:0;
     background:#E9ECF1;
     color:#3f4654;
@@ -4896,38 +4896,38 @@ body.arr-colf-open{ overflow:hidden; }
     padding:3px 4px;
     z-index:1;
 }
-#arrearsTable thead #agLetters th:first-child,
-#arrearsTable thead #agLetters th:nth-child(2){ z-index:3; background:#E9ECF1; }
-#arrearsTable thead #agLetters th.ag-colhd{ background:#D3D8E2; color:#1A2E57; box-shadow:inset 0 -2px 0 #D4A017; }
-#arrearsTable thead #agLetters th.ag-full{ background:#1A2E57; color:#F5C542; }
-#arrearsTable thead #agLetters .ag-corner span{
+:is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th:first-child,
+:is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th:nth-child(2){ z-index:3; background:#E9ECF1; }
+:is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th.ag-colhd{ background:#D3D8E2; color:#1A2E57; box-shadow:inset 0 -2px 0 #D4A017; }
+:is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th.ag-full{ background:#1A2E57; color:#F5C542; }
+:is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) .ag-corner span{
     position:absolute; left:-15px; bottom:3px; z-index:1;
     border-style:solid; border-width:0 0 9px 9px;
     border-color:transparent transparent #9aa1ad transparent;
 }
-#arrearsTable thead #agLetters .ag-corner span:hover{ border-bottom-color:#1A2E57; }
-#arrearsTable.ag-headings #arrearsHeadRow th{ top:var(--ag-letters-h, 0px); }
-[data-theme="dark"] #arrearsTable thead #agLetters th,
-[data-theme="darkgray"] #arrearsTable thead #agLetters th{ background:#2a3142; color:#c9d1e0; border-color:#3a4358; }
-[data-theme="dark"] #arrearsTable thead #agLetters th.ag-colhd,
-[data-theme="darkgray"] #arrearsTable thead #agLetters th.ag-colhd{ background:#3a4560; color:#F5C542; }
+:is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) .ag-corner span:hover{ border-bottom-color:#1A2E57; }
+:is(#arrearsTable,#arrCifTable).ag-headings :is(#arrearsHeadRow,#arrCifHeadRow) th{ top:var(--ag-letters-h, 0px); }
+[data-theme="dark"] :is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th,
+[data-theme="darkgray"] :is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th{ background:#2a3142; color:#c9d1e0; border-color:#3a4358; }
+[data-theme="dark"] :is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th.ag-colhd,
+[data-theme="darkgray"] :is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th.ag-colhd{ background:#3a4560; color:#F5C542; }
 
 /* Excel's row numbers (1 = the column names, 2 = the first loan): a
    grey gutter drawn left of the No cells (their ::before, data-rh),
    so no column is added and every nth-child rule stays. The table
    moves right to make room; No / Customer stick after the gutter. */
-#arrearsTable.ag-headings{ --ag-rh-w:46px; margin-left:var(--ag-rh-w); }
-#arrearsTable.ag-headings th:first-child,
-#arrearsTable.ag-headings td:first-child{ left:var(--ag-rh-w); }
-#arrearsTable.ag-headings th:nth-child(2),
-#arrearsTable.ag-headings td:nth-child(2){ left:calc(44px + var(--ag-rh-w)); }
-#arrearsTable.ag-headings #tbodyArrears td:first-child::before,
-#arrearsTable.ag-headings thead th:first-child::before{
+:is(#arrearsTable,#arrCifTable).ag-headings{ --ag-rh-w:46px; margin-left:var(--ag-rh-w); }
+:is(#arrearsTable,#arrCifTable).ag-headings th:first-child,
+:is(#arrearsTable,#arrCifTable).ag-headings td:first-child{ left:var(--ag-rh-w); }
+:is(#arrearsTable,#arrCifTable).ag-headings th:nth-child(2),
+:is(#arrearsTable,#arrCifTable).ag-headings td:nth-child(2){ left:calc(var(--ag-no-w,44px) + var(--ag-rh-w)); }
+:is(#arrearsTable,#arrCifTable).ag-headings tbody td:first-child::before,
+:is(#arrearsTable,#arrCifTable).ag-headings thead th:first-child::before{
     content:attr(data-rh);
     position:absolute;
     top:-1px; bottom:-1px;
     left:calc(-1px - var(--ag-rh-w));
-    width:var(--ag-rh-w);
+    width:calc(var(--ag-rh-w) + 1px);   /* +1: no gap where a table has no left cell border (CIF) */
     box-sizing:border-box;
     display:flex; align-items:center; justify-content:center;
     background:#E9ECF1;
@@ -4938,40 +4938,40 @@ body.arr-colf-open{ overflow:hidden; }
     text-align:center;
     cursor:e-resize;
 }
-#arrearsTable.ag-headings thead #agLetters th:first-child::before{ content:""; cursor:se-resize; }
-#arrearsTable.ag-headings #tbodyArrears td.ag-rowhd::before,
-#arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd::before{ background:#D3D8E2; color:#1A2E57; box-shadow:inset -2px 0 0 #D4A017; }
-#arrearsTable.ag-headings #tbodyArrears td.ag-rhfull::before,
-#arrearsTable.ag-headings #arrearsHeadRow th.ag-rhfull::before{ background:#1A2E57; color:#F5C542; }
-[data-theme="dark"] #arrearsTable.ag-headings #tbodyArrears td:first-child::before,
-[data-theme="darkgray"] #arrearsTable.ag-headings #tbodyArrears td:first-child::before,
-[data-theme="dark"] #arrearsTable.ag-headings thead th:first-child::before,
-[data-theme="darkgray"] #arrearsTable.ag-headings thead th:first-child::before{ background:#2a3142; color:#c9d1e0; border-color:#3a4358; }
-[data-theme="dark"] #arrearsTable.ag-headings #tbodyArrears td.ag-rowhd::before,
-[data-theme="darkgray"] #arrearsTable.ag-headings #tbodyArrears td.ag-rowhd::before,
-[data-theme="dark"] #arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd::before,
-[data-theme="darkgray"] #arrearsTable.ag-headings #arrearsHeadRow th.ag-rowhd::before{ background:#3a4560; color:#F5C542; }
+:is(#arrearsTable,#arrCifTable).ag-headings thead :is(#agLetters,#agLettersCif) th:first-child::before{ content:""; cursor:se-resize; }
+:is(#arrearsTable,#arrCifTable).ag-headings tbody td.ag-rowhd::before,
+:is(#arrearsTable,#arrCifTable).ag-headings :is(#arrearsHeadRow,#arrCifHeadRow) th.ag-rowhd::before{ background:#D3D8E2; color:#1A2E57; box-shadow:inset -2px 0 0 #D4A017; }
+:is(#arrearsTable,#arrCifTable).ag-headings tbody td.ag-rhfull::before,
+:is(#arrearsTable,#arrCifTable).ag-headings :is(#arrearsHeadRow,#arrCifHeadRow) th.ag-rhfull::before{ background:#1A2E57; color:#F5C542; }
+[data-theme="dark"] :is(#arrearsTable,#arrCifTable).ag-headings tbody td:first-child::before,
+[data-theme="darkgray"] :is(#arrearsTable,#arrCifTable).ag-headings tbody td:first-child::before,
+[data-theme="dark"] :is(#arrearsTable,#arrCifTable).ag-headings thead th:first-child::before,
+[data-theme="darkgray"] :is(#arrearsTable,#arrCifTable).ag-headings thead th:first-child::before{ background:#2a3142; color:#c9d1e0; border-color:#3a4358; }
+[data-theme="dark"] :is(#arrearsTable,#arrCifTable).ag-headings tbody td.ag-rowhd::before,
+[data-theme="darkgray"] :is(#arrearsTable,#arrCifTable).ag-headings tbody td.ag-rowhd::before,
+[data-theme="dark"] :is(#arrearsTable,#arrCifTable).ag-headings :is(#arrearsHeadRow,#arrCifHeadRow) th.ag-rowhd::before,
+[data-theme="darkgray"] :is(#arrearsTable,#arrCifTable).ag-headings :is(#arrearsHeadRow,#arrCifHeadRow) th.ag-rowhd::before{ background:#3a4560; color:#F5C542; }
 @media (hover:hover) and (pointer:fine){
-    #arrearsTable.ag-headings #tbodyArrears tr[data-index] > td:first-child{ cursor:cell; }
+    :is(#arrearsTable,#arrCifTable).ag-headings tbody tr[data-index] > td:first-child{ cursor:cell; }
     /* the names are cells then (the letters pick columns): Excel's white cross */
-    #arrearsTable.ag-headings #arrearsHeadRow th{ cursor:cell; }
-    #arrearsTable.ag-headings thead #agLetters th:first-child{ cursor:s-resize; }
+    :is(#arrearsTable,#arrCifTable).ag-headings :is(#arrearsHeadRow,#arrCifHeadRow) th{ cursor:cell; }
+    :is(#arrearsTable,#arrCifTable).ag-headings thead :is(#agLetters,#agLettersCif) th:first-child{ cursor:s-resize; }
 }
 @media print{
-    #arrearsTable.ag-headings{ margin-left:0; }
-    #arrearsTable.ag-headings td:first-child::before,
-    #arrearsTable.ag-headings th:first-child::before{ display:none; }
+    :is(#arrearsTable,#arrCifTable).ag-headings{ margin-left:0; }
+    :is(#arrearsTable,#arrCifTable).ag-headings td:first-child::before,
+    :is(#arrearsTable,#arrCifTable).ag-headings th:first-child::before{ display:none; }
 }
 
 /* Resizing a column: the edge cursor, and no selecting text meanwhile. */
 @media (hover:hover) and (pointer:fine){
-    #arrearsTable thead.ag-edge th,
-    #arrearsTable thead.ag-edge th::after{ cursor:col-resize !important; }
-    #arrearsTable thead #agLetters th{ cursor:s-resize; }
+    :is(#arrearsTable,#arrCifTable) thead.ag-edge th,
+    :is(#arrearsTable,#arrCifTable) thead.ag-edge th::after{ cursor:col-resize !important; }
+    :is(#arrearsTable,#arrCifTable) thead :is(#agLetters,#agLettersCif) th{ cursor:s-resize; }
 }
 body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:none !important; -webkit-user-select:none !important; }
 
-@media print{ #agLetters{ display:none !important; } #arrearsTable.ag-headings #arrearsHeadRow th{ top:0; } }
+@media print{ :is(#agLetters,#agLettersCif){ display:none !important; } :is(#arrearsTable,#arrCifTable).ag-headings :is(#arrearsHeadRow,#arrCifHeadRow) th{ top:0; } }
 
 /* Freeze Panes (arrears-grid.js): Unfreeze shows only while frozen. */
 .arrears-menu-dropdown button[hidden]{ display:none; }
@@ -5014,3 +5014,19 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
 [data-theme="dark"] .ag-ctx-ico, [data-theme="darkgray"] .ag-ctx-ico{ color:#F5C542; }
 [data-theme="dark"] .ag-ctx-sep, [data-theme="darkgray"] .ag-ctx-sep{ background:#3a4358; }
 @media print{ .ag-ctx{ display:none !important; } }
+
+/* The CIF table in the Excel grid (computers): its No column is 36px;
+   a click selects a cell (the › opens / closes the customer). */
+#arrearsTable{ --ag-no-w:44px; }
+#arrCifTable{ --ag-no-w:36px; }
+@media (hover:hover) and (pointer:fine){
+    #arrCifTable tbody tr.arr-cif-row, #arrCifTable tbody tr.arr-cif-ld{ cursor:cell; }
+    #arrCifTable .arr-group-chevron{
+        display:inline-block;
+        padding:2px 5px;
+        margin:-2px 0 -2px -5px;
+        border-radius:4px;
+        cursor:pointer;
+    }
+    #arrCifTable .arr-group-chevron:hover{ background:rgba(212,175,55,.22); }
+}

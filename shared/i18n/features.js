@@ -214,6 +214,8 @@ CMI18n.register({
   "arrears.grid.ctx.sortDesc": { km: "តម្រៀប {col} ពីធំទៅតូច (Z→A)", en: "Sort {col} largest to smallest (Z→A)" },
   "arrears.grid.ctx.hide": { km: "លាក់ជួរឈរ ({n})", en: "Hide column(s) ({n})" },
   "arrears.grid.ctx.showAll": { km: "បង្ហាញជួរឈរទាំងអស់", en: "Show all columns" },
+  "arrears.grid.ctx.expand": { km: "បង្ហាញ LD របស់អតិថិជននេះ", en: "Show this customer's LDs" },
+  "arrears.grid.ctx.collapse": { km: "លាក់ LD របស់អតិថិជននេះ", en: "Hide this customer's LDs" },
   "arrears.grid.ctx.open": { km: "បើក Reason Arrear / សកម្មភាព", en: "Open Reason Arrear / actions" },
   "arrears.grid.hint": { km: "ចុចពីរដង ឬចុច Enter ដើម្បីបើក Reason Arrear", en: "Double-click or press Enter to open Reason Arrear" },
   "arrears.act.selectAll": { km: "ជ្រើសទាំងអស់ ({n})", en: "Select all ({n})" },
