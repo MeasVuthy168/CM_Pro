@@ -13,6 +13,9 @@
 //   click the No cell         the whole row  Ctrl/⌘ + click a header  the column
 //   Shift+Space / Ctrl+Space  row / column of the active cell
 //   Ctrl/⌘+A                  every row shown (after search / filters)
+//   the header row is row "−1", like Excel's row 1: ↑ from the first
+//   row, Shift+click a header, or drag onto it, and Ctrl+C copies the
+//   column names with the data (a plain header click still sorts)
 //   Ctrl/⌘+C                  the range as tab-separated text (pastes into Excel)
 //   a bar shows Count · Sum · Average · Min · Max of the range
 //
@@ -49,7 +52,8 @@
 
     const n = () => currentRows.length;
     const busy = () => document.body.classList.contains("arx-selecting");
-    const clampR = r => Math.max(0, Math.min(n() - 1, r));
+    // -1 = the header row (the column names)
+    const clampR = r => Math.max(-1, Math.min(n() - 1, r));
     const clampC = c => Math.max(0, Math.min(NC - 1, c));
 
     function rect() {
@@ -62,7 +66,11 @@
     }
 
     // What the cell shows (the same formatting as buildRowElement).
+    // A header's own text, without its filter / sort buttons.
+    const headText = th => [...th.childNodes].filter(x => x.nodeType === 3).map(x => x.textContent).join("").trim();
+
     function cellText(r, c) {
+        if (r < 0) return headText(heads[c]);
         if (c === 0) return String(r + 1);
         const row = currentRows[r];
         if (!row) return "";
@@ -83,7 +91,7 @@
     }
 
     function cellNum(r, c) {
-        if (!NUM_KEYS.has(keys[c])) return null;
+        if (r < 0 || !NUM_KEYS.has(keys[c])) return null;
         const t = cellText(r, c).replace(/[,\s$]/g, "");
         if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
         return Number(t);
@@ -109,7 +117,12 @@
             if (!el.dataset.index) continue;
             paintRow(el, Number(el.dataset.index), R);
         }
-        heads.forEach((th, c) => th.classList.toggle("ag-colhd", !!R && c >= R.c0 && c <= R.c1));
+        heads.forEach((th, c) => {
+            const inCols = !!R && c >= R.c0 && c <= R.c1;
+            th.classList.toggle("ag-colhd", inCols);
+            th.classList.toggle("ag-in", inCols && R.r0 < 0);
+            th.classList.toggle("ag-act", !!act && act.r < 0 && act.c === c);
+        });
         table.classList.toggle("ag-has", !!R);
         paintBar(R);
     }
@@ -147,7 +160,7 @@
         let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity;
         for (let r = R.r0; r <= R.r1; r++) {
             for (let c = R.c0; c <= R.c1; c++) {
-                if (cellText(r, c) !== "") count++;
+                if (r >= 0 && cellText(r, c) !== "") count++;
                 const x = cellNum(r, c);
                 if (x === null) continue;
                 nums++;
@@ -178,6 +191,16 @@
     // Scroll so the active cell is on screen — not under the sticky
     // header or the frozen No / Customer columns.
     function show(r, c) {
+        if (r < 0) {   // the header is sticky: only sideways
+            if (c < 2) return;
+            const b = box.getBoundingClientRect();
+            const frozen = heads[1].getBoundingClientRect().right;
+            const h = heads[c].getBoundingClientRect();
+            const right = b.left + box.clientWidth;
+            if (h.left < frozen) box.scrollLeft -= frozen - h.left;
+            else if (h.right > right) box.scrollLeft += Math.min(h.right - right, h.left - frozen);
+            return;
+        }
         if (!ldVirtual.rendered(r)) ldVirtual.reveal(r);
         let el = rowEl(r);
         if (!el) return;
@@ -216,7 +239,7 @@
         else {
             tbody.querySelectorAll(".ag-in, .ag-act").forEach(td => td.classList.remove("ag-in", "ag-act"));
             tbody.querySelectorAll(".ag-rowhd").forEach(td => td.classList.remove("ag-rowhd"));
-            heads.forEach(th => th.classList.remove("ag-colhd"));
+            heads.forEach(th => th.classList.remove("ag-colhd", "ag-in", "ag-act"));
             table.classList.remove("ag-has");
             bar.hidden = true;
         }
@@ -224,20 +247,20 @@
 
     function selectAll() {
         if (!n()) return;
-        anc = { r: 0, c: 0 };
+        anc = { r: -1, c: 0 };
         act = { r: n() - 1, c: NC - 1 };
         paint();
     }
 
     function selectRows(r0, r1) {
-        anc = { r: r0, c: 0 };
+        anc = { r: Math.max(0, r0), c: 0 };
         act = { r: r1, c: NC - 1 };
         paint();
     }
 
     function selectCols(c0, c1) {
         if (!n()) return;
-        anc = { r: 0, c: c0 };
+        anc = { r: -1, c: c0 };
         act = { r: n() - 1, c: c1 };
         paint();
     }
@@ -271,13 +294,13 @@
         const sh = e.shiftKey;
         let to = null;
         switch (k) {
-            case "ArrowUp": to = [mod ? 0 : r - 1, c]; break;
+            case "ArrowUp": to = [mod ? (r > 0 ? 0 : -1) : r - 1, c]; break;
             case "ArrowDown": to = [mod ? n() - 1 : r + 1, c]; break;
             case "ArrowLeft": to = [r, mod ? 0 : c - 1]; break;
             case "ArrowRight": to = [r, mod ? NC - 1 : c + 1]; break;
             case "Home": to = mod ? [0, 0] : [r, 0]; break;
             case "End": to = mod ? [n() - 1, NC - 1] : [r, NC - 1]; break;
-            case "PageUp": to = [r - pageRows(), c]; break;
+            case "PageUp": to = [Math.max(Math.min(r, 0), r - pageRows()), c]; break;
             case "PageDown": to = [r + pageRows(), c]; break;
             case "Tab": {
                 e.preventDefault();
@@ -287,10 +310,10 @@
                 go(nr, nc, false);
                 return;
             }
-            case "Enter": e.preventDefault(); open(r); return;
+            case "Enter": e.preventDefault(); if (r >= 0) open(r); return;
             case "Escape": if (anc) { anc = null; paint(); } else clear(); e.preventDefault(); return;
             case " ":
-                if (sh) { e.preventDefault(); selectRows(rect().r0, rect().r1); return; }
+                if (sh) { e.preventDefault(); selectRows(rect().r0, Math.max(0, rect().r1)); return; }
                 if (mod) { e.preventDefault(); selectCols(rect().c0, rect().c1); return; }
                 return;
             default: return;
@@ -323,6 +346,8 @@
 
     // ---------- mouse ----------
     function cellAt(target) {
+        const th = target.closest && target.closest("#arrearsHeadRow > th");
+        if (th) return { r: -1, c: heads.indexOf(th) };
         const td = target.closest && target.closest("#tbodyArrears tr[data-index] > td");
         if (!td) return null;
         return { r: Number(td.parentElement.dataset.index), c: [...td.parentElement.children].indexOf(td) };
@@ -361,7 +386,7 @@
         if (!at) return;
         if (drag === "row") {
             const r0 = anc.r;
-            act = { r: at.r, c: NC - 1 };
+            act = { r: Math.max(0, at.r), c: NC - 1 };
             anc = { r: r0, c: 0 };
         } else {
             if (at.r === act.r && at.c === act.c) return;
@@ -379,16 +404,23 @@
     });
 
     // Ctrl/⌘ + click a header: its column (a plain click still sorts).
+    // Shift + click a header: the range reaches up to the header row.
     headRow.addEventListener("click", e => {
-        if (!(e.ctrlKey || e.metaKey) || e.target.closest(".arr-colf-btn")) return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (!(mod || (e.shiftKey && act)) || e.target.closest(".arr-colf-btn")) return;
         const th = e.target.closest("th");
         if (!th) return;
         e.stopImmediatePropagation();
         e.preventDefault();
         const c = heads.indexOf(th);
         table.focus({ preventScroll: true });
-        if (e.shiftKey && act) selectCols(rect().c0 < c ? rect().c0 : c, Math.max(rect().c1, c));
-        else selectCols(c, c);
+        if (mod && e.shiftKey && act) selectCols(Math.min(rect().c0, c), Math.max(rect().c1, c));
+        else if (mod) selectCols(c, c);
+        else {
+            if (!anc) anc = { ...act };
+            act = { r: -1, c };
+            paint();
+        }
     }, true);
 
     // The first mouse click: tell how the actions open now.
