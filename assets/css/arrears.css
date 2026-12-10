@@ -4937,3 +4937,6 @@ body.arr-colf-open{ overflow:hidden; }
 body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:none !important; -webkit-user-select:none !important; }
 
 @media print{ #agLetters{ display:none !important; } #arrearsTable.ag-headings #arrearsHeadRow th{ top:0; } }
+
+/* Freeze Panes (arrears-grid.js): Unfreeze shows only while frozen. */
+.arrears-menu-dropdown button[hidden]{ display:none; }
