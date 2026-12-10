@@ -3591,7 +3591,8 @@ if (arrearsMenuToggle && arrearsMenuDropdown) {
     });
 
     arrearsMenuDropdown.addEventListener("click", (e) => {
-        if (e.target.tagName === "BUTTON") {
+        // the button's icon / text too, not only its padding
+        if (e.target.closest("button")) {
             arrearsMenuDropdown.classList.remove("show");
         }
     });
@@ -3927,7 +3928,7 @@ function applyHiddenColumns() {
 }
 
 function getColumnLabels() {
-    return Array.from(document.querySelectorAll("#arrearsTable thead th"))
+    return Array.from(document.querySelectorAll("#arrearsHeadRow th"))
         .map(th => th.textContent.trim());
 }
 

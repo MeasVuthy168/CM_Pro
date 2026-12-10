@@ -4866,3 +4866,74 @@ body.arr-colf-open{ overflow:hidden; }
     #arrearsTable thead th[data-sort-key]:hover::after{ opacity:1; background:rgba(255,255,255,.14); }
     #arrearsTable thead .arr-colf-btn{ cursor:pointer; }
 }
+
+/* ===== Excel-style Headings (arrears-grid.js, computers) =====
+   ⋮ menu: the tick and the width reset (computers only). */
+.arrears-menu-dropdown .ag-tick,
+.arrears-menu-dropdown .ag-menu-ico{
+    width:20px; height:20px; flex:0 0 20px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:15px; line-height:1;
+}
+.arrears-menu-dropdown .ag-tick{
+    width:16px; height:16px; flex-basis:16px; margin:0 2px;
+    border:2px solid currentColor; border-radius:4px; opacity:.8;
+}
+.arrears-menu-dropdown [aria-pressed="true"] .ag-tick{ background:#1F7A45; border-color:#1F7A45; opacity:1; }
+.arrears-menu-dropdown [aria-pressed="true"] .ag-tick::after{ content:"✓"; color:#fff; font-size:12px; font-weight:800; }
+@media (hover:none), (pointer:coarse){ .arrears-menu-dropdown .ag-menu-pc{ display:none; } }
+
+/* The letters row: Excel grey, sticky on top; the column names stick
+   just under it. The corner (over No) = select all. */
+#arrearsTable thead #agLetters th{
+    top:0;
+    background:#E9ECF1;
+    color:#3f4654;
+    border:1px solid #c9ced8;
+    font-weight:600;
+    font-size:11px;
+    text-align:center;
+    padding:3px 4px;
+    z-index:1;
+}
+#arrearsTable thead #agLetters th:first-child,
+#arrearsTable thead #agLetters th:nth-child(2){ z-index:3; background:#E9ECF1; }
+#arrearsTable thead #agLetters th.ag-colhd{ background:#D3D8E2; color:#1A2E57; box-shadow:inset 0 -2px 0 #D4A017; }
+#arrearsTable thead #agLetters th.ag-full{ background:#1A2E57; color:#F5C542; }
+#arrearsTable thead #agLetters .ag-corner{ position:sticky; left:0; }
+#arrearsTable thead #agLetters .ag-corner span{
+    position:absolute; right:3px; bottom:3px;
+    border-style:solid; border-width:0 0 9px 9px;
+    border-color:transparent transparent #9aa1ad transparent;
+}
+#arrearsTable thead #agLetters .ag-corner:hover span{ border-bottom-color:#1A2E57; }
+#arrearsTable.ag-headings #arrearsHeadRow th{ top:var(--ag-letters-h, 0px); }
+[data-theme="dark"] #arrearsTable thead #agLetters th,
+[data-theme="darkgray"] #arrearsTable thead #agLetters th{ background:#2a3142; color:#c9d1e0; border-color:#3a4358; }
+[data-theme="dark"] #arrearsTable thead #agLetters th.ag-colhd,
+[data-theme="darkgray"] #arrearsTable thead #agLetters th.ag-colhd{ background:#3a4560; color:#F5C542; }
+
+/* The No column as the row numbers: grey, centred. */
+#arrearsTable.ag-headings #tbodyArrears td:first-child{
+    background-color:#E9ECF1;
+    color:#3f4654 !important;
+    text-align:center;
+}
+#arrearsTable.ag-headings #tbodyArrears td.ag-rowhd{
+    background-color:#D3D8E2;
+    color:#1A2E57 !important;
+    box-shadow:inset -2px 0 0 #D4A017;
+}
+[data-theme="dark"] #arrearsTable.ag-headings #tbodyArrears td:first-child,
+[data-theme="darkgray"] #arrearsTable.ag-headings #tbodyArrears td:first-child{ background-color:#2a3142; color:#c9d1e0 !important; }
+
+/* Resizing a column: the edge cursor, and no selecting text meanwhile. */
+@media (hover:hover) and (pointer:fine){
+    #arrearsTable thead.ag-edge th,
+    #arrearsTable thead.ag-edge th::after{ cursor:col-resize !important; }
+    #arrearsTable thead #agLetters th{ cursor:s-resize; }
+    #arrearsTable thead #agLetters .ag-corner{ cursor:se-resize; }
+}
+body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:none !important; -webkit-user-select:none !important; }
+
+@media print{ #agLetters{ display:none !important; } #arrearsTable.ag-headings #arrearsHeadRow th{ top:0; } }
