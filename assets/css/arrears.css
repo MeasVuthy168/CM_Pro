@@ -4997,8 +4997,14 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 .arr-tb-phone .filter-card > .arr-meta-row{ display:none; }
 .arr-tb-phone .arr-actions{ display:flex; flex-wrap:nowrap; gap:8px; width:100%; margin-top:0 !important; }
 .arr-tb-phone .arr-actions .arr-work-btn{ flex:1 1 0; min-width:0; margin:0; }
-.arr-tb-phone .arr-actions #btnRefresh{ flex:0 0 auto; width:38px; height:36px; margin:0; justify-content:center; }
+.arr-tb-phone .arr-actions{ align-items:stretch; }
+/* as tall as the two buttons beside it (the phone rule above made it 52px) */
+.arr-tb-phone .arr-actions #btnRefresh{ flex:0 0 auto; width:40px; height:auto; min-height:0; align-self:stretch; padding:0; margin:0; flex-direction:row; justify-content:center; }
 .ag-status-lite{ flex-wrap:wrap; }
-.ag-status-lite .arr-meta{ flex:1 0 100%; order:5; min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:11px; opacity:.8; margin:0; gap:4px; }
+/* the last upload on the same line as the count: date · user, no labels */
+.ag-status-lite{ flex-wrap:nowrap; }
+.ag-status-lite .ag-st-mode{ flex:0 1 auto; flex-wrap:nowrap; white-space:nowrap; }
+.ag-status-lite .arr-meta{ flex:0 1 auto; margin:0 0 0 auto; min-width:0; overflow:hidden; font-size:11px; opacity:.8; gap:4px; }
+.ag-status-lite .arr-meta [data-i18n]{ display:none; }
 .ag-status-lite .arr-meta .ui-ico{ width:11px; height:11px; }
 @media print{ .arr-results-left{ display:none !important; } }
