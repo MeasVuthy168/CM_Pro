@@ -1630,17 +1630,23 @@ statusBuild();   // computers and phones (lite)
     const left = document.createElement("div");
     left.className = "arr-results-left";
     const wide = matchMedia("(hover:hover) and (pointer:fine) and (min-width:1024px)");
+    const [search, actions, refresh] = [".arr-toolbar", ".arr-actions", "#btnRefresh"].map(q => document.querySelector(q));
+    // Computers: everything on the LD / CIF line. Phones: Search + Filter
+    // there, Refresh beside Account blocking / Work to complete, the last
+    // upload on the slim status bar. Each time: all back home, then place.
     function place() {
-        const on = wide.matches && !!status.el;
-        document.body.classList.toggle("arr-tb-row", on);
-        if (on) {
-            if (!left.isConnected) bar.insertBefore(left, tools);
-            parts.forEach(el => left.appendChild(el));
+        homes.forEach((mark, el) => mark.after(el));
+        left.remove();
+        const pc = wide.matches && !!status.el;
+        const phone = !pc && !!status.el;
+        document.body.classList.toggle("arr-tb-row", pc);
+        document.body.classList.toggle("arr-tb-phone", phone);
+        if (pc || phone) {
+            bar.insertBefore(left, tools);
+            (pc ? parts : [search].filter(Boolean)).forEach(el => left.appendChild(el));
+            if (phone && actions && refresh) actions.appendChild(refresh);
             const slot = status.el.querySelector(".ag-st-zoom");
             if (meta && slot) slot.before(meta);
-        } else {
-            homes.forEach((mark, el) => mark.after(el));
-            left.remove();
         }
         window.dispatchEvent(new Event("resize"));   // arrears-scroll.js re-measures the bar
     }
