@@ -59,6 +59,119 @@ const ZKEY = "arr_grid_zoom", ZOOM_MIN = 0.7, ZOOM_MAX = 1.5;
 let zoom = 1, zoomTimer = 0;
 try { const z = Number(localStorage.getItem(ZKEY)); if (fine && z >= ZOOM_MIN && z <= ZOOM_MAX) zoom = z; } catch (_) {}
 
+// ---------- the status bar (computers): Excel's strip at the foot ----------
+// Left: Ready, or the size of the selected range (3R x 2C). Right: the
+// figures of the selection, in Excel's order (Average, Count, Sum by
+// default; right-click picks them, like "Customize Status Bar"), a click
+// on one copies it; then the zoom slider. arrears-scroll.js leaves room
+// for it above the bottom nav.
+const SKEY = "arr_grid_stats";
+const STATS = ["avg", "count", "numCount", "min", "max", "sum"];
+const STAT_LABEL = { avg: "arrears.grid.avg", count: "arrears.grid.count", numCount: "arrears.grid.numCount", min: "arrears.grid.min", max: "arrears.grid.max", sum: "arrears.grid.sum" };
+const status = { el: null, owner: null, data: null, on: new Set(["avg", "count", "sum"]) };
+try { const v = JSON.parse(localStorage.getItem(SKEY) || "null"); if (Array.isArray(v)) status.on = new Set(v.filter(k => STATS.includes(k))); } catch (_) {}
+const escHtml = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const statFmt = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
+function statValue(k, d) {
+    if (k === "count") return d.count;
+    if (k === "numCount") return d.nums;
+    if (!d.nums) return null;
+    return k === "sum" ? d.sum : k === "avg" ? d.sum / d.nums : k === "min" ? d.min : d.max;
+}
+function statusBuild() {
+    if (status.el || !fine) return status.el;
+    const el = document.createElement("div");
+    el.id = "agStatus";
+    el.className = "ag-status";
+    el.innerHTML =
+        `<span class="ag-st-mode" aria-live="polite"></span>` +
+        `<span class="ag-st-stats"></span>` +
+        `<span class="ag-st-zoom">` +
+        `<button type="button" class="ag-st-zbtn" data-z="-1" aria-label="Zoom out">−</button>` +
+        `<input type="range" class="ag-st-range" min="${ZOOM_MIN * 100}" max="${ZOOM_MAX * 100}" step="10" aria-label="Zoom">` +
+        `<button type="button" class="ag-st-zbtn" data-z="1" aria-label="Zoom in">+</button>` +
+        `<button type="button" class="ag-st-pct"></button>` +
+        `</span>`;
+    document.body.appendChild(el);
+    status.el = el;
+    const range = el.querySelector(".ag-st-range");
+    range.addEventListener("input", () => setZoom(Number(range.value) / 100));
+    el.querySelectorAll(".ag-st-zbtn").forEach(b => b.addEventListener("click", () => setZoom(zoom + 0.1 * Number(b.dataset.z))));
+    el.querySelector(".ag-st-pct").addEventListener("click", () => setZoom(1));
+    el.querySelector(".ag-st-stats").addEventListener("click", e => {
+        const b = e.target.closest("[data-v]");
+        if (!b) return;
+        const text = b.dataset.v;
+        const done = () => statusToast(tr("arrears.grid.copiedValue", { v: text }));
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => {});
+    });
+    el.addEventListener("contextmenu", e => { e.preventDefault(); statusMenu(e.clientX, e.clientY); });
+    window.addEventListener("cm-language-changed", statusPaint);
+    statusPaint();
+    return el;
+}
+function statusToast(msg) {
+    if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type: "success", title: msg, message: "", duration: 1800 });
+    else if (typeof showToast === "function") showToast(msg, "success");
+}
+// A grid hands over its selection's figures (null: nothing selected).
+function statusSet(table, data) {
+    if (!statusBuild()) return;
+    if (!data && status.owner && status.owner !== table) return;   // the other table's
+    status.owner = data ? table : null;
+    status.data = data;
+    statusPaint();
+}
+function statusPaint() {
+    const el = status.el;
+    if (!el) return;
+    const d = status.data;
+    el.querySelector(".ag-st-mode").innerHTML = escHtml(tr("arrears.grid.ready")) +
+        (d ? `<span class="ag-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>` : "");
+    el.querySelector(".ag-st-stats").innerHTML = !d ? "" : STATS.filter(k => status.on.has(k)).map(k => {
+        const v = statValue(k, d);
+        if (v === null) return "";
+        const shown = k === "count" || k === "numCount" ? v.toLocaleString("en-US") : statFmt(v);
+        const raw = k === "count" || k === "numCount" ? String(v) : String(Math.round(v * 100) / 100);
+        return `<button type="button" class="ag-st-stat" data-v="${raw}" title="${escHtml(tr("arrears.grid.copyStat"))}">${escHtml(tr(STAT_LABEL[k]))}: <b${k === "sum" ? ' data-ag="sum"' : ""}>${shown}</b></button>`;
+    }).join("");
+    el.querySelector(".ag-st-range").value = String(Math.round(zoom * 100));
+    el.querySelector(".ag-st-pct").textContent = `${Math.round(zoom * 100)}%`;
+}
+// Right-click: tick which figures show (this computer).
+let statusMenuEl = null;
+function statusMenu(x, y) {
+    if (!statusMenuEl) {
+        statusMenuEl = document.createElement("div");
+        statusMenuEl.className = "ag-st-menu";
+        statusMenuEl.setAttribute("role", "menu");
+        document.body.appendChild(statusMenuEl);
+        statusMenuEl.addEventListener("click", e => {
+            const b = e.target.closest("[data-k]");
+            if (!b) return;
+            const k = b.dataset.k;
+            if (status.on.has(k)) status.on.delete(k); else status.on.add(k);
+            try { localStorage.setItem(SKEY, JSON.stringify([...status.on])); } catch (_) {}
+            b.setAttribute("aria-checked", String(status.on.has(k)));
+            statusPaint();
+        });
+        const close = e => { if (!statusMenuEl.hidden && !(e.target.closest && e.target.closest(".ag-st-menu"))) statusMenuEl.hidden = true; };
+        document.addEventListener("pointerdown", close, true);
+        document.addEventListener("keydown", e => { if (e.key === "Escape") statusMenuEl.hidden = true; });
+        window.addEventListener("resize", () => { statusMenuEl.hidden = true; });
+    }
+    const d = status.data;
+    statusMenuEl.innerHTML = `<div class="ag-st-menu-title">${escHtml(tr("arrears.grid.statusMenu"))}</div>` + STATS.map(k => {
+        const v = d ? statValue(k, d) : null;
+        const val = v === null ? "" : (k === "count" || k === "numCount" ? v.toLocaleString("en-US") : statFmt(v));
+        return `<button type="button" role="menuitemcheckbox" data-k="${k}" aria-checked="${status.on.has(k)}"><span class="ag-st-tick">✓</span><span>${escHtml(tr(STAT_LABEL[k]))}</span><span class="ag-st-val">${val}</span></button>`;
+    }).join("");
+    statusMenuEl.hidden = false;
+    const r = statusMenuEl.getBoundingClientRect();
+    statusMenuEl.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
+    statusMenuEl.style.top = `${Math.max(8, y - r.height - 6)}px`;
+}
+
 function makeGrid(M) {
     const table = M.table;
     const headRow = M.headRow;
@@ -205,18 +318,23 @@ function makeGrid(M) {
         if (act) paint();
     };
 
-    // ---------- summary bar ----------
-    const bar = document.createElement("div");
-    bar.className = "ag-bar";
-    bar.id = "agBar";
-    bar.hidden = true;
-    document.body.appendChild(bar);
+    // ---------- summary: the Excel status bar (computers), else a pill ----------
+    // Touch-first screens keep the small floating pill; with a mouse the
+    // figures go to the status bar at the foot of the screen (#agStatus).
+    const bar = fine ? null : document.createElement("div");
+    if (bar) {
+        bar.className = "ag-bar";
+        bar.hidden = true;
+        document.body.appendChild(bar);
+    }
+    const hideBar = () => { if (bar) bar.hidden = true; else if (status.owner === table) statusSet(table, null); };
 
     const fmt = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
     function paintBar(R) {
-        if (!R || !shown() || (R.r0 === R.r1 && R.c0 === R.c1)) { bar.hidden = true; return; }
-        let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity;
+        if (!R || !shown() || (R.r0 === R.r1 && R.c0 === R.c1)) { hideBar(); return; }
+        let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity, cols = 0;
+        for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cols++;
         for (let r = R.r0; r <= R.r1; r++) {
             for (let c = R.c0; c <= R.c1; c++) {
                 if (!visible(c)) continue;
@@ -229,6 +347,8 @@ function makeGrid(M) {
                 if (x > max) max = x;
             }
         }
+        const rows = R.r1 - Math.max(0, R.r0) + 1;
+        if (!bar) { statusSet(table, { count, nums, sum, min, max, rows, cols }); return; }
         const parts = [`<span>${tr("arrears.grid.count")}: <b>${count.toLocaleString("en-US")}</b></span>`];
         if (nums) {
             parts.push(
@@ -310,7 +430,7 @@ function makeGrid(M) {
             heads.forEach(th => th.classList.remove("ag-colhd", "ag-in", "ag-act", "ag-rowhd", "ag-rhfull"));
             if (letters) [...letters.children].forEach(th => th.classList.remove("ag-colhd", "ag-full"));
             table.classList.remove("ag-has");
-            bar.hidden = true;
+            hideBar();
         }
     }
 
@@ -694,7 +814,7 @@ function makeGrid(M) {
     // LD <-> CIF: the hidden table's bar and menu step aside.
     new MutationObserver(() => {
         if (busy() && act) clear();
-        if (!shown()) { bar.hidden = true; closeMenu(); }
+        if (!shown()) { hideBar(); closeMenu(); }
         else { if (act) paint(); syncUnfreeze(); }
     }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
@@ -785,7 +905,8 @@ function makeGrid(M) {
             if (c >= 2) {
                 css.push(`${T} th:nth-child(${k}),${T} td:nth-child(${k}){position:sticky;left:${left}px}` +
                     `${T} tbody td:nth-child(${k}){z-index:2}${T} thead th:nth-child(${k}),${T} thead #${M.id("agLetters")} th:nth-child(${k}){z-index:3}` +
-                    `:where(${T} tbody td:nth-child(${k})){background-color:inherit}`);
+                    `:where(${T} tbody td:nth-child(${k})){background-color:inherit}` +
+                    `${T} tfoot.arr-total td:nth-child(${k}){z-index:6}`);   // over the Total row's scrolling cells
             }
             last = k;
             left += headRow.cells[c].getBoundingClientRect().width;
@@ -1318,6 +1439,7 @@ function setZoom(z) {
     try { if (z === 1) localStorage.removeItem(ZKEY); else localStorage.setItem(ZKEY, String(z)); } catch (_) {}
     applyZoom(true);
     zoomBadge();
+    statusPaint();
 }
 function applyZoom(rerender) {
     document.documentElement.style.setProperty("--ag-zoom", String(zoom));
@@ -1350,6 +1472,7 @@ function zoomBadge() {
 }
 if (fine) {
     applyZoom(false);   // the first render measures with it
+    statusBuild();
     document.addEventListener("wheel", e => {
         if (!e.ctrlKey) return;
         const g = cur();

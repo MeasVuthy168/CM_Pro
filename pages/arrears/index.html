@@ -731,9 +731,6 @@ No Internet Connection
 </tr>
 
 </thead>
-<!-- Total row: arrears.js fills it (sums of the rows shown); sticky at the bottom -->
-<tfoot class="arr-total" hidden></tfoot>
-
 <tbody id="tbodyArrears">
 
 <tr class="row-loading">
@@ -741,6 +738,9 @@ No Internet Connection
 </tr>
 
 </tbody>
+<!-- Total row: arrears.js fills it (sums of the rows shown); sticky at
+     the bottom. After the tbody, so frozen rows never paint over it. -->
+<tfoot class="arr-total" hidden></tfoot>
 
 </table>
 
