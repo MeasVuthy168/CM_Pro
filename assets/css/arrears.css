@@ -5054,7 +5054,32 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 .rb-cmds .menu-icon{ width:18px; height:18px; flex:0 0 18px; object-fit:contain; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .rb-cmds .menu-icon{ filter:brightness(0) invert(1); }
 .rb-cmds .ag-menu-ico{ width:18px; flex:0 0 18px; display:inline-flex; justify-content:center; font-size:15px; line-height:1; }
-.arr-ribbon .ag-tick, .arr-ribbon .rb-long{ display:none; }
+.arr-ribbon .rb-long{ display:none; }
+/* Excel-style icons (View tab, Fullscreen): ribbon only */
+.rb-xl{ display:none; }
+.arr-ribbon{ --rb-xl-blue:#2B79D0; --rb-xl-fill:#BFD7F5; --rb-xl-bg:#FFFFFF; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-ribbon{ --rb-xl-blue:#6FB0F5; --rb-xl-fill:rgba(111,176,245,.35); --rb-xl-bg:transparent; }
+.arr-ribbon .rb-xl{ display:inline-flex; width:20px; height:20px; flex:0 0 20px; }
+.arr-ribbon .rb-xl svg{ display:block; overflow:visible; }
+.arr-ribbon button:has(.rb-xl) :is(.menu-icon, .ag-menu-ico){ display:none; }
+/* Headings: a checkbox, like Excel's View > Show */
+.arr-ribbon .ag-tick{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:15px; height:15px; flex:0 0 15px; box-sizing:border-box;
+    border:1.5px solid var(--arr-text-muted); border-radius:3px; background:var(--rb-xl-bg);
+}
+.arr-ribbon [aria-pressed="true"] .ag-tick{ background:var(--rb-xl-blue); border-color:var(--rb-xl-blue); }
+.arr-ribbon [aria-pressed="true"] .ag-tick::after{ content:"✓"; color:#fff; font-size:11px; font-weight:800; line-height:1; }
+.rb-cmds > #btnHeadings[aria-pressed="true"]{ background:transparent; border-color:transparent; }
+.rb-cmds > #btnHeadings[aria-pressed="true"]:hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); }
+/* Fullscreen: an icon left of LD / CIF */
+.rb-tools #btnFullscreen{
+    width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid transparent; border-radius:7px; background:none; color:var(--arr-text); cursor:pointer;
+}
+.rb-tools #btnFullscreen:hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); }
+.rb-tools #btnFullscreen > :not(.rb-xl){ display:none; }
+.arr-fullscreen .rb-tools #btnFullscreen{ display:none; }
 .arr-ribbon .rb-only{ display:inline-flex; }
 .arr-ribbon .rb-short{ display:inline; }
 /* Home: search, Filter, Refresh; Account blocking, Work to complete */

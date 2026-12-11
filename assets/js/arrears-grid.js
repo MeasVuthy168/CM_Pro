@@ -1611,8 +1611,8 @@ window.addEventListener("arr-rendered", () => { hits = []; hitAt = -1; if (!find
 statusBuild();   // computers and phones (lite)
 
 // ---------- computers: an Excel-style ribbon ----------
-// Tabs (Home / Export / View) with their commands in groups, on the
-// (sticky) results bar, LD / CIF at the right of the tab line. All the
+// Tabs (Data / Export / Analysis / View) with their commands in groups, on the
+// (sticky) results bar, Fullscreen + LD / CIF at the right of the tab line. All the
 // "..." menu's items move into it (the "..." is hidden on computers),
 // and the last-upload line goes to the status bar left of the zoom.
 // ^ folds it to the tab names only (Excel's "Show Tabs"): a tab then
@@ -1633,15 +1633,18 @@ statusBuild();   // computers and phones (lite)
         ] },
         { id: "export", key: "arrears.ribbon.export", groups: [
             { key: "arrears.ribbon.gExport", ids: ["btnExport", "btnExportPdf", "btnPrint"] },
-            { key: "arrears.ribbon.gAnalysis", ids: ["btnArrChart"] },
+        ] },
+        { id: "analysis", key: "arrears.ribbon.analysis", groups: [
+            { key: "arrears.ribbon.gChart", ids: ["btnArrChart"] },
         ] },
         { id: "view", key: "arrears.ribbon.view", groups: [
             { key: "arrears.ribbon.gShow", ids: ["btnColumns", "btnViews", "btnHeadings"] },
             { key: "arrears.ribbon.gGrid", ids: ["btnResetWidths", "btnFreeze", "btnUnfreeze"] },
-            { key: "arrears.ribbon.gWindow", ids: ["btnFullscreen"] },
         ] },
     ];
-    const menuEls = RB.flatMap(t => t.groups.flatMap(g => (g.ids || []).map($))).filter(Boolean);
+    // Fullscreen: an icon on the tab line, left of LD / CIF
+    const fsBtn = $("btnFullscreen");
+    const menuEls = [...RB.flatMap(t => t.groups.flatMap(g => (g.ids || []).map($))), fsBtn].filter(Boolean);
     // shorter names on the ribbon (the menu keeps the long ones)
     const SHORT = { btnHeadings: "arrears.ribbon.headings", btnResetWidths: "arrears.ribbon.resetWidths",
         btnFreeze: "arrears.ribbon.freeze", btnUnfreeze: "arrears.ribbon.unfreeze" };
@@ -1656,8 +1659,25 @@ statusBuild();   // computers and phones (lite)
         s.textContent = tr(key);
         long.after(s);
     });
-    const hb = $("btnHeadings");
-    if (hb) hb.insertAdjacentHTML("afterbegin", '<span class="ag-menu-ico rb-only" aria-hidden="true">⊞</span>');
+    // Excel-style icons on the ribbon (the menu keeps its own); Headings
+    // is a checkbox there, like Excel's View > Show > Headings.
+    const XL = {
+        btnColumns: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="8" y="3.5" width="4" height="13" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M2.5 7.5h15M2.5 11.5h15" stroke="currentColor" opacity=".55"/><path d="M11.5 16.2c1.3-2 2.6-3 4-3s2.7 1 4 3c-1.3 2-2.6 3-4 3s-2.7-1-4-3z" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.2"/><circle cx="15.5" cy="16.2" r="1.2" fill="var(--rb-xl-blue)"/>',
+        btnViews: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="3.5" width="15" height="3.5" rx="1" fill="var(--rb-xl-blue)"/><path d="M2.5 10.5h15M2.5 13.5h15M7.5 7v9.5M12.5 7v9.5" stroke="currentColor" opacity=".55"/>',
+        btnResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+        btnFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+        btnUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+        btnFullscreen: '<path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    };
+    Object.entries(XL).forEach(([id, svg]) => {
+        const b = $(id);
+        if (b) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    if (fsBtn) {
+        const k = "arrears.fullscreen";
+        fsBtn.dataset.i18nTitle = k;
+        fsBtn.title = tr(k);
+    }
 
     // where each one lives, to go back to
     const homes = new Map([search, actions, refresh, meta, tools, ...menuEls].filter(Boolean).map(el => {
@@ -1795,6 +1815,7 @@ statusBuild();   // computers and phones (lite)
             bar.insertBefore(ribbon, bar.firstChild);
             slots.forEach(([box, g]) => (g.els ? g.els() : g.ids.map($)).filter(Boolean).forEach(el => box.appendChild(el)));
             toolSlot.appendChild(tools);
+            if (fsBtn) tools.before(fsBtn);
             paint();
         } else if (phone) {
             bar.insertBefore(left, tools);
