@@ -79,10 +79,11 @@ function statValue(k, d) {
     return k === "sum" ? d.sum : k === "avg" ? d.sum / d.nums : k === "min" ? d.min : d.max;
 }
 function statusBuild() {
-    if (status.el || !fine) return status.el;
+    if (status.el) return status.el;
     const el = document.createElement("div");
     el.id = "agStatus";
-    el.className = "ag-status";
+    // Touch screens: a slim bar with the counts and Prn.OS only.
+    el.className = fine ? "ag-status" : "ag-status ag-status-lite";
     el.innerHTML =
         `<span class="ag-st-mode" aria-live="polite"></span>` +
         `<span class="ag-st-stats"></span>` +
@@ -98,14 +99,14 @@ function statusBuild() {
     range.addEventListener("input", () => setZoom(Number(range.value) / 100));
     el.querySelectorAll(".ag-st-zbtn").forEach(b => b.addEventListener("click", () => setZoom(zoom + 0.1 * Number(b.dataset.z))));
     el.querySelector(".ag-st-pct").addEventListener("click", () => setZoom(1));
-    el.querySelector(".ag-st-stats").addEventListener("click", e => {
-        const b = e.target.closest("[data-v]");
+    el.addEventListener("click", e => {
+        const b = fine && e.target.closest("[data-v]");
         if (!b) return;
         const text = b.dataset.v;
         const done = () => statusToast(tr("arrears.grid.copiedValue", { v: text }));
         if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => {});
     });
-    el.addEventListener("contextmenu", e => { e.preventDefault(); statusMenu(e.clientX, e.clientY); });
+    if (fine) el.addEventListener("contextmenu", e => { e.preventDefault(); statusMenu(e.clientX, e.clientY); });
     window.addEventListener("cm-language-changed", statusPaint);
     statusPaint();
     return el;
@@ -126,8 +127,27 @@ function statusPaint() {
     const el = status.el;
     if (!el) return;
     const d = status.data;
-    el.querySelector(".ag-st-mode").innerHTML = escHtml(tr("arrears.grid.ready")) +
-        (d ? `<span class="ag-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>` : "");
+    // Left: Ready, the rows shown (and customers in CIF), their Prn.OS per
+    // currency (arrears.js arrStatusTotals), the selected range's size.
+    const T = typeof arrStatusTotals !== "undefined" ? arrStatusTotals : null;
+    const isCif = typeof arrGroupMode !== "undefined" && arrGroupMode === "cif";
+    const fig = (text, raw) => fine
+        ? `<button type="button" class="ag-st-stat ag-st-fig" data-v="${escHtml(raw)}" title="${escHtml(tr("arrears.grid.copyStat"))}"><b>${escHtml(text)}</b></button>`
+        : `<b>${escHtml(text)}</b>`;
+    let left = fine ? `<span class="ag-st-ready">${escHtml(tr("arrears.grid.ready"))}</span>` : "";
+    if (T) {
+        const n = x => x.toLocaleString("en-US");
+        left += `<span class="ag-st-count"><b>${isCif ? `${n(T.cif)} CIF · ` : ""}${n(T.ld)} LD</b></span>`;
+        // USD first, then KHR, then any other — the same order every time
+        const rank = c => (c === "USD" ? 0 : c === "KHR" ? 1 : 2);
+        const prn = Object.entries(T.prn || {}).sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
+        if (prn.length) left += `<span class="ag-st-prn">${escHtml(tr("arrears.grid.prnOS"))}: ` + prn.map(([ccy, v]) => {
+            const text = v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return fig(`${text}${ccy ? " " + ccy : ""}`, String(Math.round(v * 100) / 100));
+        }).join('<span class="ag-st-sep">·</span>') + `</span>`;
+    }
+    if (d) left += `<span class="ag-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>`;
+    el.querySelector(".ag-st-mode").innerHTML = left;
     el.querySelector(".ag-st-stats").innerHTML = !d ? "" : STATS.filter(k => status.on.has(k)).map(k => {
         const v = statValue(k, d);
         if (v === null) return "";
@@ -393,8 +413,7 @@ function makeGrid(M) {
         if (M.item(r) >= frzRowsNow()) {   // frozen rows never scroll
             const headH = table.tHead.getBoundingClientRect().height + (frzRowsNow() ? pinH : 0);
             const top = Math.max(b.top, 0) + headH;
-            const foot = table.tFoot && table.tFoot.offsetHeight ? table.tFoot.getBoundingClientRect().height : 0;
-            const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight) - foot;
+            const bottom = Math.min(b.bottom, window.innerHeight) - (box.offsetHeight - box.clientHeight);
             const rr = el.getBoundingClientRect();
             if (rr.top < top) box.scrollTop -= top - rr.top;
             else if (rr.bottom > bottom) box.scrollTop += rr.bottom - bottom;
@@ -814,6 +833,7 @@ function makeGrid(M) {
     // LD <-> CIF: the hidden table's bar and menu step aside.
     new MutationObserver(() => {
         if (busy() && act) clear();
+        statusPaint();   // LD <-> CIF: its counts
         if (!shown()) { hideBar(); closeMenu(); }
         else { if (act) paint(); syncUnfreeze(); }
     }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -905,8 +925,7 @@ function makeGrid(M) {
             if (c >= 2) {
                 css.push(`${T} th:nth-child(${k}),${T} td:nth-child(${k}){position:sticky;left:${left}px}` +
                     `${T} tbody td:nth-child(${k}){z-index:2}${T} thead th:nth-child(${k}),${T} thead #${M.id("agLetters")} th:nth-child(${k}){z-index:3}` +
-                    `:where(${T} tbody td:nth-child(${k})){background-color:inherit}` +
-                    `${T} tfoot.arr-total td:nth-child(${k}){z-index:6}`);   // over the Total row's scrolling cells
+                    `:where(${T} tbody td:nth-child(${k})){background-color:inherit}`);
             }
             last = k;
             left += headRow.cells[c].getBoundingClientRect().width;
@@ -1587,7 +1606,9 @@ window.addEventListener("arr-rendered", () => { hits = []; hitAt = -1; if (!find
 
 // arrears.js's table clicks ask first: a mouse click selects, it
 // doesn't open the actions (Enter / double-click does).
+statusBuild();   // computers and phones (lite)
 window.ArrGrid = {
+    paintStatus: () => statusPaint(),
     takesClick: table => !!of(table)?.takesClick(),
     // a width the user dragged (px), or 0 — arrears-scroll.js keeps it
     colWidth: (key, table) => of(table)?.colWidth(key) || 0,

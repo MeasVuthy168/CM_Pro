@@ -1345,12 +1345,11 @@ function renderTable(rows) {
 }
 
 // ========================================
-// ARREARS DATA BARS + TOTALS ROW
+// ARREARS DATA BARS + STATUS-BAR TOTALS
 // Arrears cells get a light red bar (Excel "Data Bars"): its length is
 // the cell's arrears against the biggest in the rows shown, in the same
-// currency (CIF customer rows: against the biggest customer). The table
-// ends with a sticky Total row: the money columns summed over the rows
-// shown (the filters' result), one line per currency.
+// currency (CIF customer rows: against the biggest customer). The rows
+// shown and their Prn.OS per currency go to the status bar.
 // ========================================
 let arrBarMax = {};      // biggest LD Arrears per currency
 let arrCifBarMax = 0;    // biggest customer Arrears (approx. USD)
@@ -1367,39 +1366,14 @@ function arrBarStyle(v, max) {
     return ` style="--arr-bar:${Math.max(3, Math.min(100, Math.round(x / max * 100)))}%"`;
 }
 
-const ARR_TOTAL_KEYS = new Set(["osUsd", "prnOS", "intOS", "prnDue", "intDue", "penalty", "arreas", "balance"]);
-function arrTotalsHtml(totals) {
-    const entries = Object.entries(totals);
-    return entries.map(([ccy, v]) =>
-        `<div>${escapeHtml(arrFormatAmount(v))}${ccy ? ` <small>${escapeHtml(ccy)}</small>` : ""}</div>`).join("");
-}
-function arrPaintTotalsOf(table, headRowId, rows, label) {
-    if (!table) return;
-    let foot = table.tFoot;
-    if (!rows.length) { if (foot) foot.hidden = true; return; }
-    if (!foot) { foot = table.createTFoot(); foot.className = "arr-total"; }
-    foot.hidden = false;
-    const heads = [...document.getElementById(headRowId).cells];
-    const cells = heads.map((th, i) => {
-        const key = th.dataset.sortKey || "";
-        if (i === 0) return `<td class="arr-total-sigma">Σ</td>`;
-        if (i === 1) return `<td class="arr-total-label">${escapeHtml(label)}</td>`;
-        if (!ARR_TOTAL_KEYS.has(key)) return "<td></td>";
-        if (key === "osUsd") return `<td class="arr-num">${escapeHtml(arrFormatAmount(rows.reduce((n, r) => n + cifNumber(r.osUsd), 0)))}</td>`;
-        const totals = cifAmountTotals(rows, key);
-        const bad = key === "arreas" && Object.values(totals).some(v => v > 0) ? " cell-negative" : "";
-        return `<td class="arr-num${bad}">${arrTotalsHtml(totals)}</td>`;
-    });
-    foot.innerHTML = `<tr>${cells.join("")}</tr>`;
-}
+// The rows shown (the filters' result): their count and Prn.OS total per
+// currency, for the status bar at the foot of the screen (arrears-grid.js).
+let arrStatusTotals = null;
 function arrPaintTotals() {
     const rows = currentRows || [];
-    const total = t("arrears.totalRow");
-    arrPaintTotalsOf(document.getElementById("arrearsTable"), "arrearsHeadRow", rows,
-        `${total} · ${rows.length.toLocaleString()} LD`);
     const cifCount = typeof arrGroups !== "undefined" && arrGroupMode === "cif" ? arrGroups.length : new Set(rows.map(groupKeyOf)).size;
-    arrPaintTotalsOf(document.getElementById("arrCifTable"), "arrCifHeadRow", rows,
-        `${total} · ${cifCount.toLocaleString()} CIF · ${rows.length.toLocaleString()} LD`);
+    arrStatusTotals = { ld: rows.length, cif: cifCount, prn: cifAmountTotals(rows, "prnOS") };
+    window.ArrGrid?.paintStatus?.();
 }
 window.addEventListener("cm-language-changed", () => arrPaintTotals());
 
@@ -1791,8 +1765,7 @@ let cifMeasured = false;
 const cifVirtual = new ArrVirtualList({
     box: document.getElementById("arrCifTableWrap"),
     container: arrCifTable,
-    // the Total row too (a <tfoot> shows at the table's end wherever it sits)
-    keep: [arrCifTable.tHead, arrCifTable.tFoot].filter(Boolean),
+    keep: [arrCifTable.tHead],
     makeSpacer: () => {
         const tb = document.createElement("tbody");
         tb.className = "arr-vspace";

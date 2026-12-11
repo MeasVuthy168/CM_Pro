@@ -4724,49 +4724,8 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
 @keyframes arxSide{ from{ transform:translateX(24px); opacity:.6; } to{ transform:none; opacity:1; } }
 
 /* ==========================================
-   Totals row (sticky at the bottom of each table), Arrears data bars
-   and the Ctrl+F find bar — arrears.js / arrears-grid.js
+   Arrears data bars and the Ctrl+F find bar — arrears.js / arrears-grid.js
 ========================================== */
-/* Above everything in the body: frozen rows (2), frozen row x column
-   corners (4) — the Total row is never covered. */
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total td{
-    position:sticky;
-    bottom:0;
-    z-index:5;
-    background:#EEF1F6;
-    color:var(--arr-text);
-    font-weight:800;
-    border-top:2px solid #D4AF37;
-    vertical-align:top;
-    overflow:hidden;
-    text-overflow:ellipsis;
-}
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total td:first-child,
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total td:nth-child(2){ z-index:6; background:#E4E8F0; }
-/* the gutter cover (::before, Headings on) sits outside the cell */
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total td:first-child{ overflow:visible; }
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total td small{ font-weight:600; opacity:.75; }
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total td > div + div{ margin-top:2px; }
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total .arr-total-sigma{ text-align:center; color:#B8860B; }
-:is(#arrearsTable,#arrCifTable) tfoot.arr-total td.cell-negative{ color:#c0392b; }
-:is([data-theme="dark"],[data-theme="darkgray"]) :is(#arrearsTable,#arrCifTable) tfoot.arr-total td{ background:#1E2A45; }
-:is([data-theme="dark"],[data-theme="darkgray"]) :is(#arrearsTable,#arrCifTable) tfoot.arr-total td:first-child,
-:is([data-theme="dark"],[data-theme="darkgray"]) :is(#arrearsTable,#arrCifTable) tfoot.arr-total td:nth-child(2){ background:#243250; }
-:is([data-theme="dark"],[data-theme="darkgray"]) :is(#arrearsTable,#arrCifTable) tfoot.arr-total .arr-total-sigma{ color:#FFD700; }
-:is([data-theme="dark"],[data-theme="darkgray"]) :is(#arrearsTable,#arrCifTable) tfoot.arr-total td.cell-negative{ color:#FF8A8A; }
-/* Headings on: the grey gutter carries on beside the Total row */
-:is(#arrearsTable,#arrCifTable).ag-headings tfoot td:first-child::before{
-    content:"";
-    position:absolute;
-    top:-2px; bottom:-1px;
-    left:calc(-1px - var(--ag-rh-w));
-    width:calc(var(--ag-rh-w) + 1px);
-    box-sizing:border-box;
-    background:#E9ECF1;
-    border:1px solid #c9ced8;
-}
-:is([data-theme="dark"],[data-theme="darkgray"]) :is(#arrearsTable,#arrCifTable).ag-headings tfoot td:first-child::before{ background:#2a3142; border-color:#3a4358; }
-
 /* Arrears data bar (Excel "Data Bars"): --arr-bar is the cell's share
    of the biggest Arrears shown */
 :is(#arrearsTable,#arrCifTable) td.arr-bar[style*="--arr-bar"]{
@@ -4924,8 +4883,12 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
     user-select:none;
 }
 body.arr-view-card .ag-status{ display:none; }
-.ag-st-mode{ flex:0 0 auto; white-space:nowrap; }
-.ag-st-size{ margin-left:14px; color:#6B6B6B; }
+.ag-st-mode{ flex:0 1 auto; min-width:0; display:flex; align-items:center; gap:14px; white-space:nowrap; overflow:hidden; }
+.ag-st-prn{ display:flex; align-items:center; gap:2px; }
+.ag-st-prn .ag-st-fig{ padding:2px 4px; }
+.ag-st-sep{ opacity:.5; padding:0 2px; }
+.ag-st-count b, .ag-st-prn b{ font-weight:700; }
+.ag-st-size{ color:#6B6B6B; }
 .ag-st-stats{ flex:1 1 auto; display:flex; justify-content:flex-end; gap:4px; min-width:0; overflow:hidden; }
 .ag-st-stat{
     border:0; background:none; font:inherit; color:inherit;
@@ -4983,4 +4946,14 @@ body.arr-view-card .ag-status{ display:none; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .ag-st-menu-title{ color:#AAB3C5; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .ag-st-menu button:hover{ background:rgba(255,255,255,.06); }
 :is([data-theme="dark"],[data-theme="darkgray"]) .ag-st-val{ color:#AAB3C5; }
+/* Touch screens: only the counts and Prn.OS, on the bottom nav */
+.ag-status-lite{
+    height:24px; gap:8px; font-size:11.5px;
+    padding:0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+}
+.ag-status-lite .ag-st-stats, .ag-status-lite .ag-st-zoom{ display:none; }
+.ag-status-lite .ag-st-mode{ flex:1 1 auto; gap:10px; }
+.ag-status-lite .ag-st-prn{ min-width:0; overflow:hidden; text-overflow:ellipsis; display:block; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .ag-st-count b,
+:is([data-theme="dark"],[data-theme="darkgray"]) .ag-st-prn b{ color:#FFD700; }
 @media print{ .ag-status, .ag-st-menu{ display:none !important; } }
