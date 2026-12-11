@@ -197,7 +197,7 @@ CMI18n.register({
   "arrears.grid.sum": { km: "សរុប", en: "Sum" },
   "arrears.grid.avg": { km: "មធ្យម", en: "Average" },
   "arrears.grid.ready": { km: "រួចរាល់", en: "Ready" },
-  "arrears.grid.prnOS": { km: "Prn.OS", en: "Prn.OS" },
+  "arrears.grid.osApprox": { km: "OS ≈", en: "OS ≈" },
   "arrears.grid.numCount": { km: "ចំនួនលេខ", en: "Numerical Count" },
   "arrears.grid.statusMenu": { km: "បង្ហាញក្នុងរបារស្ថានភាព", en: "Show on the status bar" },
   "arrears.grid.copyStat": { km: "ចុចដើម្បីចម្លង", en: "Click to copy" },

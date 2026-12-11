@@ -1349,7 +1349,7 @@ function renderTable(rows) {
 // Arrears cells get a light red bar (Excel "Data Bars"): its length is
 // the cell's arrears against the biggest in the rows shown, in the same
 // currency (CIF customer rows: against the biggest customer). The rows
-// shown and their Prn.OS per currency go to the status bar.
+// shown, their OS and Gov / Worker / Other go to the status bar.
 // ========================================
 let arrBarMax = {};      // biggest LD Arrears per currency
 let arrCifBarMax = 0;    // biggest customer Arrears (approx. USD)
@@ -1366,13 +1366,22 @@ function arrBarStyle(v, max) {
     return ` style="--arr-bar:${Math.max(3, Math.min(100, Math.round(x / max * 100)))}%"`;
 }
 
-// The rows shown (the filters' result): their count and Prn.OS total per
-// currency, for the status bar at the foot of the screen (arrears-grid.js).
+// The rows shown (the filters' result): their count, OS and split, for
+// the status bar at the foot of the screen (arrears-grid.js).
 let arrStatusTotals = null;
 function arrPaintTotals() {
     const rows = currentRows || [];
     const cifCount = typeof arrGroups !== "undefined" && arrGroupMode === "cif" ? arrGroups.length : new Set(rows.map(groupKeyOf)).size;
-    arrStatusTotals = { ld: rows.length, cif: cifCount, prn: cifAmountTotals(rows, "prnOS") };
+    // OS (USD) and the Gov / Worker / Other split: as renderSummary() counts them
+    let os = 0;
+    const split = { gov: 0, worker: 0, other: 0 };
+    rows.forEach(row => {
+        os += parseFloat(row.osUsd) || 0;
+        if (row.occu === "Gov") split.gov++;
+        else if (row.occu === "Worker") split.worker++;
+        else split.other++;
+    });
+    arrStatusTotals = { ld: rows.length, cif: cifCount, os, split };
     window.ArrGrid?.paintStatus?.();
 }
 window.addEventListener("cm-language-changed", () => arrPaintTotals());

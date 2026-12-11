@@ -127,8 +127,9 @@ function statusPaint() {
     const el = status.el;
     if (!el) return;
     const d = status.data;
-    // Left: Ready, the rows shown (and customers in CIF), their Prn.OS per
-    // currency (arrears.js arrStatusTotals), the selected range's size.
+    // Left: Ready, the rows shown (and customers in CIF), their OS in USD
+    // and the Gov / Worker / Other split (arrears.js arrStatusTotals), the
+    // selected range's size.
     const T = typeof arrStatusTotals !== "undefined" ? arrStatusTotals : null;
     const isCif = typeof arrGroupMode !== "undefined" && arrGroupMode === "cif";
     const fig = (text, raw) => fine
@@ -138,13 +139,14 @@ function statusPaint() {
     if (T) {
         const n = x => x.toLocaleString("en-US");
         left += `<span class="ag-st-count"><b>${isCif ? `${n(T.cif)} CIF · ` : ""}${n(T.ld)} LD</b></span>`;
-        // USD first, then KHR, then any other — the same order every time
-        const rank = c => (c === "USD" ? 0 : c === "KHR" ? 1 : 2);
-        const prn = Object.entries(T.prn || {}).sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
-        if (prn.length) left += `<span class="ag-st-prn">${escHtml(tr("arrears.grid.prnOS"))}: ` + prn.map(([ccy, v]) => {
-            const text = v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            return fig(`${text}${ccy ? " " + ccy : ""}`, String(Math.round(v * 100) / 100));
-        }).join('<span class="ag-st-sep">·</span>') + `</span>`;
+        // OS: every currency as USD (osUsd), short on phones
+        if (typeof T.os === "number") {
+            const full = T.os.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const text = !fine && typeof formatShortAmount === "function" ? formatShortAmount(T.os) : full;
+            left += `<span class="ag-st-os">${escHtml(tr("arrears.grid.osApprox"))} ${fig(`${text} USD`, String(Math.round(T.os * 100) / 100))}</span>`;
+        }
+        if (fine && T.split) left += `<span class="ag-st-split">` + [["gov", "Gov"], ["worker", "Worker"], ["other", "Other"]].map(([k, label]) =>
+            `<span><i class="arr-split-dot arr-split-${k}" aria-hidden="true"></i>${label} <b>${n(T.split[k])}</b></span>`).join("") + `</span>`;
     }
     if (d) left += `<span class="ag-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>`;
     el.querySelector(".ag-st-mode").innerHTML = left;
