@@ -1628,7 +1628,6 @@ statusBuild();   // computers and phones (lite)
     const $ = id => document.getElementById(id);
     const RB = [
         { id: "home", key: "arrears.ribbon.home", groups: [
-            { key: "arrears.ribbon.gSearch", els: () => [search, refresh] },
             { key: "arrears.ribbon.gWork", els: () => [actions] },
         ] },
         { id: "export", key: "arrears.ribbon.export", groups: [
@@ -1697,7 +1696,7 @@ statusBuild();   // computers and phones (lite)
     st.min = st.min === true;
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tab: st.tab, min: st.min })); } catch (_) {} };
     let open = false;   // folded: the tab's commands shown over the table
-    let ribbon = null, toolSlot = null, minBtn = null;
+    let ribbon = null, toolSlot = null, minBtn = null, searchSlot = null;
     const slots = [];   // [group's command box, group]
 
     function build() {
@@ -1739,6 +1738,9 @@ statusBuild();   // computers and phones (lite)
             });
             body.appendChild(p);
         });
+        // Search + Filter right of the last tab (like Excel's search box)
+        searchSlot = document.createElement("div");
+        searchSlot.className = "rb-search";
         const spacer = document.createElement("span");
         spacer.className = "rb-spacer";
         toolSlot = document.createElement("div");
@@ -1747,7 +1749,7 @@ statusBuild();   // computers and phones (lite)
         minBtn.type = "button";
         minBtn.className = "rb-min-btn";
         minBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        tabs.append(spacer, toolSlot, minBtn);
+        tabs.append(searchSlot, spacer, toolSlot, minBtn);
         ribbon.append(tabs, body);
 
         tabs.addEventListener("click", e => {
@@ -1816,6 +1818,8 @@ statusBuild();   // computers and phones (lite)
             slots.forEach(([box, g]) => (g.els ? g.els() : g.ids.map($)).filter(Boolean).forEach(el => box.appendChild(el)));
             toolSlot.appendChild(tools);
             if (fsBtn) tools.before(fsBtn);
+            searchSlot.appendChild(search);
+            if (refresh) (fsBtn && fsBtn.parentNode === toolSlot ? fsBtn : tools).before(refresh);
             paint();
         } else if (phone) {
             bar.insertBefore(left, tools);

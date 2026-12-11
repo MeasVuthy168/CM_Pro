@@ -5082,14 +5082,38 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 .arr-fullscreen .rb-tools #btnFullscreen{ display:none; }
 .arr-ribbon .rb-only{ display:inline-flex; }
 .arr-ribbon .rb-short{ display:inline; }
-/* Home: search, Filter, Refresh; Account blocking, Work to complete */
-.rb-cmds .arr-toolbar{ flex:0 0 auto; width:340px; margin:0; gap:6px; }
-.rb-cmds .arr-search-field{ flex:1 1 auto; min-width:0; }
-.rb-cmds .arr-search-field input{ height:34px; }
-.rb-cmds .arr-filter-btn{ height:34px; border-radius:9px; }
-.rb-cmds #btnRefresh{ width:34px; height:34px; margin:0; }
-.rb-cmds .arr-actions{ display:flex; flex-wrap:nowrap; gap:6px; width:auto; margin:0 !important; }
-.rb-cmds .arr-actions .arr-work-btn{ width:auto; flex:0 0 auto; height:34px; margin:0; padding:0 14px; white-space:nowrap; }
+/* Search + Filter on the tab line, right of the last tab */
+.rb-search{ display:flex; align-items:center; margin-left:10px; min-width:0; flex:0 1 auto; }
+.rb-search .arr-toolbar{ flex:0 1 auto; width:300px; min-width:180px; margin:0; gap:4px; }
+.rb-search .arr-search-field{ flex:1 1 auto; min-width:0; }
+.rb-search .arr-search-field input{ height:28px; border-radius:7px; font-size:13px; }
+.rb-search .arr-filter-btn{
+    height:28px; padding:0 9px; gap:5px; border-radius:7px; position:relative;
+    background:transparent; color:var(--arr-text); border:1px solid var(--arr-border); font-size:12.5px; font-weight:600;
+}
+.rb-search .arr-filter-btn svg{ color:var(--rb-xl-blue); }
+.rb-search .arr-filter-btn:hover{ background:rgba(212,175,55,.18); }
+/* Refresh: an icon left of Fullscreen */
+.rb-tools #btnRefresh{
+    width:30px; height:30px; margin:0; padding:0; border:1px solid transparent; border-radius:7px;
+    background:none; color:var(--arr-text);
+}
+[data-theme] .rb-tools #btnRefresh.arr-icon-btn, .rb-tools #btnRefresh.arr-icon-btn{ color:var(--arr-text); }
+.rb-tools #btnRefresh:hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); }
+/* Account blocking + Work to complete: flat, like the other commands */
+.rb-cmds .arr-actions{ display:flex; flex-wrap:nowrap; gap:4px; width:auto; margin:0 !important; }
+.rb-cmds .arr-actions :is(.arr-work-btn, a.arr-blocking-btn){
+    width:auto; flex:0 0 auto; height:34px; margin:0; padding:0 10px; gap:6px; white-space:nowrap;
+    background:transparent; color:var(--arr-text); border:1px solid transparent; border-radius:8px;
+    font-size:13px; font-weight:600;
+}
+.rb-cmds .arr-actions :is(.arr-work-btn, a.arr-blocking-btn):hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); }
+.rb-cmds .arr-actions :is(.ui-ico, .arx-btn-ico){ color:var(--rb-xl-blue); width:18px; height:18px; }
+.rb-cmds .arr-actions .arx-btn-ico svg{ width:18px; height:18px; }
+.rb-cmds .arr-actions .arr-blocking-btn.arx-role-blocked .arx-btn-ico{ color:var(--arr-text-muted); }
+.rb-cmds .arr-actions #btnNoReasonSummary{ background:transparent; color:var(--arr-text); border-color:transparent; }
+.rb-cmds .arr-actions #btnNoReasonSummary:hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); }
+.rb-cmds .arr-actions #btnNoReasonSummary .ui-ico{ color:var(--rb-xl-blue); }
 /* folded (Show Tabs only): no commands until a tab is clicked */
 .arr-ribbon.rb-min .rb-tabs{ border-bottom:0; }
 .arr-ribbon.rb-min .rb-body{ display:none; }

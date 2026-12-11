@@ -201,7 +201,6 @@ CMI18n.register({
   "arrears.ribbon.home": { km: "ទិន្នន័យ", en: "Data" },
   "arrears.ribbon.export": { km: "នាំចេញ", en: "Export" },
   "arrears.ribbon.view": { km: "បង្ហាញ", en: "View" },
-  "arrears.ribbon.gSearch": { km: "ស្វែងរក និងតម្រង", en: "Search & Filter" },
   "arrears.ribbon.gWork": { km: "ការងារ", en: "Work" },
   "arrears.ribbon.gExport": { km: "នាំចេញ និងបោះពុម្ព", en: "Export & Print" },
   "arrears.ribbon.analysis": { km: "វិភាគ", en: "Analysis" },
