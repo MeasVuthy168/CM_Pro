@@ -341,7 +341,10 @@ function makeGrid(M) {
         return Math.max(1, Math.floor((box.clientHeight - table.tHead.getBoundingClientRect().height) / (M.rowH() || 33)) - 1);
     }
 
-    const open = r => M.open(r);
+    // Opening a row (double-click, Enter, menu) shows the user already
+    // knows how: the first-click hint waiting below is then dropped.
+    let hintTimer = 0;
+    const open = r => { clearTimeout(hintTimer); hintTimer = 0; markHinted(); M.open(r); };
 
     // ---------- keyboard (only while the table has focus) ----------
     table.addEventListener("keydown", e => {
@@ -669,14 +672,22 @@ function makeGrid(M) {
         window.addEventListener("cm-language-changed", tip);
     }
 
-    // The first mouse click: tell how the actions open now.
+    // The first mouse click: tell how the actions open now. It waits a
+    // moment, so a double-click that opens the panel cancels it rather
+    // than the toast landing on top of the panel.
+    const hinted = () => { try { return !!localStorage.getItem("arr_grid_hint"); } catch (_) { return true; } };
+    function markHinted() { try { localStorage.setItem("arr_grid_hint", "1"); } catch (_) {} }
     function hint() {
-        try {
-            if (localStorage.getItem("arr_grid_hint")) return;
-            localStorage.setItem("arr_grid_hint", "1");
-        } catch (_) { return; }
-        if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type: "info", title: tr("arrears.grid.hint"), message: "", duration: 5000 });
-        else toast(tr("arrears.grid.hint"));
+        if (hintTimer || hinted()) return;
+        hintTimer = setTimeout(() => {
+            hintTimer = 0;
+            if (hinted()) return;
+            const pick = document.getElementById("arxPick");
+            if (pick && !pick.hidden) return;          // a panel is up: wait for a later click
+            markHinted();
+            if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type: "info", title: tr("arrears.grid.hint"), message: "", duration: 5000 });
+            else toast(tr("arrears.grid.hint"));
+        }, 700);
     }
 
     // Long press started selecting loans: the cell selection steps aside.
