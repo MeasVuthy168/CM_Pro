@@ -44,8 +44,13 @@
         const top = document.querySelector(".topbar");
         const nav = document.querySelector(".bottom-nav");
         topH = top ? Math.round(top.getBoundingClientRect().height) : 0;
-        navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+        const navOnly = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+        // The Excel status bar (arrears-grid.js, computers) sits on the nav:
+        // the scrollbar and the table end above both.
+        const status = document.getElementById("agStatus");
+        navH = navOnly + (status ? Math.round(status.getBoundingClientRect().height) : 0);
         const barH = Math.round(bar.getBoundingClientRect().height);
+        setVar("--arr-nav-h", `${navOnly}px`);
         setVar("--arr-top", `${topH}px`);
         setVar("--arr-bottom", `${navH}px`);
         const hbarRoom = phone.matches ? 0 : HBAR_H;
@@ -205,7 +210,7 @@
     // The bar and the boxes only — not the tables, which grow on every
     // batch of rows (the thumbs are re-sized on paint anyway).
     const ro = new ResizeObserver(measure);
-    [bar, ldBox, cifBox].forEach(el => el && ro.observe(el));
+    [bar, ldBox, cifBox, document.getElementById("agStatus")].forEach(el => el && ro.observe(el));
     window.addEventListener("resize", measure);
     const pagePaint = () => { if (!phone.matches) paintBar(); };
     document.body.addEventListener("scroll", pagePaint, { passive: true });
