@@ -1372,7 +1372,16 @@ let arrStatusTotals = null;
 function arrPaintTotals() {
     const rows = currentRows || [];
     const cifCount = typeof arrGroups !== "undefined" && arrGroupMode === "cif" ? arrGroups.length : new Set(rows.map(groupKeyOf)).size;
-    arrStatusTotals = { ld: rows.length, cif: cifCount, prn: cifAmountTotals(rows, "prnOS") };
+    // OS (USD) and the Gov / Worker / Other split: as renderSummary() counts them
+    let os = 0;
+    const split = { gov: 0, worker: 0, other: 0 };
+    rows.forEach(row => {
+        os += parseFloat(row.osUsd) || 0;
+        if (row.occu === "Gov") split.gov++;
+        else if (row.occu === "Worker") split.worker++;
+        else split.other++;
+    });
+    arrStatusTotals = { ld: rows.length, cif: cifCount, prn: cifAmountTotals(rows, "prnOS"), os, split };
     window.ArrGrid?.paintStatus?.();
 }
 window.addEventListener("cm-language-changed", () => arrPaintTotals());

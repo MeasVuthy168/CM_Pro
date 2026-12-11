@@ -145,6 +145,14 @@ function statusPaint() {
             const text = v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             return fig(`${text}${ccy ? " " + ccy : ""}`, String(Math.round(v * 100) / 100));
         }).join('<span class="ag-st-sep">·</span>') + `</span>`;
+        // OS: every currency as USD (osUsd), short on phones
+        if (typeof T.os === "number") {
+            const full = T.os.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const text = !fine && typeof formatShortAmount === "function" ? formatShortAmount(T.os) : full;
+            left += `<span class="ag-st-os">${escHtml(tr("arrears.grid.osApprox"))} ${fig(`${text} USD`, String(Math.round(T.os * 100) / 100))}</span>`;
+        }
+        if (fine && T.split) left += `<span class="ag-st-split">` + [["gov", "Gov"], ["worker", "Worker"], ["other", "Other"]].map(([k, label]) =>
+            `<span><i class="arr-split-dot arr-split-${k}" aria-hidden="true"></i>${label} <b>${n(T.split[k])}</b></span>`).join("") + `</span>`;
     }
     if (d) left += `<span class="ag-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>`;
     el.querySelector(".ag-st-mode").innerHTML = left;
