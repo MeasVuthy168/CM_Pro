@@ -4963,3 +4963,26 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .ag-st-os b,
 :is([data-theme="dark"],[data-theme="darkgray"]) .ag-st-count b{ color:#FFD700; }
 @media print{ .ag-status, .ag-st-menu{ display:none !important; } }
+
+/* ==========================================
+   Results bar (sticky): the count is on the status bar now. Computers:
+   Search, Filters, Account blocking, Work to complete and Refresh share
+   its line with LD / CIF (arrears-grid.js toolbarRow), and the last
+   upload sits on the status bar left of the zoom.
+========================================== */
+#renderedCountNote{ display:none; }
+.arr-results-bar .arr-results-tools{ margin-left:auto; }
+.arr-results-left{ display:flex; align-items:center; gap:8px; flex:1 1 auto; min-width:0; }
+.arr-tb-row .arr-results-left .arr-toolbar{ flex:1 1 auto; min-width:220px; max-width:520px; margin:0; gap:8px; }
+.arr-tb-row .arr-results-left .arr-search-field{ flex:1 1 auto; }
+.arr-tb-row .arr-results-left .arr-actions{ display:flex; flex-wrap:nowrap; gap:8px; margin:0 !important; flex:0 0 auto; width:auto; }
+.arr-tb-row .arr-results-left .arr-actions .arr-work-btn{ margin:0; }
+.arr-tb-row .arr-results-left .arr-actions .arr-work-btn{ width:auto; flex:0 0 auto; padding-left:14px; padding-right:14px; white-space:nowrap; }
+.arr-tb-row .arr-results-left #btnRefresh{ flex:0 0 auto; }
+.arr-tb-row .arr-results-bar{ justify-content:space-between; }
+/* what's left in the top card (filter chips, pending row) sits plain */
+.arr-tb-row .filter-card{ padding:0; margin:0; border:0; background:none; box-shadow:none; }
+.arr-tb-row .filter-card > .arr-meta-row{ display:none; }
+.ag-status .arr-meta{ display:flex; align-items:center; gap:6px; flex:0 0 auto; margin:0 6px 0 0; font-size:12px; color:inherit; white-space:nowrap; }
+.ag-status .arr-meta .ui-ico{ width:13px; height:13px; }
+@media print{ .arr-results-left{ display:none !important; } }

@@ -1609,6 +1609,44 @@ window.addEventListener("arr-rendered", () => { hits = []; hitAt = -1; if (!find
 // arrears.js's table clicks ask first: a mouse click selects, it
 // doesn't open the actions (Enter / double-click does).
 statusBuild();   // computers and phones (lite)
+
+// ---------- computers: one toolbar line ----------
+// Search, Filters, Account blocking, Work to complete and Refresh join
+// the LD / CIF switch on the (sticky) results bar, and the last-upload
+// line goes to the status bar left of the zoom. Phones / narrow windows
+// keep them in the card above (moved back when the window narrows).
+(function toolbarRow() {
+    const bar = document.querySelector(".arr-results-bar");
+    const tools = bar && bar.querySelector(".arr-results-tools");
+    const parts = [".arr-toolbar", ".arr-actions", "#btnRefresh"].map(q => document.querySelector(q)).filter(Boolean);
+    const meta = document.querySelector(".arr-meta");
+    if (!bar || !tools || !parts.length || !window.matchMedia) return;
+    // where each one lives in the card, to go back to
+    const homes = new Map([...parts, meta].filter(Boolean).map(el => {
+        const mark = document.createComment("arr-home");
+        el.before(mark);
+        return [el, mark];
+    }));
+    const left = document.createElement("div");
+    left.className = "arr-results-left";
+    const wide = matchMedia("(hover:hover) and (pointer:fine) and (min-width:1024px)");
+    function place() {
+        const on = wide.matches && !!status.el;
+        document.body.classList.toggle("arr-tb-row", on);
+        if (on) {
+            if (!left.isConnected) bar.insertBefore(left, tools);
+            parts.forEach(el => left.appendChild(el));
+            const slot = status.el.querySelector(".ag-st-zoom");
+            if (meta && slot) slot.before(meta);
+        } else {
+            homes.forEach((mark, el) => mark.after(el));
+            left.remove();
+        }
+        window.dispatchEvent(new Event("resize"));   // arrears-scroll.js re-measures the bar
+    }
+    place();
+    wide.addEventListener?.("change", place);
+})();
 window.ArrGrid = {
     paintStatus: () => statusPaint(),
     takesClick: table => !!of(table)?.takesClick(),
