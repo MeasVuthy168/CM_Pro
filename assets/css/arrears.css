@@ -4966,20 +4966,12 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 
 /* ==========================================
    Results bar (sticky): the count is on the status bar now. Computers:
-   Search, Filters, Account blocking, Work to complete and Refresh share
-   its line with LD / CIF (arrears-grid.js toolbarRow), and the last
-   upload sits on the status bar left of the zoom.
+   an Excel-style ribbon (arrears-grid.js toolbarRow, CSS below), and
+   the last upload sits on the status bar left of the zoom.
 ========================================== */
 #renderedCountNote{ display:none; }
 .arr-results-bar .arr-results-tools{ margin-left:auto; }
 .arr-results-left{ display:flex; align-items:center; gap:8px; flex:1 1 auto; min-width:0; }
-.arr-tb-row .arr-results-left .arr-toolbar{ flex:1 1 auto; min-width:220px; max-width:520px; margin:0; gap:8px; }
-.arr-tb-row .arr-results-left .arr-search-field{ flex:1 1 auto; }
-.arr-tb-row .arr-results-left .arr-actions{ display:flex; flex-wrap:nowrap; gap:8px; margin:0 !important; flex:0 0 auto; width:auto; }
-.arr-tb-row .arr-results-left .arr-actions .arr-work-btn{ margin:0; }
-.arr-tb-row .arr-results-left .arr-actions .arr-work-btn{ width:auto; flex:0 0 auto; padding-left:14px; padding-right:14px; white-space:nowrap; }
-.arr-tb-row .arr-results-left #btnRefresh{ flex:0 0 auto; }
-.arr-tb-row .arr-results-bar{ justify-content:space-between; }
 /* what's left in the top card (filter chips, pending row) sits plain */
 .arr-tb-row .filter-card{ padding:0; margin:0; border:0; background:none; box-shadow:none; }
 .arr-tb-row .filter-card > .arr-meta-row{ display:none; }
@@ -5008,3 +5000,79 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 .ag-status-lite .arr-meta [data-i18n]{ display:none; }
 .ag-status-lite .arr-meta .ui-ico{ width:11px; height:11px; }
 @media print{ .arr-results-left{ display:none !important; } }
+
+/* ==========================================
+   COMPUTERS: Excel-style ribbon on the results bar (arrears-grid.js
+   toolbarRow). Tabs Home / Export / View with their commands in named
+   groups; LD / CIF at the right of the tab line; ^ folds it to the tab
+   names (a tab then opens its commands over the table). The "..." menu
+   is hidden: all its items are in the ribbon.
+========================================== */
+.arr-tb-row #arrearsMenuWrap{ display:none !important; }
+.arr-tb-row .arr-results-bar{ padding:6px 0; }
+.rb-only, .rb-short{ display:none; }
+.arr-ribbon{
+    position:relative; flex:1 1 auto; min-width:0;
+    background:var(--arr-card-bg); border:1px solid var(--arr-border); border-radius:10px;
+    font-family:'KRASAR',sans-serif;
+}
+.rb-tabs{ display:flex; align-items:center; gap:2px; height:34px; padding:0 6px; border-bottom:1px solid var(--arr-border); }
+.rb-tab{
+    height:34px; padding:0 14px; border:0; border-bottom:3px solid transparent; border-top:3px solid transparent;
+    background:none; color:var(--arr-text-muted); cursor:pointer;
+    font-family:'KRASAR',sans-serif; font-size:13px; font-weight:600; white-space:nowrap;
+}
+.rb-tab:hover{ color:var(--arr-text); background:rgba(212,175,55,.12); }
+.rb-tab.on{ color:var(--arr-navy-dark); font-weight:800; border-bottom-color:var(--arr-gold); }
+.rb-spacer{ flex:1 1 auto; }
+.rb-tools{ display:flex; align-items:center; gap:8px; }
+.rb-tools .arr-results-tools{ margin:0; }
+.rb-tools .arr-group-switch{ transform:scale(.9); transform-origin:right center; }
+.rb-min-btn{
+    width:26px; height:26px; margin-left:6px; padding:0; border:1px solid transparent; border-radius:6px;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:none; color:var(--arr-text-muted); cursor:pointer;
+}
+.rb-min-btn:hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); color:var(--arr-text); }
+.rb-min-btn svg{ transition:transform .15s; }
+.arr-ribbon.rb-min .rb-min-btn svg{ transform:rotate(180deg); }
+.rb-panel{ display:flex; align-items:stretch; padding:6px 4px 2px; overflow-x:auto; scrollbar-width:thin; }
+.rb-panel[hidden]{ display:none; }
+.rb-group{ display:flex; flex-direction:column; flex:0 0 auto; padding:0 10px; border-right:1px solid var(--arr-border); }
+.rb-group:last-child{ border-right:0; }
+.rb-cmds{ display:flex; align-items:center; gap:4px; min-height:36px; flex:1 1 auto; }
+.rb-gname{ padding:2px 0 3px; text-align:center; font-size:10.5px; color:var(--arr-text-muted); white-space:nowrap; }
+/* the "..." menu's buttons, as ribbon commands */
+.rb-cmds > button:not(.arr-filter-btn):not(#btnRefresh){
+    height:34px; padding:0 10px; display:inline-flex; align-items:center; gap:6px;
+    border:1px solid transparent; border-radius:8px; background:transparent; color:var(--arr-text);
+    font-family:'KRASAR',sans-serif; font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer;
+}
+.rb-cmds > button:not(.arr-filter-btn):not(#btnRefresh):hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); }
+.rb-cmds > button[hidden]{ display:none !important; }
+.rb-cmds > button[aria-pressed="true"]{ background:rgba(212,175,55,.28); border-color:var(--arr-gold); }
+.rb-cmds .menu-icon{ width:18px; height:18px; flex:0 0 18px; object-fit:contain; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .rb-cmds .menu-icon{ filter:brightness(0) invert(1); }
+.rb-cmds .ag-menu-ico{ width:18px; flex:0 0 18px; display:inline-flex; justify-content:center; font-size:15px; line-height:1; }
+.arr-ribbon .ag-tick, .arr-ribbon .rb-long{ display:none; }
+.arr-ribbon .rb-only{ display:inline-flex; }
+.arr-ribbon .rb-short{ display:inline; }
+/* Home: search, Filter, Refresh; Account blocking, Work to complete */
+.rb-cmds .arr-toolbar{ flex:0 0 auto; width:340px; margin:0; gap:6px; }
+.rb-cmds .arr-search-field{ flex:1 1 auto; min-width:0; }
+.rb-cmds .arr-search-field input{ height:34px; }
+.rb-cmds .arr-filter-btn{ height:34px; border-radius:9px; }
+.rb-cmds #btnRefresh{ width:34px; height:34px; margin:0; }
+.rb-cmds .arr-actions{ display:flex; flex-wrap:nowrap; gap:6px; width:auto; margin:0 !important; }
+.rb-cmds .arr-actions .arr-work-btn{ width:auto; flex:0 0 auto; height:34px; margin:0; padding:0 14px; white-space:nowrap; }
+/* folded (Show Tabs only): no commands until a tab is clicked */
+.arr-ribbon.rb-min .rb-tabs{ border-bottom:0; }
+.arr-ribbon.rb-min .rb-body{ display:none; }
+.arr-ribbon.rb-min.rb-open .rb-body{
+    display:block; position:absolute; left:-1px; right:-1px; top:100%; margin-top:4px; z-index:5;
+    background:var(--arr-card-bg); border:1px solid var(--arr-border); border-radius:10px; box-shadow:var(--arr-shadow-modal);
+}
+/* the commands hang below the bar: don't clip them, keep the side fill,
+   and sit above the fixed scrollbars (45) */
+.arr-results-bar.rb-float{ z-index:50; clip-path:none; box-shadow:-100vmax 0 0 var(--arr-page-bg), 100vmax 0 0 var(--arr-page-bg); }
+@media print{ .arr-ribbon .rb-tabs, .arr-ribbon .rb-body{ display:none !important; } .arr-ribbon{ border:0; } }

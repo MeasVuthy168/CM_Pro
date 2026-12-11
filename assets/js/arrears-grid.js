@@ -1610,19 +1610,57 @@ window.addEventListener("arr-rendered", () => { hits = []; hitAt = -1; if (!find
 // doesn't open the actions (Enter / double-click does).
 statusBuild();   // computers and phones (lite)
 
-// ---------- computers: one toolbar line ----------
-// Search, Filters, Account blocking, Work to complete and Refresh join
-// the LD / CIF switch on the (sticky) results bar, and the last-upload
-// line goes to the status bar left of the zoom. Phones / narrow windows
-// keep them in the card above (moved back when the window narrows).
+// ---------- computers: an Excel-style ribbon ----------
+// Tabs (Home / Export / View) with their commands in groups, on the
+// (sticky) results bar, LD / CIF at the right of the tab line. All the
+// "..." menu's items move into it (the "..." is hidden on computers),
+// and the last-upload line goes to the status bar left of the zoom.
+// ^ folds it to the tab names only (Excel's "Show Tabs"): a tab then
+// opens its commands over the table. Phones / narrow windows keep
+// Search + Filter on the LD / CIF line and the "..." menu; everything
+// goes back home when the window narrows.
 (function toolbarRow() {
     const bar = document.querySelector(".arr-results-bar");
     const tools = bar && bar.querySelector(".arr-results-tools");
-    const parts = [".arr-toolbar", ".arr-actions", "#btnRefresh"].map(q => document.querySelector(q)).filter(Boolean);
+    const [search, actions, refresh] = [".arr-toolbar", ".arr-actions", "#btnRefresh"].map(q => document.querySelector(q));
     const meta = document.querySelector(".arr-meta");
-    if (!bar || !tools || !parts.length || !window.matchMedia) return;
-    // where each one lives in the card, to go back to
-    const homes = new Map([...parts, meta].filter(Boolean).map(el => {
+    if (!bar || !tools || !search || !window.matchMedia) return;
+    const $ = id => document.getElementById(id);
+    const RB = [
+        { id: "home", key: "arrears.ribbon.home", groups: [
+            { key: "arrears.ribbon.gSearch", els: () => [search, refresh] },
+            { key: "arrears.ribbon.gWork", els: () => [actions] },
+        ] },
+        { id: "export", key: "arrears.ribbon.export", groups: [
+            { key: "arrears.ribbon.gExport", ids: ["btnExport", "btnExportPdf", "btnPrint"] },
+            { key: "arrears.ribbon.gAnalysis", ids: ["btnArrChart"] },
+        ] },
+        { id: "view", key: "arrears.ribbon.view", groups: [
+            { key: "arrears.ribbon.gShow", ids: ["btnColumns", "btnViews", "btnHeadings"] },
+            { key: "arrears.ribbon.gGrid", ids: ["btnResetWidths", "btnFreeze", "btnUnfreeze"] },
+            { key: "arrears.ribbon.gWindow", ids: ["btnFullscreen"] },
+        ] },
+    ];
+    const menuEls = RB.flatMap(t => t.groups.flatMap(g => (g.ids || []).map($))).filter(Boolean);
+    // shorter names on the ribbon (the menu keeps the long ones)
+    const SHORT = { btnHeadings: "arrears.ribbon.headings", btnResetWidths: "arrears.ribbon.resetWidths",
+        btnFreeze: "arrears.ribbon.freeze", btnUnfreeze: "arrears.ribbon.unfreeze" };
+    Object.entries(SHORT).forEach(([id, key]) => {
+        const b = $(id);
+        const long = b && b.querySelector("span[data-i18n]");
+        if (!long) return;
+        long.classList.add("rb-long");
+        const s = document.createElement("span");
+        s.className = "rb-short";
+        s.setAttribute("data-i18n", key);
+        s.textContent = tr(key);
+        long.after(s);
+    });
+    const hb = $("btnHeadings");
+    if (hb) hb.insertAdjacentHTML("afterbegin", '<span class="ag-menu-ico rb-only" aria-hidden="true">⊞</span>');
+
+    // where each one lives, to go back to
+    const homes = new Map([search, actions, refresh, meta, tools, ...menuEls].filter(Boolean).map(el => {
         const mark = document.createComment("arr-home");
         el.before(mark);
         return [el, mark];
@@ -1630,21 +1668,140 @@ statusBuild();   // computers and phones (lite)
     const left = document.createElement("div");
     left.className = "arr-results-left";
     const wide = matchMedia("(hover:hover) and (pointer:fine) and (min-width:1024px)");
-    const [search, actions, refresh] = [".arr-toolbar", ".arr-actions", "#btnRefresh"].map(q => document.querySelector(q));
-    // Computers: everything on the LD / CIF line. Phones: Search + Filter
-    // there, Refresh beside Account blocking / Work to complete, the last
+
+    // ribbon state: the tab on top, folded or not
+    const KEY = "arr_ribbon";
+    const st = { tab: "home", min: false };
+    try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) {}
+    if (!RB.some(t => t.id === st.tab)) st.tab = "home";
+    st.min = st.min === true;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tab: st.tab, min: st.min })); } catch (_) {} };
+    let open = false;   // folded: the tab's commands shown over the table
+    let ribbon = null, toolSlot = null, minBtn = null;
+    const slots = [];   // [group's command box, group]
+
+    function build() {
+        ribbon = document.createElement("div");
+        ribbon.id = "arrRibbon";
+        ribbon.className = "arr-ribbon";
+        const tabs = document.createElement("div");
+        tabs.className = "rb-tabs";
+        tabs.setAttribute("role", "tablist");
+        const body = document.createElement("div");
+        body.className = "rb-body";
+        RB.forEach(t => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "rb-tab";
+            b.dataset.tab = t.id;
+            b.id = "rbTab-" + t.id;
+            b.setAttribute("role", "tab");
+            b.setAttribute("data-i18n", t.key);
+            b.textContent = tr(t.key);
+            tabs.appendChild(b);
+            const p = document.createElement("div");
+            p.className = "rb-panel";
+            p.dataset.tab = t.id;
+            p.setAttribute("role", "tabpanel");
+            p.setAttribute("aria-labelledby", b.id);
+            t.groups.forEach(g => {
+                const grp = document.createElement("div");
+                grp.className = "rb-group";
+                const cmds = document.createElement("div");
+                cmds.className = "rb-cmds";
+                const name = document.createElement("div");
+                name.className = "rb-gname";
+                name.setAttribute("data-i18n", g.key);
+                name.textContent = tr(g.key);
+                grp.append(cmds, name);
+                p.appendChild(grp);
+                slots.push([cmds, g]);
+            });
+            body.appendChild(p);
+        });
+        const spacer = document.createElement("span");
+        spacer.className = "rb-spacer";
+        toolSlot = document.createElement("div");
+        toolSlot.className = "rb-tools";
+        minBtn = document.createElement("button");
+        minBtn.type = "button";
+        minBtn.className = "rb-min-btn";
+        minBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        tabs.append(spacer, toolSlot, minBtn);
+        ribbon.append(tabs, body);
+
+        tabs.addEventListener("click", e => {
+            const b = e.target.closest(".rb-tab");
+            if (!b) return;
+            if (st.min) open = !(open && st.tab === b.dataset.tab);
+            st.tab = b.dataset.tab;
+            save();
+            paint();
+        });
+        tabs.addEventListener("dblclick", e => {
+            if (e.target.closest(".rb-tab")) setMin(!st.min);
+        });
+        minBtn.addEventListener("click", () => setMin(!st.min));
+        // folded: a command picked, a click outside or Esc closes it
+        body.addEventListener("click", e => {
+            if (st.min && open && e.target.closest("button, a")) { open = false; paint(); }
+        });
+        document.addEventListener("click", e => {
+            if (st.min && open && !ribbon.contains(e.target)) { open = false; paint(); }
+        });
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && st.min && open) { open = false; paint(); }
+        });
+    }
+    function setMin(v) {
+        st.min = v;
+        open = false;
+        save();
+        paint();
+        window.dispatchEvent(new Event("resize"));   // the bar's height changed
+    }
+    function paint() {
+        if (!ribbon) return;
+        ribbon.classList.toggle("rb-min", st.min);
+        ribbon.classList.toggle("rb-open", st.min && open);
+        bar.classList.toggle("rb-float", st.min && open);
+        ribbon.querySelectorAll(".rb-tab").forEach(b => {
+            const on = b.dataset.tab === st.tab && (!st.min || open);
+            b.classList.toggle("on", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        ribbon.querySelectorAll(".rb-panel").forEach(p => { p.hidden = p.dataset.tab !== st.tab; });
+        const k = st.min ? "arrears.ribbon.expand" : "arrears.ribbon.collapse";
+        minBtn.title = tr(k);
+        minBtn.setAttribute("aria-label", tr(k));
+        minBtn.setAttribute("aria-expanded", st.min ? "false" : "true");
+    }
+
+    // Computers: the ribbon. Phones: Search + Filter on the LD / CIF
+    // line, Refresh beside Account blocking / Work to complete, the last
     // upload on the slim status bar. Each time: all back home, then place.
     function place() {
         homes.forEach((mark, el) => mark.after(el));
         left.remove();
+        if (ribbon) ribbon.remove();
+        bar.classList.remove("rb-float");
+        open = false;
         const pc = wide.matches && !!status.el;
         const phone = !pc && !!status.el;
         document.body.classList.toggle("arr-tb-row", pc);
         document.body.classList.toggle("arr-tb-phone", phone);
-        if (pc || phone) {
+        if (pc) {
+            if (!ribbon) build();
+            bar.insertBefore(ribbon, bar.firstChild);
+            slots.forEach(([box, g]) => (g.els ? g.els() : g.ids.map($)).filter(Boolean).forEach(el => box.appendChild(el)));
+            toolSlot.appendChild(tools);
+            paint();
+        } else if (phone) {
             bar.insertBefore(left, tools);
-            (pc ? parts : [search].filter(Boolean)).forEach(el => left.appendChild(el));
-            if (phone && actions && refresh) actions.appendChild(refresh);
+            left.appendChild(search);
+            if (actions && refresh) actions.appendChild(refresh);
+        }
+        if (pc || phone) {
             const slot = status.el.querySelector(".ag-st-zoom");
             if (meta && slot) slot.before(meta);
         }
