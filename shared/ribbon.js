@@ -19,6 +19,11 @@
 //     tips: { id: i18nKey }, keys: { id: "Ctrl+…" }
 //     observe(),          elements whose hidden / aria-pressed / class the shortcuts follow
 //     onPlace(pc)         after each placing (pc: ribbon on screen)
+//     optional: className (default "cm-ribbon"), defaultTab, tools() (an
+//     element at the right of the tab line), homes() (more elements to send
+//     back home each placing), cmds() (the commands that can be shortcuts),
+//     qatItem(id, src) (a custom shortcut, or null), qatDecorate(b, src),
+//     onPaint(min, open)
 //   })  →  { place(), isOn() }
 // =========================================================
 (function () {
@@ -32,6 +37,7 @@
         const tabsOn = () => cfg.tabs.filter(t => !t.show || t.show());
         const groupEls = g => (g.els ? g.els() : []).filter(Boolean);
         const allCmdEls = () => tabsOn().flatMap(t => t.groups.flatMap(groupEls));
+        const toolsEl = () => (cfg.tools ? cfg.tools() : null);
 
         // where each moved element lives, to go back to
         const homes = new Map();
@@ -41,22 +47,24 @@
             el.before(mark);
             homes.set(el, mark);
         }
+        ((cfg.homes && cfg.homes()) || []).forEach(remember);
+
 
         // state: the tab on top, folded or not, chosen by the person
-        const st = { tab: cfg.tabs[0].id, min: false, user: false };
+        const st = { tab: cfg.defaultTab || cfg.tabs[0].id, min: false, user: false };
         try { Object.assign(st, JSON.parse(localStorage.getItem(cfg.storageKey) || "{}")); } catch (_) {}
         st.min = st.min === true;
         st.user = st.user === true;
         const save = () => { try { localStorage.setItem(cfg.storageKey, JSON.stringify({ tab: st.tab, min: st.min, user: st.user })); } catch (_) {} };
         const autoMin = () => { if (!st.user) st.min = window.innerHeight < SHORT_H; };
         let open = false;   // folded: a tab's commands shown over the page
-        let ribbon = null, minBtn = null, searchSlot = null, qatEl = null, tabsEl = null, bodyEl = null;
+        let ribbon = null, minBtn = null, searchSlot = null, qatEl = null, tabsEl = null, bodyEl = null, toolSlot = null;
         let slots = [];
 
         function build() {
             ribbon = document.createElement("div");
             ribbon.id = cfg.id;
-            ribbon.className = "cm-ribbon";
+            ribbon.className = cfg.className || "cm-ribbon";
             tabsEl = document.createElement("div");
             tabsEl.className = "rb-tabs";
             tabsEl.setAttribute("role", "tablist");
@@ -66,6 +74,8 @@
             searchSlot.className = "rb-search";
             qatEl = document.createElement("div");
             qatEl.className = "rb-qat";
+            toolSlot = document.createElement("div");
+            toolSlot.className = "rb-tools";
             minBtn = document.createElement("button");
             minBtn.type = "button";
             minBtn.className = "rb-min-btn";
@@ -101,7 +111,7 @@
             bodyEl.textContent = "";
             slots = [];
             const tabs = tabsOn();
-            if (!tabs.some(t => t.id === st.tab)) st.tab = tabs[0].id;
+            if (!tabs.some(t => t.id === st.tab)) st.tab = (tabs.some(t => t.id === cfg.defaultTab) ? cfg.defaultTab : tabs[0].id);
             tabs.forEach(t => {
                 const b = document.createElement("button");
                 b.type = "button";
@@ -134,7 +144,9 @@
             });
             const spacer = document.createElement("span");
             spacer.className = "rb-spacer";
-            tabsEl.append(searchSlot, qatEl, spacer, minBtn);
+            tabsEl.append(searchSlot, qatEl, spacer);
+            if (cfg.tools) tabsEl.appendChild(toolSlot);
+            tabsEl.appendChild(minBtn);
         }
 
         function setMin(v, byUser) {
@@ -157,6 +169,7 @@
             ribbon.querySelectorAll(".rb-panel").forEach(p => { p.hidden = p.dataset.tab !== st.tab; });
             minBtn.setAttribute("aria-label", tr("ribbon.displayOpts"));
             minBtn.setAttribute("aria-expanded", st.min ? "false" : "true");
+            if (cfg.onPaint) cfg.onPaint(st.min, st.min && open);
         }
 
         // Computers: the ribbon; otherwise everything back home.
@@ -177,6 +190,8 @@
                 cfg.host.insertBefore(ribbon, cfg.host.firstChild);
                 slots.forEach(([box, g]) => groupEls(g).forEach(el => box.appendChild(el)));
                 if (search) searchSlot.appendChild(search);
+                const tools = toolsEl();
+                if (tools) { remember(tools); toolSlot.appendChild(tools); }
                 cmdEls().forEach(el => { el.draggable = true; el.dataset.rbDrag = "1"; });
                 renderQat();
                 paint();
@@ -188,11 +203,11 @@
         }
 
         // ---------- shortcuts (Quick Access) ----------
-        const cmdEls = () => allCmdEls().filter(el => el.id && /^(BUTTON|A)$/.test(el.tagName));
+        const cmdEls = () => (cfg.cmds ? cfg.cmds() : allCmdEls()).filter(el => el && el.id && (cfg.cmds || /^(BUTTON|A)$/.test(el.tagName)));
         const isCmd = id => cmdEls().some(el => el.id === id);
         function labelOf(el) {
             if (!el) return "";
-            const s = el.querySelector(".rb-lbl") || el.querySelector("span[data-i18n]");
+            const s = el.querySelector(".rb-short, .rb-lbl") || el.querySelector("span[data-i18n]:not(.rb-long)") || el.querySelector("[data-arx-t]");
             return ((s && s.textContent) || el.getAttribute("aria-label") || el.dataset.rbTitle || el.title || el.textContent || "").trim();
         }
         let drag = null;
@@ -216,18 +231,21 @@
             ids.forEach(id => {
                 const src = $(id);
                 if (!src) return;
+                const own = cfg.qatItem && cfg.qatItem(id, src);
+                if (own) { qatEl.appendChild(own); return; }
                 const b = document.createElement("button");
                 b.type = "button";
                 b.className = "rb-qa";
                 b.dataset.for = id;
                 b.draggable = true;
                 b.setAttribute("aria-label", labelOf(src));
-                const ico = src.querySelector(".rb-xl, img.menu-icon, svg");
+                const ico = src.querySelector(".rb-xl, .ag-tick, img.menu-icon, .arx-btn-ico, .ui-ico, svg");
                 if (ico) b.appendChild(ico.cloneNode(true));
                 else b.textContent = labelOf(src).charAt(0);
                 if (src.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
                 b.hidden = !!src.hidden;
                 b.disabled = !!src.disabled;
+                if (cfg.qatDecorate) cfg.qatDecorate(b, src);
                 b.addEventListener("click", () => $(id)?.click());
                 qatEl.appendChild(b);
             });
@@ -249,7 +267,7 @@
         const mo = new MutationObserver(qatSync);
         const watched = new Set();
         function observeCmds() {
-            [...allCmdEls(), ...((cfg.observe && cfg.observe()) || [])].filter(Boolean).forEach(el => {
+            [...allCmdEls(), ...cmdEls(), ...((cfg.observe && cfg.observe()) || [])].filter(Boolean).forEach(el => {
                 if (watched.has(el)) return;
                 watched.add(el);
                 mo.observe(el, { attributes: true, attributeFilter: ["hidden", "aria-pressed", "class", "disabled"] });
@@ -397,7 +415,8 @@
         const tipTarget = el => {
             const b = el && el.closest && ribbon && el.closest(`#${cfg.id} button, #${cfg.id} a`);
             if (!b || b.classList.contains("rb-tab")) return null;
-            return (TIP[b.id] || TIP[b.dataset.for] || b === minBtn) ? b : null;
+            if (TIP[b.id] || TIP[b.dataset.for] || b === minBtn) return b;
+            return cmdEls().find(c => c !== b && TIP[c.id] && c.contains(b)) || null;   // a part of a command (LD | CIF)
         };
         function hideTip() { clearTimeout(tipTimer); tipTimer = 0; tipFor = null; tip.hidden = true; }
         function showTip(b) {
@@ -432,7 +451,13 @@
             hideTip();
             document.querySelectorAll("[data-rb-title]").forEach(b => { b.title = b.dataset.rbTitle; delete b.dataset.rbTitle; });
         }
-        window.addEventListener("cm-language-changed", () => { if (live()) { fill(); slots.forEach(([box, g]) => groupEls(g).forEach(el => box.appendChild(el))); renderQat(); paint(); } });
+        window.addEventListener("cm-language-changed", () => {
+            if (!live()) return;
+            const keep = new Map(slots.map(([, g]) => [g, groupEls(g)]));   // before fill() detaches them
+            fill();
+            slots.forEach(([box, g]) => (keep.get(g) || groupEls(g)).forEach(el => box.appendChild(el)));
+            renderQat(); paint();
+        });
 
         wide.addEventListener?.("change", place);
         place();

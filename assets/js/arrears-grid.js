@@ -1624,7 +1624,7 @@ statusBuild();   // computers and phones (lite)
     const tools = bar && bar.querySelector(".arr-results-tools");
     const [search, actions, refresh] = [".arr-toolbar", ".arr-actions", "#btnRefresh"].map(q => document.querySelector(q));
     const meta = document.querySelector(".arr-meta");
-    if (!bar || !tools || !search || !window.matchMedia) return;
+    if (!bar || !tools || !search || !window.matchMedia || !window.CMRibbon) return;
     const $ = id => document.getElementById(id);
     // Sort & Filter commands: ribbon only (built here, live in the ribbon)
     const SVG = inner => `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${inner}</svg></span>`;
@@ -1714,477 +1714,95 @@ statusBuild();   // computers and phones (lite)
         fsBtn.title = tr(k);
     }
 
-    // where each one lives, to go back to
-    const homes = new Map([search, actions, refresh, meta, tools, sw, ...menuEls].filter(Boolean).map(el => {
-        const mark = document.createComment("arr-home");
-        el.before(mark);
-        return [el, mark];
-    }));
+    // The shared ribbon (shared/ribbon.js) does the tabs, folding, the
+    // shortcuts, the menus and ScreenTips; this page keeps its own look
+    // (.arr-ribbon in arrears.css), the tools on the tab line, and the
+    // phone placing below.
     const left = document.createElement("div");
     left.className = "arr-results-left";
-    const wide = matchMedia("(hover:hover) and (pointer:fine) and (min-width:1024px)");
-
-    // ribbon state: the tab on top, folded or not
-    const KEY = "arr_ribbon";
-    const st = { tab: "home", min: false };
-    try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) {}
-    if (!RB.some(t => t.id === st.tab)) st.tab = "home";
-    st.min = st.min === true;
-    st.user = st.user === true;   // folded / unfolded by the person (^, double-click, Ctrl+F1)
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tab: st.tab, min: st.min, user: st.user })); } catch (_) {} };
-    // Until the person chooses, short windows (laptops) start folded so
-    // the table keeps its height.
-    const SHORT_H = 700;
-    const autoMin = () => { if (!st.user) st.min = window.innerHeight < SHORT_H; };
-    let open = false;   // folded: the tab's commands shown over the table
-    let ribbon = null, toolSlot = null, minBtn = null, searchSlot = null, qatEl = null;
-    const slots = [];   // [group's command box, group]
-
-    function build() {
-        ribbon = document.createElement("div");
-        ribbon.id = "arrRibbon";
-        ribbon.className = "arr-ribbon";
-        const tabs = document.createElement("div");
-        tabs.className = "rb-tabs";
-        tabs.setAttribute("role", "tablist");
-        const body = document.createElement("div");
-        body.className = "rb-body";
-        RB.forEach(t => {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = "rb-tab";
-            b.dataset.tab = t.id;
-            b.id = "rbTab-" + t.id;
-            b.setAttribute("role", "tab");
-            b.setAttribute("data-i18n", t.key);
-            b.textContent = tr(t.key);
-            tabs.appendChild(b);
-            const p = document.createElement("div");
-            p.className = "rb-panel";
-            p.dataset.tab = t.id;
-            p.setAttribute("role", "tabpanel");
-            p.setAttribute("aria-labelledby", b.id);
-            t.groups.forEach(g => {
-                const grp = document.createElement("div");
-                grp.className = "rb-group";
-                const cmds = document.createElement("div");
-                cmds.className = "rb-cmds";
-                const name = document.createElement("div");
-                name.className = "rb-gname";
-                name.setAttribute("data-i18n", g.key);
-                name.textContent = tr(g.key);
-                grp.append(cmds, name);
-                p.appendChild(grp);
-                slots.push([cmds, g]);
-            });
-            body.appendChild(p);
-        });
-        // Search + Filter right of the last tab (like Excel's search box)
-        searchSlot = document.createElement("div");
-        searchSlot.className = "rb-search";
-        const spacer = document.createElement("span");
-        spacer.className = "rb-spacer";
-        toolSlot = document.createElement("div");
-        toolSlot.className = "rb-tools";
-        minBtn = document.createElement("button");
-        minBtn.type = "button";
-        minBtn.className = "rb-min-btn";
-        minBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        // shortcuts (Quick Access), right of Search + Filter
-        qatEl = document.createElement("div");
-        qatEl.className = "rb-qat";
-        tabs.append(searchSlot, qatEl, spacer, toolSlot, minBtn);
-        ribbon.append(tabs, body);
-
-        tabs.addEventListener("click", e => {
-            const b = e.target.closest(".rb-tab");
-            if (!b) return;
-            if (st.min) open = !(open && st.tab === b.dataset.tab);
-            st.tab = b.dataset.tab;
-            save();
-            paint();
-        });
-        tabs.addEventListener("dblclick", e => {
-            if (e.target.closest(".rb-tab")) setMin(!st.min, true);
-        });
-        minBtn.setAttribute("aria-haspopup", "menu");
-        minBtn.addEventListener("click", () => {
-            if (menuClosedBy && minBtn.contains(menuClosedBy)) { menuClosedBy = null; return; }   // the same click closed it
-            const r = minBtn.getBoundingClientRect();
-            openMenu([
-                { key: "arrears.ribbon.optShow", desc: "arrears.ribbon.optShowDesc", on: !st.min, run: () => setMin(false, true) },
-                { key: "arrears.ribbon.optAuto", desc: "arrears.ribbon.optAutoDesc", on: st.min, run: () => setMin(true, true) },
-            ], r.right, r.bottom + 4, true);
-        });
-        // folded: a command picked, a click outside or Esc closes it
-        body.addEventListener("click", e => {
-            if (st.min && open && e.target.closest("button, a")) { open = false; paint(); }
-        });
-        document.addEventListener("click", e => {
-            if (st.min && open && !ribbon.contains(e.target)) { open = false; paint(); }
-        });
-        document.addEventListener("keydown", e => {
-            if (e.key === "Escape" && st.min && open) { open = false; paint(); }
-        });
-    }
-    function setMin(v, byUser) {
-        if (byUser) st.user = true;
-        st.min = v;
-        open = false;
-        save();
-        paint();
-        window.dispatchEvent(new Event("resize"));   // the bar's height changed
-    }
-    function paint() {
-        if (!ribbon) return;
-        ribbon.classList.toggle("rb-min", st.min);
-        ribbon.classList.toggle("rb-open", st.min && open);
-        bar.classList.toggle("rb-float", st.min && open);
-        ribbon.querySelectorAll(".rb-tab").forEach(b => {
-            const on = b.dataset.tab === st.tab && (!st.min || open);
-            b.classList.toggle("on", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        ribbon.querySelectorAll(".rb-panel").forEach(p => { p.hidden = p.dataset.tab !== st.tab; });
-        minBtn.setAttribute("aria-label", tr("arrears.ribbon.displayOpts"));
-        minBtn.setAttribute("aria-expanded", st.min ? "false" : "true");
-    }
-
-    // Computers: the ribbon. Phones: Search + Filter on the LD / CIF
-    // line, Refresh beside Account blocking / Work to complete, the last
-    // upload on the slim status bar. Each time: all back home, then place.
-    function place() {
-        document.querySelectorAll("[data-rb-drag]").forEach(el => { el.draggable = false; delete el.dataset.rbDrag; });
-        homes.forEach((mark, el) => mark.after(el));
-        left.remove();
-        if (ribbon) ribbon.remove();
-        bar.classList.remove("rb-float");
-        open = false;
-        const pc = wide.matches && !!status.el;
-        const phone = !pc && !!status.el;
-        document.body.classList.toggle("arr-tb-row", pc);
-        document.body.classList.toggle("arr-tb-phone", phone);
-        if (pc) {
-            autoMin();
-            if (!ribbon) build();
-            bar.insertBefore(ribbon, bar.firstChild);
-            slots.forEach(([box, g]) => (g.els ? g.els() : g.ids.map($)).filter(Boolean).forEach(el => box.appendChild(el)));
-            toolSlot.appendChild(tools);
-            searchSlot.appendChild(search);
-            cmdEls().forEach(el => { el.draggable = true; el.dataset.rbDrag = "1"; });
-            renderQat();
-            paint();
-        } else if (phone) {
-            bar.insertBefore(left, tools);
-            left.appendChild(search);
-            if (actions && refresh) actions.appendChild(refresh);
-        }
-        if (pc || phone) {
-            const slot = status.el.querySelector(".ag-st-zoom");
-            if (meta && slot) slot.before(meta);
-        }
-        window.dispatchEvent(new Event("resize"));   // arrears-scroll.js re-measures the bar
-    }
-    // ---------- shortcuts (like Excel's Quick Access Toolbar) ----------
-    // Any ribbon command can be dragged onto the bar right of Search +
-    // Filter, or added from its right-click menu; a shortcut clicks the
-    // command itself, so every handler stays the same. Drag shortcuts to
-    // reorder them, drag one off the bar (or right-click it) to remove it.
-    // Remembered per device ("arr_ribbon_qat").
-    const QKEY = "arr_ribbon_qat";
-    const cmdEls = () => [
-        ...slots.flatMap(([, g]) => (g.els ? g.els() : g.ids.map($)))
+    const ldCif = () => [$("arrGroupLdBtn"), $("arrGroupCifBtn")].filter(Boolean);
+    // look the buttons up once: inside the ribbon they can be detached while it is rebuilt
+    const tabs = RB.map(t => ({ ...t, groups: t.groups.map(g => {
+        if (!g.ids) return g;
+        const els = g.ids.map($).filter(Boolean);
+        return { key: g.key, els: () => els };
+    }) }));
+    const cmds = () => [
+        ...tabs.flatMap(t => t.groups.flatMap(g => g.els()))
             .flatMap(el => el && el.classList && el.classList.contains("arr-actions") ? [...el.children] : [el]),
         $("btnFilters"), refresh, fsBtn,
     ].filter(el => el && el.id && (/^(BUTTON|A)$/.test(el.tagName) || el === sw));
-    const isCmd = id => cmdEls().some(el => el.id === id);
-    const effOf = id => $(id) || sortCmds.find(b => b.id === id);
-    function labelOf(el) {
-        if (!el) return "";
-        const s = el.querySelector(".rb-short") || el.querySelector("span[data-i18n]:not(.rb-long)") || el.querySelector("[data-arx-t]");
-        return ((s && s.textContent) || el.getAttribute("aria-label") || el.dataset.rbTitle || el.title || el.textContent || "").trim();
+    // LD | CIF as a small switch on the shortcuts bar
+    function qatItem(id, src) {
+        if (src !== sw) return null;
+        const g = document.createElement("div");
+        g.className = "rb-qa rb-qa-seg";
+        g.dataset.for = id;
+        g.draggable = true;
+        g.setAttribute("role", "group");
+        g.setAttribute("aria-label", "LD / CIF");
+        ldCif().forEach(o => {
+            const x = document.createElement("button");
+            x.type = "button";
+            x.dataset.for = id;
+            x.textContent = o.textContent.trim();
+            x.classList.toggle("on", o.classList.contains("active"));
+            x.setAttribute("aria-pressed", o.classList.contains("active") ? "true" : "false");
+            x.addEventListener("click", () => o.click());
+            g.appendChild(x);
+        });
+        return g;
     }
-    let drag = null;   // { id, fromQat, dropped } while a command / shortcut is dragged
-    let qat = [];
-    try { qat = JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (_) {}
-    if (!Array.isArray(qat)) qat = [];
-    qat = [...new Set(qat.filter(x => typeof x === "string"))];
-    const saveQat = () => { try { localStorage.setItem(QKEY, JSON.stringify(qat)); } catch (_) {} };
-    // LD / CIF, Refresh and Fullscreen are shortcuts by default (once per device)
-    try {
-        if (localStorage.getItem(QKEY + "_v") !== "2") {
-            qat = [...["arrGroupSwitch", "btnRefresh", "btnFullscreen"].filter(x => !qat.includes(x)), ...qat];
-            saveQat();
-            localStorage.setItem(QKEY + "_v", "2");
-        }
-    } catch (_) {}
-    function renderQat() {
-        if (!qatEl) return;
-        qatEl.textContent = "";
-        const ids = qat.filter(isCmd);
-        ids.forEach(id => {
-            const src = effOf(id);
-            if (!src) return;
-            if (src === sw) {   // LD | CIF as a small switch
-                const g = document.createElement("div");
-                g.className = "rb-qa rb-qa-seg";
-                g.dataset.for = id;
-                g.draggable = true;
-                g.setAttribute("role", "group");
-                g.setAttribute("aria-label", "LD / CIF");
-                ["arrGroupLdBtn", "arrGroupCifBtn"].forEach(bid => {
-                    const o = $(bid);
-                    if (!o) return;
-                    const x = document.createElement("button");
-                    x.type = "button";
-                    x.dataset.for = id;
-                    x.textContent = o.textContent.trim();
-                    x.classList.toggle("on", o.classList.contains("active"));
-                    x.setAttribute("aria-pressed", o.classList.contains("active") ? "true" : "false");
-                    x.addEventListener("click", () => o.click());
-                    g.appendChild(x);
-                });
-                qatEl.appendChild(g);
-                return;
+    CMRibbon.create({
+        id: "arrRibbon",
+        className: "arr-ribbon",
+        host: bar,
+        storageKey: "arr_ribbon",
+        defaultTab: "home",
+        qatKey: "arr_ribbon_qat",
+        qatDefaults: ["arrGroupSwitch", "btnRefresh", "btnFullscreen"],
+        qatVersion: "2",
+        tabs,
+        search: () => search,
+        tools: () => tools,
+        homes: () => [search, actions, refresh, meta, tools, sw, ...menuEls],
+        cmds,
+        qatItem,
+        qatDecorate: (b, src) => b.classList.toggle("dim", src.classList.contains("arx-role-blocked")),
+        observe: () => [actions && [...actions.children], $("btnFilters"), refresh, ...ldCif()].flat(),
+        tips: {
+            btnArrBlocking: "arrears.ribbon.tip.blocking", btnNoReasonSummary: "arrears.ribbon.tip.work",
+            btnExport: "arrears.ribbon.tip.excel", btnExportPdf: "arrears.ribbon.tip.pdf", btnPrint: "arrears.ribbon.tip.print",
+            btnArrChart: "arrears.ribbon.tip.chart", btnColumns: "arrears.ribbon.tip.columns", btnViews: "arrears.ribbon.tip.views",
+            btnHeadings: "arrears.ribbon.tip.headings", btnResetWidths: "arrears.ribbon.tip.resetWidths",
+            btnFreeze: "arrears.ribbon.tip.freeze", btnUnfreeze: "arrears.ribbon.tip.unfreeze",
+            rbFind: "arrears.ribbon.tip.find", rbClearFilters: "arrears.ribbon.tip.clearFilters", rbClearSort: "arrears.ribbon.tip.clearSort",
+            arrGroupSwitch: "arrears.ribbon.tip.viewBy",
+            btnFilters: "arrears.ribbon.tip.filters", btnRefresh: "arrears.ribbon.tip.refresh", btnFullscreen: "arrears.ribbon.tip.fullscreen",
+        },
+        keys: { rbFind: "Ctrl+F" },
+        // the commands hang below the bar when folded: let them out
+        onPaint: (min, open) => bar.classList.toggle("rb-float", open),
+        // Phones: Search + Filter on the LD / CIF line, Refresh beside
+        // Account blocking / Work to complete; the last upload on the
+        // status bar (computers and phones).
+        onPlace(pc) {
+            left.remove();
+            if (!pc) bar.classList.remove("rb-float");
+            const phone = !pc && !!status.el;
+            document.body.classList.toggle("arr-tb-row", pc && !!status.el);
+            document.body.classList.toggle("arr-tb-phone", phone);
+            if (phone) {
+                bar.insertBefore(left, tools);
+                left.appendChild(search);
+                if (actions && refresh) actions.appendChild(refresh);
             }
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = "rb-qa";
-            b.dataset.for = id;
-            b.draggable = true;
-            b.setAttribute("aria-label", labelOf(src));
-            const ico = src.querySelector(".rb-xl, .ag-tick, img.menu-icon, .arx-btn-ico, .ui-ico, svg");
-            if (ico) b.appendChild(ico.cloneNode(true));
-            else b.textContent = labelOf(src).charAt(0);
-            if (src.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
-            b.hidden = !!src.hidden;   // e.g. Unfreeze while nothing is frozen
-            b.classList.toggle("dim", src.classList.contains("arx-role-blocked"));
-            b.addEventListener("click", () => effOf(id)?.click());
-            qatEl.appendChild(b);
-        });
-        if (!ids.length) {
-            const e = document.createElement("span");
-            e.className = "rb-qat-empty";
-            e.setAttribute("data-i18n-title", "arrears.ribbon.qatHint");
-            e.title = tr("arrears.ribbon.qatHint");
-            e.textContent = "☆";
-            qatEl.appendChild(e);
-        }
-    }
-    // keep shortcuts in step with their commands (Unfreeze shown, Headings ✓, dimmed)
-    let qatRaf = 0;
-    // never mid-drag: a shortcut rebuilt under the pointer loses its dragend
-    let qatStale = false;
-    const qatSync = () => {
-        if (drag) { qatStale = true; return; }
-        if (!qatRaf) qatRaf = requestAnimationFrame(() => { qatRaf = 0; if (drag) { qatStale = true; return; } if (ribbon && ribbon.isConnected) renderQat(); });
-    };
-    const mo = new MutationObserver(qatSync);
-    [...menuEls, ...sortCmds, $("btnArrBlocking"), $("btnNoReasonSummary"), $("btnFilters"), refresh, $("arrGroupLdBtn"), $("arrGroupCifBtn")]
-        .filter(Boolean).forEach(el => mo.observe(el, { attributes: true, attributeFilter: ["hidden", "aria-pressed", "class"] }));
-    function qatAdd(id, at) {
-        if (!isCmd(id)) return;
-        const i = qat.indexOf(id);
-        if (i >= 0) { qat.splice(i, 1); if (at != null && at > i) at--; }
-        qat.splice(at == null ? qat.length : Math.max(0, Math.min(at, qat.length)), 0, id);
-        saveQat(); renderQat();
-    }
-    function qatRemove(id) {
-        qat = qat.filter(x => x !== id);
-        saveQat(); renderQat();
-    }
-    const dropIndex = x => {
-        const items = [...qatEl.querySelectorAll(".rb-qa")];
-        const i = items.findIndex(b => { const r = b.getBoundingClientRect(); return x < r.left + r.width / 2; });
-        return i < 0 ? items.length : i;
-    };
-    function showMark(x) {
-        let m = qatEl.querySelector(".rb-qat-mark");
-        if (!m) { m = document.createElement("span"); m.className = "rb-qat-mark"; }
-        const items = [...qatEl.querySelectorAll(".rb-qa")];
-        const i = dropIndex(x);
-        if (items[i]) items[i].before(m); else qatEl.appendChild(m);
-    }
-    const clearMark = () => qatEl?.querySelector(".rb-qat-mark")?.remove();
-    document.addEventListener("dragstart", e => {
-        if (!ribbon || !ribbon.isConnected) return;
-        const qa = e.target.closest && e.target.closest(".rb-qa");
-        const cmd = !qa && e.target.closest && e.target.closest("[data-rb-drag]");
-        if (!qa && !cmd) return;
-        hideTip();
-        drag = { id: qa ? qa.dataset.for : cmd.id, fromQat: !!qa, dropped: false };
-        e.dataTransfer.setData("text/x-rb", drag.id);
-        e.dataTransfer.effectAllowed = qa ? "move" : "copy";
-        document.body.classList.add("rb-dragging");
+            if (status.el) {
+                const slot = status.el.querySelector(".ag-st-zoom");
+                if (meta && slot) slot.before(meta);
+            }
+        },
     });
-    function endDrag() {
-        drag = null;
-        clearMark();
-        qatEl?.classList.remove("drop");
-        document.body.classList.remove("rb-dragging");
-    }
-    document.addEventListener("dragend", () => {
-        const d = drag;
-        endDrag();
-        if (d && d.fromQat && !d.dropped) qatRemove(d.id);   // dragged off the bar
-        else if (qatStale) renderQat();
-        qatStale = false;
-    });
-    document.addEventListener("dragover", e => {
-        if (!drag || !qatEl || !qatEl.contains(e.target)) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = drag.fromQat ? "move" : "copy";
-        qatEl.classList.add("drop");
-        showMark(e.clientX);
-    });
-    document.addEventListener("dragleave", e => {
-        if (qatEl && drag && !qatEl.contains(e.relatedTarget)) { qatEl.classList.remove("drop"); clearMark(); }
-    });
-    document.addEventListener("drop", e => {
-        if (!drag || !qatEl || !qatEl.contains(e.target)) return;
-        e.preventDefault();
-        const id = drag.id, at = dropIndex(e.clientX);
-        drag.dropped = true;
-        // the bar is rebuilt below, so the dragged shortcut may never get
-        // its dragend: finish the drag here
-        endDrag();
-        qatStale = false;
-        qatAdd(id, at);
-    });
-    // right-click: add to / remove from the shortcuts
-    const ctx = document.createElement("div");
-    ctx.className = "rb-ctx";
-    ctx.setAttribute("role", "menu");
-    ctx.hidden = true;
-    document.body.appendChild(ctx);
-    const closeCtx = () => { ctx.hidden = true; };
-    let menuClosedBy = null;
-    // items: { key, desc?, on? (✓), run }; alignRight: x is the menu's right edge
-    function openMenu(items, x, y, alignRight) {
-        hideTip();
-        ctx.textContent = "";
-        ctx.classList.toggle("rb-ctx-opts", items.some(i => i.desc));
-        items.forEach(i => {
-            const it = document.createElement("button");
-            it.type = "button";
-            it.setAttribute("role", i.on == null ? "menuitem" : "menuitemradio");
-            if (i.on != null) it.setAttribute("aria-checked", i.on ? "true" : "false");
-            const t = document.createElement("span");
-            t.className = "rb-ctx-t";
-            t.textContent = tr(i.key);
-            it.appendChild(t);
-            if (i.desc) { const d = document.createElement("span"); d.className = "rb-ctx-d"; d.textContent = tr(i.desc); it.appendChild(d); }
-            it.addEventListener("click", () => { closeCtx(); i.run(); });
-            ctx.appendChild(it);
-        });
-        ctx.hidden = false;
-        const w = ctx.offsetWidth, h = ctx.offsetHeight;
-        ctx.style.left = Math.max(8, Math.min(alignRight ? x - w : x, window.innerWidth - w - 8)) + "px";
-        ctx.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
-    }
-    document.addEventListener("contextmenu", e => {
-        if (!ribbon || !ribbon.isConnected) return;
-        const qa = e.target.closest && e.target.closest(".rb-qa");
-        const cmd = !qa && e.target.closest && e.target.closest("[data-rb-drag]");
-        if (!qa && !cmd) return;
-        e.preventDefault();
-        hideTip();
-        const id = qa ? qa.dataset.for : cmd.id;
-        const has = qat.includes(id);
-        openMenu([{ key: has ? "arrears.ribbon.qatRemove" : "arrears.ribbon.qatAdd", run: () => (has ? qatRemove(id) : qatAdd(id)) }], e.clientX, e.clientY);
-    });
-    document.addEventListener("mousedown", e => {
-        menuClosedBy = null;
-        if (!ctx.hidden && !ctx.contains(e.target)) { menuClosedBy = e.target; closeCtx(); }
-    }, true);
-    document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
-    window.addEventListener("scroll", closeCtx, true);
-
-    // Ctrl+F1 folds / unfolds the ribbon (as in Excel)
-    document.addEventListener("keydown", e => {
-        if (e.key !== "F1" || !(e.ctrlKey || e.metaKey) || !ribbon || !ribbon.isConnected) return;
-        e.preventDefault();
-        setMin(!st.min, true);
-    });
-    // a window made shorter / taller: fold or unfold, until the person chooses
-    let rsz = 0;
-    window.addEventListener("resize", () => {
-        clearTimeout(rsz);
-        rsz = setTimeout(() => {
-            if (!ribbon || !ribbon.isConnected || st.user) return;
-            const was = st.min;
-            autoMin();
-            if (st.min !== was) { open = false; paint(); window.dispatchEvent(new Event("resize")); }
-        }, 150);
-    });
-
-    // ---------- ScreenTips (Excel-style tooltips on the ribbon) ----------
-    // Name, one line on what it does, and the shortcut where there is one.
-    const TIP = {
-        btnArrBlocking: "arrears.ribbon.tip.blocking", btnNoReasonSummary: "arrears.ribbon.tip.work",
-        btnExport: "arrears.ribbon.tip.excel", btnExportPdf: "arrears.ribbon.tip.pdf", btnPrint: "arrears.ribbon.tip.print",
-        btnArrChart: "arrears.ribbon.tip.chart", btnColumns: "arrears.ribbon.tip.columns", btnViews: "arrears.ribbon.tip.views",
-        btnHeadings: "arrears.ribbon.tip.headings", btnResetWidths: "arrears.ribbon.tip.resetWidths",
-        btnFreeze: "arrears.ribbon.tip.freeze", btnUnfreeze: "arrears.ribbon.tip.unfreeze",
-        rbFind: "arrears.ribbon.tip.find", rbClearFilters: "arrears.ribbon.tip.clearFilters", rbClearSort: "arrears.ribbon.tip.clearSort",
-        arrGroupSwitch: "arrears.ribbon.tip.viewBy",
-        btnFilters: "arrears.ribbon.tip.filters", btnRefresh: "arrears.ribbon.tip.refresh", btnFullscreen: "arrears.ribbon.tip.fullscreen",
-    };
-    const tip = document.createElement("div");
-    tip.className = "rb-tip";
-    tip.setAttribute("role", "tooltip");
-    tip.hidden = true;
-    document.body.appendChild(tip);
-    let tipTimer = 0, tipFor = null;
-    const KEYS = { rbFind: "Ctrl+F" };
-    const tipTarget = el => {
-        const b = el && el.closest && el.closest("#arrRibbon button, #arrRibbon a");
-        if (!b || b.classList.contains("rb-tab")) return null;
-        if (sw && sw.contains(b)) return sw;   // LD / CIF on the View tab: one tip
-        return (TIP[b.id] || TIP[b.dataset.for] || b === minBtn) ? b : null;
-    };
-    function hideTip() {
-        clearTimeout(tipTimer); tipTimer = 0; tipFor = null;
-        tip.hidden = true;
-    }
-    function showTip(b) {
-        const src = b.dataset.for ? effOf(b.dataset.for) : b;   // a shortcut: its command's tip
-        const label = b === minBtn ? b.getAttribute("aria-label") : labelOf(src);
-        const desc = b === minBtn ? "" : tr(TIP[src.id]);
-        const key = b === minBtn ? "Ctrl+F1" : (KEYS[src.id] || "");
-        tip.innerHTML = "";
-        const nm = document.createElement("b");
-        nm.textContent = label;
-        tip.appendChild(nm);
-        if (desc) { const d = document.createElement("div"); d.className = "rb-tip-desc"; d.textContent = desc; tip.appendChild(d); }
-        if (key) { const k = document.createElement("kbd"); k.textContent = key; tip.appendChild(k); }
-        tip.hidden = false;
-        const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-        const x = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-        const y = r.bottom + 6 + h > window.innerHeight ? r.top - h - 6 : r.bottom + 6;
-        tip.style.left = x + "px";
-        tip.style.top = y + "px";
-    }
-    document.addEventListener("mouseover", e => {
-        const b = tipTarget(e.target);
-        if (b === tipFor) return;
-        hideTip();
-        if (!b) return;
-        tipFor = b;
-        // the browser's own tooltip would show on top of ours
-        if (b.title) { b.dataset.rbTitle = b.title; b.removeAttribute("title"); }
-        tipTimer = setTimeout(() => { if (tipFor === b) showTip(b); }, 500);
-    });
-    ["mousedown", "scroll", "wheel"].forEach(ev => document.addEventListener(ev, hideTip, true));
-    document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
-    // back home (phone / narrow window): give the titles back
-    function restoreTitles() {
-        hideTip();
-        document.querySelectorAll("[data-rb-title]").forEach(b => { b.title = b.dataset.rbTitle; delete b.dataset.rbTitle; });
-    }
-    wide.addEventListener?.("change", () => { if (!wide.matches) restoreTitles(); });
-    place();
-    wide.addEventListener?.("change", place);
 })();
 window.ArrGrid = {
     paintStatus: () => statusPaint(),
