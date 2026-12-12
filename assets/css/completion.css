@@ -67,7 +67,7 @@
 
 /* Table like Daily Arrear: sort (▲/▼) and ▾ filter in each header
    (cr-colfilter.js, styles in creditreport/cr-table.css). */
-.cp-table-wrap { margin-top: 10px; overflow: auto; min-height: 240px; border: 1px solid var(--cr-border); border-radius: 12px; transition: opacity .15s; }
+.cp-table-wrap { margin-top: 10px; overflow: auto; overflow-anchor: none; min-height: 240px; border: 1px solid var(--cr-border); border-radius: 12px; transition: opacity .15s; }
 .cp-table-wrap[hidden] { display: none; }
 .cp-table-wrap.is-loading { opacity: .5; }
 .cp-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -210,6 +210,8 @@ body.cp-fsheet-open { overflow: hidden; }
 .cp-fsheet-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--cr-border); margin: 8px auto 2px; flex: 0 0 auto; }
 .cp-fsheet-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 8px; flex: 0 0 auto; }
 .cp-fsheet-head > span { font-size: 17px; font-weight: 800; }
+.cp-fsheet-head > span:first-child { flex: 1; }
+.cp-fsheet-clear { margin-right: 12px; font-size: 13px; }
 .cp-fsheet-x { width: 34px; height: 34px; border: none; border-radius: 50%; background: rgba(26,46,87,.08); color: var(--cr-text); font-size: 14px; cursor: pointer; }
 .cp-fsheet-body { overflow-y: auto; padding: 0 16px 8px; flex: 1 1 auto; -webkit-overflow-scrolling: touch; }
 .cp-fsheet-foot { padding: 10px 16px 14px; border-top: 1px solid var(--cr-border); flex: 0 0 auto; }
@@ -369,6 +371,10 @@ body.cm-rb-on .cp-chips { margin-top: 8px; }
   .lg-ctx button { padding: 11px 14px; font-size: 15px; }
   .lg-ctx kbd { display: none; }
 }
+/* windowed rows (lc-grid.js): only the rows near the screen are laid out */
+@media screen { .cp-table tbody tr.lg-far { display: none; } }
+.cp-table tbody.lg-spacer td { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+@media print { .cp-table tbody.lg-spacer { display: none; } }
 @media print { .lg-ctx { display: none !important; } .cp-table tbody td.lg-in { background-image: none; } .cp-table tbody td.lg-act { outline: none; } }
 
 /* ---- View tab (lc-grid.js, step 3): Headings = letters A, B, C… in a grey
