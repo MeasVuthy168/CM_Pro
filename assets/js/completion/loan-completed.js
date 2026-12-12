@@ -40,7 +40,7 @@
   let user = {};
   try { user = JSON.parse(localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser") || "{}"); } catch (e) { /* ignore */ }
   const isAdmin = String(user.role || "").toLowerCase() === "admin";
-  const picked = new Set();
+  let grid = null;   // lc-grid.js: cell selection, copy, right-click menu
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const usd = v => "$" + Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -68,7 +68,7 @@
   const newSize = r => (renewFirst(r) ? renewFirst(r).loanSize || 0 : null);
   // Table columns: [sort key, type, i18n label, cell value for sorting, cell HTML]
   const COLS = [
-    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `${isAdmin ? `<input type="checkbox" class="cp-pick" data-key="${esc(r.key)}"${picked.has(r.key) ? " checked" : ""} aria-label="${esc(r.key)}">` : ""}<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
+    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
     ["key", "text", "completion.lc.colKey", r => r.key, r => esc(r.key)],
     ["co", "text", "completion.lc.co", r => r.coName || r.coId || "", r => esc(r.coName || r.coId || "—")],
     ["coResp", "text", "completion.lc.coResp", r => r.coRespName || "", r => esc(r.coRespName || "—")],
@@ -102,8 +102,7 @@
     el.head.innerHTML = `<tr>${COLS.map(([key, type, label]) => {
       const on = sortState.key === key ? (sortState.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
       const num = type === "number" ? " cp-num" : "";
-      const all = key === "_name" && isAdmin ? `<input type="checkbox" class="cp-pick-all" aria-label="${esc(t("completion.lc.pickAll"))}">` : "";
-      return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(on + num).trim()}${key === "_name" ? " cr-name-col" : ""}">${all}${esc(t(label))}</th>`;
+      return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(on + num).trim()}${key === "_name" ? " cr-name-col" : ""}">${esc(t(label))}</th>`;
     }).join("")}</tr>`;
   }
 
@@ -113,24 +112,17 @@
     shown = sortedRows(rows);
     el.body.innerHTML = shown.map((r, i) =>
       `<tr data-i="${i}">${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
-    paintPicks();
+    if (grid) grid.reset();
+    paintAdmin(0);
   }
 
-  // ---- Admin delete ----
-  const visiblePicks = () => [...el.body.querySelectorAll("input.cp-pick")].filter(c => c.closest("tr").offsetParent !== null);
-  function paintPicks() {
+  // ---- Admin delete: the rows selected in the table (lc-grid.js: the
+  // mouse on computers, a tap on the row number on phones) ----
+  function paintAdmin(n) {
     if (!isAdmin) return;
-    if (last) { const have = new Set(last.rows.map(r => r.key)); [...picked].forEach(k => { if (!have.has(k)) picked.delete(k); }); }
-    el.delCount.textContent = picked.size ? ` (${picked.size.toLocaleString()})` : "";
-    el.delPicked.disabled = !picked.size;
+    el.delCount.textContent = n ? ` (${n.toLocaleString()})` : "";
+    el.delPicked.disabled = !n;
     el.delMonth.disabled = !(last && last.rows.length);
-    const all = el.head.querySelector(".cp-pick-all");
-    const vis = visiblePicks();
-    if (all) {
-      const n = vis.filter(c => c.checked).length;
-      all.checked = vis.length > 0 && n === vis.length;
-      all.indeterminate = n > 0 && n < vis.length;
-    }
   }
 
   async function del(body, question) {
@@ -150,9 +142,10 @@
     }
   }
 
-  async function deletePicked() {
-    if (!picked.size) return;
-    if (await del({ keys: [...picked] }, t("completion.lc.confirmDelPicked", { n: picked.size.toLocaleString() }))) { picked.clear(); load(); }
+  async function deleteRows(idx) {
+    const keys = [...new Set(idx.map(i => shown[i] && shown[i].key).filter(Boolean))];
+    if (!keys.length) return;
+    if (await del({ keys }, t("completion.lc.confirmDelPicked", { n: keys.length.toLocaleString() }))) load();
   }
 
   // A whole month: every loan completed in it, whatever the branch / CO /
@@ -162,7 +155,6 @@
     const months = last.pickedMonths || [last.month];
     if (!window.confirm(t("completion.lc.confirmDelMonth", { month: months.map(monthLabel).join(", ") }))) return;
     for (const m of months) await del({ month: m }, t("completion.lc.confirmDelMonthAgain", { month: monthLabel(m) }));
-    picked.clear();
     load();
   }
 
@@ -258,12 +250,13 @@
     return excelLib;
   }
 
-  async function exportExcel() {
+  // every row (the table's order), or the rows given (Export selection)
+  async function exportExcel(only) {
     if (!last || !last.rows.length) return;
     el.exp.disabled = true;
     try {
       await loadExcelJs();
-      const rows = sortedRows(last.rows);
+      const rows = only && only.length ? only : sortedRows(last.rows);
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet("Loan Completed", { views: [{ state: "frozen", ySplit: 2 }] });
       const headers = [
@@ -415,25 +408,12 @@
     if (MS) MS.enhance(sel);
     sel.addEventListener("change", load);
   });
-  el.exp.addEventListener("click", exportExcel);
+  el.exp.addEventListener("click", () => exportExcel());
 
   if (isAdmin) {
     el.delPicked.hidden = el.delMonth.hidden = false;
-    el.delPicked.addEventListener("click", deletePicked);
+    el.delPicked.addEventListener("click", () => { if (grid) deleteRows(grid.rows()); });
     el.delMonth.addEventListener("click", deleteMonths);
-    el.body.addEventListener("change", e => {
-      const c = e.target.closest("input.cp-pick");
-      if (!c) return;
-      if (c.checked) picked.add(c.dataset.key); else picked.delete(c.dataset.key);
-      paintPicks();
-    });
-    el.head.addEventListener("click", e => { if (e.target.closest(".cp-pick-all")) e.stopPropagation(); }, true);
-    el.head.addEventListener("change", e => {
-      const all = e.target.closest(".cp-pick-all");
-      if (!all) return;
-      visiblePicks().forEach(c => { c.checked = all.checked; if (all.checked) picked.add(c.dataset.key); else picked.delete(c.dataset.key); });
-      paintPicks();
-    });
   }
 
   // Header click: sort (▲ / ▼); the ▾ button opens the column filter instead.
@@ -588,6 +568,36 @@
   el.menuCols.addEventListener("click", e => { e.stopPropagation(); toggleCols(true, null); });
   document.addEventListener("click", e => { if (!el.colsPop.hidden && !el.colsPop.contains(e.target)) toggleCols(false); });
   applyHiddenCols();
+
+  // ---- The table like Excel (lc-grid.js): select, copy, right-click ----
+  if (window.LCGrid) {
+    const cellValue = (r, c) => {
+      const [key, type, , val] = COLS[c];
+      if (key === "_name") return r.name || r.nameEn || "";
+      if (key === "newSize") return newSize(r) ?? "";
+      if (type === "number") return val(r);
+      if (type === "date") return val(r) ? dmy(val(r)) : "";
+      return val(r);
+    };
+    grid = LCGrid.create({
+      table: $("crTable"), body: el.body, head: el.head,
+      colCount: COLS.length,
+      colLabel: c => t(COLS[c][2]),
+      colKey: c => COLS[c][0],
+      colHidden: c => hiddenCols.has(COLS[c][0]),
+      canHide: c => COLS[c][0] !== "_name",
+      text: (i, c) => (shown[i] ? cellValue(shown[i], c) : ""),
+      sort: (key, dir) => { const col = COLS.find(c => c[0] === key); sortState = { key, type: col ? col[1] : "text", dir }; if (last) renderTable(last.rows); },
+      hide: cols => { cols.forEach(c => hiddenCols.add(COLS[c][0])); applyHiddenCols(); if (!el.colsPop.hidden) paintColsList(); },
+      hiddenCount: () => hiddenCols.size,
+      showAll: () => { hiddenCols.clear(); applyHiddenCols(); if (!el.colsPop.hidden) paintColsList(); },
+      exportRows: idx => exportExcel(idx.map(i => shown[i]).filter(Boolean)),
+      canDelete: isAdmin,
+      deleteRows,
+      onChange: paintAdmin,
+      t, toast,
+    });
+  }
 
   // ---- Fullscreen: only the toolbar, the table and the status bar.
   function setFullscreen(on) {
