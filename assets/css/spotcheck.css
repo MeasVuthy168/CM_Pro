@@ -1542,3 +1542,22 @@ body:has(.sc-overlay:not([hidden]), .app-loading-overlay.show) .sc-selbar { disp
   border: 1px solid var(--sc-gold); background: transparent; color: var(--sc-gold); font: inherit; font-size: 12.5px; font-weight: 700;
 }
 .sc-menu-sel .sc-menu-sub { color: var(--sc-gold) !important; font-weight: 600; }
+
+/* ---- Ribbon on computers (spotcheck-ribbon.js, shared/ribbon.js) ---- */
+.sc-head-card .cm-ribbon {
+  --rb-bg: var(--sc-card-bg); --rb-page: var(--sc-bg); --rb-border: var(--sc-border);
+  --rb-text: var(--sc-text); --rb-muted: var(--sc-text-muted);
+}
+body.cm-rb-on #scMenuWrap { display: none !important; }
+.cm-ribbon .sc-menu-sub { display: none; }
+.sc-head-card > .cm-ribbon { margin: 0 0 12px; }
+.rb-search .sc-toolbar { display: flex; align-items: center; gap: 4px; width: 320px; min-width: 180px; margin: 0; }
+.rb-search .sc-search input { height: 28px; padding: 0 28px 0 30px; border-radius: 7px; font-size: 13px; }
+.rb-search .sc-search-icon { left: 9px; font-size: 13px; }
+.rb-search .sc-search-clear { width: 22px; height: 22px; right: 3px; font-size: 14px; }
+.rb-search .sc-filter-btn {
+  height: 28px; padding: 0 9px; gap: 5px; border-radius: 7px; background: transparent; color: var(--sc-text);
+  border: 1px solid var(--sc-border); font-size: 12.5px; font-weight: 600;
+}
+.rb-search .sc-filter-btn svg { color: #2B79D0; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .rb-search .sc-filter-btn svg { color: #6FB0F5; }
