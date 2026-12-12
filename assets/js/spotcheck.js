@@ -156,6 +156,7 @@ document.addEventListener("DOMContentLoaded", scInit);
 async function scInit() {
   scPopulateSelectOptions();
   scBindEvents();
+  scBindViewTools();
   await scRefreshList();
 }
 
@@ -712,14 +713,70 @@ function scEnsureTable() {
       freeze0: { cols: 2, rows: 0 },
       ownFreeze: true,
       headingsDefault: false,
-      bg: "var(--sc-card-bg)",
-      line: "var(--sc-border)",
+      onLayout: scPaintViewBtns,
+      bg: "#fff",          // the table stays white in every theme (spotcheck.css)
+      line: "#c9cfda",
       wrap,
       t, toast: (msg, type) => scNotify(msg, type),
     });
     window.scGrid = scGrid;
+    scPaintViewBtns();
   }
   return wrap;
+}
+
+// View tab (computers, owner 12/2026, like Loan Completed): Headings,
+// Reset widths, Freeze / Unfreeze Panes (the grid, kept per device) and
+// Saved views (shared/xl-views.js: columns, sort, the grid's layout;
+// also in the ⋮ menu on phones).
+function scPaintViewBtns(st) {
+  const h = document.getElementById("scRbHeadings"), u = document.getElementById("scRbUnfreeze");
+  if (h) h.setAttribute("aria-pressed", String(!!(st ? st.headings : scGrid && scGrid.headings)));
+  if (u) u.hidden = !(st ? st.frozen : scGrid && scGrid.frozen);
+}
+function scBindViewTools() {
+  const $ = (id) => document.getElementById(id);
+  // the grid lives in the table view: switch to it first
+  const withGrid = (fn) => () => {
+    if (scViewMode !== "list") scSetViewMode("list");
+    if (scGrid) fn(scGrid);
+  };
+  $("scRbHeadings")?.addEventListener("click", withGrid((g) => g.setHeadings(!g.headings)));
+  $("scRbResetWidths")?.addEventListener("click", withGrid((g) => g.resetWidths()));
+  $("scRbFreeze")?.addEventListener("click", withGrid((g) => g.freezeHere()));
+  $("scRbUnfreeze")?.addEventListener("click", withGrid((g) => g.unfreeze()));
+  if (!window.XLViews) return;
+  const colOk = (k) => SC_COLS.some((c) => c.key === k && c.key !== SC_FROZEN_COL);
+  const views = XLViews.create({
+    prefix: "sc", key: "sc_views",
+    current: () => ({
+      hidden: [...scHiddenCols()],
+      sort: (window.SCList && SCList.sortState()) || null,
+      menuSort: (document.getElementById("sortSelect") || {}).value || "checkdate_desc",
+      grid: scGrid ? scGrid.snapshot() : null,
+    }),
+    apply: (v) => {
+      v = v || { hidden: SC_COLS_DEFAULT_HIDDEN, sort: null, menuSort: "checkdate_desc", grid: { headings: false, widths: {}, freeze: null } };
+      scSetHiddenCols(new Set((v.hidden || []).filter(colOk)));
+      const sel = document.getElementById("sortSelect");
+      if (sel && v.menuSort && [...sel.options].some((o) => o.value === v.menuSort)) sel.value = v.menuSort;
+      if (scGrid) scGrid.restore(v.grid || { headings: false, widths: {}, freeze: null });
+      const s = v.sort && SC_COLS.some((c) => c.key === v.sort.key) ? v.sort : null;
+      if (window.SCList) SCList.sortBy(s ? s.key : null, s ? s.dir : 1); else scRenderList();
+    },
+    summary: (v) => {
+      const bits = [];
+      if (v.hidden && v.hidden.length) bits.push(scT("grid.views.hiddenN", { n: v.hidden.length }));
+      const c = v.sort && SC_COLS.find((x) => x.key === v.sort.key);
+      if (c) bits.push(`${scT(c.label)} ${v.sort.dir === 1 ? "▲" : "▼"}`);
+      const f = v.grid && v.grid.freeze;
+      if (f && (f.cols !== 2 || f.rows)) bits.push("❄");
+      return bits;
+    },
+    t: scT, toast: (msg, type) => scNotify(msg, type),
+  });
+  $("scRbViews")?.addEventListener("click", views.open);
+  $("scMenuViews")?.addEventListener("click", views.open);
 }
 
 function scBuildTable(rows) {

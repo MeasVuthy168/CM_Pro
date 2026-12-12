@@ -624,14 +624,11 @@
     $("cpRbFreeze").addEventListener("click", () => grid.freezeHere());
     $("cpRbUnfreeze").addEventListener("click", () => grid.unfreeze());
   }
-  // Saved views: hidden columns, sort, widths, frozen panes, Headings —
-  // on this device ("cp_views"), newest first.
-  const VIEWS_KEY = "cp_views", VIEWS_MAX = 20;
+  // Saved views (shared/xl-views.js): hidden columns, sort, widths, frozen
+  // panes, Headings — on this device ("cp_views"), newest first.
   const DEFAULT_SORT_VIEW = { key: "completedOn", type: "date", dir: -1 };
-  const loadViews = () => { try { const v = JSON.parse(localStorage.getItem(VIEWS_KEY) || "[]"); return Array.isArray(v) ? v.filter(x => x && typeof x.name === "string") : []; } catch (e) { return []; } };
-  const saveViews = list => { try { localStorage.setItem(VIEWS_KEY, JSON.stringify(list.slice(0, VIEWS_MAX))); } catch (e) { /* not kept */ } };
-  const currentView = name => ({ name, at: Date.now(), hidden: [...hiddenCols], sort: { ...sortState }, grid: grid ? grid.snapshot() : null });
   function applyView(v) {
+    v = v || { hidden: [], sort: null, grid: { headings: true, widths: {}, freeze: null } };   // the default layout
     hiddenCols = new Set((v.hidden || []).filter(k => COLS.some(c => c[0] === k && k !== "_name" && k !== "_no")));
     applyHiddenCols();
     if (!el.colsPop.hidden) paintColsList();
@@ -640,54 +637,22 @@
     sortState = col ? { key: col[0], type: col[1], dir: v.sort.dir === 1 ? 1 : -1 } : { ...DEFAULT_SORT_VIEW };
     if (last) renderTable(last.rows);
   }
-  const vDim = $("cpViewsDim"), vSheet = $("cpViewsSheet"), vList = $("cpViewsList");
-  function renderViews() {
-    const views = loadViews();
-    if (!views.length) { vList.innerHTML = `<div class="cp-views-empty">${esc(t("completion.lc.views.empty"))}</div>`; return; }
-    vList.innerHTML = views.map((v, i) => {
+  const views = window.XLViews && XLViews.create({
+    prefix: "cp", key: "cp_views",
+    current: () => ({ hidden: [...hiddenCols], sort: { ...sortState }, grid: grid ? grid.snapshot() : null }),
+    apply: applyView,
+    summary: v => {
       const bits = [];
-      if (v.hidden && v.hidden.length) bits.push(t("completion.lc.views.hiddenN", { n: v.hidden.length }));
+      if (v.hidden && v.hidden.length) bits.push(t("grid.views.hiddenN", { n: v.hidden.length }));
       const sc = v.sort && COLS.find(c => c[0] === v.sort.key);
       if (sc) bits.push(`${t(sc[2])} ${v.sort.dir === 1 ? "▲" : "▼"}`);
       const f = v.grid && v.grid.freeze;
       if (f && (f.cols !== (f.v ? 2 : 1) || f.rows)) bits.push("❄");
-      return `<div class="cp-view-item"><button type="button" class="cp-view-apply" data-view="${i}"><b>${esc(v.name)}</b><small>${esc(bits.join(" · "))}</small></button>` +
-        `<button type="button" class="cp-view-del" data-del="${i}" aria-label="${esc(t("completion.lc.views.delete"))}" title="${esc(t("completion.lc.views.delete"))}">✕</button></div>`;
-    }).join("");
-  }
-  function openViews() { renderViews(); vDim.hidden = vSheet.hidden = false; document.body.classList.add("cp-fsheet-open"); setTimeout(() => $("cpViewName").focus(), 50); }
-  function closeViews() { vDim.hidden = vSheet.hidden = true; document.body.classList.remove("cp-fsheet-open"); }
-  $("cpRbViews").addEventListener("click", openViews);
-  $("cpViewsClose").addEventListener("click", closeViews);
-  vDim.addEventListener("click", closeViews);
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !vSheet.hidden) closeViews(); });
-  $("cpViewForm").addEventListener("submit", e => {
-    e.preventDefault();
-    const input = $("cpViewName");
-    const name = input.value.trim().slice(0, 40);
-    if (!name) return;
-    const views = loadViews().filter(v => v.name !== name);   // the same name: replaced, to the top
-    views.unshift(currentView(name));
-    saveViews(views);
-    input.value = "";
-    renderViews();
-    toast(t("completion.lc.views.saved", { name }), "success");
+      return bits;
+    },
+    t, toast,
   });
-  vList.addEventListener("click", e => {
-    const del = e.target.closest("[data-del]");
-    if (del) { const views = loadViews(); views.splice(Number(del.dataset.del), 1); saveViews(views); renderViews(); return; }
-    const b = e.target.closest("[data-view]");
-    const v = b && loadViews()[Number(b.dataset.view)];
-    if (!v) return;
-    closeViews();
-    applyView(v);
-    toast(t("completion.lc.views.applied", { name: v.name }), "success");
-  });
-  $("cpViewDefault").addEventListener("click", () => {
-    closeViews();
-    applyView({ hidden: [], sort: null, grid: { headings: true, widths: {}, freeze: null } });
-    toast(t("completion.lc.views.applied", { name: t("completion.lc.views.default") }), "success");
-  });
+  if (views) $("cpRbViews").addEventListener("click", views.open);
 
   // ---- Fullscreen: only the toolbar, the table and the status bar.
   function setFullscreen(on) {
