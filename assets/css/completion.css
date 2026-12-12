@@ -356,3 +356,44 @@ body.cm-rb-on .cp-chips { margin-top: 8px; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button.lg-danger { color: #FCA5A5; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-table tbody td.lg-rowhd .cr-rank { color: #FFD700; }
 @media print { .lg-ctx { display: none !important; } .cp-table tbody td.lg-in { background-image: none; } .cp-table tbody td.lg-act { outline: none; } }
+
+/* ---- View tab (lc-grid.js, step 3): Headings = letters A, B, C… in a grey
+   band over the column names, the row numbers as a grey gutter. ---- */
+.cp-table.lg-headings thead th { padding-top: 27px; }
+.cp-table.lg-headings thead th::before {
+  content: attr(data-letter); position: absolute; left: 0; right: 0; top: 0; height: 19px; line-height: 19px;
+  background: #E9ECF2; color: #4B5568; border-right: 1px solid #D3D8E2; border-bottom: 1px solid #C9CFDA;
+  text-align: center; font-size: 11px; font-weight: 600;
+}
+.cp-table.lg-headings thead th::after { top: calc(50% + 10px); }
+.cp-table.lg-headings thead th.lg-colhd::before { background: #F5D77A; color: #1A2E57; font-weight: 800; }
+.cp-table.lg-headings .cr-rank { display: inline-block; min-width: 28px; margin: -8px 6px -8px -8px; padding: 8px 4px; border-radius: 0; text-align: center; background: #E9ECF2; color: #4B5568; }
+.cp-table.lg-headings tbody td.lg-rowhd .cr-rank { background: #F5D77A; color: #1A2E57; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-table.lg-headings thead th::before,
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-table.lg-headings .cr-rank { background: #2A3245; color: #C7CEDB; border-color: #3a4358; }
+/* Headings: a tick box on the ribbon, like Excel's View > Show */
+.lg-tick { display: none; }
+.cm-ribbon .lg-tick {
+  display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; flex: 0 0 15px; box-sizing: border-box;
+  border: 1.5px solid var(--rb-muted); border-radius: 3px; background: var(--rb-xl-bg);
+}
+.cm-ribbon [aria-pressed="true"] .lg-tick { background: var(--rb-xl-blue); border-color: var(--rb-xl-blue); }
+.cm-ribbon [aria-pressed="true"] .lg-tick::after { content: "✓"; color: #fff; font-size: 11px; font-weight: 800; line-height: 1; }
+.cm-ribbon .rb-cmds > #cpRbHeadings[aria-pressed="true"] { background: transparent; border-color: transparent; }
+.cm-ribbon .rb-cmds > #cpRbHeadings[aria-pressed="true"]:hover { background: rgba(212,175,55,.18); border-color: var(--rb-border); }
+.rb-qa .lg-tick { display: inline-flex; width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid var(--rb-muted); border-radius: 3px; align-items: center; justify-content: center; }
+.rb-qa[aria-pressed="true"] .lg-tick { background: var(--rb-xl-blue); border-color: var(--rb-xl-blue); }
+.rb-qa[aria-pressed="true"] .lg-tick::after { content: "✓"; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; }
+/* Saved views */
+.cp-view-save { display: flex; gap: 8px; margin: 10px 0 12px; }
+.cp-view-save input { flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--cr-border); border-radius: 10px; background: var(--cr-card-bg, #fff); color: var(--cr-text); font: inherit; font-size: 14px; }
+.cp-view-save input:focus { outline: none; border-color: #D4AF37; box-shadow: 0 0 0 2px rgba(212,175,55,.3); }
+.cp-view-save button { flex: 0 0 auto; height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #1A2E57; color: #FFD700; font: inherit; font-weight: 700; cursor: pointer; }
+.cp-views-list { display: flex; flex-direction: column; gap: 8px; }
+.cp-views-empty { padding: 16px 8px; text-align: center; color: var(--cr-text-muted); font-size: 13px; }
+.cp-view-item { display: flex; align-items: stretch; gap: 6px; }
+.cp-view-apply { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 1px solid var(--cr-border); border-radius: 10px; background: var(--cr-card-bg, #fff); color: var(--cr-text); font: inherit; text-align: left; cursor: pointer; }
+.cp-view-apply:hover { border-color: #D4AF37; background: rgba(212,175,55,.08); }
+.cp-view-apply small { color: var(--cr-text-muted); font-size: 11.5px; }
+.cp-view-del { flex: 0 0 40px; border: 1px solid var(--cr-border); border-radius: 10px; background: none; color: #B91C1C; cursor: pointer; }
+.cp-view-default { width: 100%; height: 42px; border: 1px solid var(--cr-border); border-radius: 12px; background: none; color: var(--cr-text); font: inherit; font-weight: 700; cursor: pointer; }
