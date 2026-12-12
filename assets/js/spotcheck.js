@@ -114,6 +114,9 @@ let scCollateralTypeSuggestions = [...SC_OPTION_LISTS.cboCollateralType]; // pre
 let scCurrentRows = [];     // whatever's currently displayed (post-filter, post-sort) — feeds Export Excel
 // Table (list) is the default view (owner, 10/12/2026); card only when chosen.
 let scViewMode = localStorage.getItem("sc_view") === "card" ? "card" : "list";
+// Phones (no ribbon) only have the table (owner, 12/2026); the saved
+// choice stays for computers.
+function scShownMode() { return document.body.classList.contains("cm-rb-on") ? scViewMode : "list"; }
 let scOriginalCycle = null; // the cycle value a record was opened with, while editing — see the cboCycle change listener
 let scLastSavedCif = null;  // most recently saved/updated CIF — pinned to the top of the list/card view
 let scRiskOnly = false;     // "ត្រូវតាមដាន" tile: only records whose conclusion flags a risk
@@ -157,6 +160,7 @@ async function scInit() {
   scPopulateSelectOptions();
   scBindEvents();
   scBindViewTools();
+  scBindPhoneMenu();
   await scRefreshList();
 }
 
@@ -353,8 +357,11 @@ function scRenderSummary() {
   const currentMonthKey = scCurrentMonthKey();
   const thisMonth = scAllRecords.filter((r) => scMonthKey(scRecordToObj(r)) === currentMonthKey).length;
   document.getElementById("statMonth").textContent = thisMonth;
-  document.getElementById("statRisk").textContent =
-    scAllRecords.filter((r) => scIsRisk(scRecordToObj(r))).length;
+  const risk = scAllRecords.filter((r) => scIsRisk(scRecordToObj(r))).length;
+  document.getElementById("statRisk").textContent = risk;
+  // the same counts in the phone status bar
+  document.getElementById("scStMonth").textContent = thisMonth.toLocaleString();
+  document.getElementById("scStRisk").textContent = risk.toLocaleString();
 }
 
 // Highlights the tile matching the current filter, counts active filters
@@ -537,13 +544,17 @@ function scRenderList() {
 
   scCurrentRows = filtered;
   document.getElementById("scResultCount").textContent = scT("spotcheck.resultCount").replace("{n}", filtered.length.toLocaleString());
+  // phone status bar: "shown / all" when something filters the list
+  document.getElementById("scStCount").textContent = filtered.length < scAllRecords.length
+    ? `${filtered.length.toLocaleString()} / ${scAllRecords.length.toLocaleString()}` : filtered.length.toLocaleString();
   scSyncFilterUi();
 
   const container = document.getElementById("listContainer");
   const emptyState = document.getElementById("emptyState");
   const noResultsState = document.getElementById("noResultsState");
 
-  container.classList.toggle("sc-list-table", scViewMode === "list");
+  const mode = scShownMode();
+  container.classList.toggle("sc-list-table", mode === "list");
   container.innerHTML = "";
 
   if (scAllRecords.length === 0) {
@@ -557,13 +568,13 @@ function scRenderList() {
     noResultsState.hidden = false;
     // Keep the header (its filter buttons) on screen when only the
     // column filters emptied the list, so they can be undone there.
-    if (scViewMode === "list" && window.SCList && SCList.active().length) { container.appendChild(scBuildTable(filtered)); if (scGrid) scGrid.reset(); }
+    if (mode === "list" && window.SCList && SCList.active().length) { container.appendChild(scBuildTable(filtered)); if (scGrid) scGrid.reset(); }
     if (window.SCList) SCList.afterRender();
     return;
   }
   noResultsState.hidden = true;
 
-  if (scViewMode === "list") {
+  if (mode === "list") {
     container.appendChild(scBuildTable(filtered));
     if (scGrid) scGrid.reset();
   } else {
@@ -777,6 +788,36 @@ function scBindViewTools() {
   });
   $("scRbViews")?.addEventListener("click", views.open);
   $("scMenuViews")?.addEventListener("click", views.open);
+}
+
+// ---------------------------------------------------------
+// Phones (owner, 12/2026): ⋮ also holds Columns, Clear sort and Full
+// screen (only the table: no top bar / bottom nav, like Daily Arrear).
+// ---------------------------------------------------------
+function scSetFull(on) {
+  if (document.body.classList.contains("sc-full") === on) return;
+  document.body.classList.toggle("sc-full", on);
+  document.getElementById("scFsExit").hidden = !on;
+  const d = document.documentElement;
+  try {
+    if (on && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } catch (e) { /* not allowed: the page still hides its bars */ }
+  window.dispatchEvent(new Event("resize"));
+}
+
+function scBindPhoneMenu() {
+  const $ = (id) => document.getElementById(id);
+  // after the menu's own click closes it (and the Columns popup's
+  // outside-click check has run)
+  $("scMenuCols")?.addEventListener("click", () => setTimeout(() => window.SCList && SCList.openCols && SCList.openCols($("btnScMenu"))));
+  $("scMenuClearSort")?.addEventListener("click", () => $("scRbClearSort")?.click());
+  $("scMenuFs")?.addEventListener("click", () => scSetFull(true));
+  $("scFsExit")?.addEventListener("click", () => scSetFull(false));
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) scSetFull(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("sc-full") && !document.querySelector(".sc-cols-pop:not([hidden])")) scSetFull(false);
+  });
 }
 
 function scBuildTable(rows) {
