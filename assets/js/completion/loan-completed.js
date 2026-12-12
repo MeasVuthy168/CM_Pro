@@ -24,9 +24,10 @@
     chips: $("cpChipList"), clearAll: $("cpClearAll"),
     sheet: $("cpFilterSheet"), dim: $("cpFilterDim"), sheetClose: $("cpFilterClose"), sheetDone: $("cpFilterDone"), result: $("cpFilterResult"),
     status: $("cpStatus"), pop: $("cpStatusPop"),
+    colsBtn: $("cpColsBtn"), colsPop: $("cpColsPop"), colsList: $("cpColsList"), colsAll: $("cpColsAll"), fsBtn: $("cpFsBtn"),
+    menuCols: $("cpMenuCols"), menuFs: $("cpMenuFs"),
     popCount: $("cpPopCount"), popSize: $("cpPopSize"), popOs: $("cpPopOs"), popRenew: $("cpPopRenew"), popWo: $("cpPopWo"), popWoRow: $("cpPopWoRow")
   };
-  const SHOWN = 300;
   // toast.js's CMToast is a top-level const (not on window).
   function toast(message, type) {
     try { if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type, title: message, message: "", duration: 3500 }); } catch (e) { /* ignore */ }
@@ -102,7 +103,8 @@
 
   function renderTable(rows) {
     renderHead();
-    el.body.innerHTML = sortedRows(rows).slice(0, SHOWN).map((r, i) =>
+    // every row (the ▾ column filters work on the rows in the table)
+    el.body.innerHTML = sortedRows(rows).map((r, i) =>
       `<tr>${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
     paintPicks();
   }
@@ -226,7 +228,7 @@
       return;
     }
     renderTable(d.rows);
-    el.list.innerHTML = d.rows.length > SHOWN ? `<div class="cp-more">${esc(t("completion.lc.more", { n: SHOWN }))}</div>` : "";
+    el.list.innerHTML = "";
   }
 
   // ---- Excel export (every row of the current selection) ----
@@ -439,6 +441,72 @@
     if (!el.sheet.hidden) closeSheet();
     togglePop(false);
   });
+
+  // ---- Columns: show / hide (owner, 12/2026), kept on this device.
+  // The name column (with No) always shows. Excel keeps every column.
+  const HIDE_KEY = "cp_hidden_cols";
+  let hiddenCols = new Set();
+  try { const v = JSON.parse(localStorage.getItem(HIDE_KEY) || "[]"); if (Array.isArray(v)) hiddenCols = new Set(v.filter(k => COLS.some(c => c[0] === k && k !== "_name"))); } catch (e) { /* none */ }
+  const colStyle = document.createElement("style");
+  document.head.appendChild(colStyle);
+  function applyHiddenCols() {
+    colStyle.textContent = COLS.map((c, i) => (hiddenCols.has(c[0]) ? `#crTable tr > :nth-child(${i + 1}){display:none}` : "")).join("\n");
+    try { localStorage.setItem(HIDE_KEY, JSON.stringify([...hiddenCols])); } catch (e) { /* not kept */ }
+  }
+  function paintColsList() {
+    el.colsList.innerHTML = COLS.filter(c => c[0] !== "_name").map(([key, , label]) =>
+      `<label class="cp-cols-item"><input type="checkbox" data-col="${key}"${hiddenCols.has(key) ? "" : " checked"}><span>${esc(t(label))}</span></label>`).join("");
+    el.colsAll.hidden = !hiddenCols.size;
+  }
+  function toggleCols(force, anchor) {
+    const show = force ?? el.colsPop.hidden;
+    el.colsPop.hidden = !show;
+    el.colsBtn.setAttribute("aria-expanded", String(show));
+    if (!show) return;
+    paintColsList();
+    // under the Columns button on computers, centred on phones (from the ⋮ menu)
+    const b = anchor && anchor.offsetParent ? anchor.getBoundingClientRect() : null;
+    el.colsPop.classList.toggle("is-centred", !b);
+    el.colsPop.style.top = b ? `${Math.round(b.bottom + 6)}px` : "";
+    el.colsPop.style.right = b ? `${Math.round(window.innerWidth - b.right)}px` : "";
+  }
+  el.colsList.addEventListener("change", e => {
+    const c = e.target.closest("input[data-col]");
+    if (!c) return;
+    if (c.checked) hiddenCols.delete(c.dataset.col); else hiddenCols.add(c.dataset.col);
+    el.colsAll.hidden = !hiddenCols.size;
+    applyHiddenCols();
+  });
+  el.colsAll.addEventListener("click", () => { hiddenCols.clear(); applyHiddenCols(); paintColsList(); });
+  el.colsBtn.addEventListener("click", e => { e.stopPropagation(); toggleCols(undefined, el.colsBtn); });
+  el.menuCols.addEventListener("click", e => { e.stopPropagation(); toggleCols(true, null); });
+  document.addEventListener("click", e => { if (!el.colsPop.hidden && !el.colsPop.contains(e.target)) toggleCols(false); });
+  applyHiddenCols();
+
+  // ---- Fullscreen: only the toolbar, the table and the status bar.
+  function setFullscreen(on) {
+    if (document.body.classList.contains("cp-full") === on) return;
+    document.body.classList.toggle("cp-full", on);
+    const label = t(on ? "completion.lc.exitFullscreen" : "completion.lc.fullscreen");
+    el.fsBtn.title = label;
+    el.fsBtn.setAttribute("aria-label", label);
+    el.fsBtn.setAttribute("aria-pressed", String(on));
+    const root = document.documentElement;
+    try {
+      if (on && !document.fullscreenElement && root.requestFullscreen) root.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch (e) { /* the page's own fullscreen still works */ }
+    requestAnimationFrame(fitTable);
+  }
+  el.fsBtn.addEventListener("click", () => setFullscreen(!document.body.classList.contains("cp-full")));
+  el.menuFs.addEventListener("click", () => setFullscreen(!document.body.classList.contains("cp-full")));
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setFullscreen(false); });
+  // capture: runs before the sheet's own Esc, so one Esc closes one thing
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (!el.colsPop.hidden) { toggleCols(false); return; }
+    if (el.sheet.hidden && el.pop.hidden && !document.querySelector(".ms-dim:not([hidden]), .cr-colf-wrap:not([hidden])") && document.body.classList.contains("cp-full")) setFullscreen(false);
+  }, true);
 
   // The status bar sits on the bottom nav; the table fills the screen
   // down to it (its own scroll, header stuck at the top).

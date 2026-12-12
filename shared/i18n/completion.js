@@ -87,6 +87,10 @@ CMI18n.register({
   "completion.lc.stSize": { km: "ទំហំ", en: "Size" },
   "completion.lc.stOs": { km: "OS", en: "OS" },
   "completion.lc.stRenew": { km: "Renew", en: "Renew" },
+  "completion.lc.columns": { km: "ជួរឈរ", en: "Columns" },
+  "completion.lc.showAllCols": { km: "បង្ហាញទាំងអស់", en: "Show all" },
+  "completion.lc.fullscreen": { km: "ពេញអេក្រង់", en: "Fullscreen" },
+  "completion.lc.exitFullscreen": { km: "ចេញពីពេញអេក្រង់", en: "Exit fullscreen" },
   "completion.lc.moreActions": { km: "សកម្មភាពផ្សេងទៀត", en: "More actions" },
   "completion.lc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
   "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" }

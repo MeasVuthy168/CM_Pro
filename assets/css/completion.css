@@ -250,7 +250,46 @@ body.cp-fsheet-open { overflow: hidden; }
 .cp-st-row b { font-variant-numeric: tabular-nums; }
 .cp-st-row-sub b { color: #B45309; }
 .cp-fsheet .cp-note { margin-top: 12px; }
-@media print { .cp-status, .cp-st-pop, .cp-fsheet, .cp-fsheet-dim, .cp-toolbar, .cp-chips { display: none !important; } }
+/* ---------- Step 2: table like Daily Arrear (owner, 12/2026) ---------- */
+.cp-pc-only { display: inline-flex; }
+.arrears-menu-dropdown button.cp-phone-only { display: none; }
+@media (max-width: 600px) {
+  .cp-pc-only { display: none; }
+  .arrears-menu-dropdown button.cp-phone-only { display: flex; }
+}
+.cp-menu-glyph svg { width: 18px; height: 18px; }
+.cp-ico-fsx { display: none; }
+body.cp-full .cp-ico-fs { display: none; }
+body.cp-full .cp-ico-fsx { display: block; }
+body.cp-full #cpFsBtn { display: inline-flex; border-color: #D4AF37; background: rgba(212,175,55,.16); }
+/* Fullscreen: the toolbar, the table and the status bar only */
+body.cp-full #topbar-container, body.cp-full #bottomnav-container, body.cp-full #offlineBanner, body.cp-full .cp-chips { display: none !important; }
+body.cp-full { padding-top: 0 !important; padding-bottom: 0 !important; }
+body.cp-full .cp-page { padding: 8px 8px calc(var(--cp-bottom, 26px) + 4px); }
+body.cp-full .cp-card { padding: 8px; }
+/* the frozen name column: a shadow at its edge */
+.cp-table .cr-name-col { box-shadow: 2px 0 0 var(--cr-border); }
+.cp-table tbody tr:nth-child(even) td.cr-name-col { box-shadow: inset 0 0 0 999px rgba(26,46,87,.035), 2px 0 0 var(--cr-border); }
+.cp-table tbody tr:hover td { background: rgba(212,175,55,.10); }
+.cp-table tbody tr:hover td.cr-name-col { background: var(--cr-card-bg, #fff); box-shadow: inset 0 0 0 999px rgba(212,175,55,.10), 2px 0 0 var(--cr-border); }
+/* Columns: show / hide */
+.cp-cols-pop {
+  position: fixed; z-index: 1150; width: 260px; max-width: calc(100vw - 24px); max-height: 70vh; display: flex; flex-direction: column;
+  box-sizing: border-box; border-radius: 14px; background: var(--cr-card-bg); color: var(--cr-text);
+  border: 1px solid var(--cr-border); box-shadow: 0 10px 28px rgba(0,0,0,.22);
+}
+.cp-cols-pop[hidden] { display: none; }
+.cp-cols-pop.is-centred { top: 50% !important; left: 50%; right: auto !important; transform: translate(-50%, -50%); }
+.cp-cols-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 8px; border-bottom: 1px solid var(--cr-border); }
+.cp-cols-all { border: none; background: none; color: #1A56DB; font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 0; }
+.cp-cols-all[hidden] { display: none; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-cols-all { color: #93C5FD; }
+.cp-cols-list { overflow-y: auto; padding: 6px 6px 8px; }
+.cp-cols-item { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; font-size: 13.5px; cursor: pointer; }
+.cp-cols-item:hover { background: rgba(212,175,55,.14); }
+.cp-cols-item input { width: 17px; height: 17px; margin: 0; accent-color: #1A2E57; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-cols-item input { accent-color: #FFD700; }
+@media print { .cp-cols-pop, .cp-status, .cp-st-pop, .cp-fsheet, .cp-fsheet-dim, .cp-toolbar, .cp-chips { display: none !important; } }
 
 /* Admin delete: a pick box in the Name column, red menu items. */
 .cp-table input.cp-pick, .cp-table input.cp-pick-all { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: middle; accent-color: #1A2E57; cursor: pointer; }
