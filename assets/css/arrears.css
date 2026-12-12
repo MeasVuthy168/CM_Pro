@@ -5125,3 +5125,18 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
    and sit above the fixed scrollbars (45) */
 .arr-results-bar.rb-float{ z-index:50; clip-path:none; box-shadow:-100vmax 0 0 var(--arr-page-bg), 100vmax 0 0 var(--arr-page-bg); }
 @media print{ .arr-ribbon .rb-tabs, .arr-ribbon .rb-body{ display:none !important; } .arr-ribbon{ border:0; } }
+
+/* Ribbon ScreenTips (arrears-grid.js): name, what it does, shortcut */
+.rb-tip{
+    position:fixed; z-index:1400; max-width:280px; padding:8px 10px; box-sizing:border-box;
+    background:var(--arr-card-bg); color:var(--arr-text); border:1px solid var(--arr-border); border-radius:8px;
+    box-shadow:var(--arr-shadow-modal); font-family:'KRASAR',sans-serif; font-size:12px; line-height:1.45; pointer-events:none;
+}
+.rb-tip[hidden]{ display:none; }
+.rb-tip b{ display:block; font-size:12.5px; font-weight:800; }
+.rb-tip-desc{ margin-top:3px; color:var(--arr-text-muted); }
+.rb-tip kbd{
+    display:inline-block; margin-top:6px; padding:1px 6px; border:1px solid var(--arr-border); border-bottom-width:2px;
+    border-radius:4px; font:600 11px/1.5 ui-monospace,Consolas,monospace; color:var(--arr-text);
+}
+@media print{ .rb-tip{ display:none !important; } }
