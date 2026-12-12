@@ -525,5 +525,63 @@
   new MutationObserver(fitTable).observe($("bottomnav-container"), { childList: true });
   if (window.ResizeObserver) new ResizeObserver(fitTable).observe(el.status);
 
+  // ---- Ribbon on computers (shared/ribbon.js, owner 12/2026), like Daily Arrear ----
+  // Tabs: File · Data · Admin (admins) · View. Search + Filter on the tab
+  // line; the ⋮ menu is hidden there (its items are in the ribbon).
+  const DEFAULT_SORT = { key: "completedOn", type: "date", dir: -1 };
+  $("cpRbFind").addEventListener("click", () => { el.search.focus(); el.search.select(); });
+  $("cpRbClearFilters").addEventListener("click", () => {
+    CHIP_FILTERS.forEach(([k]) => setFilter(el[k], []));
+    el.search.value = "";
+    syncSearchX();
+    if (window.CRColFilter) CRColFilter.clear();
+    load();
+  });
+  $("cpRbClearSort").addEventListener("click", () => { sortState = { ...DEFAULT_SORT }; if (last) renderTable(last.rows); });
+  const XL = {
+    btnExport: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    cpRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
+    cpRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    cpRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    cpRefresh: '<path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v3.7h-3.7" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    cpColsBtn: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="8" y="3.5" width="4" height="13" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M2.5 7.5h15M2.5 11.5h15" stroke="currentColor" opacity=".55"/><path d="M11.5 16.2c1.3-2 2.6-3 4-3s2.7 1 4 3c-1.3 2-2.6 3-4 3s-2.7-1-4-3z" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.2"/><circle cx="15.5" cy="16.2" r="1.2" fill="var(--rb-xl-blue)"/>',
+    cpFsBtn: '<path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    btnDelPicked: '<rect x="2.5" y="3.5" width="11" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 7.5l1.5 1.5 3-3M5 12.5h6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/><path d="M12 9.5h6M13 9.5v7.5h4V9.5M14.5 8h1" fill="none" stroke="#D93025" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    btnDelMonth: '<rect x="2.5" y="4" width="12" height="12" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M6 2.5v3M11 2.5v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M12 10.5h6M13 10.5v7h4v-7M14.5 9h1" fill="none" stroke="#D93025" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  };
+  Object.entries(XL).forEach(([id, svg]) => {
+    const b = $(id);
+    if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+  });
+  if (window.CMRibbon) {
+    CMRibbon.create({
+      id: "cpRibbon",
+      host: document.querySelector(".cp-card"),
+      storageKey: "cp_ribbon",
+      qatKey: "cp_ribbon_qat",
+      qatDefaults: ["cpRefresh", "cpFsBtn", "btnExport"],
+      qatVersion: "1",
+      tabs: [
+        { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [el.exp] }] },
+        { id: "data", key: "ribbon.data", groups: [
+          { key: "ribbon.gSortFilter", els: () => [$("cpRbFind"), $("cpRbClearFilters"), $("cpRbClearSort")] },
+          { key: "ribbon.gUpdate", els: () => [el.refresh] },
+        ] },
+        { id: "admin", key: "ribbon.admin", show: () => isAdmin, groups: [{ key: "ribbon.gDelete", els: () => [el.delPicked, el.delMonth] }] },
+        { id: "view", key: "ribbon.view", groups: [
+          { key: "ribbon.gShow", els: () => [el.colsBtn] },
+          { key: "ribbon.gWindow", els: () => [el.fsBtn] },
+        ] },
+      ],
+      search: () => $("cpTbSearch"),
+      tips: {
+        btnExport: "completion.lc.tip.excel", cpRbFind: "completion.lc.tip.find", cpRbClearFilters: "completion.lc.tip.clearFilters",
+        cpRbClearSort: "completion.lc.tip.clearSort", cpRefresh: "completion.lc.tip.refresh", cpColsBtn: "completion.lc.tip.columns",
+        cpFsBtn: "completion.lc.tip.fullscreen", cpFilterBtn: "completion.lc.tip.filters", btnDelPicked: "completion.lc.tip.delPicked", btnDelMonth: "completion.lc.tip.delMonth",
+      },
+      onPlace: () => { el.menu.classList.remove("show"); requestAnimationFrame(fitTable); },
+    });
+  }
+
   load();
 })();

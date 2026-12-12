@@ -129,6 +129,7 @@
 
 /* Search + Filter + Refresh on one line */
 .cp-toolbar { display: flex; align-items: center; gap: 8px; }
+.cp-tb-search { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
 .cp-search-field { position: relative; flex: 1 1 auto; min-width: 0; }
 .cp-search-field .cp-search {
   height: 40px; padding: 0 36px; border-radius: 12px; background: var(--cr-card-bg); outline: none;
@@ -289,6 +290,26 @@ body.cp-full .cp-card { padding: 8px; }
 .cp-cols-item:hover { background: rgba(212,175,55,.14); }
 .cp-cols-item input { width: 17px; height: 17px; margin: 0; accent-color: #1A2E57; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-cols-item input { accent-color: #FFD700; }
+/* ---------- Step 3: ribbon on computers (shared/ribbon.js) ---------- */
+body.cm-rb-on #arrearsMenuWrap, body.cm-rb-on .cp-toolbar { display: none !important; }
+.cp-card > .cm-ribbon { margin: 0; }
+body.cm-rb-on .cp-chips { margin-top: 8px; }
+.rb-search .cp-tb-search { display: flex; align-items: center; gap: 4px; width: 300px; min-width: 180px; }
+.rb-search .cp-search-field { flex: 1 1 auto; }
+.rb-search .cp-search-field .cp-search { height: 28px; padding: 0 28px 0 30px; border-radius: 7px; font-size: 13px; }
+.rb-search .cp-search-ico { left: 9px; width: 14px; height: 14px; }
+.rb-search .cp-search-x { width: 22px; height: 22px; right: 3px; font-size: 10px; }
+.rb-search .cp-filter-btn {
+  height: 28px; padding: 0 9px; gap: 5px; border-radius: 7px; background: transparent; color: var(--cr-text);
+  border: 1px solid var(--cr-border); font-size: 12.5px; font-weight: 600;
+}
+.rb-search .cp-filter-btn svg { color: #2B79D0; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .rb-search .cp-filter-btn svg { color: #6FB0F5; }
+.rb-search .cp-filter-btn:hover { background: rgba(212,175,55,.18); }
+.rb-search .cp-filter-lbl { display: inline; }
+.cm-ribbon #btnDelPicked, .cm-ribbon #btnDelMonth { color: #B91C1C; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-ribbon #btnDelPicked, :is([data-theme="dark"],[data-theme="darkgray"]) .cm-ribbon #btnDelMonth { color: #FCA5A5; }
+.cp-icon-btn.is-busy .rb-xl svg { animation: cpSpin .9s linear infinite; }
 @media print { .cp-cols-pop, .cp-status, .cp-st-pop, .cp-fsheet, .cp-fsheet-dim, .cp-toolbar, .cp-chips { display: none !important; } }
 
 /* Admin delete: a pick box in the Name column, red menu items. */

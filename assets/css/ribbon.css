@@ -1,0 +1,120 @@
+/* =========================================================
+   ribbon.css — the shared Excel-style ribbon (shared/ribbon.js), owner 12/2026.
+   Same look as Daily Arrear's ribbon. A page sets the tokens on
+   .cm-ribbon (or :root): --rb-bg, --rb-page, --rb-border, --rb-text,
+   --rb-muted, --rb-gold, --rb-navy, --rb-shadow.
+   ========================================================= */
+.cm-ribbon{
+    --rb-bg:var(--cr-card-bg, #fff); --rb-page:var(--cr-page-bg, #F5F7FA); --rb-border:var(--cr-border, #E2E6ED);
+    --rb-text:var(--cr-text, #1C2333); --rb-muted:var(--cr-text-muted, #6B7280); --rb-gold:#D4AF37; --rb-navy:#0E1B3C;
+    --rb-shadow:0 10px 28px rgba(0,0,0,.22);
+    --rb-xl-blue:#2B79D0; --rb-xl-fill:#BFD7F5; --rb-xl-bg:#FFFFFF;
+    position:relative; min-width:0;
+    background:var(--rb-bg); border:1px solid var(--rb-border); border-radius:10px;
+    font-family:'KRASAR',sans-serif;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-ribbon{ --rb-xl-blue:#6FB0F5; --rb-xl-fill:rgba(111,176,245,.35); --rb-xl-bg:transparent; --rb-navy:#FFD700; }
+.rb-tabs{ display:flex; align-items:center; gap:2px; height:34px; padding:0 6px; border-bottom:1px solid var(--rb-border); }
+.rb-tab{
+    height:34px; padding:0 12px; border:0; border-bottom:3px solid transparent; border-top:3px solid transparent;
+    background:none; color:var(--rb-muted); cursor:pointer;
+    font-family:'KRASAR',sans-serif; font-size:13px; font-weight:600; white-space:nowrap;
+}
+.rb-tab:hover{ color:var(--rb-text); background:rgba(212,175,55,.12); }
+.rb-tab.on{ color:var(--rb-navy); font-weight:800; border-bottom-color:var(--rb-gold); }
+.rb-spacer{ flex:0 0 4px; }
+.rb-min-btn{
+    width:26px; height:26px; margin-left:6px; padding:0; border:1px solid transparent; border-radius:6px;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:none; color:var(--rb-muted); cursor:pointer;
+}
+.rb-min-btn:hover{ background:rgba(212,175,55,.18); border-color:var(--rb-border); color:var(--rb-text); }
+.rb-min-btn svg{ transition:transform .15s; }
+.cm-ribbon.rb-min .rb-min-btn svg{ transform:rotate(180deg); }
+.rb-panel{ display:flex; align-items:stretch; padding:6px 4px 2px; overflow-x:auto; scrollbar-width:thin; }
+.rb-panel[hidden]{ display:none; }
+.rb-group{ display:flex; flex-direction:column; flex:0 0 auto; padding:0 10px; border-right:1px solid var(--rb-border); }
+.rb-group:last-child{ border-right:0; }
+.rb-cmds{ display:flex; align-items:center; gap:4px; min-height:36px; flex:1 1 auto; }
+.rb-gname{ padding:2px 0 3px; text-align:center; font-size:10.5px; color:var(--rb-muted); white-space:nowrap; }
+/* any button moved in becomes a flat ribbon command */
+.cm-ribbon .rb-cmds > :is(button, a){
+    width:auto; height:34px; margin:0; padding:0 10px; display:inline-flex; align-items:center; gap:6px;
+    border:1px solid transparent; border-radius:8px; background:transparent; color:var(--rb-text); box-shadow:none;
+    font-family:'KRASAR',sans-serif; font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer; text-decoration:none;
+}
+.cm-ribbon .rb-cmds > :is(button, a):hover:not(:disabled){ background:rgba(212,175,55,.18); border-color:var(--rb-border); }
+.cm-ribbon .rb-cmds > button:disabled{ opacity:.45; cursor:default; }
+.cm-ribbon .rb-cmds > [hidden]{ display:none !important; }
+.cm-ribbon .rb-cmds > [aria-pressed="true"]{ background:rgba(212,175,55,.28); border-color:var(--rb-gold); }
+/* Excel-style icons: ribbon only; the button's own icon is hidden there */
+.rb-xl, .rb-lbl{ display:none; }
+.cm-ribbon .rb-xl{ display:inline-flex; width:20px; height:20px; flex:0 0 20px; }
+.cm-ribbon .rb-xl svg{ display:block; overflow:visible; }
+.cm-ribbon .rb-cmds > :has(> .rb-xl) > :is(img, svg, .menu-icon){ display:none; }
+.cm-ribbon .rb-cmds .rb-lbl{ display:inline; }
+/* Search + Filter on the tab line, right of the last tab */
+.rb-search{ display:flex; align-items:center; margin-left:10px; min-width:0; flex:0 1 auto; }
+/* folded (Show Tabs only): no commands until a tab is clicked */
+.cm-ribbon.rb-min .rb-tabs{ border-bottom:0; }
+.cm-ribbon.rb-min .rb-body{ display:none; }
+.cm-ribbon.rb-min.rb-open .rb-body{
+    display:block; position:absolute; left:-1px; right:-1px; top:100%; margin-top:4px; z-index:60;
+    background:var(--rb-bg); border:1px solid var(--rb-border); border-radius:10px; box-shadow:var(--rb-shadow);
+}
+/* ScreenTips */
+.rb-tip{
+    position:fixed; z-index:1400; max-width:280px; padding:8px 10px; box-sizing:border-box;
+    background:var(--cr-card-bg, #fff); color:var(--cr-text, #1C2333); border:1px solid var(--cr-border, #E2E6ED); border-radius:8px;
+    box-shadow:0 10px 28px rgba(0,0,0,.22); font-family:'KRASAR',sans-serif; font-size:12px; line-height:1.45; pointer-events:none;
+}
+.rb-tip[hidden]{ display:none; }
+.rb-tip b{ display:block; font-size:12.5px; font-weight:800; }
+.rb-tip-desc{ margin-top:3px; color:var(--cr-text-muted, #6B7280); }
+.rb-tip kbd{
+    display:inline-block; margin-top:6px; padding:1px 6px; border:1px solid var(--cr-border, #E2E6ED); border-bottom-width:2px;
+    border-radius:4px; font:600 11px/1.5 ui-monospace,Consolas,monospace; color:var(--cr-text, #1C2333);
+}
+/* Quick Access shortcuts: right of Search + Filter */
+.rb-qat{
+    display:flex; align-items:center; gap:2px; min-width:90px; flex:1 1 auto; overflow:hidden;
+    margin-left:8px; padding:0 0 0 8px; height:30px; border-left:1px solid var(--rb-border); border-radius:0;
+}
+.rb-qat.drop{ outline:2px dashed var(--rb-gold); outline-offset:-2px; border-radius:6px; background:rgba(212,175,55,.08); }
+body.rb-dragging .rb-qat{ outline:1px dashed var(--rb-gold); outline-offset:-2px; border-radius:6px; background:rgba(212,175,55,.06); }
+.rb-qa{
+    flex:0 0 auto; width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid transparent; border-radius:6px; background:none; color:var(--rb-text); cursor:pointer;
+    font:700 12px 'KRASAR',sans-serif;
+}
+.rb-qa:hover:not(:disabled){ background:rgba(212,175,55,.18); border-color:var(--rb-border); }
+.rb-qa:disabled{ opacity:.45; cursor:default; }
+.rb-qa[hidden]{ display:none; }
+.rb-qa[aria-pressed="true"]{ background:rgba(212,175,55,.28); border-color:var(--rb-gold); }
+.rb-qa .rb-xl{ display:inline-flex; width:18px; height:18px; }
+.rb-qa .rb-xl svg{ width:18px; height:18px; display:block; overflow:visible; }
+.rb-qa img.menu-icon{ width:17px; height:17px; object-fit:contain; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .rb-qa img.menu-icon{ filter:brightness(0) invert(1); }
+.rb-qa > svg{ width:16px; height:16px; color:var(--rb-xl-blue); }
+.rb-qat-empty{
+    width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center;
+    border:1px dashed var(--rb-border); border-radius:6px; color:var(--rb-muted); font-size:13px; cursor:help;
+}
+.rb-qat-mark{ flex:0 0 2px; width:2px; height:22px; border-radius:1px; background:var(--rb-gold); }
+/* right-click menu, display options */
+.rb-ctx{
+    position:fixed; z-index:1450; min-width:180px; padding:4px; box-sizing:border-box;
+    background:var(--cr-card-bg, #fff); border:1px solid var(--cr-border, #E2E6ED); border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,.22);
+}
+.rb-ctx[hidden]{ display:none; }
+.rb-ctx button{
+    display:block; width:100%; padding:7px 10px; border:0; border-radius:6px; background:none; color:var(--cr-text, #1C2333);
+    text-align:left; font:600 13px 'KRASAR',sans-serif; cursor:pointer; white-space:nowrap;
+}
+.rb-ctx button:hover{ background:rgba(212,175,55,.18); }
+.rb-ctx.rb-ctx-opts{ min-width:250px; }
+.rb-ctx button[role="menuitemradio"]{ position:relative; padding-left:30px; }
+.rb-ctx button[aria-checked="true"]::before{ content:"✓"; position:absolute; left:10px; top:7px; font-weight:800; color:#2B79D0; }
+.rb-ctx-t{ display:block; }
+.rb-ctx-d{ display:block; margin-top:2px; font-size:11.5px; font-weight:500; color:var(--cr-text-muted, #6B7280); white-space:normal; }
+@media print{ .cm-ribbon, .rb-tip, .rb-ctx{ display:none !important; } }
