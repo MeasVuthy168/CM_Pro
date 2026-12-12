@@ -603,6 +603,76 @@
         api.cols = () => ({ list: cols().filter(c => c[0] !== "_no"), hidden: hidden() });
         api.setHidden = keys => { const h = hidden(); h.clear(); keys.forEach(k => { if (k !== "_name") h.add(k); }); saveHidden(); applyHiddenCols(); };
         api.sortState = () => oaSort;
+        // Clear filters: search, branch chip, ▾ column filters.
+        api.clearFilters = () => {
+            const q = document.getElementById("outAreaSearch");
+            if (q) q.value = "";
+            outAreaBranchFilter = "";
+            if (window.CRColFilter) CRColFilter.clear();
+            renderOutAreaList();
+        };
+        // Saved views (ribbon / ⋮): both tabs' hidden columns, the sort,
+        // the grid's Headings / widths / frozen panes.
+        api.layout = () => ({ hidden: { candidates: [...hiddenAll.candidates], edited: [...hiddenAll.edited] }, sort: oaSort ? { ...oaSort } : null, grid: oaGrid ? oaGrid.snapshot() : null });
+        api.applyLayout = v => {
+            v = v || { hidden: {}, sort: null, grid: { headings: false, widths: {}, freeze: null } };
+            ["candidates", "edited"].forEach(m => {
+                hiddenAll[m].clear();
+                ((v.hidden && v.hidden[m]) || []).forEach(k => { if (k !== "_name" && OA_COLS[m].some(c => c[0] === k)) hiddenAll[m].add(k); });
+            });
+            saveHidden();
+            applyHiddenCols();
+            oaSort = v.sort && cols().some(c => c[0] === v.sort.key) ? { ...v.sort } : null;
+            if (oaGrid) oaGrid.restore(v.grid || { headings: false, widths: {}, freeze: null });
+            rerender();
+        };
+        api.colLabel = key => { const c = [...OA_COLS.candidates, ...OA_COLS.edited].find(x => x[0] === key); return c ? t(c[2]) : key; };
+
+        // Columns: show / hide the current tab's columns (a small pop-up at
+        // the button that opened it; Name always shows).
+        const colsPop = document.createElement("div");
+        colsPop.className = "oa-cols-pop";
+        colsPop.hidden = true;
+        colsPop.setAttribute("role", "dialog");
+        document.body.appendChild(colsPop);
+        let colsAnchor = null;
+        function buildCols() {
+            const h = hidden();
+            colsPop.innerHTML = `<div class="oa-cols-head"><b>${escapeHtml(t("arrears.oaColsTitle"))}</b><button type="button" class="oa-cols-reset">${escapeHtml(t("arrears.oaColsAll"))}</button></div>`
+                + cols().filter(c => c[0] !== "_no").map(([key, , label]) => `<label class="oa-cols-item${key === "_name" ? " fixed" : ""}"><input type="checkbox" value="${key}"${h.has(key) ? "" : " checked"}${key === "_name" ? " disabled" : ""}><span>${escapeHtml(t(label))}</span></label>`).join("");
+        }
+        function placeCols() {
+            if (!colsAnchor) return;
+            const r = colsAnchor.getBoundingClientRect();
+            const w = colsPop.offsetWidth || 230;
+            colsPop.style.top = `${Math.round(Math.min(r.bottom + 6, window.innerHeight - colsPop.offsetHeight - 8))}px`;
+            colsPop.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - w - 8)))}px`;
+        }
+        const closeCols = () => { colsPop.hidden = true; colsAnchor = null; };
+        api.openCols = anchor => {
+            if (!colsPop.hidden && colsAnchor === anchor) { closeCols(); return; }
+            colsAnchor = anchor || document.getElementById("oaTableWrap");
+            buildCols();
+            colsPop.hidden = false;
+            placeCols();
+        };
+        colsPop.addEventListener("change", e => {
+            const box = e.target.closest("input[type=checkbox]");
+            if (!box) return;
+            if (box.checked) hidden().delete(box.value); else hidden().add(box.value);
+            saveHidden();
+            applyHiddenCols();
+        });
+        colsPop.addEventListener("click", e => {
+            if (!e.target.closest(".oa-cols-reset")) return;
+            hidden().clear();
+            saveHidden();
+            applyHiddenCols();
+            buildCols();
+        });
+        document.addEventListener("click", e => { if (!colsPop.hidden && !colsPop.contains(e.target) && !(colsAnchor && colsAnchor.contains(e.target))) closeCols(); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && !colsPop.hidden) closeCols(); });
+        window.addEventListener("resize", () => { if (!colsPop.hidden) placeCols(); });
 
         // header tap: sort ▲ / ▼ (the ▾ button opens the column filter)
         document.getElementById("crThead")?.addEventListener("click", e => {
