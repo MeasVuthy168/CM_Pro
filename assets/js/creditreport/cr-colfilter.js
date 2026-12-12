@@ -58,10 +58,13 @@
     // The body cell index of a header: the name column is cell 0, the
     // figures follow in header order (each report builds both from the
     // same field list).
+    // A leading row-number column (th.cp-no, Loan Completed) has no
+    // filter and shifts every cell by one.
     function cellIndex(th) {
-        if (th.dataset.sortKey === "_name" || th.classList.contains("cr-branch-col")) return 0;
+        const lead = (thead() && thead().querySelectorAll("th.cp-no").length) ? 1 : 0;
+        if (th.dataset.sortKey === "_name" || th.classList.contains("cr-branch-col")) return lead;
         const figures = headers().filter(h => !(h.dataset.sortKey === "_name" || h.classList.contains("cr-branch-col")));
-        return figures.indexOf(th) + 1;
+        return figures.indexOf(th) + 1 + lead;
     }
 
     // What a cell shows, as the filter compares it (no rank, no buttons' arrows).

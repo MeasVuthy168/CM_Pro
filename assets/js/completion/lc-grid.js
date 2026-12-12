@@ -3,7 +3,9 @@
 // like Daily Arrear's (arrears-grid.js), on the page's own table:
 //
 //   mouse   click a cell = the active cell (gold box); Shift+click or
-//           drag = a range; click / drag the row numbers = whole rows
+//           drag = a range; click / drag the row numbers (No) = whole rows;
+//           Ctrl+click / Ctrl+drag adds more cells, ranges or rows, as in
+//           Excel (12/2026)
 //   keys    ↑ ↓ ← →, Tab, Shift+arrow (range), Ctrl+arrow (to the edge),
 //           Home / End, Ctrl+Home / End, PageUp / PageDown,
 //           Ctrl+A (every row shown), Ctrl+C (copy, pastes into Excel),
@@ -46,6 +48,7 @@
     const fine = !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
     let act = null;        // { i, c } the active cell (i = data-i)
     let anc = null;        // { i, c } the range's other corner
+    let extra = [];        // Ctrl+click: the earlier ranges, [{ a, b }]
     let drag = null;       // "cell" | "row" while the mouse is down
     const tapped = new Set();   // phones: rows picked by tapping their number
     let painted = [];
@@ -66,17 +69,31 @@
     }
 
     // the range, as positions in the rows shown: { list, p0, p1, c0, c1 }
-    function rect() {
-      if (!act) return null;
-      const list = rowsShown();
-      const pa = posOf(list, act.i);
+    function rectOf(x, a, list) {
+      const pa = posOf(list, x.i);
       if (pa < 0) return null;
-      const a = anc || act;
       let pb = posOf(list, a.i);
       if (pb < 0) pb = pa;
-      return { list, p0: Math.min(pa, pb), p1: Math.max(pa, pb), c0: Math.min(act.c, a.c), c1: Math.max(act.c, a.c) };
+      return { list, p0: Math.min(pa, pb), p1: Math.max(pa, pb), c0: Math.min(x.c, a.c), c1: Math.max(x.c, a.c) };
     }
-    const rangeRows = () => { const R = rect(); return R ? R.list.slice(R.p0, R.p1 + 1).map(tr => Number(tr.dataset.i)) : []; };
+    function rect() { return act ? rectOf(act, anc || act, rowsShown()) : null; }
+    // every range: the earlier Ctrl+click ones, then the current one
+    function rects() {
+      const list = rowsShown();
+      const out = extra.map(r => rectOf(r.a, r.b, list)).filter(Boolean);
+      const cur = act ? rectOf(act, anc || act, list) : null;
+      if (cur) out.push(cur);
+      return out;
+    }
+    const inAny = (i, c) => rects().some(R => { const p = posOf(R.list, i); return p >= R.p0 && p <= R.p1 && c >= R.c0 && c <= R.c1; });
+    // the rows of all the ranges, in the table's order
+    function rangeRows() {
+      const rs = rects();
+      if (!rs.length) return [];
+      const on = new Set();
+      rs.forEach(R => { for (let p = R.p0; p <= R.p1; p++) on.add(p); });
+      return [...on].sort((x, y) => x - y).map(p => Number(rs[0].list[p].dataset.i));
+    }
     // the loans picked: the tapped rows (phones), else the range's rows
     const picked = () => (tapped.size ? [...tapped] : rangeRows());
 
@@ -95,17 +112,21 @@
           mark(tr.cells[0], "lg-rowhd");
         });
       }
-      const R = rect();
-      if (R) {
+      const rs = rects();
+      if (rs.length) {
         const ths = head.rows[head.rows.length - 1] ? head.rows[head.rows.length - 1].cells : [];
-        for (let c = R.c0; c <= R.c1; c++) if (visible(c)) mark(ths[c], "lg-colhd");
-        for (let p = R.p0; p <= R.p1; p++) {
-          const tr = R.list[p];
-          mark(tr.cells[0], "lg-rowhd");
-          if (R.p0 === R.p1 && R.c0 === R.c1) continue;   // one cell: the box only
-          for (let c = R.c0; c <= R.c1; c++) if (visible(c)) mark(tr.cells[c], "lg-in");
-        }
-        const tr = R.list[posOf(R.list, act.i)];
+        const many = rs.length > 1;
+        rs.forEach(R => {
+          for (let c = R.c0; c <= R.c1; c++) if (visible(c)) mark(ths[c], "lg-colhd");
+          for (let p = R.p0; p <= R.p1; p++) {
+            const tr = R.list[p];
+            mark(tr.cells[0], "lg-rowhd");
+            if (!many && R.p0 === R.p1 && R.c0 === R.c1) continue;   // one cell alone: the box only
+            for (let c = R.c0; c <= R.c1; c++) if (visible(c)) mark(tr.cells[c], "lg-in");
+          }
+        });
+        const R = rs[rs.length - 1];
+        const tr = act && R.list[posOf(R.list, act.i)];
         mark(tr && tr.cells[act.c], "lg-act");
       }
       if (cfg.onChange) cfg.onChange(picked().length);
@@ -116,7 +137,7 @@
       if (!td || td.parentElement.parentElement !== body) return null;
       const tr = td.parentElement;
       if (tr.dataset.i == null) return null;
-      return { i: Number(tr.dataset.i), c: td.cellIndex, td, rank: !!el.closest(".cr-rank") };
+      return { i: Number(tr.dataset.i), c: td.cellIndex, td, rank: td.classList.contains("lg-rh") || !!el.closest(".cr-rank") };
     }
     function show() {
       const R = rect();
@@ -134,6 +155,7 @@
     }
     function clear() {
       act = anc = null;
+      extra = [];
       tapped.clear();
       paint();
     }
@@ -147,22 +169,26 @@
         if (hit.rank && cfg.canDelete) {
           if (tapped.has(hit.i)) tapped.delete(hit.i); else tapped.add(hit.i);
           act = anc = null;
+          extra = [];
           paint();
         }
         return;
       }
       if (e.button === 2) {
         ctxC = hit.c;
-        // right-click inside the range keeps it; outside moves the cell
-        const R = rect();
-        const p = R ? posOf(R.list, hit.i) : -1;
-        if (!(R && p >= R.p0 && p <= R.p1 && hit.c >= R.c0 && hit.c <= R.c1)) { tapped.clear(); go(hit.i, hit.c, false, true); }
+        // right-click inside the selection keeps it; outside moves the cell
+        if (!inAny(hit.i, hit.c)) { tapped.clear(); extra = []; go(hit.i, hit.c, false, true); }
         return;
       }
       if (e.button !== 0) return;
       e.preventDefault();   // no text selection while dragging
       table.focus({ preventScroll: true });
       tapped.clear();
+      // Ctrl+click: keep what is selected and start another range;
+      // a plain click starts over; Shift+click stretches the current one
+      const add = (e.ctrlKey || e.metaKey) && !e.shiftKey && !!act;
+      if (add) { extra.push({ a: act, b: anc || act }); anc = null; }
+      else if (!e.shiftKey) extra = [];
       if (hit.rank) {
         drag = "row";
         if (e.shiftKey && act) { anc = anc ? { i: anc.i, c: firstCol() } : { i: act.i, c: firstCol() }; act = { i: hit.i, c: lastCol() }; }
@@ -195,10 +221,12 @@
         anc = { i: Number(list[0].dataset.i), c: firstCol() };
         act = { i: Number(list[list.length - 1].dataset.i), c: lastCol() };
         tapped.clear();
+        extra = [];
         paint();
         return;
       }
       if (mod && (k === "c" || k === "C")) { if (act || tapped.size) { e.preventDefault(); copy(false); } return; }
+      if (k === "Control" || k === "Meta" || k === "Shift") return;
       if (k === "Escape") { if (act || tapped.size) { e.preventDefault(); clear(); } return; }
       if ((k === "F10" && e.shiftKey) || k === "ContextMenu") {
         const R = rect();
@@ -230,20 +258,32 @@
         default: return;
       }
       e.preventDefault();
+      extra = [];   // the keys move one range, as in Excel
       go(Number(list[p].dataset.i), c, e.shiftKey && k !== "Tab");
     });
 
     // ---------- copy ----------
     function tsv(withHead) {
-      const R = rect();
-      const cols = [];
+      const rs = rects();
+      let cols = [];
       let rows;
       if (tapped.size) {
         for (let c = 0; c < cfg.colCount; c++) if (visible(c)) cols.push(c);
         rows = rowsShown().map(tr => Number(tr.dataset.i)).filter(i => tapped.has(i));
-      } else if (R) {
-        for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cols.push(c);
-        rows = rangeRows();
+      } else if (rs.length) {
+        // several ranges (Ctrl+click), as in Excel: the same columns (rows
+        // stacked in table order) or the same rows (columns side by side)
+        const sameCols = rs.every(R => R.c0 === rs[0].c0 && R.c1 === rs[0].c1);
+        const sameRows = rs.every(R => R.p0 === rs[0].p0 && R.p1 === rs[0].p1);
+        if (sameCols) {
+          for (let c = rs[0].c0; c <= rs[0].c1; c++) if (visible(c)) cols.push(c);
+          rows = rangeRows();
+        } else if (sameRows) {
+          const on = new Set();
+          rs.forEach(R => { for (let c = R.c0; c <= R.c1; c++) if (visible(c)) on.add(c); });
+          cols = [...on].sort((x, y) => x - y);
+          rows = rs[0].list.slice(rs[0].p0, rs[0].p1 + 1).map(tr => Number(tr.dataset.i));
+        } else return { text: "", n: 0, multi: true };
       } else return { text: "", n: 0 };
       const clean = v => String(v ?? "").replace(/[\t\r\n]+/g, " ");
       const lines = rows.map(i => cols.map(c => clean(cfg.text(i, c))).join("\t"));
@@ -251,7 +291,8 @@
       return { text: lines.join("\r\n"), n: rows.length * cols.length };
     }
     async function copy(withHead) {
-      const { text, n } = tsv(withHead);
+      const { text, n, multi } = tsv(withHead);
+      if (multi) { cfg.toast(t("completion.lc.grid.multiCopy"), "warning"); return; }
       if (!n) return;
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {
@@ -293,9 +334,13 @@
       sep();
       const hideable = [];
       // whole rows picked: only the column right-clicked, not all of them
-      const wholeRows = R && R.c0 === firstCol() && R.c1 === lastCol() && R.c0 !== R.c1;
-      if (R && !tapped.size && !wholeRows) { for (let c = R.c0; c <= R.c1; c++) if (visible(c) && cfg.canHide(c)) hideable.push(c); }
-      else if (cc != null && visible(cc) && cfg.canHide(cc)) hideable.push(cc);
+      const rs = tapped.size ? [] : rects();
+      const whole = Q => Q.c0 === firstCol() && Q.c1 === lastCol() && Q.c0 !== Q.c1;
+      if (rs.length && !rs.some(whole)) {
+        const on = new Set();
+        rs.forEach(Q => { for (let c = Q.c0; c <= Q.c1; c++) if (visible(c) && cfg.canHide(c)) on.add(c); });
+        hideable.push(...[...on].sort((x, y) => x - y));
+      } else if (cc != null && visible(cc) && cfg.canHide(cc)) hideable.push(cc);
       add("hide", t("completion.lc.grid.hide", { n: hideable.length }), "◫", "", !hideable.length);
       if (cfg.hiddenCount()) add("showAll", t("completion.lc.grid.showAll"), "▦");
       const n = picked().length;
@@ -364,7 +409,7 @@
 
     // ---------- Headings, column widths, Freeze Panes (computers) ----------
     const HKEY = "cp_grid_headings", WKEY = "cp_col_widths", FKEY = "cp_grid_freeze";
-    const FREEZE0 = { cols: 1, rows: 0 };   // the name column, as the page's CSS has it
+    const FREEZE0 = { cols: 2, rows: 0 };   // No + Name, as the page's CSS has it (No column 12/2026)
     const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
     const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
     let headings = fine && load(HKEY, true) !== false;
@@ -372,6 +417,8 @@
     if (!widths || typeof widths !== "object") widths = {};
     let freeze = load(FKEY, FREEZE0);
     if (!freeze || !(freeze.cols >= 1) || !(freeze.rows >= 0)) freeze = { ...FREEZE0 };
+    if (!freeze.v) freeze = { cols: freeze.cols + 1, rows: freeze.rows };   // saved before the No column
+    freeze.v = 2;
     const isDefaultFreeze = () => freeze.cols === FREEZE0.cols && !freeze.rows;
     const wStyle = document.createElement("style");
     const fStyle = document.createElement("style");
@@ -440,7 +487,7 @@
     }
     function resetWidths() { widths = {}; store(WKEY, widths); paintWidths(); requestAnimationFrame(paintFreeze); notify(); }
     function setFreeze(f, save) {
-      freeze = { cols: Math.max(1, f.cols | 0), rows: Math.max(0, f.rows | 0) };
+      freeze = { cols: Math.max(FREEZE0.cols, f.cols | 0), rows: Math.max(0, f.rows | 0), v: 2 };
       if (save) store(FKEY, freeze);
       paintFreeze();
       notify();
@@ -449,7 +496,7 @@
       if (!act) { cfg.toast(t("completion.lc.grid.freezePick"), "warning"); return; }
       const list = rowsShown();
       const rows = Math.max(0, posOf(list, act.i));
-      const cols = Math.max(1, act.c);
+      const cols = Math.max(FREEZE0.cols, act.c);
       const ths = headRow() ? [...headRow().cells] : [];
       let w = 0, h = 0;
       for (let c = 0; c < cols; c++) if (visible(c) && ths[c]) w += ths[c].getBoundingClientRect().width;
@@ -526,7 +573,7 @@
 
     return {
       // new rows / order / filters: the selection goes
-      reset() { act = anc = null; tapped.clear(); painted = []; if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
+      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
       refresh: paint,
       rows: picked,
       layout,
@@ -536,14 +583,14 @@
       resetWidths,
       freezeHere,
       unfreeze,
-      snapshot: () => ({ headings, widths: { ...widths }, freeze: { ...freeze } }),
+      snapshot: () => ({ headings, widths: { ...widths }, freeze: { ...freeze, v: 2 } }),
       restore(v) {
         if (!v) return;
         headings = fine && v.headings !== false;
         store(HKEY, headings);
         widths = v.widths && typeof v.widths === "object" ? { ...v.widths } : {};
         store(WKEY, widths);
-        freeze = v.freeze && v.freeze.cols >= 1 ? { cols: v.freeze.cols, rows: v.freeze.rows || 0 } : { ...FREEZE0 };
+        freeze = v.freeze && v.freeze.cols >= 1 ? { cols: v.freeze.cols + (v.freeze.v ? 0 : 1), rows: v.freeze.rows || 0, v: 2 } : { ...FREEZE0, v: 2 };
         store(FKEY, freeze);
         paintHeadings(); paintWidths();
         requestAnimationFrame(paintFreeze);
