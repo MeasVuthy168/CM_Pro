@@ -44,7 +44,11 @@
     btnScExportWordAll: '<path d="M4.5 2.5h7l4 4v11h-11z" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M11.5 2.5v4h4" fill="none" stroke="currentColor"/><rect x="1.5" y="8" width="10" height="8" rx="1" fill="#2B579A"/><path d="M3.3 10l1 4 1.2-3 1.2 3 1-4" fill="none" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>',
     scRbAdd: '<rect x="2.5" y="2.5" width="15" height="15" rx="2" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3"/><path d="M10 6v8M6 10h8" stroke="var(--rb-xl-blue)" stroke-width="2" stroke-linecap="round"/>',
     scViewCardBtn: '<rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="11" y="2.5" width="6.5" height="6.5" rx="1" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><rect x="2.5" y="11" width="6.5" height="6.5" rx="1" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><rect x="11" y="11" width="6.5" height="6.5" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/>',
-    scViewListBtn: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="3.5" width="15" height="3.5" rx="1" fill="var(--rb-xl-blue)"/><path d="M2.5 10.5h15M2.5 13.5h15" stroke="currentColor" opacity=".55"/>'
+    scViewListBtn: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="3.5" width="15" height="3.5" rx="1" fill="var(--rb-xl-blue)"/><path d="M2.5 10.5h15M2.5 13.5h15" stroke="currentColor" opacity=".55"/>',
+    scRbViews: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="3.5" width="15" height="3.5" rx="1" fill="var(--rb-xl-blue)"/><path d="M2.5 10.5h15M2.5 13.5h15M7.5 7v9.5M12.5 7v9.5" stroke="currentColor" opacity=".55"/>',
+    scRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    scRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+    scRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
   };
   Object.entries(XL).forEach(([id, svg]) => {
     const b = $(id);
@@ -66,16 +70,19 @@
         { key: "spotcheck.rb.gNew", els: () => [$("scRbAdd")] },
       ] },
       { id: "view", key: "ribbon.view", groups: [
-        { key: "ribbon.gShow", els: () => [$("scColsBtn"), $("scViewCardBtn"), $("scViewListBtn")] },
+        { key: "ribbon.gShow", els: () => [$("scColsBtn"), $("scRbViews"), $("scRbHeadings"), $("scViewCardBtn"), $("scViewListBtn")] },
+        { key: "grid.gGrid", els: () => [$("scRbResetWidths"), $("scRbFreeze"), $("scRbUnfreeze")] },
       ] },
     ],
     search: () => document.querySelector(".sc-head-card .sc-toolbar"),
-    observe: () => [$("scColsBtn"), $("scViewCardBtn"), $("scViewListBtn")].filter(Boolean),
+    observe: () => [$("scColsBtn"), $("scViewCardBtn"), $("scViewListBtn"), $("scRbHeadings"), $("scRbUnfreeze")].filter(Boolean),
     tips: {
       btnScExportExcel: "spotcheck.tip.excel", btnScExportPdf: "spotcheck.tip.pdf", btnScExportWordAll: "spotcheck.tip.word",
       scRbFind: "spotcheck.tip.find", scRbClearFilters: "spotcheck.tip.clearFilters", scRbClearSort: "spotcheck.tip.clearSort",
       scRbRefresh: "spotcheck.tip.refresh", scRbAdd: "spotcheck.tip.add", scColsBtn: "spotcheck.tip.columns",
       scViewCardBtn: "spotcheck.tip.cards", scViewListBtn: "spotcheck.tip.table", btnScFilterToggle: "spotcheck.tip.filters",
+      scRbViews: "spotcheck.tip.views", scRbHeadings: "spotcheck.tip.headings", scRbResetWidths: "spotcheck.tip.resetWidths",
+      scRbFreeze: "spotcheck.tip.freeze", scRbUnfreeze: "spotcheck.tip.unfreeze",
     },
     onPlace: () => { const d = $("scMenuDropdown"); if (d) d.classList.remove("show"); },
   });

@@ -1570,3 +1570,11 @@ body.cm-rb-on #scMenuWrap { display: none !important; }
 .sc-table-wrap { overflow-anchor: none; }
 /* the grid's menu (phones: at the finger) above the selection bar */
 body .lg-ctx { z-index: 1200; }
+/* Headings on (View tab): the ▾ filter button sits under the letters band */
+.sc-table.lg-headings thead .sc-colf-btn { top: calc(50% + 10px); }
+/* The table is white in every theme: Headings stay light in dark themes too */
+:is([data-theme="dark"],[data-theme="darkgray"]) #scTable.lg-headings thead th::before { background: #E9ECF2 !important; color: #4B5568; }
+:is([data-theme="dark"],[data-theme="darkgray"]) #scTable.lg-headings thead th.lg-colhd::before { background: #F5D77A !important; color: #1A2E57; }
+:is([data-theme="dark"],[data-theme="darkgray"]) #scTable.lg-headings tbody td.lg-rh { background: #E9ECF2 !important; color: #4B5568; }
+:is([data-theme="dark"],[data-theme="darkgray"]) #scTable.lg-headings tbody td.lg-rh.lg-rowhd { background: #F5D77A !important; color: #1A2E57; }
+:is([data-theme="dark"],[data-theme="darkgray"]) #scTable tbody td.lg-rh.lg-rowhd { color: #1A2E57; }

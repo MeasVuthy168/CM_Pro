@@ -78,3 +78,48 @@
 .rb-qa .lg-tick { display: inline-flex; width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid var(--rb-muted); border-radius: 3px; align-items: center; justify-content: center; }
 .rb-qa[aria-pressed="true"] .lg-tick { background: var(--rb-xl-blue); border-color: var(--rb-xl-blue); }
 .rb-qa[aria-pressed="true"] .lg-tick::after { content: "✓"; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; }
+
+/* ---- Saved views (shared/xl-views.js): a bottom sheet on phones, a
+   centred box on computers. Colours from the page (LC --cr-*, SC --sc-*). ---- */
+.xv-dim, .xv-sheet {
+  --xv-bg: var(--cr-card-bg, var(--sc-card-bg, #fff)); --xv-text: var(--cr-text, var(--sc-text, #1C2333));
+  --xv-muted: var(--cr-text-muted, var(--sc-text-muted, #6B7280)); --xv-border: var(--cr-border, var(--sc-border, #E2E6ED));
+}
+.xv-dim { position: fixed; inset: 0; z-index: 1300; background: rgba(8,14,30,.45); }
+.xv-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1301; max-width: 620px; margin: 0 auto;
+  max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column;
+  background: var(--xv-bg); color: var(--xv-text); border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 28px rgba(0,0,0,.25); padding-bottom: env(safe-area-inset-bottom);
+  font-family: 'KRASAR', sans-serif; animation: xvUp .2s ease-out;
+}
+.xv-sheet[hidden], .xv-dim[hidden] { display: none; }
+@keyframes xvUp { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+body.xv-open { overflow: hidden; }
+.xv-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--xv-border); margin: 8px auto 2px; flex: 0 0 auto; }
+.xv-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 8px; flex: 0 0 auto; }
+.xv-title { flex: 1; font-size: 17px; font-weight: 800; }
+.xv-x { width: 34px; height: 34px; border: none; border-radius: 50%; background: rgba(26,46,87,.08); color: var(--xv-text); font-size: 14px; cursor: pointer; }
+.xv-body { overflow-y: auto; padding: 0 16px 8px; flex: 1 1 auto; -webkit-overflow-scrolling: touch; }
+.xv-hint { margin: 12px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--xv-muted); }
+.xv-foot { padding: 10px 16px 14px; border-top: 1px solid var(--xv-border); flex: 0 0 auto; }
+.xv-save { display: flex; gap: 8px; margin: 10px 0 12px; }
+.xv-save input { flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--xv-border); border-radius: 10px; background: var(--xv-bg); color: var(--xv-text); font: inherit; font-size: 14px; }
+.xv-save input:focus { outline: none; border-color: #D4AF37; box-shadow: 0 0 0 2px rgba(212,175,55,.3); }
+.xv-save button { flex: 0 0 auto; height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #1A2E57; color: #FFD700; font: inherit; font-weight: 700; cursor: pointer; }
+.xv-list { display: flex; flex-direction: column; gap: 8px; }
+.xv-empty { padding: 16px 8px; text-align: center; color: var(--xv-muted); font-size: 13px; }
+.xv-item { display: flex; align-items: stretch; gap: 6px; }
+.xv-apply { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 1px solid var(--xv-border); border-radius: 10px; background: var(--xv-bg); color: var(--xv-text); font: inherit; text-align: left; cursor: pointer; }
+.xv-apply:hover { border-color: #D4AF37; background: rgba(212,175,55,.08); }
+.xv-apply small { color: var(--xv-muted); font-size: 11.5px; }
+.xv-del { flex: 0 0 40px; border: 1px solid var(--xv-border); border-radius: 10px; background: none; color: #B91C1C; cursor: pointer; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .xv-del { color: #FCA5A5; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .xv-x { background: rgba(255,255,255,.08); }
+.xv-default { width: 100%; height: 42px; border: 1px solid var(--xv-border); border-radius: 12px; background: none; color: var(--xv-text); font: inherit; font-weight: 700; cursor: pointer; }
+@media (min-width: 761px) {
+  .xv-sheet { bottom: auto; top: 50%; transform: translateY(-50%); border-radius: 18px; max-height: 80vh; animation: none; }
+  .xv-grab { display: none; }
+  .xv-head { padding-top: 14px; }
+}
+@media print { .xv-sheet, .xv-dim { display: none !important; } }

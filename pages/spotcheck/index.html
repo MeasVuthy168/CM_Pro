@@ -86,6 +86,7 @@ No Internet Connection
       <button id="btnScExportExcel"><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt="" class="sc-menu-icon menu-icon"><span class="sc-menu-txt"><span data-i18n="spotcheck.exportExcel">របាយការណ៍ Excel</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.reportHint">នាំចេញបញ្ជីដែលកំពុងបង្ហាញ</small></span></button>
       <button id="btnScExportPdf"><img src="/CM_Pro/assets/icons/arrear/export_pdf.png" alt="" class="sc-menu-icon menu-icon"><span class="sc-menu-txt"><span data-i18n="spotcheck.exportPdf">របាយការណ៍ PDF</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.reportHint">នាំចេញបញ្ជីដែលកំពុងបង្ហាញ</small></span></button>
       <button id="btnScExportWordAll"><img src="/CM_Pro/assets/icons/arrear/export_word.svg" alt="" class="sc-menu-icon menu-icon"><span class="sc-menu-txt"><span data-i18n="spotcheck.wordBatch">ទម្រង់ទាំងអស់ · Word (.zip)</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.formsHint">ទម្រង់មួយ សម្រាប់ករណីនីមួយៗ</small></span></button>
+      <button id="scMenuViews"><span class="sc-menu-icon sc-menu-glyph" aria-hidden="true">▦</span><span class="sc-menu-txt"><span data-i18n="grid.views.menu">Saved views</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.viewsHint">Columns and sort, saved on this device</small></span></button>
     </div>
   </div>
 
@@ -143,6 +144,11 @@ No Internet Connection
     <button type="button" id="scRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
     <button type="button" id="scRbRefresh"><span data-i18n="spotcheck.rb.refresh">Refresh</span></button>
     <button type="button" id="scRbAdd"><span data-i18n="spotcheck.addNewBtn">Add new</span></button>
+    <button type="button" id="scRbViews"><span data-i18n="grid.views.menu">Saved views</span></button>
+    <button type="button" id="scRbHeadings" aria-pressed="false"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="grid.headings">Headings</span></button>
+    <button type="button" id="scRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
+    <button type="button" id="scRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
+    <button type="button" id="scRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
   </div>
 
   <!-- Results bar: count, then card / list view -->
@@ -518,6 +524,7 @@ No Internet Connection
 <!-- The table like Excel + smooth scroll (shared with Loan Completed) -->
 <script src="/CM_Pro/shared/i18n/grid.js"></script>
 <script src="/CM_Pro/shared/xl-grid.js"></script>
+<script src="/CM_Pro/shared/xl-views.js"></script>
 <script src="../../assets/js/spotcheck.js"></script>
 <!-- List tools: header sort / filter, long-press multi-select -->
 <script src="../../assets/js/spotcheck-list.js"></script>
