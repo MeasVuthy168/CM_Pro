@@ -1651,12 +1651,18 @@ statusBuild();   // computers and phones (lite)
                 else if (!cif && typeof setLdSort === "function") setLdSort(null);
             }),
     ];
+    // LD / CIF switch: a View-tab command (and a default shortcut)
+    const sw = tools.querySelector(".arr-group-switch");
+    if (sw && !sw.id) sw.id = "arrGroupSwitch";
+    // Refresh gets its name on the ribbon (an icon elsewhere)
+    if (refresh && !refresh.querySelector(".rb-lbl")) refresh.insertAdjacentHTML("beforeend", `<span class="rb-lbl" data-i18n="common.refresh">${escHtml(tr("common.refresh"))}</span>`);
     const RB = [
         { id: "file", key: "arrears.ribbon.file", groups: [
             { key: "arrears.ribbon.gExport", ids: ["btnExport", "btnExportPdf", "btnPrint"] },
         ] },
         { id: "home", key: "arrears.ribbon.home", groups: [
             { key: "arrears.ribbon.gSortFilter", els: () => sortCmds },
+            { key: "arrears.ribbon.gUpdate", els: () => [refresh] },
         ] },
         { id: "tasks", key: "arrears.ribbon.tasks", groups: [
             { key: "arrears.ribbon.gWork", els: () => [actions] },
@@ -1665,8 +1671,10 @@ statusBuild();   // computers and phones (lite)
             { key: "arrears.ribbon.gChart", ids: ["btnArrChart"] },
         ] },
         { id: "view", key: "arrears.ribbon.view", groups: [
+            { key: "arrears.ribbon.gViewBy", els: () => [sw] },
             { key: "arrears.ribbon.gShow", ids: ["btnColumns", "btnViews", "btnHeadings"] },
             { key: "arrears.ribbon.gGrid", ids: ["btnResetWidths", "btnFreeze", "btnUnfreeze"] },
+            { key: "arrears.ribbon.gWindow", els: () => [fsBtn] },
         ] },
     ];
     // Fullscreen: an icon on the tab line, left of LD / CIF
@@ -1707,7 +1715,7 @@ statusBuild();   // computers and phones (lite)
     }
 
     // where each one lives, to go back to
-    const homes = new Map([search, actions, refresh, meta, tools, ...menuEls].filter(Boolean).map(el => {
+    const homes = new Map([search, actions, refresh, meta, tools, sw, ...menuEls].filter(Boolean).map(el => {
         const mark = document.createComment("arr-home");
         el.before(mark);
         return [el, mark];
@@ -1799,7 +1807,15 @@ statusBuild();   // computers and phones (lite)
         tabs.addEventListener("dblclick", e => {
             if (e.target.closest(".rb-tab")) setMin(!st.min, true);
         });
-        minBtn.addEventListener("click", () => setMin(!st.min, true));
+        minBtn.setAttribute("aria-haspopup", "menu");
+        minBtn.addEventListener("click", () => {
+            if (menuClosedBy && minBtn.contains(menuClosedBy)) { menuClosedBy = null; return; }   // the same click closed it
+            const r = minBtn.getBoundingClientRect();
+            openMenu([
+                { key: "arrears.ribbon.optShow", desc: "arrears.ribbon.optShowDesc", on: !st.min, run: () => setMin(false, true) },
+                { key: "arrears.ribbon.optAuto", desc: "arrears.ribbon.optAutoDesc", on: st.min, run: () => setMin(true, true) },
+            ], r.right, r.bottom + 4, true);
+        });
         // folded: a command picked, a click outside or Esc closes it
         body.addEventListener("click", e => {
             if (st.min && open && e.target.closest("button, a")) { open = false; paint(); }
@@ -1830,8 +1846,7 @@ statusBuild();   // computers and phones (lite)
             b.setAttribute("aria-selected", on ? "true" : "false");
         });
         ribbon.querySelectorAll(".rb-panel").forEach(p => { p.hidden = p.dataset.tab !== st.tab; });
-        const k = st.min ? "arrears.ribbon.expand" : "arrears.ribbon.collapse";
-        minBtn.setAttribute("aria-label", tr(k));
+        minBtn.setAttribute("aria-label", tr("arrears.ribbon.displayOpts"));
         minBtn.setAttribute("aria-expanded", st.min ? "false" : "true");
     }
 
@@ -1855,9 +1870,7 @@ statusBuild();   // computers and phones (lite)
             bar.insertBefore(ribbon, bar.firstChild);
             slots.forEach(([box, g]) => (g.els ? g.els() : g.ids.map($)).filter(Boolean).forEach(el => box.appendChild(el)));
             toolSlot.appendChild(tools);
-            if (fsBtn) tools.before(fsBtn);
             searchSlot.appendChild(search);
-            if (refresh) (fsBtn && fsBtn.parentNode === toolSlot ? fsBtn : tools).before(refresh);
             cmdEls().forEach(el => { el.draggable = true; el.dataset.rbDrag = "1"; });
             renderQat();
             paint();
@@ -1883,7 +1896,7 @@ statusBuild();   // computers and phones (lite)
         ...slots.flatMap(([, g]) => (g.els ? g.els() : g.ids.map($)))
             .flatMap(el => el && el.classList && el.classList.contains("arr-actions") ? [...el.children] : [el]),
         $("btnFilters"), refresh, fsBtn,
-    ].filter(el => el && el.id && /^(BUTTON|A)$/.test(el.tagName));
+    ].filter(el => el && el.id && (/^(BUTTON|A)$/.test(el.tagName) || el === sw));
     const isCmd = id => cmdEls().some(el => el.id === id);
     const effOf = id => $(id) || sortCmds.find(b => b.id === id);
     function labelOf(el) {
@@ -1897,6 +1910,14 @@ statusBuild();   // computers and phones (lite)
     if (!Array.isArray(qat)) qat = [];
     qat = [...new Set(qat.filter(x => typeof x === "string"))];
     const saveQat = () => { try { localStorage.setItem(QKEY, JSON.stringify(qat)); } catch (_) {} };
+    // LD / CIF, Refresh and Fullscreen are shortcuts by default (once per device)
+    try {
+        if (localStorage.getItem(QKEY + "_v") !== "2") {
+            qat = [...["arrGroupSwitch", "btnRefresh", "btnFullscreen"].filter(x => !qat.includes(x)), ...qat];
+            saveQat();
+            localStorage.setItem(QKEY + "_v", "2");
+        }
+    } catch (_) {}
     function renderQat() {
         if (!qatEl) return;
         qatEl.textContent = "";
@@ -1904,6 +1925,28 @@ statusBuild();   // computers and phones (lite)
         ids.forEach(id => {
             const src = effOf(id);
             if (!src) return;
+            if (src === sw) {   // LD | CIF as a small switch
+                const g = document.createElement("div");
+                g.className = "rb-qa rb-qa-seg";
+                g.dataset.for = id;
+                g.draggable = true;
+                g.setAttribute("role", "group");
+                g.setAttribute("aria-label", "LD / CIF");
+                ["arrGroupLdBtn", "arrGroupCifBtn"].forEach(bid => {
+                    const o = $(bid);
+                    if (!o) return;
+                    const x = document.createElement("button");
+                    x.type = "button";
+                    x.dataset.for = id;
+                    x.textContent = o.textContent.trim();
+                    x.classList.toggle("on", o.classList.contains("active"));
+                    x.setAttribute("aria-pressed", o.classList.contains("active") ? "true" : "false");
+                    x.addEventListener("click", () => o.click());
+                    g.appendChild(x);
+                });
+                qatEl.appendChild(g);
+                return;
+            }
             const b = document.createElement("button");
             b.type = "button";
             b.className = "rb-qa";
@@ -1937,7 +1980,7 @@ statusBuild();   // computers and phones (lite)
         if (!qatRaf) qatRaf = requestAnimationFrame(() => { qatRaf = 0; if (drag) { qatStale = true; return; } if (ribbon && ribbon.isConnected) renderQat(); });
     };
     const mo = new MutationObserver(qatSync);
-    [...menuEls, ...sortCmds, $("btnArrBlocking"), $("btnNoReasonSummary"), $("btnFilters"), refresh]
+    [...menuEls, ...sortCmds, $("btnArrBlocking"), $("btnNoReasonSummary"), $("btnFilters"), refresh, $("arrGroupLdBtn"), $("arrGroupCifBtn")]
         .filter(Boolean).forEach(el => mo.observe(el, { attributes: true, attributeFilter: ["hidden", "aria-pressed", "class"] }));
     function qatAdd(id, at) {
         if (!isCmd(id)) return;
@@ -2015,6 +2058,30 @@ statusBuild();   // computers and phones (lite)
     ctx.hidden = true;
     document.body.appendChild(ctx);
     const closeCtx = () => { ctx.hidden = true; };
+    let menuClosedBy = null;
+    // items: { key, desc?, on? (✓), run }; alignRight: x is the menu's right edge
+    function openMenu(items, x, y, alignRight) {
+        hideTip();
+        ctx.textContent = "";
+        ctx.classList.toggle("rb-ctx-opts", items.some(i => i.desc));
+        items.forEach(i => {
+            const it = document.createElement("button");
+            it.type = "button";
+            it.setAttribute("role", i.on == null ? "menuitem" : "menuitemradio");
+            if (i.on != null) it.setAttribute("aria-checked", i.on ? "true" : "false");
+            const t = document.createElement("span");
+            t.className = "rb-ctx-t";
+            t.textContent = tr(i.key);
+            it.appendChild(t);
+            if (i.desc) { const d = document.createElement("span"); d.className = "rb-ctx-d"; d.textContent = tr(i.desc); it.appendChild(d); }
+            it.addEventListener("click", () => { closeCtx(); i.run(); });
+            ctx.appendChild(it);
+        });
+        ctx.hidden = false;
+        const w = ctx.offsetWidth, h = ctx.offsetHeight;
+        ctx.style.left = Math.max(8, Math.min(alignRight ? x - w : x, window.innerWidth - w - 8)) + "px";
+        ctx.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
+    }
     document.addEventListener("contextmenu", e => {
         if (!ribbon || !ribbon.isConnected) return;
         const qa = e.target.closest && e.target.closest(".rb-qa");
@@ -2024,18 +2091,12 @@ statusBuild();   // computers and phones (lite)
         hideTip();
         const id = qa ? qa.dataset.for : cmd.id;
         const has = qat.includes(id);
-        ctx.textContent = "";
-        const it = document.createElement("button");
-        it.type = "button";
-        it.setAttribute("role", "menuitem");
-        it.textContent = tr(has ? "arrears.ribbon.qatRemove" : "arrears.ribbon.qatAdd");
-        it.addEventListener("click", () => { closeCtx(); has ? qatRemove(id) : qatAdd(id); });
-        ctx.appendChild(it);
-        ctx.hidden = false;
-        ctx.style.left = Math.min(e.clientX, window.innerWidth - ctx.offsetWidth - 8) + "px";
-        ctx.style.top = Math.min(e.clientY, window.innerHeight - ctx.offsetHeight - 8) + "px";
+        openMenu([{ key: has ? "arrears.ribbon.qatRemove" : "arrears.ribbon.qatAdd", run: () => (has ? qatRemove(id) : qatAdd(id)) }], e.clientX, e.clientY);
     });
-    document.addEventListener("mousedown", e => { if (!ctx.hidden && !ctx.contains(e.target)) closeCtx(); }, true);
+    document.addEventListener("mousedown", e => {
+        menuClosedBy = null;
+        if (!ctx.hidden && !ctx.contains(e.target)) { menuClosedBy = e.target; closeCtx(); }
+    }, true);
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
     window.addEventListener("scroll", closeCtx, true);
 
@@ -2066,6 +2127,7 @@ statusBuild();   // computers and phones (lite)
         btnHeadings: "arrears.ribbon.tip.headings", btnResetWidths: "arrears.ribbon.tip.resetWidths",
         btnFreeze: "arrears.ribbon.tip.freeze", btnUnfreeze: "arrears.ribbon.tip.unfreeze",
         rbFind: "arrears.ribbon.tip.find", rbClearFilters: "arrears.ribbon.tip.clearFilters", rbClearSort: "arrears.ribbon.tip.clearSort",
+        arrGroupSwitch: "arrears.ribbon.tip.viewBy",
         btnFilters: "arrears.ribbon.tip.filters", btnRefresh: "arrears.ribbon.tip.refresh", btnFullscreen: "arrears.ribbon.tip.fullscreen",
     };
     const tip = document.createElement("div");
@@ -2078,6 +2140,7 @@ statusBuild();   // computers and phones (lite)
     const tipTarget = el => {
         const b = el && el.closest && el.closest("#arrRibbon button, #arrRibbon a");
         if (!b || b.classList.contains("rb-tab")) return null;
+        if (sw && sw.contains(b)) return sw;   // LD / CIF on the View tab: one tip
         return (TIP[b.id] || TIP[b.dataset.for] || b === minBtn) ? b : null;
     };
     function hideTip() {
