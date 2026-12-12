@@ -12,7 +12,8 @@
 //           Esc (clear), Shift+F10 / the menu key (the right-click menu)
 //   right-click   copy (with headers), sort, hide / show columns,
 //           export the selection to Excel, delete the selected loans (admin)
-//   phones  tap a row number to pick / unpick that row (admin delete)
+//   phones  hold a row = pick it + the same menu; then tap rows to add /
+//           remove them (a tap on No always does); no text selection
 //
 // The selection is kept as row indexes (the <tr data-i>) and column
 // indexes, so the ▾ column filters (rows with .cr-colf-hide) and the
@@ -164,14 +165,12 @@
     table.addEventListener("pointerdown", e => {
       const hit = cellOf(e.target);
       if (!hit) return;
+      lastType = e.pointerType;
       if (e.pointerType !== "mouse") {
-        // phones: a tap on the row number picks / unpicks the row
-        if (hit.rank && cfg.canDelete) {
-          if (tapped.has(hit.i)) tapped.delete(hit.i); else tapped.add(hit.i);
-          act = anc = null;
-          extra = [];
-          paint();
-        }
+        // phones: hold a row = pick it and open the menu (taps: below)
+        clearTimeout(lp && lp.timer);
+        const x = e.clientX, y = e.clientY;
+        lp = { x, y, timer: setTimeout(() => { lp = null; longPress(hit, x, y); }, LONG_MS) };
         return;
       }
       if (e.button === 2) {
@@ -208,6 +207,42 @@
       else if (act.i !== hit.i || act.c !== hit.c) { if (!anc) anc = act; act = { i: hit.i, c: hit.c }; paint(); }
     });
     document.addEventListener("pointerup", () => { if (drag) { drag = null; table.classList.remove("lg-dragging"); } });
+
+    // ---------- touch (phones / tablets) ----------
+    // Hold a row (owner, 12/2026): it is picked and the menu opens (Copy,
+    // Sort, Hide, Export, Delete). While rows are picked a tap on any row
+    // picks / unpicks it; a tap on the row number (No) always does.
+    const LONG_MS = 480;
+    let lp = null;         // the hold being timed: { x, y, timer }
+    let lastType = "";     // the last pointer on the table
+    let eatNext = false;   // the click of a hold's lift / of the tap closing the menu: not a pick
+    let held = false;      // a hold fired: its finger is still down
+    const stopHold = () => { if (lp) { clearTimeout(lp.timer); lp = null; } };
+    document.addEventListener("pointermove", e => {
+      if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) stopHold();
+    });
+    document.addEventListener("pointerup", () => { stopHold(); if (held) { held = false; eatNext = true; } });
+    document.addEventListener("pointercancel", stopHold);   // a scroll took over
+    function longPress(hit, x, y) {
+      held = true;
+      tapped.add(hit.i);
+      act = anc = null;
+      extra = [];
+      ctxC = hit.c;
+      paint();
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+      openMenu(x, y + 12);
+    }
+    table.addEventListener("click", e => {
+      if (eatNext) { eatNext = false; return; }
+      if (lastType === "mouse") return;
+      const hit = cellOf(e.target);
+      if (!hit || !(hit.rank || tapped.size)) return;
+      if (tapped.has(hit.i)) tapped.delete(hit.i); else tapped.add(hit.i);
+      act = anc = null;
+      extra = [];
+      paint();
+    });
 
     // ---------- keys ----------
     table.addEventListener("keydown", e => {
@@ -315,7 +350,7 @@
     menu.hidden = true;
     document.body.appendChild(menu);
     const menuOpen = () => !menu.hidden;
-    function closeMenu() { if (!menu.hidden) { menu.hidden = true; table.focus({ preventScroll: true }); } }
+    function closeMenu() { if (!menu.hidden) { menu.hidden = true; if (fine) table.focus({ preventScroll: true }); } }
     function buildMenu() {
       const R = rect();
       const items = [];
@@ -351,6 +386,7 @@
         add("freeze", t("completion.lc.grid.freeze"), "❄");
         if (!isDefaultFreeze()) add("unfreeze", t("completion.lc.grid.unfreeze"), "☀");
       }
+      if (tapped.size && !fine) add("unpick", t("completion.lc.grid.unpick"), "✕");
       if (cfg.canDelete) {
         sep();
         add("delete", t("completion.lc.grid.delete", { n: n.toLocaleString() }), "🗑", "", !n, true);
@@ -374,13 +410,15 @@
       menu.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
     }
     table.addEventListener("contextmenu", e => {
-      if (!fine || !cellOf(e.target)) return;
-      e.preventDefault();
+      if (!cellOf(e.target)) return;
+      e.preventDefault();             // Android's own hold menu: the hold above opens ours
+      if (!fine && lastType !== "mouse") return;
       openMenu(e.clientX, e.clientY);
     });
     menu.addEventListener("click", e => {
       const b = e.target.closest("button[data-id]");
       if (!b || b.disabled) return;
+      if (held || eatNext) { eatNext = false; return; }   // the lift of the hold that opened it (a tall menu can be under the finger)
       const id = b.dataset.id;
       const hide = (menu.dataset.hide || "").split(",").filter(Boolean).map(Number);
       const rows = picked();
@@ -394,6 +432,7 @@
       else if (id === "delete") cfg.deleteRows(rows);
       else if (id === "freeze") freezeHere();
       else if (id === "unfreeze") unfreeze();
+      else if (id === "unpick") clear();
     });
     menu.addEventListener("keydown", e => {
       const btns = [...menu.querySelectorAll("button:not([disabled])")];
@@ -402,7 +441,12 @@
       else if (e.key === "ArrowDown") { e.preventDefault(); btns[(i + 1) % btns.length]?.focus(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length]?.focus(); }
     });
-    document.addEventListener("pointerdown", e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
+    document.addEventListener("pointerdown", e => {
+      eatNext = false;                // a new press: its own click counts
+      if (menu.hidden || menu.contains(e.target)) return;
+      if (e.pointerType !== "mouse") eatNext = true;   // the tap that closes it picks nothing
+      closeMenu();
+    }, true);
     // a scroll closes it (not the one still settling as it opened)
     window.addEventListener("scroll", () => { if (!menu.hidden && Date.now() - openedAt > 150) menu.hidden = true; }, true);
     window.addEventListener("resize", () => { if (!menu.hidden) menu.hidden = true; });

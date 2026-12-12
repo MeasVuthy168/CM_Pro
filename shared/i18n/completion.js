@@ -40,6 +40,7 @@ CMI18n.register({
   "completion.lc.grid.sortDesc": { km: "តម្រៀប {col} ពីធំទៅតូច (Z→A)", en: "Sort {col} largest to smallest (Z→A)" },
   "completion.lc.grid.hide": { km: "លាក់ជួរឈរ ({n})", en: "Hide column(s) ({n})" },
   "completion.lc.grid.showAll": { km: "បង្ហាញជួរឈរទាំងអស់", en: "Show all columns" },
+  "completion.lc.grid.unpick": { km: "លែងជ្រើស", en: "Clear selection" },
   "completion.lc.grid.exportSel": { km: "នាំចេញជួរដែលបានជ្រើស ទៅ Excel ({n})", en: "Export selected rows to Excel ({n})" },
   "completion.lc.grid.delete": { km: "លុបកម្ចីដែលបានជ្រើស ({n})", en: "Delete selected loans ({n})" },
   "completion.lc.grid.copied": { km: "បានចម្លង {n} ក្រឡា", en: "Copied {n} cells" },
@@ -136,7 +137,7 @@ CMI18n.register({
   "completion.lc.tip.columns": { km: "ជ្រើសជួរឈរដែលត្រូវលាក់ ឬបង្ហាញ", en: "Choose which columns to hide or show" },
   "completion.lc.tip.fullscreen": { km: "បង្ហាញតែតារាងពេញអេក្រង់ (ចុច Esc ដើម្បីចេញ)", en: "Show only the table, full screen (Esc to leave)" },
   "completion.lc.tip.filters": { km: "បើកតម្រង (ខែ សាខា មន្ត្រី ចំណាត់ថ្នាក់)", en: "Open the filters (month, branch, officer, class)" },
-  "completion.lc.tip.delPicked": { km: "លុបកម្ចីដែលបានជ្រើសក្នុងតារាង (Admin) — ចុច ឬអូសលើលេខរៀង (No) ដើម្បីជ្រើសជួរ, Ctrl+ចុច ដើម្បីបន្ថែម", en: "Delete the loans selected in the table (admin) — click or drag the row numbers (No) to select rows, Ctrl+click to add more" },
+  "completion.lc.tip.delPicked": { km: "លុបកម្ចីដែលបានជ្រើសក្នុងតារាង (Admin) — ចុច ឬអូសលើលេខរៀង (No) ដើម្បីជ្រើសជួរ, Ctrl+ចុច ដើម្បីបន្ថែម; លើទូរស័ព្ទ ចុចសង្កត់លើជួរ រួចចុចជួរផ្សេងទៀត", en: "Delete the loans selected in the table (admin) — click or drag the row numbers (No) to select rows, Ctrl+click to add more; on a phone hold a row, then tap more" },
   "completion.lc.tip.delMonth": { km: "លុបទិន្នន័យទាំងខែដែលបានជ្រើស (Admin)", en: "Delete all data of the picked month (admin)" },
   // Export PDF / Print (step 4, 12/2026) — same engine as Daily Arrear
   "completion.lc.exportPdf": { km: "នាំចេញ PDF", en: "Export PDF" },

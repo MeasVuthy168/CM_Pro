@@ -14,7 +14,7 @@
 
   const $ = id => document.getElementById(id);
   const el = {
-    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), search: $("cpSearch"),
+    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), renewSel: $("cpRenew"), search: $("cpSearch"),
     list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
     menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
     delPicked: $("btnDelPicked"), delMonth: $("btnDelMonth"), delCount: $("cpDelCount"),
@@ -177,7 +177,7 @@
     const big = !!(opts && opts.overlay) && typeof showAppLoading === "function";
     if (big) showAppLoading(t("completion.lc.loadingData"), { progress: true, key: "completion:loans" });
     const qs = new URLSearchParams();
-    [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls]]
+    [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls], ["renew", el.renewSel]]
       .forEach(([name, sel]) => picks(sel).forEach(v => qs.append(name, v)));
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
@@ -206,6 +206,8 @@
     fillSelect(el.co, d.cos.map(c => ({ value: c.id, label: c.name && c.name !== c.id ? `${c.name} (${c.id})` : c.id })), picks(el.co), t("completion.lc.all"));
     fillSelect(el.resp, (d.resps || []).map(n => ({ value: n, label: n })), picks(el.resp), t("completion.lc.all"));
     fillSelect(el.cls, (d.classes || []).map(c => ({ value: c, label: c })), picks(el.cls), t("completion.lc.all"));
+    // Renew (owner, 12/2026): Yes / No — the server filters (renew=yes|no)
+    fillSelect(el.renewSel, [{ value: "yes", label: t("completion.lc.renewYes") }, { value: "no", label: t("completion.lc.renewNo") }], picks(el.renewSel), t("completion.lc.all"));
     el.month.disabled = !d.months.length;
 
     el.count.textContent = d.totals.count.toLocaleString();
@@ -408,7 +410,7 @@
 
   let searchTimer = null;
   el.search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
-  [el.month, el.branch, el.co, el.resp, el.cls].forEach(sel => {
+  [el.month, el.branch, el.co, el.resp, el.cls, el.renewSel].forEach(sel => {
     if (MS) MS.enhance(sel);
     sel.addEventListener("change", load);
   });
@@ -444,7 +446,7 @@
   // ---- Layout like Daily Arrear (owner, 12/2026) ----
   // Chips: the month always (tap: the filter sheet), then each other
   // filter picked, with x to clear it. The Filter button counts those.
-  const CHIP_FILTERS = [["branch", "completion.lc.branch"], ["co", "completion.lc.co"], ["resp", "completion.lc.coRespFilter"], ["cls", "completion.lc.class"]];
+  const CHIP_FILTERS = [["branch", "completion.lc.branch"], ["co", "completion.lc.co"], ["resp", "completion.lc.coRespFilter"], ["cls", "completion.lc.class"], ["renewSel", "completion.lc.colRenew"]];
   const optText = (sel, v) => { const o = [...sel.options].find(x => x.value === v); return o ? o.textContent : v; };
   function chipText(sel) {
     const vals = picks(sel);
@@ -741,6 +743,9 @@
     load();
   });
   $("cpRbClearSort").addEventListener("click", () => { sortState = { ...DEFAULT_SORT }; if (last) renderTable(last.rows); });
+  // Phones (no ribbon): Saved views and Clear sort in the ⋮ menu too.
+  $("cpMenuViews").addEventListener("click", () => $("cpRbViews").click());
+  $("cpMenuClearSort").addEventListener("click", () => $("cpRbClearSort").click());
   const XL = {
     btnExport: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
     btnExportPdf: '<path d="M4.5 2.5h7l4 4v11h-11z" fill="var(--rb-xl-bg)" stroke="currentColor" stroke-linejoin="round"/><path d="M11.5 2.5v4h4" fill="none" stroke="currentColor" stroke-linejoin="round"/><rect x="2" y="10" width="12" height="6" rx="1" fill="#D93025"/><text x="8" y="14.7" text-anchor="middle" font-size="4.6" font-weight="700" font-family="Arial,sans-serif" fill="#fff">PDF</text>',

@@ -362,6 +362,13 @@ body.cm-rb-on .cp-chips { margin-top: 8px; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx-sep { background: #3a4358; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button.lg-danger { color: #FCA5A5; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-table tbody td.cp-no.lg-rowhd { color: #FFD700; }
+/* Phones: hold a row = our menu, not the phone's text selection / callout */
+@media (hover: none) {
+  .cp-table.lg-grid tbody td { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .lg-ctx { min-width: 220px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  .lg-ctx button { padding: 11px 14px; font-size: 15px; }
+  .lg-ctx kbd { display: none; }
+}
 @media print { .lg-ctx { display: none !important; } .cp-table tbody td.lg-in { background-image: none; } .cp-table tbody td.lg-act { outline: none; } }
 
 /* ---- View tab (lc-grid.js, step 3): Headings = letters A, B, C… in a grey
