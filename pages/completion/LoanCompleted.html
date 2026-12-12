@@ -40,7 +40,7 @@
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 <div id="topbar-container"></div>
-<div id="arrearsMenuWrap" class="arrears-menu-wrap"><button type="button" id="btnArrearsMenu" class="arrears-menu-toggle" aria-label="More actions" data-i18n-aria-label="completion.lc.moreActions">⋮</button><div id="arrearsMenuDropdown" class="arrears-menu-dropdown"><button type="button" id="btnExport" disabled><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt="" class="menu-icon"><span data-i18n="completion.lc.exportExcel">Export Excel</span></button><button type="button" id="btnDelPicked" class="cp-menu-danger" hidden disabled><span class="menu-icon cp-menu-glyph" aria-hidden="true">🗑</span><span><span data-i18n="completion.lc.delPicked">Delete selected loans</span><span id="cpDelCount"></span></span></button><button type="button" id="btnDelMonth" class="cp-menu-danger" hidden disabled><span class="menu-icon cp-menu-glyph" aria-hidden="true">🗓</span><span data-i18n="completion.lc.delMonth">Delete this month's data</span></button></div></div>
+<div id="arrearsMenuWrap" class="arrears-menu-wrap"><button type="button" id="btnArrearsMenu" class="arrears-menu-toggle" aria-label="More actions" data-i18n-aria-label="completion.lc.moreActions">⋮</button><div id="arrearsMenuDropdown" class="arrears-menu-dropdown"><button type="button" id="btnExport" disabled><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt="" class="menu-icon"><span data-i18n="completion.lc.exportExcel">Export Excel</span></button><button type="button" id="cpMenuCols" class="cp-phone-only"><span class="menu-icon cp-menu-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 4.5v15M15 4.5v15" stroke="currentColor" stroke-width="2"/></svg></span><span data-i18n="completion.lc.columns">Columns</span></button><button type="button" id="cpMenuFs" class="cp-phone-only"><span class="menu-icon cp-menu-glyph" aria-hidden="true"><svg class="cp-ico-fs" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="cp-ico-fsx" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span data-i18n="completion.lc.fullscreen">Fullscreen</span></button><button type="button" id="btnDelPicked" class="cp-menu-danger" hidden disabled><span class="menu-icon cp-menu-glyph" aria-hidden="true">🗑</span><span><span data-i18n="completion.lc.delPicked">Delete selected loans</span><span id="cpDelCount"></span></span></button><button type="button" id="btnDelMonth" class="cp-menu-danger" hidden disabled><span class="menu-icon cp-menu-glyph" aria-hidden="true">🗓</span><span data-i18n="completion.lc.delMonth">Delete this month's data</span></button></div></div>
 <div class="page-container cp-page">
 
 <!-- Like Daily Arrear: Search + Filter + Refresh on one line, the
@@ -57,6 +57,12 @@
 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
 <span class="cp-filter-lbl" data-i18n="completion.lc.filters">Filters</span>
 <span id="cpFilterCount" class="cp-filter-count" hidden>0</span>
+</button>
+<button type="button" id="cpColsBtn" class="cp-icon-btn cp-pc-only" aria-haspopup="dialog" aria-expanded="false" aria-controls="cpColsPop" data-i18n-title="completion.lc.columns" title="Columns" data-i18n-aria-label="completion.lc.columns" aria-label="Columns">
+<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 4.5v15M15 4.5v15" stroke="currentColor" stroke-width="2"/></svg>
+</button>
+<button type="button" id="cpFsBtn" class="cp-icon-btn cp-pc-only" data-i18n-title="completion.lc.fullscreen" title="Fullscreen" data-i18n-aria-label="completion.lc.fullscreen" aria-label="Fullscreen">
+<svg class="cp-ico-fs" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="cp-ico-fsx" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </button>
 <button type="button" id="cpRefresh" class="cp-icon-btn" data-i18n-title="completion.lc.refresh" title="Refresh" data-i18n-aria-label="completion.lc.refresh" aria-label="Refresh">
 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -102,6 +108,10 @@
 <span class="cp-st-item"><span data-i18n="completion.lc.stOs">OS</span> <b id="cpKpiOs">–</b></span>
 <span class="cp-st-item" data-i18n-title="completion.lc.renewTip" title="Renew"><span data-i18n="completion.lc.stRenew">Renew</span> <b id="cpKpiRenew">–</b></span>
 <span class="cp-st-wo" id="cpKpiWo"></span>
+</div>
+<div class="cp-cols-pop" id="cpColsPop" role="dialog" aria-labelledby="cpColsTitle" hidden>
+<div class="cp-cols-head"><b id="cpColsTitle" data-i18n="completion.lc.columns">Columns</b><button type="button" id="cpColsAll" class="cp-cols-all" data-i18n="completion.lc.showAllCols">Show all</button></div>
+<div class="cp-cols-list" id="cpColsList"></div>
 </div>
 <div class="cp-st-pop" id="cpStatusPop" role="dialog" hidden>
 <div class="cp-st-row"><span data-i18n="completion.lc.kpiCount">Loans completed</span><b id="cpPopCount">–</b></div>
