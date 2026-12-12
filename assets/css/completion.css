@@ -93,7 +93,6 @@
 .cp-chip.is-renew { background: rgba(22,163,74,.14); color: #15803D; }
 .cp-chip.is-norenew { background: rgba(100,116,139,.14); color: var(--cr-text-muted); }
 [data-theme="dark"] .cp-chip.is-renew, [data-theme="darkgray"] .cp-chip.is-renew { color: #86EFAC; }
-.cp-renew-sub { display: block; margin-top: 3px; font-size: 10.5px; color: var(--cr-text-muted); white-space: nowrap; }
 [data-theme="dark"] .cp-chip.is-paid, [data-theme="darkgray"] .cp-chip.is-paid { color: #5EEAD4; }
 [data-theme="dark"] .cp-chip.is-wo, [data-theme="darkgray"] .cp-chip.is-wo { color: #FCA5A5; }
 .cp-searchrow .cp-search { flex: 1; }
