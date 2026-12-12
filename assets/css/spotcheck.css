@@ -1578,3 +1578,65 @@ body .lg-ctx { z-index: 1200; }
 :is([data-theme="dark"],[data-theme="darkgray"]) #scTable.lg-headings tbody td.lg-rh { background: #E9ECF2 !important; color: #4B5568; }
 :is([data-theme="dark"],[data-theme="darkgray"]) #scTable.lg-headings tbody td.lg-rh.lg-rowhd { background: #F5D77A !important; color: #1A2E57; }
 :is([data-theme="dark"],[data-theme="darkgray"]) #scTable tbody td.lg-rh.lg-rowhd { color: #1A2E57; }
+
+/* ===========================================================
+   Phones (no ribbon), owner 12/2026: the table only (no Cards), no
+   "N checks" bar; search · Filters · + on one bar that pins under the
+   top bar; the counts move to a status bar on the bottom nav, like
+   Daily Arrear; ⋮ also has Columns, Clear sort and Full screen.
+   =========================================================== */
+.sc-phone-only { display: none !important; }
+body:not(.cm-rb-on) #scMenuDropdown .sc-phone-only { display: flex !important; }
+body:not(.cm-rb-on) .sc-results-bar,
+body:not(.cm-rb-on) #scColsBtn,
+body:not(.cm-rb-on) .sc-head-card .sc-summary { display: none !important; }
+
+body:not(.cm-rb-on) .sc-head-card {
+  position: sticky; top: var(--sc-stick-top, 0px); z-index: 30;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center;
+  margin: -10px -16px 8px; padding: 8px 16px;
+  background: var(--sc-bg); border: 0; border-radius: 0;
+  box-shadow: 0 6px 10px -8px rgba(0,0,0,.35);
+}
+body:not(.cm-rb-on) .sc-head-card .sc-toolbar { grid-column: 1; grid-row: 1; }
+body:not(.cm-rb-on) .sc-head-card .sc-chips { grid-column: 1 / -1; grid-row: 2; }
+body:not(.cm-rb-on) .sc-head-card .sc-head-actions { grid-column: 2; grid-row: 1; margin: 0; display: flex; gap: 8px; }
+body:not(.cm-rb-on) #btnAddNew { width: 40px; height: 40px; padding: 0; border-radius: 12px; }
+body:not(.cm-rb-on) #btnAddNew .sc-add-txt { display: none; }
+@media (min-width: 768px) {
+  body:not(.cm-rb-on) .sc-head-card { margin: -10px -32px 10px; padding: 10px 32px; }
+}
+.sc-fs-exit {
+  width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #D4AF37; border-radius: 12px; background: rgba(212,175,55,.16); color: var(--sc-text); cursor: pointer;
+}
+.sc-fs-exit[hidden] { display: none; }
+
+/* status bar on the bottom nav */
+.sc-status {
+  position: fixed; left: 0; right: 0; bottom: var(--sc-nav-h, 0px); z-index: 46;
+  min-height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 0;
+  padding: 2px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left));
+  background: #F3F3F3; border-top: 1px solid #D6D6D6; color: #3B3B3B;
+  font-family: var(--sc-font); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
+}
+body.cm-rb-on .sc-status { display: none; }
+.sc-st-item {
+  border: 0; background: none; color: inherit; font: inherit; padding: 3px 10px; border-radius: 6px; cursor: pointer;
+}
+.sc-st-item b { font-weight: 700; color: #0E1B3C; }
+.sc-st-item + .sc-st-item { border-left: 1px solid #D6D6D6; border-radius: 0; }
+.sc-st-item.active { box-shadow: inset 0 -2px 0 #D4AF37; }
+.sc-st-risk b { color: #B45309; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-status { background: #131C2E; border-top-color: #223055; color: #CBD5E1; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-st-item b { color: #FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-st-item + .sc-st-item { border-left-color: #223055; }
+body:not(.cm-rb-on) .sc-main { padding-bottom: 124px; }
+body:not(.cm-rb-on).sc-selecting .sc-main { padding-bottom: 180px; }
+
+/* full screen: only the table */
+body.sc-full #topbar-container, body.sc-full #bottomnav-container, body.sc-full #offlineBanner { display: none !important; }
+body.sc-full { padding-top: 0 !important; padding-bottom: 0 !important; }
+body.sc-full .sc-main { padding-top: 8px; padding-bottom: 40px; }
+body.sc-full .sc-head-card { margin-top: -8px; }
+@media print { .sc-status, .sc-fs-exit { display: none !important; } }

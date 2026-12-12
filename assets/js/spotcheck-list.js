@@ -231,8 +231,7 @@
         const bar = document.getElementById("scSelBar");
         bar.hidden = !sel;
         if (!sel) return;
-        const nav = document.querySelector(".bottom-nav");
-        bar.style.bottom = `${(nav ? nav.getBoundingClientRect().height : 0) + 10}px`;
+        bar.style.bottom = `${bottomH() + 10}px`;
         const picked = selectedRows();
         document.getElementById("scSelN").textContent = t("spotcheck.sel.n", { n: picked.length });
         const total = rows().length;
@@ -427,18 +426,29 @@
     // "N checks" bar freezes under the top bar when the page scrolls up
     // (owner, 10/12/2026); the table then fills the space between that
     // bar and the bottom nav, so its own header row stays in view too.
+    // Phones (no ribbon): the search / filter / + card is the bar that
+    // pins (the "N checks" bar is gone, owner 12/2026).
+    const pinBar = () => document.querySelector(document.body.classList.contains("cm-rb-on") ? ".sc-results-bar" : ".sc-head-card");
+    // the bottom nav plus the phone status bar sitting on it
+    function bottomH() {
+        const nav = document.querySelector(".bottom-nav");
+        const navR = nav && getComputedStyle(nav).position === "fixed" && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect() : null;
+        const navH = navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0;
+        document.documentElement.style.setProperty("--sc-nav-h", Math.round(navH) + "px");
+        const st = document.getElementById("scStatus");
+        const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
+        return navH + stH;
+    }
     function fitTable() {
-        const bar = document.querySelector(".sc-results-bar");
+        const bar = pinBar();
         const top = document.querySelector(".topbar");
         const topH = top && getComputedStyle(top).position === "fixed" ? top.getBoundingClientRect().bottom : 0;
         document.documentElement.style.setProperty("--sc-stick-top", Math.max(0, Math.round(topH)) + "px");
         const wrap = document.getElementById("scTableWrap");
+        const below = bottomH();  // also places the phone status bar
         if (!bar || !wrap) return;
-        const nav = document.querySelector(".bottom-nav");
-        const navR = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect() : null;
-        const navH = navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0;
         const barH = bar.getBoundingClientRect().height + parseFloat(getComputedStyle(bar).marginBottom || 0);
-        const h = window.innerHeight - topH - barH - navH - 10;
+        const h = window.innerHeight - topH - barH - below - 10;
         wrap.style.maxHeight = Math.max(240, Math.round(h)) + "px";
     }
     // The top bar / bottom nav are injected by the page loader, maybe after
@@ -457,7 +467,7 @@
         const prev = tableTop;
         tableTop = box.scrollTop;
         if (tableTop <= prev) return;
-        const bar = document.querySelector(".sc-results-bar");
+        const bar = pinBar();
         if (!bar) return;
         const stick = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sc-stick-top")) || 0;
         const by = bar.getBoundingClientRect().top - stick;
@@ -509,6 +519,7 @@
     }
 
     // ---------- ☰ Columns: show / hide table columns (owner, 10/12/2026) ----------
+    let openCols = null;
     (function columns() {
         const bar = document.querySelector(".sc-results-bar");
         const toggle = document.getElementById("scViewToggle");
@@ -539,14 +550,16 @@
                     return `<label class="sc-cols-item${fixed ? " fixed" : ""}"><input type="checkbox" value="${esc(c.key)}"${shown.has(c.key) ? " checked" : ""}${fixed ? " disabled" : ""}><span>${esc(t(c.label))}</span></label>`;
                 }).join("");
         };
+        let anchor = btn;
         const place = () => {
-            const r = btn.getBoundingClientRect();
+            const r = anchor.getBoundingClientRect();
             pop.style.top = `${Math.round(r.bottom + 6)}px`;
             pop.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
         };
-        const open = () => { build(); pop.hidden = false; place(); btn.classList.add("on"); };
+        const open = (from) => { anchor = from && from.getBoundingClientRect ? from : btn; build(); pop.hidden = false; place(); btn.classList.add("on"); };
         const close = () => { pop.hidden = true; btn.classList.remove("on"); };
         btn.addEventListener("click", e => { e.stopPropagation(); if (pop.hidden) open(); else close(); });
+        openCols = open;
         pop.addEventListener("change", e => {
             const box = e.target.closest("input[type=checkbox]");
             if (!box) return;
@@ -572,6 +585,7 @@
     })();
 
     window.SCList = {
+        openCols: from => openCols && openCols(from),
         match: rec => match(rec),
         sortState: () => sort,
         clearSort() { sort = null; save(); },

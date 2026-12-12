@@ -86,7 +86,10 @@ No Internet Connection
       <button id="btnScExportExcel"><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt="" class="sc-menu-icon menu-icon"><span class="sc-menu-txt"><span data-i18n="spotcheck.exportExcel">របាយការណ៍ Excel</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.reportHint">នាំចេញបញ្ជីដែលកំពុងបង្ហាញ</small></span></button>
       <button id="btnScExportPdf"><img src="/CM_Pro/assets/icons/arrear/export_pdf.png" alt="" class="sc-menu-icon menu-icon"><span class="sc-menu-txt"><span data-i18n="spotcheck.exportPdf">របាយការណ៍ PDF</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.reportHint">នាំចេញបញ្ជីដែលកំពុងបង្ហាញ</small></span></button>
       <button id="btnScExportWordAll"><img src="/CM_Pro/assets/icons/arrear/export_word.svg" alt="" class="sc-menu-icon menu-icon"><span class="sc-menu-txt"><span data-i18n="spotcheck.wordBatch">ទម្រង់ទាំងអស់ · Word (.zip)</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.formsHint">ទម្រង់មួយ សម្រាប់ករណីនីមួយៗ</small></span></button>
-      <button id="scMenuViews"><span class="sc-menu-icon sc-menu-glyph" aria-hidden="true">▦</span><span class="sc-menu-txt"><span data-i18n="grid.views.menu">Saved views</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.viewsHint">Columns and sort, saved on this device</small></span></button>
+      <button id="scMenuCols" class="sc-phone-only"><span class="sc-menu-icon sc-menu-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/></svg></span><span class="sc-menu-txt"><span data-i18n="spotcheck.cols.btn">Columns</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.colsHint">Show / hide the table's columns</small></span></button>
+      <button id="scMenuClearSort" class="sc-phone-only"><span class="sc-menu-icon sc-menu-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M14 6l6 6M20 6l-6 6"/></svg></span><span class="sc-menu-txt"><span data-i18n="ribbon.clearSort">Clear sort</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.clearSortHint">Back to newest check first</small></span></button>
+      <button id="scMenuFs" class="sc-phone-only"><span class="sc-menu-icon sc-menu-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="sc-menu-txt"><span data-i18n="spotcheck.menu.fullscreen">Full screen</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.fullscreenHint">Only the table, more rows on screen</small></span></button>
+      <button id="scMenuViews"><span class="sc-menu-icon sc-menu-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/></svg></span><span class="sc-menu-txt"><span data-i18n="grid.views.menu">Saved views</span><small class="sc-menu-sub" data-i18n="spotcheck.menu.viewsHint">Columns and sort, saved on this device</small></span></button>
     </div>
   </div>
 
@@ -131,8 +134,10 @@ No Internet Connection
     </div>
 
     <div class="sc-head-actions">
-      <button id="btnAddNew" class="sc-btn sc-btn-gold">
-        <span class="ui-ico ui-ico-plus" aria-hidden="true"></span> <span data-i18n="spotcheck.addNewBtn">បញ្ចូលថ្មី</span>
+      <!-- phones, full screen: back to the normal page (the ⋮ menu is hidden) -->
+      <button type="button" id="scFsExit" class="sc-fs-exit" hidden aria-label="Exit full screen" data-i18n-aria-label="spotcheck.menu.exitFullscreen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+      <button id="btnAddNew" class="sc-btn sc-btn-gold" aria-label="Add New" data-i18n-aria-label="spotcheck.addNewBtn">
+        <span class="ui-ico ui-ico-plus" aria-hidden="true"></span> <span class="sc-add-txt" data-i18n="spotcheck.addNewBtn">បញ្ចូលថ្មី</span>
       </button>
     </div>
   </div>
@@ -220,6 +225,14 @@ No Internet Connection
   <div class="sc-fsheet-foot">
     <button type="button" id="btnScFilterDone" class="sc-fsheet-apply">-</button>
   </div>
+</div>
+
+<!-- Phones: the status bar on the bottom nav, like Daily Arrear (the
+     counts; tap one to filter, as the tiles do on computers) -->
+<div class="sc-status" id="scStatus">
+  <button type="button" class="sc-st-item" data-sc-stat="total"><b id="scStCount">0</b> <span id="scStUnit" data-i18n="spotcheck.st.unit">ករណី</span></button>
+  <button type="button" class="sc-st-item" data-sc-stat="month"><span data-i18n="spotcheck.statMonthLabel">ខែនេះ</span> <b id="scStMonth">0</b></button>
+  <button type="button" class="sc-st-item sc-st-risk" data-sc-stat="risk"><span data-i18n="spotcheck.statRiskLabel">ត្រូវតាមដាន</span> <b id="scStRisk">0</b></button>
 </div>
 
 <div id="bottomnav-container"></div>
