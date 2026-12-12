@@ -1,6 +1,7 @@
 // =========================================================
-// lc-grid.js — Loan Completed's table works like Excel (owner, 12/2026),
-// like Daily Arrear's (arrears-grid.js), on the page's own table:
+// xl-grid.js — a page's table works like Excel (owner, 12/2026), like
+// Daily Arrear's (arrears-grid.js). First Loan Completed's (lc-grid.js),
+// shared since with Spot Check:
 //
 //   mouse   click a cell = the active cell (gold box); Shift+click or
 //           drag = a range; click / drag the row numbers (No) = whole rows;
@@ -19,7 +20,7 @@
 // indexes, so the ▾ column filters (rows with .cr-colf-hide) and the
 // hidden columns are skipped, and left out of copy.
 //
-//   LCGrid.create({
+//   XLGrid.create({              (LCGrid: the same, its first name)
 //     table, body, head,          the <table>, its <tbody> and <thead>
 //     colCount, colLabel(c), colKey(c), colHidden(c), canHide(c),
 //     text(i, c),                 a cell's value for copy (i = data-i)
@@ -30,8 +31,19 @@
 //     t(key, vars), toast(msg, type)
 //     wrap,                       the scrolling box (Freeze Panes)
 //     onLayout(state)             Headings / widths / freeze changed
+//     store: { headings, widths, freeze }   localStorage keys (cp_grid_*)
+//     freeze0: { cols, rows }     the page's own frozen part (No + Name)
+//     ownFreeze                   that part stays the page's CSS (none here)
+//     headingsDefault             Headings on at first (true)
+//     bg, line                    the frozen cells' background / edge colours
+//     msgs: { id: i18nKey }       the page's own words (else grid.<id>)
+//     touch: false                phones: the page picks rows itself (no hold
+//                                 here); picked() = its rows (data-i), unpick()
+//     open(i)                     double-click / Enter / Open = open the row
+//     items(n) → [{ id, label, ico, off }], onItem(id, rows)   more menu items
 //   })  →  { reset(), refresh(), rows(), layout(), setHeadings(on),
-//            resetWidths(), freezeHere(), unfreeze(), snapshot(), restore(v) }
+//            resetWidths(), freezeHere(), unfreeze(), snapshot(), restore(v),
+//            openMenu(x, y, fromHold, col), eatTap() }
 //
 // Computers also get (step 3, owner 12/2026), like Daily Arrear's View tab:
 //   Headings      letters A, B, C… over the columns, the row numbers as a
@@ -45,7 +57,9 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function create(cfg) {
-    const { table, body, head, t } = cfg;
+    const { table, body, head } = cfg;
+    const t = (k, v) => cfg.t((cfg.msgs && cfg.msgs[k]) || `grid.${k}`, v);
+    const touch = cfg.touch !== false;
     const fine = !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
     let act = null;        // { i, c } the active cell (i = data-i)
     let anc = null;        // { i, c } the range's other corner
@@ -96,7 +110,10 @@
       return [...on].sort((x, y) => x - y).map(p => Number(rs[0].list[p].dataset.i));
     }
     // the loans picked: the tapped rows (phones), else the range's rows
-    const picked = () => (tapped.size ? [...tapped] : rangeRows());
+    // (touch: false) the rows the page picked itself, else none
+    const ext = () => { const r = !touch && cfg.picked ? cfg.picked() : null; return r && r.length ? r : null; };
+    const rowMode = () => tapped.size > 0 || !!ext();
+    const picked = () => (tapped.size ? [...tapped] : ext() || rangeRows());
 
     function clearPaint() {
       painted.forEach(el => el.classList.remove("lg-in", "lg-act", "lg-colhd", "lg-rowhd"));
@@ -165,9 +182,10 @@
     // ---------- mouse ----------
     table.addEventListener("pointerdown", e => {
       const hit = cellOf(e.target);
-      if (!hit) return;
+      if (!hit || e.target.closest("[data-stop]")) return;
       lastType = e.pointerType;
       if (e.pointerType !== "mouse") {
+        if (!touch) return;
         // phones: hold a row = pick it and open the menu (taps: below)
         clearTimeout(lp && lp.timer);
         const x = e.clientX, y = e.clientY;
@@ -236,13 +254,21 @@
     }
     table.addEventListener("click", e => {
       if (eatNext) { eatNext = false; return; }
-      if (lastType === "mouse") return;
+      if (lastType === "mouse" || !touch) return;
       const hit = cellOf(e.target);
       if (!hit || !(hit.rank || tapped.size)) return;
       if (tapped.has(hit.i)) tapped.delete(hit.i); else tapped.add(hit.i);
       act = anc = null;
       extra = [];
       paint();
+    });
+
+    // double-click a cell: open its row (cfg.open)
+    table.addEventListener("dblclick", e => {
+      const hit = cellOf(e.target);
+      if (!hit || !cfg.open || e.target.closest("[data-stop]") || lastType !== "mouse") return;
+      e.preventDefault();
+      cfg.open(hit.i);
     });
 
     // ---------- keys ----------
@@ -261,8 +287,9 @@
         paint();
         return;
       }
-      if (mod && (k === "c" || k === "C")) { if (act || tapped.size) { e.preventDefault(); copy(false); } return; }
+      if (mod && (k === "c" || k === "C")) { if (act || rowMode()) { e.preventDefault(); copy(false); } return; }
       if (k === "Control" || k === "Meta" || k === "Shift") return;
+      if (k === "Enter" && cfg.open && act && !mod) { e.preventDefault(); cfg.open(act.i); return; }
       if (k === "Escape") { if (act || tapped.size) { e.preventDefault(); clear(); } return; }
       if ((k === "F10" && e.shiftKey) || k === "ContextMenu") {
         const R = rect();
@@ -303,9 +330,10 @@
       const rs = rects();
       let cols = [];
       let rows;
-      if (tapped.size) {
+      if (rowMode()) {
         for (let c = 0; c < cfg.colCount; c++) if (visible(c)) cols.push(c);
-        rows = rowsShown().map(tr => Number(tr.dataset.i)).filter(i => tapped.has(i));
+        const on = new Set(picked());
+        rows = rowsShown().map(tr => Number(tr.dataset.i)).filter(i => on.has(i));
       } else if (rs.length) {
         // several ranges (Ctrl+click), as in Excel: the same columns (rows
         // stacked in table order) or the same rows (columns side by side)
@@ -328,7 +356,7 @@
     }
     async function copy(withHead) {
       const { text, n, multi } = tsv(withHead);
-      if (multi) { cfg.toast(t("completion.lc.grid.multiCopy"), "warning"); return; }
+      if (multi) { cfg.toast(t("multiCopy"), "warning"); return; }
       if (!n) return;
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {
@@ -341,7 +369,7 @@
         ta.remove();
         table.focus({ preventScroll: true });
       }
-      cfg.toast(ok ? t("completion.lc.grid.copied", { n: n.toLocaleString() }) : t("completion.lc.grid.copyFailed"), ok ? "success" : "error");
+      cfg.toast(ok ? t("copied", { n: n.toLocaleString() }) : t("copyFailed"), ok ? "success" : "error");
     }
 
     // ---------- the right-click menu ----------
@@ -357,40 +385,42 @@
       const items = [];
       const add = (id, label, ico, kbd, off, danger) => items.push({ id, label, ico, kbd, off, danger });
       const sep = () => items.push(null);
-      add("copy", t("completion.lc.grid.copy"), "⧉", "Ctrl+C");
-      add("copyHead", t("completion.lc.grid.copyHead"), "⧉");
+      if (cfg.open && fine && act && !rowMode()) { add("open", t("open"), "↗", "Enter"); sep(); }
+      add("copy", t("copy"), "⧉", "Ctrl+C");
+      add("copyHead", t("copyHead"), "⧉");
       const cc = ctxC != null ? ctxC : act ? act.c : null;
       menu.dataset.col = cc == null ? "" : String(cc);
       if (cc != null && cfg.colKey(cc)) {
         const col = cfg.colLabel(cc);
         sep();
-        add("sortAsc", t("completion.lc.grid.sortAsc", { col }), "↑");
-        add("sortDesc", t("completion.lc.grid.sortDesc", { col }), "↓");
+        add("sortAsc", t("sortAsc", { col }), "↑");
+        add("sortDesc", t("sortDesc", { col }), "↓");
       }
       sep();
       const hideable = [];
       // whole rows picked: only the column right-clicked, not all of them
-      const rs = tapped.size ? [] : rects();
+      const rs = rowMode() ? [] : rects();
       const whole = Q => Q.c0 === firstCol() && Q.c1 === lastCol() && Q.c0 !== Q.c1;
       if (rs.length && !rs.some(whole)) {
         const on = new Set();
         rs.forEach(Q => { for (let c = Q.c0; c <= Q.c1; c++) if (visible(c) && cfg.canHide(c)) on.add(c); });
         hideable.push(...[...on].sort((x, y) => x - y));
       } else if (cc != null && visible(cc) && cfg.canHide(cc)) hideable.push(cc);
-      add("hide", t("completion.lc.grid.hide", { n: hideable.length }), "◫", "", !hideable.length);
-      if (cfg.hiddenCount()) add("showAll", t("completion.lc.grid.showAll"), "▦");
+      add("hide", t("hide", { n: hideable.length }), "◫", "", !hideable.length);
+      if (cfg.hiddenCount()) add("showAll", t("showAll"), "▦");
       const n = picked().length;
       sep();
-      add("exportSel", t("completion.lc.grid.exportSel", { n: n.toLocaleString() }), "⤓", "", !n);
+      add("exportSel", t("exportSel", { n: n.toLocaleString() }), "⤓", "", !n);
+      (cfg.items ? cfg.items(n) : []).forEach(it => add(it.id, it.label, it.ico, it.kbd || "", it.off));
       if (fine) {
         sep();
-        add("freeze", t("completion.lc.grid.freeze"), "❄");
-        if (!isDefaultFreeze()) add("unfreeze", t("completion.lc.grid.unfreeze"), "☀");
+        add("freeze", t("freeze"), "❄");
+        if (!isDefaultFreeze()) add("unfreeze", t("unfreeze"), "☀");
       }
-      if (tapped.size && !fine) add("unpick", t("completion.lc.grid.unpick"), "✕");
+      if (rowMode() && !fine) add("unpick", t("unpick"), "✕");
       if (cfg.canDelete) {
         sep();
-        add("delete", t("completion.lc.grid.delete", { n: n.toLocaleString() }), "🗑", "", !n, true);
+        add("delete", t("delete", { n: n.toLocaleString() }), "🗑", "", !n, true);
       }
       menu.dataset.hide = hideable.join(",");
       let html = items.map(it => (it
@@ -433,7 +463,9 @@
       else if (id === "delete") cfg.deleteRows(rows);
       else if (id === "freeze") freezeHere();
       else if (id === "unfreeze") unfreeze();
-      else if (id === "unpick") clear();
+      else if (id === "unpick") { clear(); if (cfg.unpick) cfg.unpick(); }
+      else if (id === "open") cfg.open(act ? act.i : rows[0]);
+      else if (cfg.onItem) cfg.onItem(id, rows);
     });
     menu.addEventListener("keydown", e => {
       const btns = [...menu.querySelectorAll("button:not([disabled])")];
@@ -453,14 +485,16 @@
     window.addEventListener("resize", () => { if (!menu.hidden) menu.hidden = true; });
 
     // ---------- Headings, column widths, Freeze Panes (computers) ----------
-    const HKEY = "cp_grid_headings", WKEY = "cp_col_widths", FKEY = "cp_grid_freeze";
-    const FREEZE0 = { cols: 2, rows: 0 };   // No + Name, as the page's CSS has it (No column 12/2026)
+    const ST = cfg.store || {};
+    const HKEY = ST.headings || "cp_grid_headings", WKEY = ST.widths || "cp_col_widths", FKEY = ST.freeze || "cp_grid_freeze";
+    const FREEZE0 = cfg.freeze0 || { cols: 2, rows: 0 };   // No + Name, as the page's CSS has it (No column 12/2026)
+    const BG = cfg.bg || "var(--cr-card-bg, #fff)", LINE = cfg.line || "var(--cr-border)";
     const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
     const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-    let headings = fine && load(HKEY, true) !== false;
+    let headings = fine && load(HKEY, cfg.headingsDefault !== false) !== false;
     let widths = load(WKEY, {});
     if (!widths || typeof widths !== "object") widths = {};
-    let freeze = load(FKEY, FREEZE0);
+    let freeze = load(FKEY, { ...FREEZE0, v: 2 });
     if (!freeze || !(freeze.cols >= 1) || !(freeze.rows >= 0)) freeze = { ...FREEZE0 };
     if (!freeze.v) freeze = { cols: freeze.cols + 1, rows: freeze.rows };   // saved before the No column
     freeze.v = 2;
@@ -486,11 +520,10 @@
     }
     // Freeze Panes: sticky cells, measured from the table as it is now
     function paintFreeze() {
-      if (!fine) { fStyle.textContent = ""; return; }
+      if (!fine || (cfg.ownFreeze && isDefaultFreeze())) { fStyle.textContent = ""; windowRows(); return; }
       windowRows();   // the frozen rows are laid out before they are measured
       const T = `#${table.id}`;
       const ths = headRow() ? [...headRow().cells] : [];
-      const BG = "var(--cr-card-bg, #fff)";
       const out = [`${T} thead th{z-index:5}`];
       // columns: left offsets of the shown ones
       let left = 0, lastC = -1;
@@ -505,9 +538,9 @@
         left += ths[c].getBoundingClientRect().width;
         lastC = n;
       }
-      if (lastC > 0) out.push(`${T} tr > :nth-child(${lastC}){box-shadow:2px 0 0 var(--cr-border)}`,
-        `${T} tbody tr:nth-child(even) td:nth-child(${lastC}){box-shadow:inset 0 0 0 999px rgba(26,46,87,.035),2px 0 0 var(--cr-border)}`,
-        `${T} tbody tr:hover td:nth-child(${lastC}){box-shadow:inset 0 0 0 999px rgba(212,175,55,.10),2px 0 0 var(--cr-border)}`);
+      if (lastC > 0) out.push(`${T} tr > :nth-child(${lastC}){box-shadow:2px 0 0 ${LINE}}`,
+        `${T} tbody tr:nth-child(even) td:nth-child(${lastC}){box-shadow:inset 0 0 0 999px rgba(26,46,87,.035),2px 0 0 ${LINE}}`,
+        `${T} tbody tr:hover td:nth-child(${lastC}){box-shadow:inset 0 0 0 999px rgba(212,175,55,.10),2px 0 0 ${LINE}}`);
       // rows: the first ones shown, under the header
       if (freeze.rows) {
         let top = headRow() ? headRow().getBoundingClientRect().height : 0;
@@ -516,7 +549,7 @@
           const sel = `${T} tbody tr[data-i="${tr.dataset.i}"]`;
           const lastRow = k === list.length - 1;
           out.push(`${sel} > td{position:sticky;top:${top}px;z-index:2;background-color:${BG}}`,
-            `${sel} > td:nth-child(-n+${Math.max(lastC, 0)}){z-index:4}`);
+            `${sel} > td:nth-child(-n+${Math.max(lastC, 0)}), ${sel} > td:last-child{z-index:4}`);   // (last: a sticky Actions column)
           if (lastRow) out.push(`${sel} > td{border-bottom:2px solid #9AA6BC}`);
           top += tr.getBoundingClientRect().height;
         });
@@ -539,7 +572,7 @@
       notify();
     }
     function freezeHere() {
-      if (!act) { cfg.toast(t("completion.lc.grid.freezePick"), "warning"); return; }
+      if (!act) { cfg.toast(t("freezePick"), "warning"); return; }
       const list = rowsShown();
       const rows = Math.max(0, posOf(list, act.i));
       const cols = Math.max(FREEZE0.cols, act.c);
@@ -549,9 +582,9 @@
       for (let p = 0; p < rows; p++) h += list[p].getBoundingClientRect().height || rowH;   // (rows off screen: not laid out)
       const box = cfg.wrap || table.parentElement;
       const headH = headRow() ? headRow().getBoundingClientRect().height : 0;
-      if (w > box.clientWidth * 0.7 || h > (box.clientHeight - headH) * 0.6) { cfg.toast(t("completion.lc.grid.freezeTooBig"), "warning"); return; }
+      if (w > box.clientWidth * 0.7 || h > (box.clientHeight - headH) * 0.6) { cfg.toast(t("freezeTooBig"), "warning"); return; }
       setFreeze({ cols, rows }, true);
-      cfg.toast(t("completion.lc.grid.frozen", { rows, cols }), "success");
+      cfg.toast(t("frozen", { rows, cols }), "success");
     }
     const unfreeze = () => setFreeze(FREEZE0, true);
 
@@ -634,6 +667,24 @@
         return;
       }
       const k = fine ? Math.min(freeze.rows || 0, n) : 0;
+      const base = `${n}:${k}`;
+      if (!win) {
+        // new rows: hide the far ones before anything is measured (reading
+        // the scroll would lay the whole table out: ~300 ms for 900 rows);
+        // the spacer keeps the height, so the scroll position holds
+        const end0 = Math.min(n, k + WIN_MIN);
+        list.forEach((tr, p) => {
+          const far = p >= end0;
+          if (tr.classList.contains("lg-far") !== far) tr.classList.toggle("lg-far", far);
+        });
+        if (spTop.nextSibling !== body) body.parentNode.insertBefore(spTop, body);
+        if (body.nextSibling !== spBot) body.parentNode.insertBefore(spBot, body.nextSibling);
+        setH(spTop, 0);
+        setH(spBot, (n - end0) * rowH);
+        win = base;
+        wStart = k;
+        wEnd = end0;
+      }
       const seen = list.find((tr, p) => p >= k && !tr.classList.contains("lg-far"));
       const h = seen && seen.getBoundingClientRect().height;
       if (h > 4) rowH = h;
@@ -643,7 +694,6 @@
       const vTop = Math.floor(box.scrollTop / rowH);
       // (the box before its height is set is as tall as the table: the screen, at most)
       const vBot = vTop + Math.ceil(Math.min(box.clientHeight || innerHeight, innerHeight) / rowH);
-      const base = `${n}:${k}`;
       if (win === base && vTop - wStart >= 10 && wEnd - vBot >= 10) return;
       if (win === base && wStart <= k && vTop - k >= 0 && wEnd - vBot >= 10) return;   // at the top
       if (win === base && wEnd >= n && wEnd - vBot >= 0 && vTop - wStart >= 10) return;   // at the end
@@ -696,10 +746,13 @@
       resetWidths,
       freezeHere,
       unfreeze,
+      openMenu(x, y, fromHold, c) { if (fromHold) held = true; if (c != null) ctxC = c; openMenu(x, y); },
+      // (touch: false) the tap that closed the menu / ended a hold: not a pick
+      eatTap() { const v = eatNext; eatNext = false; return v; },
       snapshot: () => ({ headings, widths: { ...widths }, freeze: { ...freeze, v: 2 } }),
       restore(v) {
         if (!v) return;
-        headings = fine && v.headings !== false;
+        headings = fine && (v.headings == null ? cfg.headingsDefault !== false : v.headings !== false);
         store(HKEY, headings);
         widths = v.widths && typeof v.widths === "object" ? { ...v.widths } : {};
         store(WKEY, widths);
@@ -712,5 +765,5 @@
     };
   }
 
-  window.LCGrid = { create };
+  window.XLGrid = window.LCGrid = { create };
 })();
