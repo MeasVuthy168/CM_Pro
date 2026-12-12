@@ -59,11 +59,13 @@
     if (!r.renew.yes) return `<span class="cp-chip is-norenew">${esc(renewText(r))}</span>`;
     const loans = r.renew.loans || [];
     const tip = loans.map(l => `${l.ld || l.key} · ${dmy(l.disbDate)} · ${usd(l.loanSize)}`).join("\n");
-    const f = loans[0];
-    const more = loans.length > 1 ? ` +${loans.length - 1}` : "";
-    return `<span class="cp-chip is-renew" title="${esc(tip)}">${esc(renewText(r))}</span>` +
-      (f ? `<small class="cp-renew-sub cr-colf-skip">${esc(f.ld || f.key)} · ${esc(dmy(f.disbDate))} · ${esc(usd(f.loanSize))}${more}</small>` : "");
+    return `<span class="cp-chip is-renew" title="${esc(tip)}">${esc(renewText(r))}</span>`;
   }
+  // The new loan(s) after Renew (owner, 12/2026), as in the Excel export:
+  // every new LD; disbursed and loan size of the first one.
+  const newLds = r => (renewFirst(r) ? r.renew.loans.map(l => l.ld || l.key).join(", ") : "");
+  const newDisb = r => (renewFirst(r) ? renewFirst(r).disbDate || "" : "");
+  const newSize = r => (renewFirst(r) ? renewFirst(r).loanSize || 0 : null);
   // Table columns: [sort key, type, i18n label, cell value for sorting, cell HTML]
   const COLS = [
     ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `${isAdmin ? `<input type="checkbox" class="cp-pick" data-key="${esc(r.key)}"${picked.has(r.key) ? " checked" : ""} aria-label="${esc(r.key)}">` : ""}<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
@@ -81,7 +83,10 @@
     ["maturity", "date", "completion.lc.maturity", r => r.maturity || "", r => dmy(r.maturity)],
     ["completedOn", "date", "completion.lc.completedOn", r => r.completedOn || "", r => dmy(r.completedOn)],
     ["status", "text", "completion.lc.colStatus", r => statusText(r), r => `<span class="cp-chip ${r.status === "Written off" ? "is-wo" : "is-paid"}">${esc(statusText(r))}</span>`],
-    ["renew", "text", "completion.lc.colRenew", r => renewText(r), r => renewHtml(r)]
+    ["renew", "text", "completion.lc.colRenew", r => renewText(r), r => renewHtml(r)],
+    ["newLd", "text", "completion.lc.xNewLd", r => newLds(r), r => esc(newLds(r) || "—")],
+    ["newDisb", "date", "completion.lc.xNewDisb", r => newDisb(r), r => (newDisb(r) ? dmy(newDisb(r)) : "—")],
+    ["newSize", "number", "completion.lc.xNewSize", r => newSize(r) ?? -1, r => (newSize(r) == null ? "—" : usd(newSize(r)))]
   ];
 
   function sortedRows(rows) {
@@ -171,8 +176,10 @@
     if (MS) MS.setValues(sel, keep); else sel.value = keep[0] || "";
   }
 
-  async function load() {
+  async function load(opts) {
     const seq = ++reqSeq;
+    const big = !!(opts && opts.overlay) && typeof showAppLoading === "function";
+    if (big) showAppLoading(t("completion.lc.loadingData"), { progress: true, key: "completion:loans" });
     const qs = new URLSearchParams();
     [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls]]
       .forEach(([name, sel]) => picks(sel).forEach(v => qs.append(name, v)));
@@ -193,6 +200,7 @@
       if (seq === reqSeq) { el.wrap.hidden = true; el.list.innerHTML = `<div class="cp-empty">${esc(t("completion.lc.loadFailed"))}</div>`; }
     } finally {
       if (seq === reqSeq) { el.list.classList.remove("is-loading"); el.wrap.classList.remove("is-loading"); el.refresh.classList.remove("is-busy"); fitTable(); }
+      if (big && typeof hideAppLoading === "function") hideAppLoading();
     }
   }
 
@@ -281,9 +289,9 @@
         const row = ws.addRow([i + 1, r.key, r.cif, r.name, r.nameEn, r.coName, r.coId, r.coRespName, r.branch, r.location, r.product, r.loanClass, r.ccy,
           r.loanSize || 0, r.osUsd || 0, dmy(r.disbDate), dmy(r.maturity), dmy(r.completedOn),
           statusText(r), renewText(r),
-          renewFirst(r) ? (r.renew.loans.map(l => l.ld || l.key).join(", ")) : "",
-          renewFirst(r) ? dmy(renewFirst(r).disbDate) : "",
-          renewFirst(r) ? (renewFirst(r).loanSize || 0) : ""]);
+          newLds(r),
+          renewFirst(r) ? dmy(newDisb(r)) : "",
+          newSize(r) ?? ""]);
         row.eachCell({ includeEmpty: true }, (c, col) => {
           c.border = border;
           if (col === 14 || col === 15 || col === 23) c.numFmt = "#,##0.00";
@@ -326,6 +334,8 @@
     osUsd: { type: "num", align: "right", value: r => r.osUsd || 0, text: r => usd2(r.osUsd) },
     disbDate: { align: "center" }, maturity: { align: "center" }, completedOn: { align: "center" },
     status: { align: "center" }, renew: { align: "center" }, ccy: { align: "center" }, cls: { align: "center" },
+    newLd: { maxPx: 150 }, newDisb: { align: "center" },
+    newSize: { type: "num", align: "right", value: r => newSize(r) ?? "", text: r => (newSize(r) == null ? "" : usd(newSize(r))) },
   };
   function pdfCols() {
     const cols = [{ label: "No", type: "int", align: "center", value: (r, i) => i + 1 }];
@@ -336,6 +346,7 @@
         label: t(label), type: o.type || "text", align: o.align || "left", maxPx: o.maxPx,
         value: o.value || (r => {
           if (key === "disbDate" || key === "maturity" || key === "completedOn") return r[key] ? dmy(r[key]) : "";
+          if (key === "newDisb") return newDisb(r) ? dmy(newDisb(r)) : "";
           return val(r);
         }),
         text: o.text,
@@ -500,7 +511,7 @@
     el.search.focus();
     load();
   });
-  el.refresh.addEventListener("click", () => load());
+  el.refresh.addEventListener("click", () => load({ overlay: true }));
 
   // Filter sheet (bottom sheet on phones, a panel on computers).
   function openSheet() {
@@ -680,5 +691,5 @@
     });
   }
 
-  load();
+  load({ overlay: true });
 })();
