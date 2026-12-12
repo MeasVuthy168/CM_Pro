@@ -10,6 +10,7 @@
 //   PageUp / PageDown         one screen     Esc  clear
 //   Enter / double-click      the row's actions (Reason Arrear …)
 //   Shift+click, Shift+arrow, drag      a range
+//   Ctrl/⌘+click, Ctrl/⌘+drag           one more range (the others kept)
 //   click / drag the No cells whole rows     click / drag headers  columns
 //   (Shift+click extends; the "No" header = everything; ↕ at a header's
 //   right edge sorts)
@@ -148,7 +149,7 @@ function statusPaint() {
         if (fine && T.split) left += `<span class="ag-st-split">` + [["gov", "Gov"], ["worker", "Worker"], ["other", "Other"]].map(([k, label]) =>
             `<span><i class="arr-split-dot arr-split-${k}" aria-hidden="true"></i>${label} <b>${n(T.split[k])}</b></span>`).join("") + `</span>`;
     }
-    if (d) left += `<span class="ag-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>`;
+    if (d && d.rows) left += `<span class="ag-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>`;
     el.querySelector(".ag-st-mode").innerHTML = left;
     el.querySelector(".ag-st-stats").innerHTML = !d ? "" : STATS.filter(k => status.on.has(k)).map(k => {
         const v = statValue(k, d);
@@ -209,6 +210,7 @@ function makeGrid(M) {
 
     let act = null;      // {r, c} — the active cell
     let anc = null;      // {r, c} — the other corner of the range
+    let extra = [];      // earlier ranges kept by Ctrl/⌘+click: [{a, b}] corners
     let mouse = false;   // the last pointer on the table was a mouse
     let drag = false;
     let letters = null;  // the A, B, C… row while Headings are on
@@ -232,14 +234,22 @@ function makeGrid(M) {
     const lastC = () => stepC(NC, -1);
     const nearC = c => (visible(c) ? c : stepC(c, 1) !== c ? stepC(c, 1) : stepC(c, -1));
 
+    const rectOf = (a, b) => ({
+        r0: Math.min(a.r, b.r), r1: Math.max(a.r, b.r),
+        c0: Math.min(a.c, b.c), c1: Math.max(a.c, b.c),
+    });
     function rect() {
         if (!act) return null;
-        const a = anc || act;
-        return {
-            r0: Math.min(a.r, act.r), r1: Math.max(a.r, act.r),
-            c0: Math.min(a.c, act.c), c1: Math.max(a.c, act.c),
-        };
+        return rectOf(anc || act, act);
     }
+    // Every range: the Ctrl/⌘+click ones first, the current one last.
+    function rects() {
+        if (!act) return [];
+        return extra.map(x => rectOf(x.a, x.b)).concat([rect()]);
+    }
+    const within = (R, r, c) => r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1;
+    // Ctrl/⌘+click (no Shift): keep the range and start a new one.
+    function keepRange() { if (act) extra.push({ a: anc || act, b: act }); anc = null; }
 
     // What the cell shows (the same formatting as buildRowElement).
     // A header's own text, without its filter / sort buttons.
@@ -258,58 +268,58 @@ function makeGrid(M) {
     }
 
     // ---------- painting ----------
-    function paintRow(el, r, R) {
+    function paintRow(el, r, RS) {
         const cells = el.children;
-        const inRows = R && r >= R.r0 && r <= R.r1;
+        const on = RS.filter(R => r >= R.r0 && r <= R.r1);
+        const inRows = on.length > 0;
         for (let c = 0; c < cells.length; c++) {
             const td = cells[c];
-            const inR = inRows && c >= R.c0 && c <= R.c1;
+            const inR = inRows && on.some(R => c >= R.c0 && c <= R.c1);
             if (inR) td.classList.add("ag-in"); else if (td.classList.contains("ag-in")) td.classList.remove("ag-in");
             const isAct = !!act && act.r === r && act.c === c;
             if (isAct) td.classList.add("ag-act"); else if (td.classList.contains("ag-act")) td.classList.remove("ag-act");
         }
         if (cells[0]) {
             cells[0].classList.toggle("ag-rowhd", !!inRows);
-            cells[0].classList.toggle("ag-rhfull", !!inRows && R.c0 === 0 && R.c1 === NC - 1);
+            cells[0].classList.toggle("ag-rhfull", on.some(R => R.c0 === 0 && R.c1 === NC - 1));
         }
     }
 
     function paint() {
-        const R = rect();
+        const RS = rects();
         for (const el of M.trs()) {
             const r = M.rowOf(el);
-            if (r >= 0) paintRow(el, r, R);
+            if (r >= 0) paintRow(el, r, RS);
         }
         // Headings on: the names row's own row number (1), in the gutter.
-        heads[0].classList.toggle("ag-rowhd", !!letters && !!R && R.r0 < 0);
-        heads[0].classList.toggle("ag-rhfull", !!letters && !!R && R.r0 < 0 && R.c0 === 0 && R.c1 === NC - 1);
+        const top = RS.filter(R => R.r0 < 0);
+        heads[0].classList.toggle("ag-rowhd", !!letters && top.length > 0);
+        heads[0].classList.toggle("ag-rhfull", !!letters && top.some(R => R.c0 === 0 && R.c1 === NC - 1));
         heads.forEach((th, c) => {
-            const inCols = !!R && c >= R.c0 && c <= R.c1;
-            th.classList.toggle("ag-colhd", inCols);
-            th.classList.toggle("ag-in", inCols && R.r0 < 0);
+            th.classList.toggle("ag-colhd", RS.some(R => c >= R.c0 && c <= R.c1));
+            th.classList.toggle("ag-in", top.some(R => c >= R.c0 && c <= R.c1));
             th.classList.toggle("ag-act", !!act && act.r < 0 && act.c === c);
         });
         if (letters) {
-            const whole = !!R && R.r0 < 0 && R.r1 === n() - 1;
+            const whole = top.filter(R => R.r1 === n() - 1);
             [...letters.children].forEach((th, c) => {
-                const inCols = !!R && c >= R.c0 && c <= R.c1;
-                th.classList.toggle("ag-colhd", inCols);
-                th.classList.toggle("ag-full", inCols && whole);
+                th.classList.toggle("ag-colhd", RS.some(R => c >= R.c0 && c <= R.c1));
+                th.classList.toggle("ag-full", whole.some(R => c >= R.c0 && c <= R.c1));
             });
         }
-        table.classList.toggle("ag-has", !!R);
-        paintBar(R);
+        table.classList.toggle("ag-has", RS.length > 0);
+        paintBar(RS);
     }
 
     // Rows the virtual list builds later pick up the marks.
     // Excel's row number (1 = the names) on the No cell, and the marks.
     function decorate(el) {
-        const R = act ? rect() : null;
+        const RS = rects();
         for (const row of (el.tagName === "TBODY" ? el.rows : [el])) {
             const r = M.rowOf(row);
             if (!(r >= 0)) continue;
             if (row.cells[0]) row.cells[0].dataset.rh = r + 2;
-            if (R) paintRow(row, r, R);
+            if (RS.length) paintRow(row, r, RS);
         }
     }
     const build = V.build;
@@ -335,6 +345,7 @@ function makeGrid(M) {
     V.reset = count => {
         M.dirty?.();
         reset(count);
+        extra = [];      // other rows now: the Ctrl/⌘ ranges no longer mean anything
         clampAct();
         if (frzRows) paintFreeze();
         if (act) paint();
@@ -353,23 +364,32 @@ function makeGrid(M) {
 
     const fmt = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-    function paintBar(R) {
-        if (!R || !shown() || (R.r0 === R.r1 && R.c0 === R.c1)) { hideBar(); return; }
-        let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity, cols = 0;
-        for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cols++;
-        for (let r = R.r0; r <= R.r1; r++) {
-            for (let c = R.c0; c <= R.c1; c++) {
-                if (!visible(c)) continue;
-                if (r >= 0 && cellText(r, c) !== "") count++;
-                const x = cellNum(r, c);
-                if (x === null) continue;
-                nums++;
-                sum += x;
-                if (x < min) min = x;
-                if (x > max) max = x;
+    // Several ranges (Ctrl/⌘): every cell once, as Excel's status bar.
+    function paintBar(RS) {
+        const R = RS.length === 1 ? RS[0] : null;
+        if (!RS.length || !shown() || (R && R.r0 === R.r1 && R.c0 === R.c1)) { hideBar(); return; }
+        let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity;
+        const seen = RS.length > 1 ? new Set() : null;
+        const rowSet = new Set(), colSet = new Set();
+        for (const Q of RS) {
+            for (let c = Q.c0; c <= Q.c1; c++) if (visible(c)) colSet.add(c);
+            for (let r = Math.max(0, Q.r0); r <= Q.r1; r++) rowSet.add(r);
+            for (let r = Q.r0; r <= Q.r1; r++) {
+                for (let c = Q.c0; c <= Q.c1; c++) {
+                    if (!visible(c)) continue;
+                    if (seen) { const k = r * NC + c; if (seen.has(k)) continue; seen.add(k); }
+                    if (r >= 0 && cellText(r, c) !== "") count++;
+                    const x = cellNum(r, c);
+                    if (x === null) continue;
+                    nums++;
+                    sum += x;
+                    if (x < min) min = x;
+                    if (x > max) max = x;
+                }
             }
         }
-        const rows = R.r1 - Math.max(0, R.r0) + 1;
+        // several ranges: no "R × C" (Excel shows none either)
+        const rows = R ? rowSet.size : 0, cols = R ? colSet.size : 0;
         if (!bar) { statusSet(table, { count, nums, sum, min, max, rows, cols }); return; }
         const parts = [`<span>${tr("arrears.grid.count")}: <b>${count.toLocaleString("en-US")}</b></span>`];
         if (nums) {
@@ -436,7 +456,7 @@ function makeGrid(M) {
         r = clampR(r);
         c = nearC(clampC(c));
         if (extend) { if (!anc) anc = act ? { ...act } : { r, c }; }
-        else anc = null;
+        else { anc = null; extra = []; }
         act = { r, c };
         show(r, c);
         paint();
@@ -444,6 +464,7 @@ function makeGrid(M) {
 
     function clear(quiet) {
         act = anc = null;
+        extra = [];
         if (!quiet) paint();
         else {
             table.querySelectorAll("tbody .ag-in, tbody .ag-act").forEach(td => td.classList.remove("ag-in", "ag-act"));
@@ -457,6 +478,7 @@ function makeGrid(M) {
 
     function selectAll() {
         if (!n()) return;
+        extra = [];
         anc = { r: -1, c: 0 };
         act = { r: n() - 1, c: NC - 1 };
         paint();
@@ -521,8 +543,9 @@ function makeGrid(M) {
                 return;
             }
             case "Enter": e.preventDefault(); if (r >= 0) open(r); return;
-            case "Escape": if (anc) { anc = null; paint(); } else clear(); e.preventDefault(); return;
+            case "Escape": if (anc || extra.length) { anc = null; extra = []; paint(); } else clear(); e.preventDefault(); return;
             case " ":
+                extra = [];
                 if (sh) { e.preventDefault(); selectRows(rect().r0, Math.max(0, rect().r1)); return; }
                 if (mod) { e.preventDefault(); selectCols(rect().c0, rect().c1); return; }
                 return;
@@ -535,25 +558,33 @@ function makeGrid(M) {
 
     // Ctrl/⌘+C: the range as TSV, read from the data (rows not in the page too).
     // withHead: the column names first (unless the range already has them).
+    // Several ranges (Ctrl/⌘), as Excel: the same columns (rows stacked
+    // in table order) or the same rows (columns side by side), else none.
     function rangeTsv(withHead) {
-        const R = rect();
-        const lines = [];
-        const r0 = withHead ? Math.min(R.r0, -1) : R.r0;
-        for (let r = r0; r <= R.r1; r++) {
-            const cells = [];
-            for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cells.push(cellText(r, c).replace(/[\t\r\n]+/g, " "));
-            lines.push(cells.join("\t"));
-        }
-        let shown = 0;
-        for (let c = R.c0; c <= R.c1; c++) if (visible(c)) shown++;
-        return { text: lines.join("\r\n"), cells: lines.length * shown };
+        const RS = rects();
+        const span = (a, b) => { const o = []; for (let x = a; x <= b; x++) o.push(x); return o; };
+        const union = f => [...new Set(RS.flatMap(f))].sort((x, y) => x - y);
+        let rows, cols;
+        if (RS.every(R => R.c0 === RS[0].c0 && R.c1 === RS[0].c1)) {
+            cols = span(RS[0].c0, RS[0].c1);
+            rows = union(R => span(R.r0, R.r1));
+        } else if (RS.every(R => R.r0 === RS[0].r0 && R.r1 === RS[0].r1)) {
+            rows = span(RS[0].r0, RS[0].r1);
+            cols = union(R => span(R.c0, R.c1));
+        } else return { text: "", cells: 0, multi: true };
+        cols = cols.filter(visible);
+        if (withHead && rows[0] !== -1) rows.unshift(-1);
+        const lines = rows.map(r => cols.map(c => cellText(r, c).replace(/[\t\r\n]+/g, " ")).join("\t"));
+        return { text: lines.join("\r\n"), cells: lines.length * cols.length };
     }
+    const multiToast = () => toast(tr("arrears.grid.multiCopy"), "warning");
     const copiedToast = n => toast(tr("arrears.grid.copied", { n: n.toLocaleString("en-US") }));
 
     document.addEventListener("copy", e => {
         if (document.activeElement !== table || !act || busy()) return;
         const out = rangeTsv(copyHead);
         copyHead = false;
+        if (out.multi) { e.preventDefault(); multiToast(); return; }
         e.clipboardData.setData("text/plain", out.text);
         e.preventDefault();
         copiedToast(out.cells);
@@ -679,6 +710,8 @@ function makeGrid(M) {
         const c = thIndex(th);
         const gut = c === 0 && inGutter(th, e.clientX);
         if (gut && isLetter) { selectAll(); return; }           // the corner ◢
+        const ctrl = (e.ctrlKey || e.metaKey) && !e.shiftKey && !!act;
+        if (ctrl) keepRange(); else if (!e.shiftKey) extra = [];
         if (letters && !isLetter) {
             // Headings on: the letters pick columns, so the column names
             // are a row like any other — a click picks the cell (No too).
@@ -695,12 +728,12 @@ function makeGrid(M) {
                 return;
             }
             if (e.shiftKey && act) { if (!anc) anc = { ...act }; act = { r: -1, c }; }
-            else { anc = null; act = { r: -1, c }; }
+            else { anc = null; act = { r: -1, c }; }   // (Ctrl: kept above)
             drag = "cell";
             paint();
             return;
         }
-        if (c === 0 && !letters) { selectAll(); return; }   // "No": everything (letter A = the No column)
+        if (c === 0 && !letters) { if (ctrl) extra.pop(); selectAll(); return; }   // "No": everything (letter A = the No column)
         if (e.shiftKey && act) {
             const from = wholeCols() ? anc.c : act.c;
             anc = { r: -1, c: from };
@@ -756,6 +789,9 @@ function makeGrid(M) {
         if (!at) return;
         e.preventDefault();               // no text selection while dragging
         table.focus({ preventScroll: true });
+        // Ctrl/⌘+click / Ctrl+drag: a new range, the others kept (Excel).
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && act) keepRange();
+        else if (!e.shiftKey) extra = [];
         if (rowHead(at)) {                // the row number: whole rows
             if (e.shiftKey && act) {
                 const from = wholeRows() ? anc.r : act.r;
@@ -1034,7 +1070,7 @@ function makeGrid(M) {
     document.body.appendChild(menu);
 
     const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-    const inRange = (r, c) => { const R = rect(); return !!R && r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1; };
+    const inRange = (r, c) => rects().some(R => within(R, r, c));
     const lockedCols = typeof LOCKED_COLUMN_INDEXES !== "undefined" ? LOCKED_COLUMN_INDEXES : [1, 2];
     // The column picker's number for column c (1-based, LD order), or 0
     // when it can't be hidden (No, Customer, the CIF table's OS (USD)).
@@ -1047,6 +1083,7 @@ function makeGrid(M) {
 
     async function copyOut(withHead) {
         const out = rangeTsv(withHead);
+        if (out.multi) { multiToast(); return; }
         try {
             await navigator.clipboard.writeText(out.text);
             copiedToast(out.cells);
@@ -1071,22 +1108,23 @@ function makeGrid(M) {
     // them when whole rows are selected). CIF: the customers the range
     // touches, plus their LDs.
     function exportSel() {
-        const R = rect();
-        if (!R || typeof arrExportSelection !== "function") return;
+        const RS = rects();
+        if (!RS.length || typeof arrExportSelection !== "function") return;
         const items = [];
         const seen = new Set();
-        for (let r = Math.max(0, R.r0); r <= R.r1; r++) {
+        const rs = [...new Set(RS.flatMap(R => { const o = []; for (let r = Math.max(0, R.r0); r <= R.r1; r++) o.push(r); return o; }))].sort((x, y) => x - y);
+        for (const r of rs) {
             const i = M.item(r);
             if (i >= 0 && !seen.has(i)) { seen.add(i); items.push(i); }
         }
-        const allCols = R.c0 === 0 && R.c1 === NC - 1;
-        const cols = [];
-        if (!allCols) for (let c = R.c0; c <= R.c1; c++) if (visible(c)) cols.push(c);
+        const allCols = RS.some(R => R.c0 === 0 && R.c1 === NC - 1);
+        const on = new Set();
+        if (!allCols) RS.forEach(R => { for (let c = R.c0; c <= R.c1; c++) if (visible(c)) on.add(c); });
+        const cols = [...on].sort((x, y) => x - y);
         arrExportSelection(M.exportKind, items, allCols ? null : cols);
     }
 
     function buildMenu() {
-        const R = rect();
         const c = act.c, r = act.r;
         const key = keys[c];
         const th = heads[c];
@@ -1105,8 +1143,9 @@ function makeGrid(M) {
             if (M.sortThen && lv.length && !(lv.length === 1 && lv[0].key === key)) add("sortThen", tr("arrears.grid.ctx.sortThen", { col }), "⇅", "Shift+↕");
         }
         sep();
-        const hideable = [];
-        for (let x = R.c0; x <= R.c1; x++) if (visible(x) && pickerCol(x)) hideable.push(x);
+        const hideOn = new Set();
+        rects().forEach(Q => { for (let x = Q.c0; x <= Q.c1; x++) if (visible(x) && pickerCol(x)) hideOn.add(x); });
+        const hideable = [...hideOn].sort((x, y) => x - y);
         add("hide", tr("arrears.grid.ctx.hide", { n: hideable.length }), "◫", "", !hideable.length);
         if (typeof hiddenColumns !== "undefined" && hiddenColumns.size) add("showAll", tr("arrears.grid.ctx.showAll"), "▦");
         sep();
@@ -1173,10 +1212,11 @@ function makeGrid(M) {
             if (!at) return;
             if (at.r === -2) {                  // a letter
                 if (at.rh) selectAll();
-                else if (!(wholeCols() && at.c >= rect().c0 && at.c <= rect().c1)) selectCols(at.c, at.c);
+                else if (!(wholeCols() && at.c >= rect().c0 && at.c <= rect().c1)) { extra = []; selectCols(at.c, at.c); }
             } else if (rowHead(at)) {
-                if (!(wholeRows() && at.r >= rect().r0 && at.r <= rect().r1)) selectRows(at.r, at.r);
+                if (!(wholeRows() && at.r >= rect().r0 && at.r <= rect().r1) && !inRange(at.r, 0)) { extra = []; selectRows(at.r, at.r); }
             } else if (!inRange(at.r, at.c)) {
+                extra = [];
                 anc = null;
                 act = { r: at.r, c: at.c };
                 paint();
