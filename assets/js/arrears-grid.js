@@ -1626,12 +1626,40 @@ statusBuild();   // computers and phones (lite)
     const meta = document.querySelector(".arr-meta");
     if (!bar || !tools || !search || !window.matchMedia) return;
     const $ = id => document.getElementById(id);
+    // Sort & Filter commands: ribbon only (built here, live in the ribbon)
+    const SVG = inner => `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${inner}</svg></span>`;
+    function mkCmd(id, key, svg, run) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.id = id;
+        b.innerHTML = `${SVG(svg)}<span data-i18n="${key}">${escHtml(tr(key))}</span>`;
+        b.addEventListener("click", run);
+        return b;
+    }
+    const sortCmds = [
+        mkCmd("rbFind", "arrears.ribbon.find",
+            '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
+            () => openFind()),
+        mkCmd("rbClearFilters", "arrears.ribbon.clearFilters",
+            '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+            () => $("btnClear")?.click()),   // arrears.js clearFilters(): search, sheet and column filters
+        mkCmd("rbClearSort", "arrears.ribbon.clearSort",
+            '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+            () => {
+                const cif = typeof arrGroupMode !== "undefined" && arrGroupMode === "cif";
+                if (cif && typeof setCifSort === "function") setCifSort(null);
+                else if (!cif && typeof setLdSort === "function") setLdSort(null);
+            }),
+    ];
     const RB = [
-        { id: "home", key: "arrears.ribbon.home", groups: [
-            { key: "arrears.ribbon.gWork", els: () => [actions] },
-        ] },
-        { id: "export", key: "arrears.ribbon.export", groups: [
+        { id: "file", key: "arrears.ribbon.file", groups: [
             { key: "arrears.ribbon.gExport", ids: ["btnExport", "btnExportPdf", "btnPrint"] },
+        ] },
+        { id: "home", key: "arrears.ribbon.home", groups: [
+            { key: "arrears.ribbon.gSortFilter", els: () => sortCmds },
+        ] },
+        { id: "tasks", key: "arrears.ribbon.tasks", groups: [
+            { key: "arrears.ribbon.gWork", els: () => [actions] },
         ] },
         { id: "analysis", key: "arrears.ribbon.analysis", groups: [
             { key: "arrears.ribbon.gChart", ids: ["btnArrChart"] },
@@ -1701,7 +1729,7 @@ statusBuild();   // computers and phones (lite)
     const SHORT_H = 700;
     const autoMin = () => { if (!st.user) st.min = window.innerHeight < SHORT_H; };
     let open = false;   // folded: the tab's commands shown over the table
-    let ribbon = null, toolSlot = null, minBtn = null, searchSlot = null;
+    let ribbon = null, toolSlot = null, minBtn = null, searchSlot = null, qatEl = null;
     const slots = [];   // [group's command box, group]
 
     function build() {
@@ -1754,7 +1782,10 @@ statusBuild();   // computers and phones (lite)
         minBtn.type = "button";
         minBtn.className = "rb-min-btn";
         minBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        tabs.append(searchSlot, spacer, toolSlot, minBtn);
+        // shortcuts (Quick Access), right of Search + Filter
+        qatEl = document.createElement("div");
+        qatEl.className = "rb-qat";
+        tabs.append(searchSlot, qatEl, spacer, toolSlot, minBtn);
         ribbon.append(tabs, body);
 
         tabs.addEventListener("click", e => {
@@ -1808,6 +1839,7 @@ statusBuild();   // computers and phones (lite)
     // line, Refresh beside Account blocking / Work to complete, the last
     // upload on the slim status bar. Each time: all back home, then place.
     function place() {
+        document.querySelectorAll("[data-rb-drag]").forEach(el => { el.draggable = false; delete el.dataset.rbDrag; });
         homes.forEach((mark, el) => mark.after(el));
         left.remove();
         if (ribbon) ribbon.remove();
@@ -1826,6 +1858,8 @@ statusBuild();   // computers and phones (lite)
             if (fsBtn) tools.before(fsBtn);
             searchSlot.appendChild(search);
             if (refresh) (fsBtn && fsBtn.parentNode === toolSlot ? fsBtn : tools).before(refresh);
+            cmdEls().forEach(el => { el.draggable = true; el.dataset.rbDrag = "1"; });
+            renderQat();
             paint();
         } else if (phone) {
             bar.insertBefore(left, tools);
@@ -1838,6 +1872,173 @@ statusBuild();   // computers and phones (lite)
         }
         window.dispatchEvent(new Event("resize"));   // arrears-scroll.js re-measures the bar
     }
+    // ---------- shortcuts (like Excel's Quick Access Toolbar) ----------
+    // Any ribbon command can be dragged onto the bar right of Search +
+    // Filter, or added from its right-click menu; a shortcut clicks the
+    // command itself, so every handler stays the same. Drag shortcuts to
+    // reorder them, drag one off the bar (or right-click it) to remove it.
+    // Remembered per device ("arr_ribbon_qat").
+    const QKEY = "arr_ribbon_qat";
+    const cmdEls = () => [
+        ...slots.flatMap(([, g]) => (g.els ? g.els() : g.ids.map($)))
+            .flatMap(el => el && el.classList && el.classList.contains("arr-actions") ? [...el.children] : [el]),
+        $("btnFilters"), refresh, fsBtn,
+    ].filter(el => el && el.id && /^(BUTTON|A)$/.test(el.tagName));
+    const isCmd = id => cmdEls().some(el => el.id === id);
+    const effOf = id => $(id) || sortCmds.find(b => b.id === id);
+    function labelOf(el) {
+        if (!el) return "";
+        const s = el.querySelector(".rb-short") || el.querySelector("span[data-i18n]:not(.rb-long)") || el.querySelector("[data-arx-t]");
+        return ((s && s.textContent) || el.getAttribute("aria-label") || el.dataset.rbTitle || el.title || el.textContent || "").trim();
+    }
+    let drag = null;   // { id, fromQat, dropped } while a command / shortcut is dragged
+    let qat = [];
+    try { qat = JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (_) {}
+    if (!Array.isArray(qat)) qat = [];
+    qat = [...new Set(qat.filter(x => typeof x === "string"))];
+    const saveQat = () => { try { localStorage.setItem(QKEY, JSON.stringify(qat)); } catch (_) {} };
+    function renderQat() {
+        if (!qatEl) return;
+        qatEl.textContent = "";
+        const ids = qat.filter(isCmd);
+        ids.forEach(id => {
+            const src = effOf(id);
+            if (!src) return;
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "rb-qa";
+            b.dataset.for = id;
+            b.draggable = true;
+            b.setAttribute("aria-label", labelOf(src));
+            const ico = src.querySelector(".rb-xl, .ag-tick, img.menu-icon, .arx-btn-ico, .ui-ico, svg");
+            if (ico) b.appendChild(ico.cloneNode(true));
+            else b.textContent = labelOf(src).charAt(0);
+            if (src.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
+            b.hidden = !!src.hidden;   // e.g. Unfreeze while nothing is frozen
+            b.classList.toggle("dim", src.classList.contains("arx-role-blocked"));
+            b.addEventListener("click", () => effOf(id)?.click());
+            qatEl.appendChild(b);
+        });
+        if (!ids.length) {
+            const e = document.createElement("span");
+            e.className = "rb-qat-empty";
+            e.setAttribute("data-i18n-title", "arrears.ribbon.qatHint");
+            e.title = tr("arrears.ribbon.qatHint");
+            e.textContent = "☆";
+            qatEl.appendChild(e);
+        }
+    }
+    // keep shortcuts in step with their commands (Unfreeze shown, Headings ✓, dimmed)
+    let qatRaf = 0;
+    // never mid-drag: a shortcut rebuilt under the pointer loses its dragend
+    let qatStale = false;
+    const qatSync = () => {
+        if (drag) { qatStale = true; return; }
+        if (!qatRaf) qatRaf = requestAnimationFrame(() => { qatRaf = 0; if (drag) { qatStale = true; return; } if (ribbon && ribbon.isConnected) renderQat(); });
+    };
+    const mo = new MutationObserver(qatSync);
+    [...menuEls, ...sortCmds, $("btnArrBlocking"), $("btnNoReasonSummary"), $("btnFilters"), refresh]
+        .filter(Boolean).forEach(el => mo.observe(el, { attributes: true, attributeFilter: ["hidden", "aria-pressed", "class"] }));
+    function qatAdd(id, at) {
+        if (!isCmd(id)) return;
+        const i = qat.indexOf(id);
+        if (i >= 0) { qat.splice(i, 1); if (at != null && at > i) at--; }
+        qat.splice(at == null ? qat.length : Math.max(0, Math.min(at, qat.length)), 0, id);
+        saveQat(); renderQat();
+    }
+    function qatRemove(id) {
+        qat = qat.filter(x => x !== id);
+        saveQat(); renderQat();
+    }
+    const dropIndex = x => {
+        const items = [...qatEl.querySelectorAll(".rb-qa")];
+        const i = items.findIndex(b => { const r = b.getBoundingClientRect(); return x < r.left + r.width / 2; });
+        return i < 0 ? items.length : i;
+    };
+    function showMark(x) {
+        let m = qatEl.querySelector(".rb-qat-mark");
+        if (!m) { m = document.createElement("span"); m.className = "rb-qat-mark"; }
+        const items = [...qatEl.querySelectorAll(".rb-qa")];
+        const i = dropIndex(x);
+        if (items[i]) items[i].before(m); else qatEl.appendChild(m);
+    }
+    const clearMark = () => qatEl?.querySelector(".rb-qat-mark")?.remove();
+    document.addEventListener("dragstart", e => {
+        if (!ribbon || !ribbon.isConnected) return;
+        const qa = e.target.closest && e.target.closest(".rb-qa");
+        const cmd = !qa && e.target.closest && e.target.closest("[data-rb-drag]");
+        if (!qa && !cmd) return;
+        hideTip();
+        drag = { id: qa ? qa.dataset.for : cmd.id, fromQat: !!qa, dropped: false };
+        e.dataTransfer.setData("text/x-rb", drag.id);
+        e.dataTransfer.effectAllowed = qa ? "move" : "copy";
+        document.body.classList.add("rb-dragging");
+    });
+    function endDrag() {
+        drag = null;
+        clearMark();
+        qatEl?.classList.remove("drop");
+        document.body.classList.remove("rb-dragging");
+    }
+    document.addEventListener("dragend", () => {
+        const d = drag;
+        endDrag();
+        if (d && d.fromQat && !d.dropped) qatRemove(d.id);   // dragged off the bar
+        else if (qatStale) renderQat();
+        qatStale = false;
+    });
+    document.addEventListener("dragover", e => {
+        if (!drag || !qatEl || !qatEl.contains(e.target)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = drag.fromQat ? "move" : "copy";
+        qatEl.classList.add("drop");
+        showMark(e.clientX);
+    });
+    document.addEventListener("dragleave", e => {
+        if (qatEl && drag && !qatEl.contains(e.relatedTarget)) { qatEl.classList.remove("drop"); clearMark(); }
+    });
+    document.addEventListener("drop", e => {
+        if (!drag || !qatEl || !qatEl.contains(e.target)) return;
+        e.preventDefault();
+        const id = drag.id, at = dropIndex(e.clientX);
+        drag.dropped = true;
+        // the bar is rebuilt below, so the dragged shortcut may never get
+        // its dragend: finish the drag here
+        endDrag();
+        qatStale = false;
+        qatAdd(id, at);
+    });
+    // right-click: add to / remove from the shortcuts
+    const ctx = document.createElement("div");
+    ctx.className = "rb-ctx";
+    ctx.setAttribute("role", "menu");
+    ctx.hidden = true;
+    document.body.appendChild(ctx);
+    const closeCtx = () => { ctx.hidden = true; };
+    document.addEventListener("contextmenu", e => {
+        if (!ribbon || !ribbon.isConnected) return;
+        const qa = e.target.closest && e.target.closest(".rb-qa");
+        const cmd = !qa && e.target.closest && e.target.closest("[data-rb-drag]");
+        if (!qa && !cmd) return;
+        e.preventDefault();
+        hideTip();
+        const id = qa ? qa.dataset.for : cmd.id;
+        const has = qat.includes(id);
+        ctx.textContent = "";
+        const it = document.createElement("button");
+        it.type = "button";
+        it.setAttribute("role", "menuitem");
+        it.textContent = tr(has ? "arrears.ribbon.qatRemove" : "arrears.ribbon.qatAdd");
+        it.addEventListener("click", () => { closeCtx(); has ? qatRemove(id) : qatAdd(id); });
+        ctx.appendChild(it);
+        ctx.hidden = false;
+        ctx.style.left = Math.min(e.clientX, window.innerWidth - ctx.offsetWidth - 8) + "px";
+        ctx.style.top = Math.min(e.clientY, window.innerHeight - ctx.offsetHeight - 8) + "px";
+    });
+    document.addEventListener("mousedown", e => { if (!ctx.hidden && !ctx.contains(e.target)) closeCtx(); }, true);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
+    window.addEventListener("scroll", closeCtx, true);
+
     // Ctrl+F1 folds / unfolds the ribbon (as in Excel)
     document.addEventListener("keydown", e => {
         if (e.key !== "F1" || !(e.ctrlKey || e.metaKey) || !ribbon || !ribbon.isConnected) return;
@@ -1864,6 +2065,7 @@ statusBuild();   // computers and phones (lite)
         btnArrChart: "arrears.ribbon.tip.chart", btnColumns: "arrears.ribbon.tip.columns", btnViews: "arrears.ribbon.tip.views",
         btnHeadings: "arrears.ribbon.tip.headings", btnResetWidths: "arrears.ribbon.tip.resetWidths",
         btnFreeze: "arrears.ribbon.tip.freeze", btnUnfreeze: "arrears.ribbon.tip.unfreeze",
+        rbFind: "arrears.ribbon.tip.find", rbClearFilters: "arrears.ribbon.tip.clearFilters", rbClearSort: "arrears.ribbon.tip.clearSort",
         btnFilters: "arrears.ribbon.tip.filters", btnRefresh: "arrears.ribbon.tip.refresh", btnFullscreen: "arrears.ribbon.tip.fullscreen",
     };
     const tip = document.createElement("div");
@@ -1872,21 +2074,21 @@ statusBuild();   // computers and phones (lite)
     tip.hidden = true;
     document.body.appendChild(tip);
     let tipTimer = 0, tipFor = null;
+    const KEYS = { rbFind: "Ctrl+F" };
     const tipTarget = el => {
         const b = el && el.closest && el.closest("#arrRibbon button, #arrRibbon a");
         if (!b || b.classList.contains("rb-tab")) return null;
-        return (TIP[b.id] || b === minBtn) ? b : null;
+        return (TIP[b.id] || TIP[b.dataset.for] || b === minBtn) ? b : null;
     };
     function hideTip() {
         clearTimeout(tipTimer); tipTimer = 0; tipFor = null;
         tip.hidden = true;
     }
     function showTip(b) {
-        const label = b === minBtn ? b.getAttribute("aria-label")
-            : ([...b.querySelectorAll(".rb-short, span[data-i18n]:not(.rb-long), span[data-arx-t]")].find(x => x.offsetWidth)?.textContent
-                || b.getAttribute("aria-label") || b.dataset.rbTitle || b.textContent).trim();
-        const desc = b === minBtn ? "" : tr(TIP[b.id]);
-        const key = b === minBtn ? "Ctrl+F1" : "";
+        const src = b.dataset.for ? effOf(b.dataset.for) : b;   // a shortcut: its command's tip
+        const label = b === minBtn ? b.getAttribute("aria-label") : labelOf(src);
+        const desc = b === minBtn ? "" : tr(TIP[src.id]);
+        const key = b === minBtn ? "Ctrl+F1" : (KEYS[src.id] || "");
         tip.innerHTML = "";
         const nm = document.createElement("b");
         nm.textContent = label;

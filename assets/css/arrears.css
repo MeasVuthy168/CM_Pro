@@ -5018,7 +5018,7 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 }
 .rb-tabs{ display:flex; align-items:center; gap:2px; height:34px; padding:0 6px; border-bottom:1px solid var(--arr-border); }
 .rb-tab{
-    height:34px; padding:0 14px; border:0; border-bottom:3px solid transparent; border-top:3px solid transparent;
+    height:34px; padding:0 12px; border:0; border-bottom:3px solid transparent; border-top:3px solid transparent;
     background:none; color:var(--arr-text-muted); cursor:pointer;
     font-family:'KRASAR',sans-serif; font-size:13px; font-weight:600; white-space:nowrap;
 }
@@ -5140,3 +5140,50 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
     border-radius:4px; font:600 11px/1.5 ui-monospace,Consolas,monospace; color:var(--arr-text);
 }
 @media print{ .rb-tip{ display:none !important; } }
+
+/* Ribbon shortcuts (Quick Access, arrears-grid.js): right of Search +
+   Filter; drag commands in, drag out / right-click to remove */
+.rb-qat{
+    display:flex; align-items:center; gap:2px; min-width:0; flex:0 1 auto; overflow:hidden;
+    margin-left:8px; padding:0 0 0 8px; height:30px; border-left:1px solid var(--arr-border); border-radius:0;
+}
+.rb-qat.drop{ outline:2px dashed var(--arr-gold); outline-offset:-2px; border-radius:6px; background:rgba(212,175,55,.08); }
+body.rb-dragging .rb-qat{ min-width:60px; outline:1px dashed var(--arr-border); outline-offset:-2px; border-radius:6px; }
+.rb-qa{
+    flex:0 0 auto; width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid transparent; border-radius:6px; background:none; color:var(--arr-text); cursor:pointer;
+    font:700 12px 'KRASAR',sans-serif;
+}
+.rb-qa:hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); }
+.rb-qa[hidden]{ display:none; }
+.rb-qa.dim{ opacity:.5; }
+.rb-qa .rb-xl{ display:inline-flex; width:18px; height:18px; }
+.rb-qa .rb-xl svg{ width:18px; height:18px; display:block; overflow:visible; }
+.rb-qa img.menu-icon{ width:17px; height:17px; object-fit:contain; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .rb-qa img.menu-icon{ filter:brightness(0) invert(1); }
+.rb-qa :is(.ui-ico, .arx-btn-ico){ width:17px; height:17px; color:var(--rb-xl-blue); display:inline-flex; }
+.rb-qa .arx-btn-ico svg{ width:17px; height:17px; }
+.rb-qa > svg{ width:16px; height:16px; color:var(--rb-xl-blue); }
+.rb-qa .ag-tick{
+    display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; box-sizing:border-box;
+    border:1.5px solid var(--arr-text-muted); border-radius:3px; background:var(--rb-xl-bg);
+}
+.rb-qa[aria-pressed="true"] .ag-tick{ background:var(--rb-xl-blue); border-color:var(--rb-xl-blue); }
+.rb-qa[aria-pressed="true"] .ag-tick::after{ content:"✓"; color:#fff; font-size:10px; font-weight:800; line-height:1; }
+.rb-qat-empty{
+    width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center;
+    border:1px dashed var(--arr-border); border-radius:6px; color:var(--arr-text-muted); font-size:13px; cursor:help;
+}
+.rb-qat-mark{ flex:0 0 2px; width:2px; height:22px; border-radius:1px; background:var(--arr-gold); }
+.rb-ctx{
+    position:fixed; z-index:1450; min-width:180px; padding:4px; box-sizing:border-box;
+    background:var(--arr-card-bg); border:1px solid var(--arr-border); border-radius:8px; box-shadow:var(--arr-shadow-modal);
+}
+.rb-ctx[hidden]{ display:none; }
+.rb-ctx button{
+    display:block; width:100%; padding:7px 10px; border:0; border-radius:6px; background:none; color:var(--arr-text);
+    text-align:left; font:600 13px 'KRASAR',sans-serif; cursor:pointer; white-space:nowrap;
+}
+.rb-ctx button:hover{ background:rgba(212,175,55,.18); }
+.rb-search .arr-toolbar{ width:280px; min-width:170px; }
+@media print{ .rb-ctx, .rb-qat{ display:none !important; } }
