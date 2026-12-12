@@ -283,7 +283,7 @@
         return fontB64;
     }
 
-    async function pdf({ filename, title: docTitle, info, cols, groups, parts, rows, footer, onProgress }) {
+    async function pdf({ filename, title: docTitle, info, cols, groups, parts, rows, footer, onProgress, print }) {
         // parts: the columns split over several page bands (each its own
         // { cols, groups, title }), one after the other; default one band.
         parts = parts || [{ cols, groups }];
@@ -570,7 +570,32 @@
             text(`${i + 1} / ${footers.length}`, MARGIN + usableAll * 0.7, fy, usableAll * 0.3, f.h, { px: f.px, color: "#6B7280", bg: "#FFFFFF", align: "right" });
         });
         await nextFrame();
-        doc.save(filename);
+        if (print) printBlob(doc.output("blob"), filename);
+        else doc.save(filename);
+    }
+
+    // Print a PDF: the browser's own PDF viewer in a hidden frame, then
+    // its print dialog. Browsers without a PDF viewer (most phones) get
+    // the file instead, to print from their PDF app.
+    function printBlob(blob, filename) {
+        if (navigator.pdfViewerEnabled === false) return download(blob, filename);
+        const url = URL.createObjectURL(blob);
+        const frame = document.createElement("iframe");
+        frame.className = "arr-print-frame";
+        frame.setAttribute("aria-hidden", "true");
+        frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+        const cleanup = () => setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 60000);
+        frame.addEventListener("load", () => {
+            try {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+            } catch (e) {
+                download(blob, filename);
+            }
+            cleanup();
+        }, { once: true });
+        frame.src = url;
+        document.body.appendChild(frame);
     }
 
     // A blank workbook (ExcelJS loaded on first use) and its download, for
