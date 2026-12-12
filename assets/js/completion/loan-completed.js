@@ -18,7 +18,13 @@
     list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
     menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
     delPicked: $("btnDelPicked"), delMonth: $("btnDelMonth"), delCount: $("cpDelCount"),
-    count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo"), renew: $("cpKpiRenew")
+    count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), wo: $("cpKpiWo"), renew: $("cpKpiRenew"),
+    // layout like Daily Arrear (12/2026)
+    searchX: $("cpSearchClear"), filterBtn: $("cpFilterBtn"), filterCount: $("cpFilterCount"), refresh: $("cpRefresh"),
+    chips: $("cpChipList"), clearAll: $("cpClearAll"),
+    sheet: $("cpFilterSheet"), dim: $("cpFilterDim"), sheetClose: $("cpFilterClose"), sheetDone: $("cpFilterDone"), result: $("cpFilterResult"),
+    status: $("cpStatus"), pop: $("cpStatusPop"),
+    popCount: $("cpPopCount"), popSize: $("cpPopSize"), popOs: $("cpPopOs"), popRenew: $("cpPopRenew"), popWo: $("cpPopWo"), popWoRow: $("cpPopWoRow")
   };
   const SHOWN = 300;
   // toast.js's CMToast is a top-level const (not on window).
@@ -169,6 +175,7 @@
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
     el.wrap.classList.add("is-loading");
+    el.refresh.classList.add("is-busy");
     try {
       const res = await fetch(`${API_BASE}/api/completion/loans?${qs}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (res.status === 401) { location.replace("/CM_Pro/login.html"); return; }
@@ -181,7 +188,7 @@
       console.error("loan completed load failed:", e);
       if (seq === reqSeq) { el.wrap.hidden = true; el.list.innerHTML = `<div class="cp-empty">${esc(t("completion.lc.loadFailed"))}</div>`; }
     } finally {
-      if (seq === reqSeq) { el.list.classList.remove("is-loading"); el.wrap.classList.remove("is-loading"); }
+      if (seq === reqSeq) { el.list.classList.remove("is-loading"); el.wrap.classList.remove("is-loading"); el.refresh.classList.remove("is-busy"); fitTable(); }
     }
   }
 
@@ -201,6 +208,15 @@
     const po = d.totals.paidOff;
     el.renew.textContent = po ? `${(d.totals.renewed || 0).toLocaleString()} / ${po.toLocaleString()} (${Math.round((d.totals.renewed || 0) / po * 100)}%)` : "—";
     el.exp.disabled = !d.rows.length;
+    // the status bar's details
+    el.popCount.textContent = el.count.textContent;
+    el.popSize.textContent = el.size.textContent;
+    el.popOs.textContent = el.os.textContent;
+    el.popRenew.textContent = el.renew.textContent;
+    el.popWo.textContent = (d.totals.writtenOff || 0).toLocaleString();
+    el.popWoRow.hidden = !d.totals.writtenOff;
+    el.result.textContent = t("completion.lc.showN", { n: d.totals.count.toLocaleString() });
+    paintChips();
 
     const msg = !d.months.length ? "completion.lc.noData" : (!d.rows.length ? "completion.lc.empty" : "");
     el.wrap.hidden = !!msg;
@@ -335,6 +351,111 @@
     document.addEventListener("keydown", e => { if (e.key === "Escape") el.menu.classList.remove("show"); });
   }
   window.addEventListener("cm-language-changed", () => { if (last) render(last); });
+
+  // ---- Layout like Daily Arrear (owner, 12/2026) ----
+  // Chips: the month always (tap: the filter sheet), then each other
+  // filter picked, with x to clear it. The Filter button counts those.
+  const CHIP_FILTERS = [["branch", "completion.lc.branch"], ["co", "completion.lc.co"], ["resp", "completion.lc.coRespFilter"], ["cls", "completion.lc.class"]];
+  const optText = (sel, v) => { const o = [...sel.options].find(x => x.value === v); return o ? o.textContent : v; };
+  function chipText(sel) {
+    const vals = picks(sel);
+    if (!vals.length) return "";
+    const first = optText(sel, vals[0]);
+    return vals.length > 1 ? `${first} +${vals.length - 1}` : first;
+  }
+  function paintChips() {
+    let html = "";
+    const month = chipText(el.month);
+    if (month) html += `<button type="button" class="cp-fchip is-month" data-open="1"><span class="cp-fchip-k">${esc(t("completion.lc.month"))}:</span> <span class="cp-fchip-v">${esc(month)}</span></button>`;
+    let n = 0;
+    CHIP_FILTERS.forEach(([k, label]) => {
+      const v = chipText(el[k]);
+      if (!v) return;
+      n++;
+      html += `<button type="button" class="cp-fchip" data-clear="${k}"><span class="cp-fchip-k">${esc(t(label))}:</span> <span class="cp-fchip-v">${esc(v)}</span><span class="cp-fchip-x" aria-hidden="true">✕</span></button>`;
+    });
+    el.chips.innerHTML = html;
+    el.clearAll.hidden = !n && !el.search.value.trim();
+    el.filterCount.textContent = n;
+    el.filterCount.hidden = !n;
+    fitTable();
+  }
+  function setFilter(sel, vals) {
+    if (MS) MS.setValues(sel, vals); else sel.value = vals[0] || "";
+  }
+  el.chips.addEventListener("click", e => {
+    const b = e.target.closest(".cp-fchip");
+    if (!b) return;
+    if (b.dataset.open) { openSheet(); return; }
+    setFilter(el[b.dataset.clear], []);
+    load();
+  });
+  el.clearAll.addEventListener("click", () => {
+    CHIP_FILTERS.forEach(([k]) => setFilter(el[k], []));
+    el.search.value = "";
+    syncSearchX();
+    load();
+  });
+
+  // Search: x clears it.
+  function syncSearchX() { el.searchX.hidden = !el.search.value; }
+  el.search.addEventListener("input", syncSearchX);
+  el.searchX.addEventListener("click", () => {
+    el.search.value = "";
+    syncSearchX();
+    el.search.focus();
+    load();
+  });
+  el.refresh.addEventListener("click", () => load());
+
+  // Filter sheet (bottom sheet on phones, a panel on computers).
+  function openSheet() {
+    el.sheet.hidden = el.dim.hidden = false;
+    el.filterBtn.setAttribute("aria-expanded", "true");
+    document.body.classList.add("cp-fsheet-open");
+    setTimeout(() => el.sheetClose.focus(), 0);
+  }
+  function closeSheet() {
+    if (el.sheet.hidden) return;
+    el.sheet.hidden = el.dim.hidden = true;
+    el.filterBtn.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("cp-fsheet-open");
+    el.filterBtn.focus();
+  }
+  el.filterBtn.addEventListener("click", openSheet);
+  [el.dim, el.sheetClose, el.sheetDone].forEach(b => b.addEventListener("click", closeSheet));
+
+  // Status bar: tap for the four figures in full.
+  function togglePop(force) {
+    const show = force ?? el.pop.hidden;
+    el.pop.hidden = !show;
+    el.status.setAttribute("aria-expanded", String(show));
+  }
+  el.status.addEventListener("click", e => { e.stopPropagation(); togglePop(); });
+  el.status.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); togglePop(); } });
+  document.addEventListener("click", e => { if (!el.pop.hidden && !el.pop.contains(e.target)) togglePop(false); });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (!el.sheet.hidden) closeSheet();
+    togglePop(false);
+  });
+
+  // The status bar sits on the bottom nav; the table fills the screen
+  // down to it (its own scroll, header stuck at the top).
+  function fitTable() {
+    const nav = document.querySelector(".bottom-nav");
+    const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+    const stH = Math.round(el.status.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--cp-nav-h", `${navH}px`);
+    document.documentElement.style.setProperty("--cp-bottom", `${navH + stH}px`);
+    if (el.wrap.hidden) return;
+    const top = el.wrap.getBoundingClientRect().top + window.scrollY;
+    const listH = el.list.offsetHeight ? el.list.offsetHeight + 12 : 0;   // "first 300" note under the table
+    el.wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - listH - 14)}px`;
+  }
+  window.addEventListener("resize", fitTable);
+  new MutationObserver(fitTable).observe($("bottomnav-container"), { childList: true });
+  if (window.ResizeObserver) new ResizeObserver(fitTable).observe(el.status);
 
   load();
 })();
