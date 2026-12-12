@@ -268,8 +268,14 @@
 
     document.addEventListener("pointerdown", e => {
         const el = e.target.closest(ROW_SEL);
-        if (!el || sel || e.target.closest("[data-stop]")) return;
+        if (!el || e.target.closest("[data-stop]")) return;
+        // computers: the table works like Excel (right-click menu), no hold
+        const inTable = el.tagName === "TR" && !!window.scGrid;
+        if (e.pointerType === "mouse" && inTable) return;
+        if (sel && !inTable) return;
         start = { x: e.clientX, y: e.clientY };
+        const at = { x: e.clientX, y: e.clientY };
+        const cell = e.target.closest("td");
         clearTimeout(timer);
         timer = setTimeout(() => {
             timer = null;
@@ -278,9 +284,12 @@
             const cif = cifOf(el);
             if (!cif) return;
             try { window.getSelection().removeAllRanges(); } catch (err) { /* ignore */ }
-            sel = new Set([cif]);
+            if (!sel) sel = new Set();
+            sel.add(cif);
             mark();
             tipDone();
+            // phones: the same menu as right-click (shared/xl-grid.js), at the finger
+            if (inTable) window.scGrid.openMenu(at.x, at.y + 12, true, cell ? cell.cellIndex : null);
         }, 450);
     });
     document.addEventListener("pointermove", e => {
@@ -294,9 +303,13 @@
     // Before the list's own handlers: swallow the long press's click; while
     // selecting, a tap only picks / unpicks.
     document.addEventListener("click", e => {
+        // the click of the hold's lift, wherever it lands (the bar or the
+        // grid's menu can come up under the finger)
+        if (Date.now() < skipUntil) { e.stopPropagation(); e.preventDefault(); return; }
         const el = e.target.closest(ROW_SEL);
         if (!el) return;
-        if (Date.now() < skipUntil) { e.stopPropagation(); e.preventDefault(); return; }
+        // the tap that closed the grid's menu picks nothing
+        if (el.tagName === "TR" && window.scGrid && window.scGrid.eatTap()) { e.stopPropagation(); e.preventDefault(); return; }
         if (sel && !e.target.closest("[data-stop]")) { e.stopPropagation(); e.preventDefault(); toggle(cifOf(el)); }
     }, true);
     document.addEventListener("contextmenu", e => { if (e.target.closest(ROW_SEL)) e.preventDefault(); });
@@ -470,7 +483,9 @@
         tip.setAttribute("role", "note");
         tip.innerHTML = `<span class="sc-sel-tip-ico" aria-hidden="true">☝</span><span class="sc-sel-tip-txt"></span><button type="button" class="sc-sel-tip-x"></button>`;
         const paint = () => {
-            tip.querySelector(".sc-sel-tip-txt").textContent = t("spotcheck.tip.select");
+            // computers: the table works like Excel (no hold)
+            const pc = window.scGrid && window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches;
+            tip.querySelector(".sc-sel-tip-txt").textContent = t(pc ? "spotcheck.tip.selectPc" : "spotcheck.tip.select");
             const x = tip.querySelector(".sc-sel-tip-x");
             x.textContent = t("spotcheck.tip.ok");
         };
@@ -565,6 +580,8 @@
         values: key => [...(filters.get(key) || [])],
         remove(key) { filters.delete(key); save(); rerender(); },
         clear() { filters = new Map(); save(); },
+        sortBy(key, dir) { setSort(key ? { key, dir: dir === -1 ? -1 : 1 } : null); },
+        endSelect,
         afterRender, formOpened, formClosed, holdQueue, afterSave,
         selected: () => (sel ? selectedRows() : null),
         // A chunk of rows / cards was added: mark picks, header buttons.

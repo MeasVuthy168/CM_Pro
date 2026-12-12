@@ -1,0 +1,80 @@
+/* =========================================================
+   xl-grid.css — the shared Excel-like table (shared/xl-grid.js), owner
+   12/2026: first Loan Completed's (completion.css), now also Spot Check.
+   The row-number cells are td.lg-rh.
+   ========================================================= */
+/* ---- The table like Excel (xl-grid.js, owner 12/2026): a tint over the
+   range, a gold box on the active cell, the row number and the column
+   header lit, the right-click menu. Same look as Daily Arrear. ---- */
+.lg-grid:focus { outline: none; }
+.lg-grid.lg-dragging { user-select: none; -webkit-user-select: none; }
+.lg-grid tbody td.lg-in { background-image: linear-gradient(rgba(37,99,235,.16), rgba(37,99,235,.16)) !important; }
+.lg-grid tbody td.lg-act { outline: 2px solid #D4A017; outline-offset: -2px; background-image: none !important; }
+.lg-grid:not(:focus) tbody td.lg-act { outline-color: #9ca3af; }
+.lg-grid tbody td.lg-rh.lg-rowhd { background-image: linear-gradient(rgba(212,160,23,.35), rgba(212,160,23,.35)) !important; color: #1A2E57; font-weight: 800; }
+.lg-grid thead th.lg-colhd { background-image: linear-gradient(rgba(245,197,66,.28), rgba(245,197,66,.28)); }
+@media (hover: hover) and (pointer: fine) { .lg-grid tbody td.lg-rh:hover { background-image: linear-gradient(rgba(212,160,23,.22), rgba(212,160,23,.22)); } }
+.lg-ctx {
+  position: fixed; z-index: 1000; min-width: 230px; max-width: 340px; padding: 4px; border-radius: 8px;
+  background: #fff; border: 1px solid #d5d9e2; box-shadow: 0 8px 24px rgba(15,23,42,.22);
+  font-family: 'KRASAR', sans-serif; font-size: 13px; color: #1f2937;
+}
+.lg-ctx[hidden] { display: none; }
+.lg-ctx button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 5px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.lg-ctx button:hover, .lg-ctx button:focus-visible { background: #EEF2F8; outline: none; }
+.lg-ctx button:focus { outline: none; }
+.lg-ctx button[disabled] { opacity: .45; cursor: default; background: none; }
+.lg-ctx button.lg-danger { color: #B91C1C; }
+.lg-ctx-ico { width: 18px; flex: 0 0 18px; text-align: center; color: #1A2E57; font-weight: 700; }
+.lg-ctx-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-ctx kbd { font: 11px/1 inherit; color: #6b7280; background: none; border: 0; padding: 0; }
+.lg-ctx-sep { height: 1px; margin: 4px 6px; background: #e5e7eb; }
+.lg-ctx-sep:first-child, .lg-ctx-sep:last-child { display: none; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx { background: #1f2636; border-color: #3a4358; color: #e5e7eb; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button:hover,
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button:focus-visible { background: #2c3549; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx-ico { color: #F5C542; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx-sep { background: #3a4358; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button.lg-danger { color: #FCA5A5; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid tbody td.lg-rh.lg-rowhd { color: #FFD700; }
+/* Phones: hold a row = our menu, not the phone's text selection / callout */
+@media (hover: none) {
+  .lg-grid tbody td { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .lg-ctx { min-width: 220px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  .lg-ctx button { padding: 11px 14px; font-size: 15px; }
+  .lg-ctx kbd { display: none; }
+}
+/* windowed rows (xl-grid.js): only the rows near the screen are laid out */
+@media screen { .lg-grid tbody tr.lg-far { display: none; } }
+.lg-grid tbody.lg-spacer td { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+@media print { .lg-grid tbody.lg-spacer { display: none; } }
+@media print { .lg-ctx { display: none !important; } .lg-grid tbody td.lg-in { background-image: none; } .lg-grid tbody td.lg-act { outline: none; } }
+
+/* ---- View tab (xl-grid.js, step 3): Headings = letters A, B, C… in a grey
+   band over the column names, the row numbers as a grey gutter. ---- */
+.lg-grid.lg-headings thead th { padding-top: 27px; }
+.lg-grid.lg-headings thead th::before {
+  content: attr(data-letter); position: absolute; left: 0; right: 0; top: 0; height: 19px; line-height: 19px;
+  background: #E9ECF2; color: #4B5568; border-right: 1px solid #D3D8E2; border-bottom: 1px solid #C9CFDA;
+  text-align: center; font-size: 11px; font-weight: 600;
+}
+.lg-grid.lg-headings thead th::after { top: calc(50% + 10px); }
+.lg-grid.lg-headings thead th.lg-colhd::before { background: #F5D77A; color: #1A2E57; font-weight: 800; }
+.lg-grid.lg-headings tbody td.lg-rh { background: #E9ECF2 !important; box-shadow: inset -1px 0 0 #D3D8E2 !important; color: #4B5568; }
+.lg-grid.lg-headings tbody td.lg-rh.lg-rowhd { background: #F5D77A !important; background-image: none !important; color: #1A2E57; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th::before,
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings tbody td.lg-rh { background: #2A3245 !important; color: #C7CEDB; }
+/* Headings: a tick box on the ribbon, like Excel's View > Show */
+.lg-tick { display: none; }
+.cm-ribbon .lg-tick {
+  display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; flex: 0 0 15px; box-sizing: border-box;
+  border: 1.5px solid var(--rb-muted); border-radius: 3px; background: var(--rb-xl-bg);
+}
+.cm-ribbon [aria-pressed="true"] .lg-tick { background: var(--rb-xl-blue); border-color: var(--rb-xl-blue); }
+.cm-ribbon [aria-pressed="true"] .lg-tick::after { content: "✓"; color: #fff; font-size: 11px; font-weight: 800; line-height: 1; }
+.rb-qa .lg-tick { display: inline-flex; width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid var(--rb-muted); border-radius: 3px; align-items: center; justify-content: center; }
+.rb-qa[aria-pressed="true"] .lg-tick { background: var(--rb-xl-blue); border-color: var(--rb-xl-blue); }
+.rb-qa[aria-pressed="true"] .lg-tick::after { content: "✓"; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; }

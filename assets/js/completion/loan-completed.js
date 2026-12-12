@@ -40,7 +40,7 @@
   let user = {};
   try { user = JSON.parse(localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser") || "{}"); } catch (e) { /* ignore */ }
   const isAdmin = String(user.role || "").toLowerCase() === "admin";
-  let grid = null;   // lc-grid.js: cell selection, copy, right-click menu
+  let grid = null;   // xl-grid.js: cell selection, copy, right-click menu
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const usd = v => "$" + Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -120,7 +120,7 @@
     paintAdmin(0);
   }
 
-  // ---- Admin delete: the rows selected in the table (lc-grid.js: the
+  // ---- Admin delete: the rows selected in the table (xl-grid.js: the
   // mouse on computers, a tap on the row number on phones) ----
   function paintAdmin(n) {
     if (!isAdmin) return;
@@ -576,8 +576,8 @@
   document.addEventListener("click", e => { if (!el.colsPop.hidden && !el.colsPop.contains(e.target)) toggleCols(false); });
   applyHiddenCols();
 
-  // ---- The table like Excel (lc-grid.js): select, copy, right-click ----
-  if (window.LCGrid) {
+  // ---- The table like Excel (xl-grid.js): select, copy, right-click ----
+  if (window.XLGrid) {
     const cellValue = (r, c) => {
       const [key, type, , val] = COLS[c];
       if (key === "_name") return r.name || r.nameEn || "";
@@ -586,7 +586,7 @@
       if (type === "date") return val(r) ? dmy(val(r)) : "";
       return val(r);
     };
-    grid = LCGrid.create({
+    grid = XLGrid.create({
       table: $("crTable"), body: el.body, head: el.head,
       colCount: COLS.length,
       colLabel: c => t(COLS[c][2]),
@@ -604,12 +604,13 @@
       canDelete: isAdmin,
       deleteRows,
       onChange: paintAdmin,
+      msgs: { delete: "completion.lc.grid.delete" },
       t, toast,
     });
   }
 
   // ---- View tab (computers, owner 12/2026): Headings, Reset widths,
-  // Freeze / Unfreeze Panes (lc-grid.js), Saved views ----
+  // Freeze / Unfreeze Panes (xl-grid.js), Saved views ----
   function paintViewBtns(st) {
     const h = $("cpRbHeadings"), u = $("cpRbUnfreeze");
     if (h) h.setAttribute("aria-pressed", String(!!(st ? st.headings : grid && grid.headings)));

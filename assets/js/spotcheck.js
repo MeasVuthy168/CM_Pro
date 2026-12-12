@@ -556,7 +556,7 @@ function scRenderList() {
     noResultsState.hidden = false;
     // Keep the header (its filter buttons) on screen when only the
     // column filters emptied the list, so they can be undone there.
-    if (scViewMode === "list" && window.SCList && SCList.active().length) container.appendChild(scBuildTable(filtered));
+    if (scViewMode === "list" && window.SCList && SCList.active().length) { container.appendChild(scBuildTable(filtered)); if (scGrid) scGrid.reset(); }
     if (window.SCList) SCList.afterRender();
     return;
   }
@@ -564,6 +564,7 @@ function scRenderList() {
 
   if (scViewMode === "list") {
     container.appendChild(scBuildTable(filtered));
+    if (scGrid) scGrid.reset();
   } else {
     // Cards: SC_CHUNK at a time, the next when the last card nears view.
     let shown = 0;
@@ -615,7 +616,7 @@ function scVisibleCols() {
   return SC_COLS.filter((c) => c.key === SC_FROZEN_COL || !hidden.has(c.key));
 }
 
-// Rows / cards are built SC_CHUNK at a time; the next chunk is added as
+// Cards are built SC_CHUNK at a time; the next chunk is added as
 // the end comes into view (362 rows were ~9,000 nodes, 150–240 ms per
 // sort or filter). Data-wide actions (select all, exports) use the rows.
 const SC_CHUNK = 80;
@@ -631,10 +632,99 @@ function scWhenNearEnd(sentinel, root, more) {
   io.observe(sentinel);
 }
 
-function scBuildTable(rows) {
+// The table (owner 12/2026, like Loan Completed): one table kept across
+// renders, every row in it (shared/xl-grid.js lays out only the rows near
+// the screen: smooth scroll), and it works like Excel on computers — a
+// click selects a cell, a double-click / Enter / Open opens the check,
+// right-click = Copy, Sort, Hide, Export, Word, Delete. Phones: tap opens,
+// hold picks (the bar below) and opens the same menu.
+let scTblWrap = null, scTblBody = null, scGrid = null;   // (window.scGrid: spotcheck-list.js)
+const scFine = () => !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
+function scGridCols() { return scVisibleCols(); }   // the columns between No and Actions
+function scGridPicked() {
+  const sel = window.SCList && SCList.selected();
+  if (!sel || !sel.length) return null;
+  const on = new Set(sel.map((r) => r.cif));
+  const out = [];
+  scCurrentRows.forEach((r, i) => { if (on.has(r.cif)) out.push(i); });
+  return out;
+}
+function scEnsureTable() {
+  if (scTblWrap) return scTblWrap;
   const wrap = document.createElement("div");
   wrap.className = "sc-table-wrap";
   wrap.id = "scTableWrap";
+  wrap.innerHTML = '<table class="sc-table" id="scTable"><thead></thead><tbody></tbody></table>';
+  scTblWrap = wrap;
+  scTblBody = wrap.querySelector("tbody");   // (xl-grid.js adds spacer <tbody>s around it)
+  // One listener for the whole table: a tap on a row opens the form (a
+  // mouse click selects: xl-grid.js); the row's button downloads its
+  // form. spotcheck-list.js handles header taps (sort / filter) and the
+  // long-press multi-select before this.
+  wrap.addEventListener("click", (e) => {
+    const tr = e.target.closest("tbody tr[data-index]");
+    if (!tr) return;
+    const rec = scCurrentRows[Number(tr.dataset.index)];
+    if (!rec) return;
+    const exp = e.target.closest(".sc-export-btn");
+    if (exp) { e.stopPropagation(); scExportForm(rec, exp); return; }
+    if (e.target.closest("[data-stop]")) return;
+    if (scGrid && (e.pointerType === "mouse" || (!e.pointerType && scFine()))) return;
+    scOpenForm(rec);
+  });
+  if (window.XLGrid) {
+    const table = wrap.querySelector("table");
+    const last = () => scGridCols().length + 1;   // Actions
+    const keyOf = (c) => (c > 0 && c < last() ? scGridCols()[c - 1].key : "");
+    const recs = (idx) => idx.map((i) => scCurrentRows[i]).filter(Boolean);
+    const t = scT;
+    scGrid = XLGrid.create({
+      table, body: scTblBody, head: table.tHead,
+      get colCount() { return last() + 1; },
+      colLabel: (c) => (c === 0 ? "No" : c < last() ? scT(scGridCols()[c - 1].label) : ""),
+      colKey: keyOf,
+      colHidden: (c) => c === last(),
+      canHide: (c) => !!keyOf(c) && keyOf(c) !== SC_FROZEN_COL,
+      text: (i, c) => (c === 0 ? i + 1 : scCurrentRows[i] ? scColText(scCurrentRows[i], keyOf(c)) : ""),
+      sort: (key, dir) => { if (window.SCList) SCList.sortBy(key, dir); },
+      hide: (cols) => { const h = scHiddenCols(); cols.forEach((c) => { if (keyOf(c)) h.add(keyOf(c)); }); scSetHiddenCols(h); scRenderList(); },
+      hiddenCount: () => scHiddenCols().size,
+      showAll: () => { scSetHiddenCols(new Set()); scRenderList(); },
+      exportRows: (idx) => scExportExcel(recs(idx)),
+      canDelete: true,
+      deleteRows: (idx) => {
+        const cifs = recs(idx).map((r) => r.cif).filter(Boolean);
+        if (cifs.length) scOpenDeleteMany(cifs, () => { if (window.SCList) SCList.endSelect(); });
+      },
+      open: (i) => { const rec = scCurrentRows[i]; if (rec) scOpenForm(rec); },
+      items: (n) => [{ id: "word", label: t(n === 1 ? "spotcheck.grid.word1" : "spotcheck.grid.word", { n: n.toLocaleString() }), ico: "W", off: !n }],
+      onItem: (id, idx) => {
+        if (id !== "word") return;
+        const r = recs(idx);
+        if (r.length === 1) scExportForm(r[0], document.createElement("button"));
+        else if (r.length) scExportWordBatch(r);
+      },
+      touch: false,
+      picked: scGridPicked,
+      unpick: () => { if (window.SCList) SCList.endSelect(); },
+      msgs: { delete: "spotcheck.grid.delete" },
+      store: { headings: "sc_grid_headings", widths: "sc_col_widths", freeze: "sc_grid_freeze" },
+      freeze0: { cols: 2, rows: 0 },
+      ownFreeze: true,
+      headingsDefault: false,
+      bg: "var(--sc-card-bg)",
+      line: "var(--sc-border)",
+      wrap,
+      t, toast: (msg, type) => scNotify(msg, type),
+    });
+    window.scGrid = scGrid;
+  }
+  return wrap;
+}
+
+function scBuildTable(rows) {
+  const wrap = scEnsureTable();
+  const table = wrap.querySelector("table");
   const cols = scVisibleCols();
   // No header sort → show the arrow of the sort the list uses (the sort
   // menu, newest check first by default) so the order is never a guess.
@@ -655,70 +745,11 @@ function scBuildTable(rows) {
     return `<td>${scEscapeHtml(text)}</td>`;
   };
   const dl = scEscapeHtml(scT("spotcheck.downloadBtn"));
-  const rowHtml = (rec, i) => `
-    <tr data-index="${i}" data-cif="${scEscapeHtml(rec.cif)}"${scIsRisk(rec) ? ' class="sc-row-risk"' : ""}>
-      <td class="sc-col-no">${i + 1}</td>
-      ${cols.map((c) => cell(rec, c)).join("")}
-      <td class="sc-col-act" data-stop>
-        <div class="sc-table-actions">
-          <button type="button" class="sc-row-dl sc-export-btn" aria-label="${dl}" title="${dl}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button>
-        </div>
-      </td>
-    </tr>`;
+  const rowHtml = (rec, i) => `<tr data-i="${i}" data-index="${i}" data-cif="${scEscapeHtml(rec.cif)}"${scIsRisk(rec) ? ' class="sc-row-risk"' : ""}><td class="sc-col-no lg-rh">${i + 1}</td>${cols.map((c) => cell(rec, c)).join("")}<td class="sc-col-act" data-stop><div class="sc-table-actions"><button type="button" class="sc-row-dl sc-export-btn" aria-label="${dl}" title="${dl}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button></div></td></tr>`;
 
-  wrap.innerHTML = `
-    <table class="sc-table">
-      <thead>
-        <tr>
-          <th class="sc-col-no">#</th>
-          ${head}
-          <th class="sc-col-act">${scEscapeHtml(scT("spotcheck.colActions"))}</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  `;
-  const tbody = wrap.querySelector("tbody");
-  let shown = 0;
-  const more = () => {
-    if (shown >= rows.length) return false;
-    const next = Math.min(rows.length, shown + SC_CHUNK);
-    tbody.insertAdjacentHTML("beforeend", rows.slice(shown, next).map((rec, j) => rowHtml(rec, shown + j)).join(""));
-    shown = next;
-    if (window.SCList && SCList.refresh) SCList.refresh();
-    if (shown < rows.length) io.observe(tbody.lastElementChild);
-    return shown < rows.length;
-  };
-  // Watch the last row; re-pointed at the new last row after each chunk.
-  let io = { observe() {} };
-  if ("IntersectionObserver" in window) {
-    io = new IntersectionObserver((entries) => {
-      const hit = entries.find((e) => e.isIntersecting);
-      if (!hit) return;
-      io.unobserve(hit.target);
-      more();
-    }, { root: wrap, rootMargin: "0px 0px 600px 0px" });
-    more();
-  } else {
-    while (more()) { /* all at once */ }
-  }
-
-  // One listener for the whole table: a row opens the form (edit); the
-  // action buttons download / delete. spotcheck-list.js handles header
-  // taps (sort / filter) and the long-press multi-select before this.
-  wrap.addEventListener("click", (e) => {
-    const tr = e.target.closest("tbody tr[data-index]");
-    if (!tr) return;
-    const rec = rows[Number(tr.dataset.index)];
-    if (!rec) return;
-    // Edit = tap the row; delete = long-press select → Delete (owner,
-    // 10/12/2026: no per-row delete, like the cards).
-    const exp = e.target.closest(".sc-export-btn");
-    if (exp) { e.stopPropagation(); scExportForm(rec, exp); return; }
-    if (e.target.closest("[data-stop]")) return;
-    scOpenForm(rec);
-  });
-
+  table.tHead.innerHTML = `<tr><th class="sc-col-no">#</th>${head}<th class="sc-col-act">${scEscapeHtml(scT("spotcheck.colActions"))}</th></tr>`;
+  scTblBody.innerHTML = rows.map(rowHtml).join("");
+  if (window.SCList && SCList.refresh) SCList.refresh();
   return wrap;
 }
 
