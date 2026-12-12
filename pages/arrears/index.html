@@ -33,6 +33,7 @@ href="../../assets/css/main.css">
 <link
 rel="stylesheet"
 href="../../assets/css/arrears.css">
+<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
 
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 
@@ -80,6 +81,7 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/common.js"></script>
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/features.js"></script>
+<script src="/CM_Pro/shared/i18n/grid.js"></script>
 <script src="/CM_Pro/shared/loading.js"></script>
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
@@ -442,30 +444,32 @@ No Internet Connection
     <div class="reason-subtitle oa-count" id="outAreaListSubtitle">-</div>
 
     <!-- Edited tab only: clean up saved moves that are no longer needed
-         (e.g. Paid off loans). Checkboxes only show in select mode. -->
+         (e.g. Paid off loans): hold a row to pick it, or pick every Paid off. -->
     <div class="oa-clean" id="outAreaSelectBar" hidden>
       <div class="oa-clean-info">
         <span class="oa-clean-ico"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span></span>
         <div class="oa-clean-text">
           <b data-i18n="arrears.oaCleanTitle">សម្អាតកំណត់ត្រា</b>
           <small data-i18n="arrears.oaCleanHint">លុបការផ្ទេរដែលលែងត្រូវការ ដូចជា LD ដែល Paid off (បានទូទាត់រួច)។</small>
+          <small class="oa-clean-how" data-i18n="arrears.oaPickHow">ចុចសង្កត់លើជួរ ដើម្បីជ្រើស (កុំព្យូទ័រ៖ ជ្រើសជួរ រួចចុចកណ្ដុរស្ដាំ)។</small>
         </div>
       </div>
       <div class="oa-clean-actions" id="outAreaCleanActions">
         <button type="button" id="btnOutAreaSelectPaidOff" class="oa-chip-btn oa-chip-paid"></button>
-        <button type="button" id="btnOutAreaSelectMode" class="oa-chip-btn"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span> <span data-i18n="arrears.oaSelectManual">ជ្រើសខ្លួនឯង</span></button>
-      </div>
-      <div class="oa-select-tools" id="outAreaSelectTools" hidden>
-        <label class="oa-check-all"><input type="checkbox" id="outAreaSelectAll"> <span id="outAreaSelectAllLabel"></span></label>
-        <button type="button" id="btnOutAreaSelectCancel" class="oa-chip-btn" data-i18n="common.cancel">បោះបង់</button>
       </div>
     </div>
 
+    <!-- The loans as a table, like Spot Check / Loan Completed
+         (outarea-editor.js: shared/xl-grid.js + ▾ column filters) -->
+    <div class="oa-table-wrap" id="oaTableWrap" hidden>
+      <table id="crTable" class="oa-table"><thead id="crThead"></thead><tbody id="crTbody"></tbody></table>
+    </div>
     <div id="outAreaTbody" class="oa-list"></div>
 
     <!-- Selected-for-delete bar, pinned to the bottom while selecting -->
     <div id="outAreaBulkBar" class="outarea-bulk-bar" hidden>
       <span id="outAreaBulkCount">0</span>
+      <button type="button" id="btnOutAreaSelectCancel" class="outarea-bulk-cancel-btn" data-i18n="common.cancel">បោះបង់</button>
       <button type="button" id="btnOutAreaBulkDelete" class="outarea-bulk-delete-btn"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span> <span data-i18n="arrears.deleteSelectedBtn">លុបដែលបានជ្រើសរើស</span></button>
     </div>
 
@@ -779,6 +783,8 @@ No Internet Connection
 
 <!-- ARREARS LOGIC -->
 <script src="../../assets/js/reason-kit.js"></script>
+<script src="../../assets/js/creditreport/cr-colfilter.js"></script>
+<script src="/CM_Pro/shared/xl-grid.js"></script>
 <script src="../../assets/js/outarea-editor.js"></script>
 <script src="../../assets/js/multi-select.js"></script>
 <script src="../../assets/js/arrears-virtual.js"></script>

@@ -192,15 +192,7 @@
                     row // full row object, ready for selectOutAreaCustomer as-is
                 }));
                 const rows = applyOutAreaBranchFilter(all);
-                renderOutAreaRows(
-                    rows.slice(0, 300),
-                    rows.length,
-                    (rows.length > 300)
-                        ? `NoCoRespone: ${rows.length.toLocaleString()} នាក់ (បង្ហាញ 300 ដំបូង — ស្វែងរកដើម្បីតូចចង្អៀត)`
-                        : `NoCoRespone: ${rows.length.toLocaleString()} នាក់`,
-                    false,
-                    false
-                );
+                renderOutAreaRows(rows, rows.length, `NoCoRespone: ${rows.length.toLocaleString()} នាក់`, false);
                 return;
             }
 
@@ -345,29 +337,22 @@
             return text;
         }
 
-        let outAreaSelectedForDelete = new Set(); // LD-CIFs currently checked for bulk delete
+        let outAreaSelectedForDelete = new Set(); // LD-CIFs picked for bulk delete (Edited tab)
         let outAreaPaidOffLdCifs = new Set();     // LD-CIFs marked "Paid off" in the current render — powers the quick "select all Paid off" action
-        // Edited tab clean-up: checkboxes only in select mode (entered with
-        // "Select Paid off" or "Select manually"); the last rendered Edited
-        // list is kept so switching modes doesn't re-fetch it.
-        let outAreaSelectMode = false;
+        // The last rendered Edited list, so a pick / sort doesn't re-fetch it.
         let outAreaLastEdited = null; // { shown, subtitle }
 
         function renderEditedFromCache() {
             if (!outAreaLastEdited) return;
             const { shown, subtitle } = outAreaLastEdited;
-            renderOutAreaRows(shown, shown.length, subtitle, true, outAreaSelectMode);
+            renderOutAreaRows(shown, shown.length, subtitle, true);
         }
 
+        // Kept for the old callers: picks only live on the Edited tab.
         function setOutAreaSelectMode(on, rerender = true) {
-            outAreaSelectMode = !!on;
-            if (!outAreaSelectMode) outAreaSelectedForDelete.clear();
-            const actions = document.getElementById("outAreaCleanActions");
-            const tools = document.getElementById("outAreaSelectTools");
-            if (actions) actions.hidden = outAreaSelectMode;
-            if (tools) tools.hidden = !outAreaSelectMode;
+            if (!on) outAreaSelectedForDelete.clear();
             if (rerender && outAreaViewMode === "edited") renderEditedFromCache();
-            else updateOutAreaBulkBar();
+            else paintPicks();
         }
 
         // "Select Paid off (14)" — hidden when the list has none.
@@ -379,106 +364,300 @@
             btn.innerHTML = `<span class="ui-ico ui-ico-trash" aria-hidden="true"></span> ${escapeHtml(tf("arrears.oaSelectPaidOff", { n: n.toLocaleString() }))}`;
         }
 
-        function renderOutAreaRows(entries, totalCount, subtitleText, showActions, showCheckbox) {
-            const list = document.getElementById("outAreaTbody");
-            list.innerHTML = "";
-
-            // One card per customer: name + LD-CIF on the left, branch chip on
-            // the right (current branch in "To edit", new branch in "Edited"),
-            // checkbox + edit/delete only in the "Edited" view.
-            entries.forEach(entry => {
-                const item = document.createElement("div");
-                const row = entry.row || {};
-                const day = parseInt(row.day, 10);
-                item.className = "oa-item" + (entry.isPaidOff ? " oa-item-paidoff" : "") +
-                    (classRowCssClass(row.class) ? ` oa-item-${classRowCssClass(row.class)}` : "");
-                item.setAttribute("role", "button");
-                item.tabIndex = 0;
-                // To edit: address + days late (what decides the move).
-                // Edited: new branch -> new officer, and who saved it when.
-                const detail = showActions
-                    ? `<div class="oa-item-move"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span> ${escapeHtml(entry.thirdCol || "-")} · ${escapeHtml(entry.newCo || "-")}</div>
-                       ${entry.uploadedBy || entry.updatedAt ? `<div class="oa-item-by">${escapeHtml(entry.uploadedBy || "")}${entry.updatedAt ? ` · ${escapeHtml(fmtDateTime(entry.updatedAt))}` : ""}</div>` : ""}`
-                    : (row.location ? `<div class="oa-item-addr"><span class="ui-ico ui-ico-pin" aria-hidden="true"></span> ${escapeHtml(row.location)}</div>` : "") +
-                      `<div class="oa-item-meta">
-                          ${row.coId ? `<span><span class="ui-ico ui-ico-officer" aria-hidden="true"></span> ${escapeHtml(officerLabel(row.coId, outAreaOfficerNames))}</span>` : ""}
-                          ${parseFloat(row.arreas) > 0 ? `<span class="oa-item-amt">${escapeHtml(arrFormatAmount(row.arreas))}${row.ccy ? ` ${escapeHtml(row.ccy)}` : ""}</span>` : ""}
-                      </div>`;
-                item.innerHTML = `
-                    ${showCheckbox ? `
-                    <label class="oa-item-check" data-stop><input type="checkbox" class="outarea-row-checkbox" data-ldcif="${escapeHtml(entry.ldCif)}" ${outAreaSelectedForDelete.has(entry.ldCif) ? "checked" : ""}></label>` : ""}
-                    <div class="oa-item-main">
-                        <div class="oa-item-name">${escapeHtml(entry.customer)}${entry.isPaidOff ? ` <span class="oa-paidoff-chip">Paid off</span>` : ""}${entry.manual ? ` <span class="oa-manual-chip">${escapeHtml(t("arrears.oaManualChip"))}</span>` : ""}</div>
-                        <div class="oa-item-sub">${escapeHtml(formatLdCif(entry.ldCif))}</div>
-                        ${detail}
-                    </div>
-                    <div class="oa-item-side">
-                        ${!showActions && entry.thirdCol ? `<span class="oa-branch-chip">${escapeHtml(entry.thirdCol)}</span>` : ""}
-                        ${!showActions && Number.isFinite(day) ? `<span class="arr-day-badge">${day.toLocaleString()} <small>${escapeHtml(t("arrears.cardDays"))}</small></span>` : ""}
-                        ${showCheckbox ? "" : showActions ? `
-                        <button type="button" class="outarea-row-btn outarea-row-btn-danger" data-action="delete" title="លុប" aria-label="លុប" data-i18n-title="common.delete"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span></button>` : `<span class="oa-item-chevron" aria-hidden="true">›</span>`}
-                    </div>
-                `;
-                const tapCard = () => {
-                    if (showCheckbox) {
-                        const cb = item.querySelector(".outarea-row-checkbox");
-                        cb.checked = !cb.checked;
-                        cb.dispatchEvent(new Event("change"));
-                    } else {
-                        selectOutAreaCustomer(entry.row);
-                    }
-                };
-                item.addEventListener("click", (e) => {
-                    if (e.target.closest("[data-stop]")) return;
-                    tapCard();
-                });
-                item.addEventListener("keydown", (e) => {
-                    if (e.key === "Enter") tapCard();
-                });
-
-                if (showCheckbox) {
-                    const checkbox = item.querySelector(".outarea-row-checkbox");
-                    checkbox.addEventListener("click", (e) => e.stopPropagation());
-                    checkbox.addEventListener("change", () => {
-                        if (checkbox.checked) outAreaSelectedForDelete.add(entry.ldCif);
-                        else outAreaSelectedForDelete.delete(entry.ldCif);
-                        item.classList.toggle("oa-item-selected", checkbox.checked);
-                        updateOutAreaBulkBar();
-                    });
-                    item.classList.toggle("oa-item-selected", checkbox.checked);
-                }
-
-                if (showActions && !showCheckbox) {
-                    item.querySelector('[data-action="delete"]').addEventListener("click", (e) => {
-                        e.stopPropagation();
-                        deleteWrongAddressRecord(entry.ldCif);
-                    });
-                }
-
-                list.appendChild(item);
+        // ---------- the table (owner, 12/2026): like Spot Check / Loan
+        // Completed — shared/xl-grid.js (select, copy, right-click menu,
+        // Freeze Panes, widths), ▾ column filters (cr-colfilter.js), sort
+        // by a header tap. Phones: a tap opens the loan; on Edited a hold
+        // picks it for delete (then taps add / remove). ----------
+        const ldOf = e => String(e.ldCif || "").split("|")[0] || "";
+        const cifOf = e => String(e.ldCif || "").split("|")[1] || "";
+        const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
+        // [key, type, label, value(entry) for sort / filter / copy, html(entry)?]
+        const OA_COLS = {
+            candidates: [
+                ["_no", "number", "arrears.colNo"],
+                ["_name", "text", "arrears.oaCol.name", e => e.customer || ""],
+                ["ld", "text", "arrears.oaCol.ld", ldOf],
+                ["cif", "text", "arrears.oaCol.cif", cifOf],
+                ["branch", "text", "arrears.oaCol.branch", e => e.thirdCol || ""],
+                ["co", "text", "arrears.oaCol.co", e => (e.row && e.row.coId ? officerLabel(e.row.coId, outAreaOfficerNames) : "")],
+                ["addr", "text", "arrears.oaCol.addr", e => (e.row && e.row.location) || ""],
+                ["day", "number", "arrears.oaCol.day", e => { const d = parseInt(e.row && e.row.day, 10); return Number.isFinite(d) ? d : null; }],
+                ["arreas", "number", "arrears.oaCol.arrears", e => num(e.row && e.row.arreas), e => { const n = num(e.row && e.row.arreas); return n ? `${arrFormatAmount(n)}${e.row.ccy ? ` ${escapeHtml(e.row.ccy)}` : ""}` : ""; }],
+                ["class", "text", "arrears.oaCol.class", e => (e.row && e.row.class) || ""],
+            ],
+            edited: [
+                ["_no", "number", "arrears.colNo"],
+                ["_name", "text", "arrears.oaCol.name", e => e.customer || ""],
+                ["ld", "text", "arrears.oaCol.ld", ldOf],
+                ["cif", "text", "arrears.oaCol.cif", cifOf],
+                ["newBranch", "text", "arrears.oaCol.newBranch", e => e.thirdCol || ""],
+                ["newCo", "text", "arrears.oaCol.newCo", e => e.newCo || ""],
+                ["by", "text", "arrears.oaCol.by", e => e.uploadedBy || ""],
+                ["at", "date", "arrears.oaCol.at", e => (e.updatedAt ? fmtDateTime(e.updatedAt) : "")],
+                ["status", "text", "arrears.oaCol.status", e => (e.isPaidOff ? "Paid off" : e.manual ? t("arrears.oaManualChip") : ""),
+                    e => (e.isPaidOff ? `<span class="oa-paidoff-chip">Paid off</span>` : e.manual ? `<span class="oa-manual-chip">${escapeHtml(t("arrears.oaManualChip"))}</span>` : "")],
+            ],
+        };
+        const HIDE_KEY = "oa_cols_hidden";
+        const hiddenAll = (() => { try { const v = JSON.parse(localStorage.getItem(HIDE_KEY) || "{}"); return { candidates: new Set(v.candidates || []), edited: new Set(v.edited || []) }; } catch (e) { return { candidates: new Set(), edited: new Set() }; } })();
+        const cols = () => OA_COLS[outAreaViewMode] || OA_COLS.candidates;
+        const hidden = () => hiddenAll[outAreaViewMode] || hiddenAll.candidates;
+        function saveHidden() {
+            try { localStorage.setItem(HIDE_KEY, JSON.stringify({ candidates: [...hiddenAll.candidates], edited: [...hiddenAll.edited] })); } catch (e) { /* not kept */ }
+        }
+        let oaSort = null;            // { key, type, dir } — none: the list's own order
+        let oaShown = [];             // the entries in the table, in its order
+        let oaGrid = null;
+        const oaTable = () => document.getElementById("crTable");
+        const colStyle = document.createElement("style");
+        document.head.appendChild(colStyle);
+        function applyHiddenCols() {
+            const h = hidden();
+            colStyle.textContent = cols().map((c, i) => (h.has(c[0]) ? `#crTable tr > :nth-child(${i + 1}){display:none}` : "")).join("\n");
+            if (oaGrid) requestAnimationFrame(oaGrid.layout);
+        }
+        function sortedEntries(entries) {
+            if (!oaSort) return entries.slice();
+            const col = cols().find(c => c[0] === oaSort.key);
+            if (!col || !col[3]) return entries.slice();
+            const val = col[3], dir = oaSort.dir;
+            const raw = oaSort.key === "at" ? (e => (e.updatedAt ? new Date(e.updatedAt).getTime() : null)) : val;
+            const blank = v => v == null || v === "";
+            return entries.slice().sort((a, b) => {
+                const x = raw(a), y = raw(b);
+                if (blank(x) || blank(y)) return blank(x) && blank(y) ? 0 : blank(x) ? 1 : -1;   // blanks last
+                const c = (typeof x === "number" && typeof y === "number") ? x - y
+                    : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+                return c * dir;
             });
+        }
+        function renderHead() {
+            const head = document.getElementById("crThead");
+            head.innerHTML = `<tr>${cols().map(([key, type, label]) => {
+                if (key === "_no") return `<th class="cp-no">${escapeHtml(t(label))}</th>`;
+                const on = oaSort && oaSort.key === key ? (oaSort.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
+                return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(on + (type === "number" ? " cp-num" : "") + (key === "_name" ? " cr-name-col" : "")).trim()}">${escapeHtml(t(label))}</th>`;
+            }).join("")}</tr>`;
+        }
+        function cellHtml(c, e, i) {
+            const [key, type, , val, html] = c;
+            if (key === "_no") return `<td class="cp-no lg-rh">${i + 1}</td>`;
+            const text = val(e);
+            const inner = html ? html(e) : escapeHtml(text == null ? "" : type === "number" ? Number(text).toLocaleString() : text);
+            const cls = [type === "number" ? "cp-num" : "", key === "_name" ? "cr-name-col" : "", key === "addr" ? "oa-td-long" : ""].filter(Boolean).join(" ");
+            return `<td${cls ? ` class="${cls}"` : ""}${key === "_name" || key === "addr" ? ` title="${escapeHtml(text)}"` : ""}>${inner}</td>`;
+        }
+        function paintPicks() {
+            const body = document.getElementById("crTbody");
+            if (body) [...body.rows].forEach(tr => { const e = oaShown[Number(tr.dataset.i)]; tr.classList.toggle("oa-picked", !!e && outAreaSelectedForDelete.has(e.ldCif)); });
+            updateOutAreaBulkBar();
+        }
 
+        function renderOutAreaRows(entries, totalCount, subtitleText, showActions) {
+            const wrap = document.getElementById("oaTableWrap");
+            const empty = document.getElementById("outAreaTbody");
+            if (oaSort && !cols().some(c => c[0] === oaSort.key)) oaSort = null;
+            oaShown = sortedEntries(entries);
+            renderHead();
+            applyHiddenCols();
+            document.getElementById("crTbody").innerHTML = oaShown.map((e, i) => {
+                const cls = [classRowCssClass(e.row && e.row.class), e.isPaidOff ? "oa-row-paidoff" : "", outAreaSelectedForDelete.has(e.ldCif) ? "oa-picked" : ""].filter(Boolean).join(" ");
+                return `<tr data-i="${i}"${cls ? ` class="${cls}"` : ""}>${cols().map(c => cellHtml(c, e, i)).join("")}</tr>`;
+            }).join("");
+            if (oaGrid) oaGrid.reset();
+            ensureGrid();
+            wrap.hidden = !entries.length;
+            empty.innerHTML = "";
             if (!entries.length) {
                 const doneAll = !showActions && !document.getElementById("outAreaSearch").value.trim() && !outAreaBranchFilter;
-                list.innerHTML = `<div class="oa-empty oa-empty-art">
+                empty.innerHTML = `<div class="oa-empty oa-empty-art">
                     <span class="oa-empty-ico"><span class="ui-ico ui-ico-clipboard" aria-hidden="true"></span></span>
                     <strong>${escapeHtml(t(doneAll ? "arrears.oaEmptyDone" : "arrears.oaEmpty"))}</strong>
                 </div>`;
             }
-
             document.getElementById("outAreaListSubtitle").textContent = subtitleText;
-
-            // Keep the bulk-delete bar and "select all" checkbox in sync with the
-            // actual selection state after every render — without this, both stay
-            // showing stale count/visibility from before (e.g. after a successful
-            // delete clears the selection, or after switching back to candidates
-            // mode where there's nothing to select at all).
-            const selectAll = document.getElementById("outAreaSelectAll");
-            if (selectAll) selectAll.checked = entries.length > 0 && entries.every(e => outAreaSelectedForDelete.has(e.ldCif));
-            const allLabel = document.getElementById("outAreaSelectAllLabel");
-            if (allLabel) allLabel.textContent = tf("arrears.oaSelectAllShown", { n: entries.length.toLocaleString() });
             updateOutAreaBulkBar();
+            if (host.onRender) host.onRender();
         }
+
+        // Excel: the columns on screen, the rows given (else the table's).
+        let excelLib = null;
+        function loadExcelJs() {
+            if (window.ExcelJS) return Promise.resolve();
+            if (!excelLib) {
+                excelLib = new Promise((resolve, reject) => {
+                    const s = document.createElement("script");
+                    s.src = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+                    s.onload = resolve;
+                    s.onerror = () => { excelLib = null; reject(new Error("ExcelJS failed to load")); };
+                    document.head.appendChild(s);
+                });
+            }
+            return excelLib;
+        }
+        async function exportExcel(entries) {
+            const list = entries && entries.length ? entries : oaShown;
+            if (!list.length) return;
+            try {
+                await loadExcelJs();
+                const h = hidden();
+                const use = cols().filter(c => !h.has(c[0]));
+                const wb = new ExcelJS.Workbook();
+                const ws = wb.addWorksheet("Out of area", { views: [{ state: "frozen", ySplit: 2 }] });
+                ws.columns = use.map(c => ({ width: c[0] === "_no" ? 6 : c[0] === "_name" || c[0] === "addr" ? 28 : 16 }));
+                ws.mergeCells(1, 1, 1, use.length);
+                ws.getCell(1, 1).value = `${t("arrears.menuOutArea")} — ${t(outAreaViewMode === "edited" ? "arrears.oaTabEdited" : "arrears.oaTabCandidates")} (${list.length.toLocaleString()})`;
+                ws.getCell(1, 1).font = { bold: true, size: 13 };
+                const thin = { style: "thin", color: { argb: "FFBFBFBF" } };
+                const border = { top: thin, left: thin, bottom: thin, right: thin };
+                ws.addRow(use.map(c => t(c[2]))).eachCell(c => {
+                    c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+                    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1A2E57" } };
+                    c.border = border;
+                    c.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+                });
+                list.forEach((e, i) => ws.addRow(use.map(c => (c[0] === "_no" ? i + 1 : c[3](e) ?? ""))).eachCell({ includeEmpty: true }, c => { c.border = border; }));
+                const buf = await wb.xlsx.writeBuffer();
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+                a.download = `OutOfArea_${outAreaViewMode}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+            } catch (err) {
+                console.error("[outArea] excel failed:", err);
+                notify(err.message || "Excel failed", "error");
+            }
+        }
+        api.exportExcel = () => exportExcel();
+
+        async function bulkDelete(ldCifs) {
+            if (!ldCifs.length) return;
+            if (ldCifs.length === 1) { outAreaSelectedForDelete.clear(); return deleteWrongAddressRecord(ldCifs[0]); }
+            if (!confirm(`តើអ្នកពិតជាចង់លុបកំណត់ត្រាដែលបានជ្រើសរើសចំនួន ${ldCifs.length} មែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។`)) return;
+            if (typeof showAppLoading === "function") showAppLoading("កំពុងលុប...");
+            try {
+                const res = await fetch(`${API.BASE_URL}/api/wrongaddress/bulk-delete`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${host.token()}` },
+                    body: JSON.stringify({ ldCifs })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.message || "Bulk delete failed.");
+                notify(`បានលុប ${data.deletedCount} កំណត់ត្រា`, "success");
+                if (outAreaViewMode !== "edited") refreshOutAreaEditedCount();
+                setOutAreaSelectMode(false, false);
+                renderOutAreaList();
+            } catch (err) {
+                console.error("[outArea] bulk delete failed:", err);
+                notify(err.message || "លុបបរាជ័យ", "error");
+            } finally {
+                if (typeof hideAppLoading === "function") hideAppLoading();
+            }
+        }
+
+        const fine = () => !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
+        function ensureGrid() {
+            if (oaGrid || !window.XLGrid) return;
+            const table = oaTable();
+            const keyOf = c => { const col = cols()[c]; return col && col[0] !== "_no" ? col[0] : ""; };
+            const pickedIdx = () => oaShown.map((e, i) => (outAreaSelectedForDelete.has(e.ldCif) ? i : -1)).filter(i => i >= 0);
+            oaGrid = XLGrid.create({
+                table, body: document.getElementById("crTbody"), head: document.getElementById("crThead"),
+                get colCount() { return cols().length; },
+                colLabel: c => t(cols()[c][2]),
+                colKey: keyOf,
+                colHidden: c => hidden().has(cols()[c][0]),
+                canHide: c => !!keyOf(c) && keyOf(c) !== "_name",
+                text: (i, c) => { const col = cols()[c]; const e = oaShown[i]; if (!col || !e) return ""; return col[0] === "_no" ? i + 1 : (col[3](e) ?? ""); },
+                sort: (key, dir) => { const col = cols().find(c => c[0] === key); oaSort = { key, type: col ? col[1] : "text", dir }; rerender(); },
+                hide: cs => { cs.forEach(c => { if (keyOf(c)) hidden().add(keyOf(c)); }); saveHidden(); applyHiddenCols(); },
+                hiddenCount: () => hidden().size,
+                showAll: () => { hidden().clear(); saveHidden(); applyHiddenCols(); },
+                exportRows: idx => exportExcel(idx.map(i => oaShown[i]).filter(Boolean)),
+                get canDelete() { return outAreaViewMode === "edited" && !!host.canEdit; },
+                deleteRows: idx => bulkDelete(idx.map(i => oaShown[i] && oaShown[i].ldCif).filter(Boolean)),
+                open: i => { const e = oaShown[i]; if (e) selectOutAreaCustomer(e.row); },
+                touch: false,
+                picked: pickedIdx,
+                unpick: () => setOutAreaSelectMode(false, false),
+                store: { headings: "oa_grid_headings", widths: "oa_col_widths", freeze: "oa_grid_freeze" },
+                freeze0: { cols: 2, rows: 0 },
+                headingsDefault: false,
+                bg: "#fff",
+                line: "#c9cfda",
+                wrap: document.getElementById("oaTableWrap"),
+                onLayout: st => { if (host.onGridLayout) host.onGridLayout(st); },
+                t: (k, v) => (v ? tf(k, v) : t(k)),
+                toast: (msg, type) => notify(msg, type),
+            });
+            api.grid = oaGrid;
+        }
+        function rerender() {
+            if (outAreaViewMode === "edited") renderEditedFromCache();
+            else renderOutAreaList();
+        }
+        api.rerender = rerender;
+        api.clearSort = () => { oaSort = null; rerender(); };
+        api.cols = () => ({ list: cols().filter(c => c[0] !== "_no"), hidden: hidden() });
+        api.setHidden = keys => { const h = hidden(); h.clear(); keys.forEach(k => { if (k !== "_name") h.add(k); }); saveHidden(); applyHiddenCols(); };
+        api.sortState = () => oaSort;
+
+        // header tap: sort ▲ / ▼ (the ▾ button opens the column filter)
+        document.getElementById("crThead")?.addEventListener("click", e => {
+            const th = e.target.closest("th[data-sort-key]");
+            if (!th || e.target.closest(".cr-colf-btn")) return;
+            const key = th.dataset.sortKey;
+            oaSort = { key, type: th.dataset.sortType, dir: oaSort && oaSort.key === key ? -oaSort.dir : (th.dataset.sortType === "text" ? 1 : -1) };
+            rerender();
+        });
+        if (window.CRColFilter) {
+            CRColFilter.init({ sort: (key, type, dir) => { oaSort = { key, type, dir }; rerender(); }, items: () => null });
+        }
+
+        // Rows: a tap (phones) opens the loan; a mouse click selects
+        // (xl-grid.js; double-click / Enter / Open opens). Edited: hold a
+        // row to pick it for delete, then taps add / remove.
+        let holdTimer = null, holdAt = null, holdFired = false, skipUntil = 0;
+        const rowEntry = el => { const tr = el.closest && el.closest("#crTbody tr[data-i]"); return tr ? oaShown[Number(tr.dataset.i)] : null; };
+        document.getElementById("crTbody")?.addEventListener("pointerdown", e => {
+            if (e.pointerType === "mouse" || outAreaViewMode !== "edited" || !host.canEdit) return;
+            const entry = rowEntry(e.target);
+            if (!entry) return;
+            holdAt = { x: e.clientX, y: e.clientY };
+            clearTimeout(holdTimer);
+            holdTimer = setTimeout(() => {
+                holdTimer = null;
+                holdFired = true;
+                try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+                try { window.getSelection().removeAllRanges(); } catch (_) {}
+                outAreaSelectedForDelete.add(entry.ldCif);
+                paintPicks();
+            }, 450);
+        });
+        document.addEventListener("pointermove", e => {
+            if (holdTimer && holdAt && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) > 8) { clearTimeout(holdTimer); holdTimer = null; }
+        });
+        ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+            if (holdFired) { holdFired = false; skipUntil = Date.now() + 300; }
+        }));
+        document.getElementById("crTbody")?.addEventListener("contextmenu", e => { if (!fine()) e.preventDefault(); });
+        document.getElementById("crTbody")?.addEventListener("click", e => {
+            if (Date.now() < skipUntil) { skipUntil = 0; e.stopPropagation(); return; }
+            const entry = rowEntry(e.target);
+            if (!entry) return;
+            if (outAreaSelectedForDelete.size && outAreaViewMode === "edited") {
+                if (outAreaSelectedForDelete.has(entry.ldCif)) outAreaSelectedForDelete.delete(entry.ldCif);
+                else outAreaSelectedForDelete.add(entry.ldCif);
+                paintPicks();
+                return;
+            }
+            if (e.pointerType === "mouse" || (!e.pointerType && fine())) return;   // computers: select (xl-grid.js)
+            selectOutAreaCustomer(entry.row);
+        });
 
         function setOutAreaTab(mode) {
             outAreaViewMode = mode;
@@ -493,6 +672,8 @@
             if (tab.dataset.view === outAreaViewMode) return;
             setOutAreaTab(tab.dataset.view);
             outAreaBranchFilter = "";
+            oaSort = null;
+            if (window.CRColFilter) CRColFilter.clear();
             document.getElementById("outAreaSearch").value = "";
             setOutAreaSelectMode(false, false);
             outAreaLastEdited = null;
@@ -765,73 +946,28 @@
             if (e.target.id === "outAreaBackdrop") closeOutAreaModal();
         });
 
-        document.getElementById("outAreaSelectAll")?.addEventListener("change", (e) => {
-            const checkboxes = document.querySelectorAll(".outarea-row-checkbox");
-            checkboxes.forEach(cb => {
-                cb.checked = e.target.checked;
-                const ldCif = cb.dataset.ldcif;
-                if (e.target.checked) outAreaSelectedForDelete.add(ldCif);
-                else outAreaSelectedForDelete.delete(ldCif);
-            });
-            updateOutAreaBulkBar();
-        });
-
         document.getElementById("btnOutAreaSelectPaidOff")?.addEventListener("click", () => {
             if (!outAreaLastEdited) return;
-            outAreaSelectMode = true;
             // Paid off first, so what's about to be deleted is what's on screen.
             const shown = outAreaLastEdited.shown;
             outAreaLastEdited.shown = shown.filter(m => m.isPaidOff).concat(shown.filter(m => !m.isPaidOff));
             outAreaLastEdited.shown.filter(m => m.isPaidOff).forEach(m => outAreaSelectedForDelete.add(m.ldCif));
-            setOutAreaSelectMode(true);
+            oaSort = null;
+            renderEditedFromCache();
         });
 
-        document.getElementById("btnOutAreaSelectMode")?.addEventListener("click", () => setOutAreaSelectMode(true));
         document.getElementById("btnOutAreaSelectCancel")?.addEventListener("click", () => setOutAreaSelectMode(false));
 
         function updateOutAreaBulkBar() {
             const bar = document.getElementById("outAreaBulkBar");
             const countEl = document.getElementById("outAreaBulkCount");
             const count = outAreaSelectedForDelete.size;
-
-            // Only ever visible in the "edited" view — the "candidates" view has no
-            // checkboxes at all, so the bar has no business showing there regardless
-            // of count (defensive, in case selection state ever gets out of sync).
-            bar.hidden = (outAreaViewMode !== "edited") || !outAreaSelectMode || count === 0;
+            // Only on the Edited tab, with something picked.
+            bar.hidden = (outAreaViewMode !== "edited") || count === 0;
             countEl.textContent = tf("arrears.oaSelectedCount", { n: count.toLocaleString() });
         }
 
-        document.getElementById("btnOutAreaBulkDelete")?.addEventListener("click", async () => {
-            const ldCifs = [...outAreaSelectedForDelete];
-            if (!ldCifs.length) return;
-
-            if (!confirm(`តើអ្នកពិតជាចង់លុបកំណត់ត្រាដែលបានជ្រើសរើសចំនួន ${ldCifs.length} មែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។`)) return;
-
-            if (typeof showAppLoading === "function") showAppLoading("កំពុងលុប...");
-
-            try {
-                const res = await fetch(`${API.BASE_URL}/api/wrongaddress/bulk-delete`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${host.token()}`
-                    },
-                    body: JSON.stringify({ ldCifs })
-                });
-                const data = await res.json();
-                if (!data.ok) throw new Error(data.message || "Bulk delete failed.");
-
-                notify(`បានលុប ${data.deletedCount} កំណត់ត្រា`, "success");
-                if (outAreaViewMode !== "edited") refreshOutAreaEditedCount();
-                setOutAreaSelectMode(false, false);
-                renderOutAreaList();
-            } catch (err) {
-                console.error("[outArea] bulk delete failed:", err);
-                notify(err.message || "លុបបរាជ័យ", "error");
-            } finally {
-                if (typeof hideAppLoading === "function") hideAppLoading();
-            }
-        });
+        document.getElementById("btnOutAreaBulkDelete")?.addEventListener("click", () => bulkDelete([...outAreaSelectedForDelete]));
 
         document.getElementById("outAreaSearch")?.addEventListener("input", () => {
             clearTimeout(window.__outAreaSearchDebounce);

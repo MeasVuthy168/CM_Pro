@@ -216,3 +216,13 @@
 .oa-apply-all input{ width:20px; height:20px; margin-top:2px; accent-color:#D4AF37; flex:none; }
 .oa-apply-all span{ display:grid; gap:3px; font-size:13.5px; }
 .oa-apply-all small{ font-size:12px; color:var(--md-text-muted, #64748b); overflow-wrap:anywhere; }
+
+/* The list is a table now (owner, 12/2026): wider on computers, and the
+   table fills the screen's height. */
+@media (min-width:1024px){
+    .oa-page, .oa-page-hero{ max-width:1240px; }
+}
+.oa-page .oa-table-wrap{ max-height:calc(100vh - 230px); max-height:calc(100dvh - 230px); }
+/* the table scrolls in its own box: the tools above it no longer pin
+   (they covered the table's top rows) */
+.oa-page .oa-sticky-tools{ position:static; box-shadow:none; }
