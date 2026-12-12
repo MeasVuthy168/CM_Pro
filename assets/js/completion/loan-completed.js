@@ -34,6 +34,7 @@
   }
   let last = null;
   let reqSeq = 0;
+  let shown = [];   // the table's rows, in its order (Export PDF / Print)
   let sortState = { key: "completedOn", type: "date", dir: -1 };
   // Admin: delete picked loans or a whole month by hand (owner, 07/12/2026).
   let user = {};
@@ -104,8 +105,9 @@
   function renderTable(rows) {
     renderHead();
     // every row (the ▾ column filters work on the rows in the table)
-    el.body.innerHTML = sortedRows(rows).map((r, i) =>
-      `<tr>${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
+    shown = sortedRows(rows);
+    el.body.innerHTML = shown.map((r, i) =>
+      `<tr data-i="${i}">${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
     paintPicks();
   }
 
@@ -210,6 +212,7 @@
     const po = d.totals.paidOff;
     el.renew.textContent = po ? `${(d.totals.renewed || 0).toLocaleString()} / ${po.toLocaleString()} (${Math.round((d.totals.renewed || 0) / po * 100)}%)` : "—";
     el.exp.disabled = !d.rows.length;
+    $("btnExportPdf").disabled = $("btnPrint").disabled = !d.rows.length;
     // the status bar's details
     el.popCount.textContent = el.count.textContent;
     el.popSize.textContent = el.size.textContent;
@@ -305,6 +308,95 @@
       el.exp.disabled = !(last && last.rows.length);
     }
   }
+
+  // ---- Export PDF / Print (owner, 12/2026): the Daily Arrear engine
+  // (arrears-export.js) — A4 landscape, the same title / info / colours /
+  // footer / page numbers. The rows and columns shown: the table's order,
+  // the ▾ column filters and the hidden columns are followed. Print sends
+  // the same PDF to the print dialog.
+  const PDF_STYLE = {
+    status: r => (r.status === "Written off" ? { fill: "#FEE2E2", color: "#B91C1C", bold: true } : { color: "#0F766E" }),
+    renew: r => (r.renew && r.renew.yes ? { color: "#15803D", bold: true } : null),
+  };
+  const PDF_COL = {
+    _name: { value: r => r.name || r.nameEn || "", maxPx: 190 },
+    key: { maxPx: 150 },
+    location: { maxPx: 220 },
+    loanSize: { type: "num", align: "right", value: r => r.loanSize || 0, text: r => usd(r.loanSize) },
+    osUsd: { type: "num", align: "right", value: r => r.osUsd || 0, text: r => usd2(r.osUsd) },
+    disbDate: { align: "center" }, maturity: { align: "center" }, completedOn: { align: "center" },
+    status: { align: "center" }, renew: { align: "center" }, ccy: { align: "center" }, cls: { align: "center" },
+  };
+  function pdfCols() {
+    const cols = [{ label: "No", type: "int", align: "center", value: (r, i) => i + 1 }];
+    COLS.forEach(([key, , label, val]) => {
+      if (hiddenCols.has(key)) return;
+      const o = PDF_COL[key] || {};
+      cols.push({
+        label: t(label), type: o.type || "text", align: o.align || "left", maxPx: o.maxPx,
+        value: o.value || (r => {
+          if (key === "disbDate" || key === "maturity" || key === "completedOn") return r[key] ? dmy(r[key]) : "";
+          return val(r);
+        }),
+        text: o.text,
+        style: PDF_STYLE[key],
+      });
+    });
+    return cols;
+  }
+  function pdfRows() {
+    const keep = new Set([...el.body.rows].filter(tr => !tr.classList.contains("cr-colf-hide")).map(tr => Number(tr.dataset.i)));
+    return shown.filter((r, i) => keep.has(i));
+  }
+  function pdfInfo(rows) {
+    const months = (last.pickedMonths || [last.month]).map(monthLabel).join(", ");
+    const picked = CHIP_FILTERS.map(([k, label]) => { const v = picks(el[k]).map(x => optText(el[k], x)); return v.length ? `${t(label)}: ${v.join(", ")}` : ""; }).filter(Boolean);
+    if (el.search.value.trim()) picked.push(`${t("completion.lc.pdfSearch")}: ${el.search.value.trim()}`);
+    const size = rows.reduce((s, r) => s + (r.loanSize || 0), 0);
+    const os = rows.reduce((s, r) => s + (r.osUsd || 0), 0);
+    const wo = rows.filter(r => r.status === "Written off").length;
+    const po = rows.length - wo;
+    const ren = rows.filter(r => r.renew && r.renew.yes).length;
+    return [
+      `${t("completion.lc.month")}: ${months}`,
+      `${t("completion.lc.kpiCount")}: ${rows.length.toLocaleString()}${wo ? ` (${t("completion.lc.writtenOff")}: ${wo.toLocaleString()})` : ""} · ${t("completion.lc.kpiLoanSize")}: ${usd(size)} · ${t("completion.lc.kpiOs")}: ${usd(os)}` +
+        (po ? ` · Renew: ${ren.toLocaleString()} / ${po.toLocaleString()} (${Math.round(ren / po * 100)}%)` : ""),
+      ...(picked.length ? [`${t("completion.lc.pdfFilters")} — ${picked.join(" · ")}`] : []),
+    ];
+  }
+  function pdfFooter() {
+    const d = new Date(Date.now() + 7 * 3600 * 1000);   // Cambodia time
+    const pad = n => String(n).padStart(2, "0");
+    const when = `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+    return `CM_Pro · ${t("completion.lc.pdfExported")} ${when}${user.username ? " · " + user.username : ""}`;
+  }
+  async function exportPdf(print) {
+    if (!last || !last.rows.length || !window.ArrExport) return;
+    el.menu.classList.remove("show");
+    const rows = pdfRows();
+    if (!rows.length) { toast(t("completion.lc.empty"), "warning"); return; }
+    const months = (last.pickedMonths || [last.month]);
+    if (typeof showAppLoading === "function") showAppLoading(t(print ? "completion.lc.makingPrint" : "completion.lc.makingPdf"), { progress: true, key: "completion:pdf" });
+    try {
+      await ArrExport.pdf({
+        filename: `LoanCompleted_${months.map(m => String(m || "").replace("-", "")).join("_")}.pdf`,
+        title: t("completion.lc.pdfTitle", { month: months.map(monthLabel).join(", ") }),
+        info: pdfInfo(rows),
+        footer: pdfFooter(),
+        cols: pdfCols(),
+        rows,
+        print: !!print,
+        onProgress: f => window.setAppLoadingProgress?.(f * 100, t("completion.lc.wait")),
+      });
+    } catch (e) {
+      console.error("loan completed pdf failed:", e);
+      toast(t("completion.lc.pdfFailed"), "error");
+    } finally {
+      if (typeof hideAppLoading === "function") hideAppLoading();
+    }
+  }
+  $("btnExportPdf").addEventListener("click", () => exportPdf(false));
+  $("btnPrint").addEventListener("click", () => exportPdf(true));
 
   let searchTimer = null;
   el.search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
@@ -467,8 +559,11 @@
     // under the Columns button on computers, centred on phones (from the ⋮ menu)
     const b = anchor && anchor.offsetParent ? anchor.getBoundingClientRect() : null;
     el.colsPop.classList.toggle("is-centred", !b);
+    // kept inside the window (the ribbon's button can be at the left)
+    const w = el.colsPop.offsetWidth;
     el.colsPop.style.top = b ? `${Math.round(b.bottom + 6)}px` : "";
-    el.colsPop.style.right = b ? `${Math.round(window.innerWidth - b.right)}px` : "";
+    el.colsPop.style.left = b ? `${Math.round(Math.max(8, Math.min(b.right - w, window.innerWidth - w - 8)))}px` : "";
+    el.colsPop.style.right = "";
   }
   el.colsList.addEventListener("change", e => {
     const c = e.target.closest("input[data-col]");
@@ -540,6 +635,8 @@
   $("cpRbClearSort").addEventListener("click", () => { sortState = { ...DEFAULT_SORT }; if (last) renderTable(last.rows); });
   const XL = {
     btnExport: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    btnExportPdf: '<path d="M4.5 2.5h7l4 4v11h-11z" fill="var(--rb-xl-bg)" stroke="currentColor" stroke-linejoin="round"/><path d="M11.5 2.5v4h4" fill="none" stroke="currentColor" stroke-linejoin="round"/><rect x="2" y="10" width="12" height="6" rx="1" fill="#D93025"/><text x="8" y="14.7" text-anchor="middle" font-size="4.6" font-weight="700" font-family="Arial,sans-serif" fill="#fff">PDF</text>',
+    btnPrint: '<rect x="5.5" y="2.5" width="9" height="5" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="7.5" width="15" height="7" rx="1.5" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><rect x="5.5" y="12" width="9" height="5.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><circle cx="15" cy="10" r=".9" fill="var(--rb-xl-blue)"/>',
     cpRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
     cpRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
     cpRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
@@ -562,7 +659,7 @@
       qatDefaults: ["cpRefresh", "cpFsBtn", "btnExport"],
       qatVersion: "1",
       tabs: [
-        { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [el.exp] }] },
+        { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [el.exp, $("btnExportPdf"), $("btnPrint")] }] },
         { id: "data", key: "ribbon.data", groups: [
           { key: "ribbon.gSortFilter", els: () => [$("cpRbFind"), $("cpRbClearFilters"), $("cpRbClearSort")] },
           { key: "ribbon.gUpdate", els: () => [el.refresh] },
@@ -575,7 +672,7 @@
       ],
       search: () => $("cpTbSearch"),
       tips: {
-        btnExport: "completion.lc.tip.excel", cpRbFind: "completion.lc.tip.find", cpRbClearFilters: "completion.lc.tip.clearFilters",
+        btnExport: "completion.lc.tip.excel", btnExportPdf: "completion.lc.tip.pdf", btnPrint: "completion.lc.tip.print", cpRbFind: "completion.lc.tip.find", cpRbClearFilters: "completion.lc.tip.clearFilters",
         cpRbClearSort: "completion.lc.tip.clearSort", cpRefresh: "completion.lc.tip.refresh", cpColsBtn: "completion.lc.tip.columns",
         cpFsBtn: "completion.lc.tip.fullscreen", cpFilterBtn: "completion.lc.tip.filters", btnDelPicked: "completion.lc.tip.delPicked", btnDelMonth: "completion.lc.tip.delMonth",
       },

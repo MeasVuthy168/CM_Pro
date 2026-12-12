@@ -280,7 +280,7 @@ body.cp-full .cp-card { padding: 8px; }
   border: 1px solid var(--cr-border); box-shadow: 0 10px 28px rgba(0,0,0,.22);
 }
 .cp-cols-pop[hidden] { display: none; }
-.cp-cols-pop.is-centred { top: 50% !important; left: 50%; right: auto !important; transform: translate(-50%, -50%); }
+.cp-cols-pop.is-centred { top: 50% !important; left: 50% !important; right: auto !important; transform: translate(-50%, -50%); }
 .cp-cols-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 8px; border-bottom: 1px solid var(--cr-border); }
 .cp-cols-all { border: none; background: none; color: #1A56DB; font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 0; }
 .cp-cols-all[hidden] { display: none; }
