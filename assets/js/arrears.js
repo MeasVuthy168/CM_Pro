@@ -2478,6 +2478,11 @@ function cifExportCols() {
 
 // The columns up to and including Ministry (what the PDFs show).
 const upToMinistry = cols => cols.slice(0, cols.findIndex(c => c.label === LD_PDF_LAST) + 1).filter(c => c.label !== "Class");
+// PDF: swap Balance DG → CO_ID and Account Loan → Product Type (in place).
+const PDF_SWAP = { "Balance DG": "CO_ID", "Account Loan": "Product Type" };
+const pdfCols = cols => upToMinistry(cols)
+    .map(c => PDF_SWAP[c.label] ? cols.find(x => x.label === PDF_SWAP[c.label]) : c)
+    .filter(Boolean);
 
 // Data date, totals and the filters in use — under the title.
 function exportInfoLines(rows) {
@@ -2569,7 +2574,7 @@ function exportPdf() {
                 ...common,
                 filename: `${buildExportFilename().replace(/^Arrear_/, "Arrear_CIF_")}.pdf`,
                 title: `${EXPORT_TITLE} — CIF`,
-                cols: upToMinistry(cifExportCols()),
+                cols: pdfCols(cifExportCols()),
                 rows: applyCifSort(buildGroups(rows))
             });
         }
@@ -2577,7 +2582,7 @@ function exportPdf() {
             ...common,
             filename: `${buildExportFilename()}.pdf`,
             title: EXPORT_TITLE,
-            cols: upToMinistry(ldExportCols(rows)),
+            cols: pdfCols(ldExportCols(rows)),
             rows
         });
     });
