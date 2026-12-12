@@ -68,7 +68,10 @@
   const newSize = r => (renewFirst(r) ? renewFirst(r).loanSize || 0 : null);
   // Table columns: [sort key, type, i18n label, cell value for sorting, cell HTML]
   const COLS = [
-    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", (r, i) => `<span class="cr-rank">${i + 1}</span>${esc(r.name || r.nameEn || "—")}`],
+    // No (owner, 12/2026): its own column, like Daily Arrear — the row
+    // header (click / drag it: whole rows; phones: tap it to pick the row)
+    ["_no", "int", "completion.lc.colNo", () => 0, (r, i) => String(i + 1)],
+    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", r => esc(r.name || r.nameEn || "—")],
     ["key", "text", "completion.lc.colKey", r => r.key, r => esc(r.key)],
     ["co", "text", "completion.lc.co", r => r.coName || r.coId || "", r => esc(r.coName || r.coId || "—")],
     ["coResp", "text", "completion.lc.coResp", r => r.coRespName || "", r => esc(r.coRespName || "—")],
@@ -100,6 +103,7 @@
 
   function renderHead() {
     el.head.innerHTML = `<tr>${COLS.map(([key, type, label]) => {
+      if (key === "_no") return `<th class="cp-no">${esc(t(label))}</th>`;
       const on = sortState.key === key ? (sortState.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
       const num = type === "number" ? " cp-num" : "";
       return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(on + num).trim()}${key === "_name" ? " cr-name-col" : ""}">${esc(t(label))}</th>`;
@@ -111,7 +115,7 @@
     // every row (the ▾ column filters work on the rows in the table)
     shown = sortedRows(rows);
     el.body.innerHTML = shown.map((r, i) =>
-      `<tr data-i="${i}">${COLS.map(([key, type, , , html]) => `<td class="${type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
+      `<tr data-i="${i}">${COLS.map(([key, type, , , html]) => `<td class="${key === "_no" ? "cp-no lg-rh" : type === "number" ? "cp-num" : ""}${key === "_name" ? " cr-name-col" : ""}">${html(r, i)}</td>`).join("")}</tr>`).join("");
     if (grid) grid.reset();
     paintAdmin(0);
   }
@@ -333,7 +337,7 @@
   function pdfCols() {
     const cols = [{ label: "No", type: "int", align: "center", value: (r, i) => i + 1 }];
     COLS.forEach(([key, , label, val]) => {
-      if (hiddenCols.has(key)) return;
+      if (hiddenCols.has(key) || key === "_no") return;
       const o = PDF_COL[key] || {};
       cols.push({
         label: t(label), type: o.type || "text", align: o.align || "left", maxPx: o.maxPx,
@@ -529,7 +533,7 @@
   // The name column (with No) always shows. Excel keeps every column.
   const HIDE_KEY = "cp_hidden_cols";
   let hiddenCols = new Set();
-  try { const v = JSON.parse(localStorage.getItem(HIDE_KEY) || "[]"); if (Array.isArray(v)) hiddenCols = new Set(v.filter(k => COLS.some(c => c[0] === k && k !== "_name"))); } catch (e) { /* none */ }
+  try { const v = JSON.parse(localStorage.getItem(HIDE_KEY) || "[]"); if (Array.isArray(v)) hiddenCols = new Set(v.filter(k => COLS.some(c => c[0] === k && k !== "_name" && k !== "_no"))); } catch (e) { /* none */ }
   const colStyle = document.createElement("style");
   document.head.appendChild(colStyle);
   function applyHiddenCols() {
@@ -538,7 +542,7 @@
     if (grid) requestAnimationFrame(grid.layout);   // frozen columns move
   }
   function paintColsList() {
-    el.colsList.innerHTML = COLS.filter(c => c[0] !== "_name").map(([key, , label]) =>
+    el.colsList.innerHTML = COLS.filter(c => c[0] !== "_name" && c[0] !== "_no").map(([key, , label]) =>
       `<label class="cp-cols-item"><input type="checkbox" data-col="${key}"${hiddenCols.has(key) ? "" : " checked"}><span>${esc(t(label))}</span></label>`).join("");
     el.colsAll.hidden = !hiddenCols.size;
   }
@@ -584,10 +588,10 @@
       table: $("crTable"), body: el.body, head: el.head,
       colCount: COLS.length,
       colLabel: c => t(COLS[c][2]),
-      colKey: c => COLS[c][0],
+      colKey: c => (COLS[c][0] === "_no" ? "" : COLS[c][0]),   // No: no sort
       colHidden: c => hiddenCols.has(COLS[c][0]),
-      canHide: c => COLS[c][0] !== "_name",
-      text: (i, c) => (shown[i] ? cellValue(shown[i], c) : ""),
+      canHide: c => COLS[c][0] !== "_name" && COLS[c][0] !== "_no",
+      text: (i, c) => (COLS[c][0] === "_no" ? i + 1 : shown[i] ? cellValue(shown[i], c) : ""),
       sort: (key, dir) => { const col = COLS.find(c => c[0] === key); sortState = { key, type: col ? col[1] : "text", dir }; if (last) renderTable(last.rows); },
       hide: cols => { cols.forEach(c => hiddenCols.add(COLS[c][0])); applyHiddenCols(); if (!el.colsPop.hidden) paintColsList(); },
       hiddenCount: () => hiddenCols.size,
@@ -625,7 +629,7 @@
   const saveViews = list => { try { localStorage.setItem(VIEWS_KEY, JSON.stringify(list.slice(0, VIEWS_MAX))); } catch (e) { /* not kept */ } };
   const currentView = name => ({ name, at: Date.now(), hidden: [...hiddenCols], sort: { ...sortState }, grid: grid ? grid.snapshot() : null });
   function applyView(v) {
-    hiddenCols = new Set((v.hidden || []).filter(k => COLS.some(c => c[0] === k && k !== "_name")));
+    hiddenCols = new Set((v.hidden || []).filter(k => COLS.some(c => c[0] === k && k !== "_name" && k !== "_no")));
     applyHiddenCols();
     if (!el.colsPop.hidden) paintColsList();
     if (grid) grid.restore(v.grid || { headings: true, widths: {}, freeze: null });
@@ -643,7 +647,7 @@
       const sc = v.sort && COLS.find(c => c[0] === v.sort.key);
       if (sc) bits.push(`${t(sc[2])} ${v.sort.dir === 1 ? "▲" : "▼"}`);
       const f = v.grid && v.grid.freeze;
-      if (f && (f.cols !== 1 || f.rows)) bits.push("❄");
+      if (f && (f.cols !== (f.v ? 2 : 1) || f.rows)) bits.push("❄");
       return `<div class="cp-view-item"><button type="button" class="cp-view-apply" data-view="${i}"><b>${esc(v.name)}</b><small>${esc(bits.join(" · "))}</small></button>` +
         `<button type="button" class="cp-view-del" data-del="${i}" aria-label="${esc(t("completion.lc.views.delete"))}" title="${esc(t("completion.lc.views.delete"))}">✕</button></div>`;
     }).join("");

@@ -69,6 +69,7 @@ CMI18n.register({
   "completion.lc.tip.resetWidths": { km: "ដាក់ទទឹងជួរឈរដែលបានអូសប្តូរ ឱ្យត្រឡប់ដូចដើមវិញ (អូសគែមស្តាំនៃក្បាលជួរឈរ ដើម្បីប្តូរទទឹង)", en: "Put dragged column widths back (drag a header's right edge to change a width)" },
   "completion.lc.tip.freeze": { km: "ជួរខាងលើ និងជួរឈរខាងឆ្វេងក្រឡាដែលបានជ្រើស នៅនឹងកន្លែងពេលរំកិល", en: "Keep the rows above and columns left of the selected cell in view while scrolling" },
   "completion.lc.tip.unfreeze": { km: "ដកការបង្កក ដើម្បីរំកិលតារាងទាំងមូលវិញ", en: "Unfreeze so the whole table scrolls again" },
+  "completion.lc.grid.multiCopy": { km: "មិនអាចចម្លងការជ្រើសច្រើនកន្លែង ដែលមានជួរឈរ និងជួរខុសគ្នាបានទេ — ជ្រើសជួរឈរដូចគ្នា ឬជួរដូចគ្នា", en: "Can't copy several selections with different columns and rows — pick the same columns or the same rows" },
   "completion.lc.loadFailed": { km: "មិនអាចទាញទិន្នន័យបាន", en: "Could not load the data" },
   "completion.lc.more": { km: "បង្ហាញ {n} ជួរដំបូង — ប្រើ Filter ឬ Excel សម្រាប់ទាំងអស់", en: "Showing the first {n} — use the filters or Excel for all" },
   "completion.lc.colNo": { km: "ល.រ", en: "No." },
@@ -135,7 +136,7 @@ CMI18n.register({
   "completion.lc.tip.columns": { km: "ជ្រើសជួរឈរដែលត្រូវលាក់ ឬបង្ហាញ", en: "Choose which columns to hide or show" },
   "completion.lc.tip.fullscreen": { km: "បង្ហាញតែតារាងពេញអេក្រង់ (ចុច Esc ដើម្បីចេញ)", en: "Show only the table, full screen (Esc to leave)" },
   "completion.lc.tip.filters": { km: "បើកតម្រង (ខែ សាខា មន្ត្រី ចំណាត់ថ្នាក់)", en: "Open the filters (month, branch, officer, class)" },
-  "completion.lc.tip.delPicked": { km: "លុបកម្ចីដែលបានជ្រើសក្នុងតារាង (Admin) — ចុច ឬអូសលើលេខរៀង ដើម្បីជ្រើសជួរ", en: "Delete the loans selected in the table (admin) — click or drag the row numbers to select rows" },
+  "completion.lc.tip.delPicked": { km: "លុបកម្ចីដែលបានជ្រើសក្នុងតារាង (Admin) — ចុច ឬអូសលើលេខរៀង (No) ដើម្បីជ្រើសជួរ, Ctrl+ចុច ដើម្បីបន្ថែម", en: "Delete the loans selected in the table (admin) — click or drag the row numbers (No) to select rows, Ctrl+click to add more" },
   "completion.lc.tip.delMonth": { km: "លុបទិន្នន័យទាំងខែដែលបានជ្រើស (Admin)", en: "Delete all data of the picked month (admin)" },
   // Export PDF / Print (step 4, 12/2026) — same engine as Daily Arrear
   "completion.lc.exportPdf": { km: "នាំចេញ PDF", en: "Export PDF" },
