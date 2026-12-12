@@ -1872,12 +1872,6 @@ function applyArrearsViewMode() {
     document.getElementById("arrGroupCifBtn")?.classList.toggle("active", arrGroupMode === "cif");
 }
 
-// Print / Export PDF capture the table, so make sure it's
-// the one on screen (and up to date) first.
-function ensureTableView() {
-    setArrearsGroupMode("ld");
-}
-
 syncSortHeader("arrearsHeadRow", arrearsSortState);
 syncSortHeader("arrCifHeadRow", cifSortState);
 
@@ -2565,27 +2559,30 @@ function exportArrears() {
     });
 }
 
-function exportPdf() {
-    return runExport(exportL("កំពុងបង្កើតឯកសារ PDF...", "Creating the PDF file..."), onProgress => {
-        const rows = currentRows;
-        const common = { info: exportInfoLines(rows), footer: exportFooter(), onProgress };
-        if (arrGroupMode === "cif") {
-            return ArrExport.pdf({
-                ...common,
-                filename: `${buildExportFilename().replace(/^Arrear_/, "Arrear_CIF_")}.pdf`,
-                title: `${EXPORT_TITLE} — CIF`,
-                cols: pdfCols(cifExportCols()),
-                rows: applyCifSort(buildGroups(rows))
-            });
-        }
-        return ArrExport.pdf({
+// Export PDF and Print build the same document.
+function pdfJob(rows) {
+    const common = { info: exportInfoLines(rows), footer: exportFooter() };
+    if (arrGroupMode === "cif") {
+        return {
             ...common,
-            filename: `${buildExportFilename()}.pdf`,
-            title: EXPORT_TITLE,
-            cols: pdfCols(ldExportCols(rows)),
-            rows
-        });
-    });
+            filename: `${buildExportFilename().replace(/^Arrear_/, "Arrear_CIF_")}.pdf`,
+            title: `${EXPORT_TITLE} — CIF`,
+            cols: pdfCols(cifExportCols()),
+            rows: applyCifSort(buildGroups(rows))
+        };
+    }
+    return { ...common, filename: `${buildExportFilename()}.pdf`, title: EXPORT_TITLE, cols: pdfCols(ldExportCols(rows)), rows };
+}
+
+function exportPdf() {
+    return runExport(exportL("កំពុងបង្កើតឯកសារ PDF...", "Creating the PDF file..."),
+        onProgress => ArrExport.pdf({ ...pdfJob(currentRows), onProgress }));
+}
+
+// Print: the Export PDF document, sent to the print dialog.
+function printPdf() {
+    return runExport(exportL("កំពុងរៀបចំព្រីន...", "Preparing to print..."),
+        onProgress => ArrExport.pdf({ ...pdfJob(currentRows), onProgress, print: true }));
 }
 
 // Right-click → Export selection (arrears-grid.js): the rows of the
@@ -2633,11 +2630,7 @@ document.getElementById("btnExportPdf")?.addEventListener("click", exportPdf);
 
 window.addEventListener("afterprint", () => ldVirtual.restore());
 
-document.getElementById("btnPrint").addEventListener("click", () => {
-    ensureTableView();
-    ldVirtual.renderFirst(Math.max(RENDER_BATCH_SIZE, ldVirtual.e));
-    window.print();
-});
+document.getElementById("btnPrint").addEventListener("click", printPdf);
 
 // ========================================
 // NO REASON ARREAR SUMMARY

@@ -214,7 +214,7 @@ CMI18n.register({
   "arrears.ribbon.tip.work": { km: "មើល LD ដែលនៅខ្វះមូលហេតុយឺតយ៉ាវ ដើម្បីបំពេញ", en: "See the LDs still missing an arrears reason" },
   "arrears.ribbon.tip.excel": { km: "នាំចេញជួរដែលកំពុងបង្ហាញ (តាមតម្រង) ទៅជាឯកសារ Excel", en: "Export the rows shown (with filters) to an Excel file" },
   "arrears.ribbon.tip.pdf": { km: "នាំចេញជួរដែលកំពុងបង្ហាញ ទៅជាឯកសារ PDF", en: "Export the rows shown to a PDF file" },
-  "arrears.ribbon.tip.print": { km: "បោះពុម្ពតារាងដែលកំពុងបង្ហាញ", en: "Print the table shown" },
+  "arrears.ribbon.tip.print": { km: "បោះពុម្ពជួរដែលកំពុងបង្ហាញ ដូចឯកសារ PDF", en: "Print the rows shown, laid out like the PDF" },
   "arrears.ribbon.tip.chart": { km: "មើលគំនូសតាងសង្ខេបតាមទិន្នន័យដែលបានតម្រង", en: "See summary charts of the filtered data" },
   "arrears.ribbon.tip.columns": { km: "ជ្រើសជួរឈរដែលត្រូវលាក់ ឬបង្ហាញក្នុងតារាង", en: "Choose which columns to hide or show" },
   "arrears.ribbon.tip.views": { km: "រក្សាទុក ឬប្រើប្លង់តារាង (ជួរឈរ តម្រៀប ទទឹង) ម្តងទៀត", en: "Save or reuse a table layout (columns, sort, widths)" },
