@@ -1694,7 +1694,12 @@ statusBuild();   // computers and phones (lite)
     try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) {}
     if (!RB.some(t => t.id === st.tab)) st.tab = "home";
     st.min = st.min === true;
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tab: st.tab, min: st.min })); } catch (_) {} };
+    st.user = st.user === true;   // folded / unfolded by the person (^, double-click, Ctrl+F1)
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tab: st.tab, min: st.min, user: st.user })); } catch (_) {} };
+    // Until the person chooses, short windows (laptops) start folded so
+    // the table keeps its height.
+    const SHORT_H = 700;
+    const autoMin = () => { if (!st.user) st.min = window.innerHeight < SHORT_H; };
     let open = false;   // folded: the tab's commands shown over the table
     let ribbon = null, toolSlot = null, minBtn = null, searchSlot = null;
     const slots = [];   // [group's command box, group]
@@ -1761,9 +1766,9 @@ statusBuild();   // computers and phones (lite)
             paint();
         });
         tabs.addEventListener("dblclick", e => {
-            if (e.target.closest(".rb-tab")) setMin(!st.min);
+            if (e.target.closest(".rb-tab")) setMin(!st.min, true);
         });
-        minBtn.addEventListener("click", () => setMin(!st.min));
+        minBtn.addEventListener("click", () => setMin(!st.min, true));
         // folded: a command picked, a click outside or Esc closes it
         body.addEventListener("click", e => {
             if (st.min && open && e.target.closest("button, a")) { open = false; paint(); }
@@ -1775,7 +1780,8 @@ statusBuild();   // computers and phones (lite)
             if (e.key === "Escape" && st.min && open) { open = false; paint(); }
         });
     }
-    function setMin(v) {
+    function setMin(v, byUser) {
+        if (byUser) st.user = true;
         st.min = v;
         open = false;
         save();
@@ -1794,7 +1800,6 @@ statusBuild();   // computers and phones (lite)
         });
         ribbon.querySelectorAll(".rb-panel").forEach(p => { p.hidden = p.dataset.tab !== st.tab; });
         const k = st.min ? "arrears.ribbon.expand" : "arrears.ribbon.collapse";
-        minBtn.title = tr(k);
         minBtn.setAttribute("aria-label", tr(k));
         minBtn.setAttribute("aria-expanded", st.min ? "false" : "true");
     }
@@ -1813,6 +1818,7 @@ statusBuild();   // computers and phones (lite)
         document.body.classList.toggle("arr-tb-row", pc);
         document.body.classList.toggle("arr-tb-phone", phone);
         if (pc) {
+            autoMin();
             if (!ribbon) build();
             bar.insertBefore(ribbon, bar.firstChild);
             slots.forEach(([box, g]) => (g.els ? g.els() : g.ids.map($)).filter(Boolean).forEach(el => box.appendChild(el)));
@@ -1832,6 +1838,86 @@ statusBuild();   // computers and phones (lite)
         }
         window.dispatchEvent(new Event("resize"));   // arrears-scroll.js re-measures the bar
     }
+    // Ctrl+F1 folds / unfolds the ribbon (as in Excel)
+    document.addEventListener("keydown", e => {
+        if (e.key !== "F1" || !(e.ctrlKey || e.metaKey) || !ribbon || !ribbon.isConnected) return;
+        e.preventDefault();
+        setMin(!st.min, true);
+    });
+    // a window made shorter / taller: fold or unfold, until the person chooses
+    let rsz = 0;
+    window.addEventListener("resize", () => {
+        clearTimeout(rsz);
+        rsz = setTimeout(() => {
+            if (!ribbon || !ribbon.isConnected || st.user) return;
+            const was = st.min;
+            autoMin();
+            if (st.min !== was) { open = false; paint(); window.dispatchEvent(new Event("resize")); }
+        }, 150);
+    });
+
+    // ---------- ScreenTips (Excel-style tooltips on the ribbon) ----------
+    // Name, one line on what it does, and the shortcut where there is one.
+    const TIP = {
+        btnArrBlocking: "arrears.ribbon.tip.blocking", btnNoReasonSummary: "arrears.ribbon.tip.work",
+        btnExport: "arrears.ribbon.tip.excel", btnExportPdf: "arrears.ribbon.tip.pdf", btnPrint: "arrears.ribbon.tip.print",
+        btnArrChart: "arrears.ribbon.tip.chart", btnColumns: "arrears.ribbon.tip.columns", btnViews: "arrears.ribbon.tip.views",
+        btnHeadings: "arrears.ribbon.tip.headings", btnResetWidths: "arrears.ribbon.tip.resetWidths",
+        btnFreeze: "arrears.ribbon.tip.freeze", btnUnfreeze: "arrears.ribbon.tip.unfreeze",
+        btnFilters: "arrears.ribbon.tip.filters", btnRefresh: "arrears.ribbon.tip.refresh", btnFullscreen: "arrears.ribbon.tip.fullscreen",
+    };
+    const tip = document.createElement("div");
+    tip.className = "rb-tip";
+    tip.setAttribute("role", "tooltip");
+    tip.hidden = true;
+    document.body.appendChild(tip);
+    let tipTimer = 0, tipFor = null;
+    const tipTarget = el => {
+        const b = el && el.closest && el.closest("#arrRibbon button, #arrRibbon a");
+        if (!b || b.classList.contains("rb-tab")) return null;
+        return (TIP[b.id] || b === minBtn) ? b : null;
+    };
+    function hideTip() {
+        clearTimeout(tipTimer); tipTimer = 0; tipFor = null;
+        tip.hidden = true;
+    }
+    function showTip(b) {
+        const label = b === minBtn ? b.getAttribute("aria-label")
+            : ([...b.querySelectorAll(".rb-short, span[data-i18n]:not(.rb-long), span[data-arx-t]")].find(x => x.offsetWidth)?.textContent
+                || b.getAttribute("aria-label") || b.dataset.rbTitle || b.textContent).trim();
+        const desc = b === minBtn ? "" : tr(TIP[b.id]);
+        const key = b === minBtn ? "Ctrl+F1" : "";
+        tip.innerHTML = "";
+        const nm = document.createElement("b");
+        nm.textContent = label;
+        tip.appendChild(nm);
+        if (desc) { const d = document.createElement("div"); d.className = "rb-tip-desc"; d.textContent = desc; tip.appendChild(d); }
+        if (key) { const k = document.createElement("kbd"); k.textContent = key; tip.appendChild(k); }
+        tip.hidden = false;
+        const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+        const x = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+        const y = r.bottom + 6 + h > window.innerHeight ? r.top - h - 6 : r.bottom + 6;
+        tip.style.left = x + "px";
+        tip.style.top = y + "px";
+    }
+    document.addEventListener("mouseover", e => {
+        const b = tipTarget(e.target);
+        if (b === tipFor) return;
+        hideTip();
+        if (!b) return;
+        tipFor = b;
+        // the browser's own tooltip would show on top of ours
+        if (b.title) { b.dataset.rbTitle = b.title; b.removeAttribute("title"); }
+        tipTimer = setTimeout(() => { if (tipFor === b) showTip(b); }, 500);
+    });
+    ["mousedown", "scroll", "wheel"].forEach(ev => document.addEventListener(ev, hideTip, true));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
+    // back home (phone / narrow window): give the titles back
+    function restoreTitles() {
+        hideTip();
+        document.querySelectorAll("[data-rb-title]").forEach(b => { b.title = b.dataset.rbTitle; delete b.dataset.rbTitle; });
+    }
+    wide.addEventListener?.("change", () => { if (!wide.matches) restoreTitles(); });
     place();
     wide.addEventListener?.("change", place);
 })();
