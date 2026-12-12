@@ -133,7 +133,7 @@ let selectedRow = null;  // the loan last opened in Work to complete (highlighte
 // ========================================
 // COLUMN SORT
 // Every column header cycles through 3 states: ascending -> descending
-// -> default (the filtered-but-unsorted order, i.e. allRows' own order)
+// -> default (Day lowest first, then largest OS — ldDefaultCompare)
 // -> ascending again. arrearsUnsortedRows is never reordered — sorting
 // always derives a fresh copy from it — so "default" has an intact
 // original order to go back to, and every other consumer (record
@@ -208,9 +208,23 @@ function arrearsCompareForSort(a, b, type) {
     return sa < sb ? -1 : sa > sb ? 1 : 0;
 }
 
+// No sort chosen: Day lowest first (blank Day last), then the largest
+// OS (USD); the sheet's order breaks any tie (stable sort).
+function ldDefaultCompare(a, b) {
+    const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
+    const da = num(a.day), db = num(b.day);
+    if (da !== db) {
+        if (da === null) return 1;
+        if (db === null) return -1;
+        return da - db;
+    }
+    const oa = num(a.osUsd) ?? -Infinity, ob = num(b.osUsd) ?? -Infinity;
+    return oa === ob ? 0 : ob > oa ? 1 : -1;
+}
+
 function applyArrearsSort(rows) {
     const levels = sortLevels(arrearsSortState);
-    if (!levels.length) return rows.slice();
+    if (!levels.length) return rows.slice().sort(ldDefaultCompare);
     return rows.slice().sort((a, b) => {
         for (const { key, type, dir } of levels) {
             const d = arrearsCompareForSort(a[key], b[key], type);
