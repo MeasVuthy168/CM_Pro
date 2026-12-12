@@ -535,6 +535,7 @@
   function applyHiddenCols() {
     colStyle.textContent = COLS.map((c, i) => (hiddenCols.has(c[0]) ? `#crTable tr > :nth-child(${i + 1}){display:none}` : "")).join("\n");
     try { localStorage.setItem(HIDE_KEY, JSON.stringify([...hiddenCols])); } catch (e) { /* not kept */ }
+    if (grid) requestAnimationFrame(grid.layout);   // frozen columns move
   }
   function paintColsList() {
     el.colsList.innerHTML = COLS.filter(c => c[0] !== "_name").map(([key, , label]) =>
@@ -591,6 +592,8 @@
       hide: cols => { cols.forEach(c => hiddenCols.add(COLS[c][0])); applyHiddenCols(); if (!el.colsPop.hidden) paintColsList(); },
       hiddenCount: () => hiddenCols.size,
       showAll: () => { hiddenCols.clear(); applyHiddenCols(); if (!el.colsPop.hidden) paintColsList(); },
+      wrap: el.wrap,
+      onLayout: paintViewBtns,
       exportRows: idx => exportExcel(idx.map(i => shown[i]).filter(Boolean)),
       canDelete: isAdmin,
       deleteRows,
@@ -598,6 +601,86 @@
       t, toast,
     });
   }
+
+  // ---- View tab (computers, owner 12/2026): Headings, Reset widths,
+  // Freeze / Unfreeze Panes (lc-grid.js), Saved views ----
+  function paintViewBtns(st) {
+    const h = $("cpRbHeadings"), u = $("cpRbUnfreeze");
+    if (h) h.setAttribute("aria-pressed", String(!!(st ? st.headings : grid && grid.headings)));
+    if (u) u.hidden = !(st ? st.frozen : grid && grid.frozen);
+  }
+  if (grid) {
+    grid.layout();
+    paintViewBtns();
+    $("cpRbHeadings").addEventListener("click", () => grid.setHeadings(!grid.headings));
+    $("cpRbResetWidths").addEventListener("click", () => grid.resetWidths());
+    $("cpRbFreeze").addEventListener("click", () => grid.freezeHere());
+    $("cpRbUnfreeze").addEventListener("click", () => grid.unfreeze());
+  }
+  // Saved views: hidden columns, sort, widths, frozen panes, Headings —
+  // on this device ("cp_views"), newest first.
+  const VIEWS_KEY = "cp_views", VIEWS_MAX = 20;
+  const DEFAULT_SORT_VIEW = { key: "completedOn", type: "date", dir: -1 };
+  const loadViews = () => { try { const v = JSON.parse(localStorage.getItem(VIEWS_KEY) || "[]"); return Array.isArray(v) ? v.filter(x => x && typeof x.name === "string") : []; } catch (e) { return []; } };
+  const saveViews = list => { try { localStorage.setItem(VIEWS_KEY, JSON.stringify(list.slice(0, VIEWS_MAX))); } catch (e) { /* not kept */ } };
+  const currentView = name => ({ name, at: Date.now(), hidden: [...hiddenCols], sort: { ...sortState }, grid: grid ? grid.snapshot() : null });
+  function applyView(v) {
+    hiddenCols = new Set((v.hidden || []).filter(k => COLS.some(c => c[0] === k && k !== "_name")));
+    applyHiddenCols();
+    if (!el.colsPop.hidden) paintColsList();
+    if (grid) grid.restore(v.grid || { headings: true, widths: {}, freeze: null });
+    const col = v.sort && COLS.find(c => c[0] === v.sort.key);
+    sortState = col ? { key: col[0], type: col[1], dir: v.sort.dir === 1 ? 1 : -1 } : { ...DEFAULT_SORT_VIEW };
+    if (last) renderTable(last.rows);
+  }
+  const vDim = $("cpViewsDim"), vSheet = $("cpViewsSheet"), vList = $("cpViewsList");
+  function renderViews() {
+    const views = loadViews();
+    if (!views.length) { vList.innerHTML = `<div class="cp-views-empty">${esc(t("completion.lc.views.empty"))}</div>`; return; }
+    vList.innerHTML = views.map((v, i) => {
+      const bits = [];
+      if (v.hidden && v.hidden.length) bits.push(t("completion.lc.views.hiddenN", { n: v.hidden.length }));
+      const sc = v.sort && COLS.find(c => c[0] === v.sort.key);
+      if (sc) bits.push(`${t(sc[2])} ${v.sort.dir === 1 ? "▲" : "▼"}`);
+      const f = v.grid && v.grid.freeze;
+      if (f && (f.cols !== 1 || f.rows)) bits.push("❄");
+      return `<div class="cp-view-item"><button type="button" class="cp-view-apply" data-view="${i}"><b>${esc(v.name)}</b><small>${esc(bits.join(" · "))}</small></button>` +
+        `<button type="button" class="cp-view-del" data-del="${i}" aria-label="${esc(t("completion.lc.views.delete"))}" title="${esc(t("completion.lc.views.delete"))}">✕</button></div>`;
+    }).join("");
+  }
+  function openViews() { renderViews(); vDim.hidden = vSheet.hidden = false; document.body.classList.add("cp-fsheet-open"); setTimeout(() => $("cpViewName").focus(), 50); }
+  function closeViews() { vDim.hidden = vSheet.hidden = true; document.body.classList.remove("cp-fsheet-open"); }
+  $("cpRbViews").addEventListener("click", openViews);
+  $("cpViewsClose").addEventListener("click", closeViews);
+  vDim.addEventListener("click", closeViews);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !vSheet.hidden) closeViews(); });
+  $("cpViewForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const input = $("cpViewName");
+    const name = input.value.trim().slice(0, 40);
+    if (!name) return;
+    const views = loadViews().filter(v => v.name !== name);   // the same name: replaced, to the top
+    views.unshift(currentView(name));
+    saveViews(views);
+    input.value = "";
+    renderViews();
+    toast(t("completion.lc.views.saved", { name }), "success");
+  });
+  vList.addEventListener("click", e => {
+    const del = e.target.closest("[data-del]");
+    if (del) { const views = loadViews(); views.splice(Number(del.dataset.del), 1); saveViews(views); renderViews(); return; }
+    const b = e.target.closest("[data-view]");
+    const v = b && loadViews()[Number(b.dataset.view)];
+    if (!v) return;
+    closeViews();
+    applyView(v);
+    toast(t("completion.lc.views.applied", { name: v.name }), "success");
+  });
+  $("cpViewDefault").addEventListener("click", () => {
+    closeViews();
+    applyView({ hidden: [], sort: null, grid: { headings: true, widths: {}, freeze: null } });
+    toast(t("completion.lc.views.applied", { name: t("completion.lc.views.default") }), "success");
+  });
 
   // ---- Fullscreen: only the toolbar, the table and the status bar.
   function setFullscreen(on) {
@@ -665,6 +748,10 @@
     cpColsBtn: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="8" y="3.5" width="4" height="13" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M2.5 7.5h15M2.5 11.5h15" stroke="currentColor" opacity=".55"/><path d="M11.5 16.2c1.3-2 2.6-3 4-3s2.7 1 4 3c-1.3 2-2.6 3-4 3s-2.7-1-4-3z" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.2"/><circle cx="15.5" cy="16.2" r="1.2" fill="var(--rb-xl-blue)"/>',
     cpFsBtn: '<path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
     btnDelPicked: '<rect x="2.5" y="3.5" width="11" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 7.5l1.5 1.5 3-3M5 12.5h6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/><path d="M12 9.5h6M13 9.5v7.5h4V9.5M14.5 8h1" fill="none" stroke="#D93025" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    cpRbViews: '<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="3.5" width="15" height="3.5" rx="1" fill="var(--rb-xl-blue)"/><path d="M2.5 10.5h15M2.5 13.5h15M7.5 7v9.5M12.5 7v9.5" stroke="currentColor" opacity=".55"/>',
+    cpRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    cpRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+    cpRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
     btnDelMonth: '<rect x="2.5" y="4" width="12" height="12" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M6 2.5v3M11 2.5v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M12 10.5h6M13 10.5v7h4v-7M14.5 9h1" fill="none" stroke="#D93025" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   };
   Object.entries(XL).forEach(([id, svg]) => {
@@ -687,7 +774,8 @@
         ] },
         { id: "admin", key: "ribbon.admin", show: () => isAdmin, groups: [{ key: "ribbon.gDelete", els: () => [el.delPicked, el.delMonth] }] },
         { id: "view", key: "ribbon.view", groups: [
-          { key: "ribbon.gShow", els: () => [el.colsBtn] },
+          { key: "ribbon.gShow", els: () => [el.colsBtn, $("cpRbViews"), grid && $("cpRbHeadings")] },
+          { key: "completion.lc.grid.gGrid", els: () => (grid ? [$("cpRbResetWidths"), $("cpRbFreeze"), $("cpRbUnfreeze")] : []) },
           { key: "ribbon.gWindow", els: () => [el.fsBtn] },
         ] },
       ],
@@ -696,6 +784,8 @@
         btnExport: "completion.lc.tip.excel", btnExportPdf: "completion.lc.tip.pdf", btnPrint: "completion.lc.tip.print", cpRbFind: "completion.lc.tip.find", cpRbClearFilters: "completion.lc.tip.clearFilters",
         cpRbClearSort: "completion.lc.tip.clearSort", cpRefresh: "completion.lc.tip.refresh", cpColsBtn: "completion.lc.tip.columns",
         cpFsBtn: "completion.lc.tip.fullscreen", cpFilterBtn: "completion.lc.tip.filters", btnDelPicked: "completion.lc.tip.delPicked", btnDelMonth: "completion.lc.tip.delMonth",
+        cpRbViews: "completion.lc.tip.views", cpRbHeadings: "completion.lc.tip.headings", cpRbResetWidths: "completion.lc.tip.resetWidths",
+        cpRbFreeze: "completion.lc.tip.freeze", cpRbUnfreeze: "completion.lc.tip.unfreeze",
       },
       onPlace: () => { el.menu.classList.remove("show"); requestAnimationFrame(fitTable); },
     });

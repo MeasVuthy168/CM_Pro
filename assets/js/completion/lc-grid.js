@@ -25,7 +25,18 @@
 //     canDelete, deleteRows(rows) admin
 //     onChange(n),                after each change: n = rows picked
 //     t(key, vars), toast(msg, type)
-//   })  →  { reset(), rows() }
+//     wrap,                       the scrolling box (Freeze Panes)
+//     onLayout(state)             Headings / widths / freeze changed
+//   })  →  { reset(), refresh(), rows(), layout(), setHeadings(on),
+//            resetWidths(), freezeHere(), unfreeze(), snapshot(), restore(v) }
+//
+// Computers also get (step 3, owner 12/2026), like Daily Arrear's View tab:
+//   Headings      letters A, B, C… over the columns, the row numbers as a
+//                 grey gutter (on by default, kept per device)
+//   widths        drag a column header's right edge (double-click: auto);
+//                 Reset widths puts them back
+//   Freeze Panes  the rows above and the columns left of the active cell
+//                 stay in view; Unfreeze = the name column only
 // =========================================================
 (function () {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -86,7 +97,7 @@
       }
       const R = rect();
       if (R) {
-        const ths = head.rows[0] ? head.rows[0].cells : [];
+        const ths = head.rows[head.rows.length - 1] ? head.rows[head.rows.length - 1].cells : [];
         for (let c = R.c0; c <= R.c1; c++) if (visible(c)) mark(ths[c], "lg-colhd");
         for (let p = R.p0; p <= R.p1; p++) {
           const tr = R.list[p];
@@ -114,12 +125,12 @@
       const td = tr && tr.cells[act.c];
       if (td) td.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    function go(i, c, extend) {
+    function go(i, c, extend, noScroll) {
       if (!extend) anc = null;
       else if (!anc) anc = act;
       act = { i, c };
       paint();
-      show();
+      if (!noScroll) show();   // a right-click: no scroll (it would close the menu)
     }
     function clear() {
       act = anc = null;
@@ -145,7 +156,7 @@
         // right-click inside the range keeps it; outside moves the cell
         const R = rect();
         const p = R ? posOf(R.list, hit.i) : -1;
-        if (!(R && p >= R.p0 && p <= R.p1 && hit.c >= R.c0 && hit.c <= R.c1)) { tapped.clear(); go(hit.i, hit.c, false); }
+        if (!(R && p >= R.p0 && p <= R.p1 && hit.c >= R.c0 && hit.c <= R.c1)) { tapped.clear(); go(hit.i, hit.c, false, true); }
         return;
       }
       if (e.button !== 0) return;
@@ -290,6 +301,11 @@
       const n = picked().length;
       sep();
       add("exportSel", t("completion.lc.grid.exportSel", { n: n.toLocaleString() }), "⤓", "", !n);
+      if (fine) {
+        sep();
+        add("freeze", t("completion.lc.grid.freeze"), "❄");
+        if (!isDefaultFreeze()) add("unfreeze", t("completion.lc.grid.unfreeze"), "☀");
+      }
       if (cfg.canDelete) {
         sep();
         add("delete", t("completion.lc.grid.delete", { n: n.toLocaleString() }), "🗑", "", !n, true);
@@ -302,7 +318,9 @@
       while (html.includes(SEP + SEP)) html = html.replace(SEP + SEP, SEP);
       menu.innerHTML = html;
     }
+    let openedAt = 0;
     function openMenu(x, y) {
+      openedAt = Date.now();
       buildMenu();
       menu.hidden = false;
       const w = menu.offsetWidth, h = menu.offsetHeight;
@@ -329,6 +347,8 @@
       else if (id === "showAll") { cfg.showAll(); paint(); }
       else if (id === "exportSel") cfg.exportRows(rows);
       else if (id === "delete") cfg.deleteRows(rows);
+      else if (id === "freeze") freezeHere();
+      else if (id === "unfreeze") unfreeze();
     });
     menu.addEventListener("keydown", e => {
       const btns = [...menu.querySelectorAll("button:not([disabled])")];
@@ -338,14 +358,197 @@
       else if (e.key === "ArrowUp") { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length]?.focus(); }
     });
     document.addEventListener("pointerdown", e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
-    window.addEventListener("scroll", () => { if (!menu.hidden) menu.hidden = true; }, true);
+    // a scroll closes it (not the one still settling as it opened)
+    window.addEventListener("scroll", () => { if (!menu.hidden && Date.now() - openedAt > 150) menu.hidden = true; }, true);
     window.addEventListener("resize", () => { if (!menu.hidden) menu.hidden = true; });
+
+    // ---------- Headings, column widths, Freeze Panes (computers) ----------
+    const HKEY = "cp_grid_headings", WKEY = "cp_col_widths", FKEY = "cp_grid_freeze";
+    const FREEZE0 = { cols: 1, rows: 0 };   // the name column, as the page's CSS has it
+    const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
+    const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    let headings = fine && load(HKEY, true) !== false;
+    let widths = load(WKEY, {});
+    if (!widths || typeof widths !== "object") widths = {};
+    let freeze = load(FKEY, FREEZE0);
+    if (!freeze || !(freeze.cols >= 1) || !(freeze.rows >= 0)) freeze = { ...FREEZE0 };
+    const isDefaultFreeze = () => freeze.cols === FREEZE0.cols && !freeze.rows;
+    const wStyle = document.createElement("style");
+    const fStyle = document.createElement("style");
+    document.head.append(wStyle, fStyle);
+    const letter = c => { let s = ""; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+    const headRow = () => head.rows[head.rows.length - 1];
+    const notify = () => { if (cfg.onLayout) cfg.onLayout({ headings, freeze: { ...freeze }, frozen: !isDefaultFreeze(), widths: { ...widths } }); };
+
+    function paintHeadings() {
+      table.classList.toggle("lg-headings", headings);
+      const ths = headRow() ? headRow().cells : [];
+      [...ths].forEach((th, c) => { th.dataset.letter = letter(c); });
+    }
+    function paintWidths() {
+      wStyle.textContent = Object.entries(widths).map(([key, w]) => {
+        let c = -1;
+        for (let x = 0; x < cfg.colCount; x++) if (cfg.colKey(x) === key) c = x;
+        return c < 0 ? "" : `#${table.id} tr > :nth-child(${c + 1}){width:${w}px;min-width:${w}px;max-width:${w}px;overflow:hidden;text-overflow:ellipsis}`;
+      }).join("\n");
+    }
+    // Freeze Panes: sticky cells, measured from the table as it is now
+    function paintFreeze() {
+      if (!fine) { fStyle.textContent = ""; return; }
+      const T = `#${table.id}`;
+      const ths = headRow() ? [...headRow().cells] : [];
+      const BG = "var(--cr-card-bg, #fff)";
+      const out = [`${T} thead th{z-index:5}`];
+      // columns: left offsets of the shown ones
+      let left = 0, lastC = -1;
+      for (let c = 0; c < Math.min(freeze.cols, cfg.colCount); c++) {
+        if (!visible(c) || !ths[c]) continue;
+        const n = c + 1;
+        out.push(`${T} tr > :nth-child(${n}){position:sticky;left:${left}px}`,
+          `${T} tbody td:nth-child(${n}){z-index:3;background-color:${BG}}`,
+          `${T} tbody tr:nth-child(even) td:nth-child(${n}){box-shadow:inset 0 0 0 999px rgba(26,46,87,.035)}`,
+          `${T} tbody tr:hover td:nth-child(${n}){box-shadow:inset 0 0 0 999px rgba(212,175,55,.10)}`,
+          `${T} thead th:nth-child(${n}){z-index:6}`);
+        left += ths[c].getBoundingClientRect().width;
+        lastC = n;
+      }
+      if (lastC > 0) out.push(`${T} tr > :nth-child(${lastC}){box-shadow:2px 0 0 var(--cr-border)}`,
+        `${T} tbody tr:nth-child(even) td:nth-child(${lastC}){box-shadow:inset 0 0 0 999px rgba(26,46,87,.035),2px 0 0 var(--cr-border)}`,
+        `${T} tbody tr:hover td:nth-child(${lastC}){box-shadow:inset 0 0 0 999px rgba(212,175,55,.10),2px 0 0 var(--cr-border)}`);
+      // rows: the first ones shown, under the header
+      if (freeze.rows) {
+        let top = headRow() ? headRow().getBoundingClientRect().height : 0;
+        const list = rowsShown().slice(0, freeze.rows);
+        list.forEach((tr, k) => {
+          const sel = `${T} tbody tr[data-i="${tr.dataset.i}"]`;
+          const lastRow = k === list.length - 1;
+          out.push(`${sel} > td{position:sticky;top:${top}px;z-index:2;background-color:${BG}}`,
+            `${sel} > td:nth-child(-n+${Math.max(lastC, 0)}){z-index:4}`);
+          if (lastRow) out.push(`${sel} > td{border-bottom:2px solid #9AA6BC}`);
+          top += tr.getBoundingClientRect().height;
+        });
+      }
+      fStyle.textContent = out.join("\n");
+    }
+    function layout() { paintHeadings(); paintWidths(); paintFreeze(); }
+    function setHeadings(on) {
+      headings = !!on && fine;
+      store(HKEY, headings);
+      paintHeadings();
+      requestAnimationFrame(paintFreeze);   // the header's height changed
+      notify();
+    }
+    function resetWidths() { widths = {}; store(WKEY, widths); paintWidths(); requestAnimationFrame(paintFreeze); notify(); }
+    function setFreeze(f, save) {
+      freeze = { cols: Math.max(1, f.cols | 0), rows: Math.max(0, f.rows | 0) };
+      if (save) store(FKEY, freeze);
+      paintFreeze();
+      notify();
+    }
+    function freezeHere() {
+      if (!act) { cfg.toast(t("completion.lc.grid.freezePick"), "warning"); return; }
+      const list = rowsShown();
+      const rows = Math.max(0, posOf(list, act.i));
+      const cols = Math.max(1, act.c);
+      const ths = headRow() ? [...headRow().cells] : [];
+      let w = 0, h = 0;
+      for (let c = 0; c < cols; c++) if (visible(c) && ths[c]) w += ths[c].getBoundingClientRect().width;
+      for (let p = 0; p < rows; p++) h += list[p].getBoundingClientRect().height;
+      const box = cfg.wrap || table.parentElement;
+      const headH = headRow() ? headRow().getBoundingClientRect().height : 0;
+      if (w > box.clientWidth * 0.7 || h > (box.clientHeight - headH) * 0.6) { cfg.toast(t("completion.lc.grid.freezeTooBig"), "warning"); return; }
+      setFreeze({ cols, rows }, true);
+      cfg.toast(t("completion.lc.grid.frozen", { rows, cols }), "success");
+    }
+    const unfreeze = () => setFreeze(FREEZE0, true);
+
+    // drag a header's right edge to resize; double-click it: auto
+    const EDGE = 6, MIN_W = 40;
+    let rz = null, eatClick = false;
+    const edgeCol = e => {
+      const th = e.target.closest && e.target.closest("th");
+      if (!th || th.parentElement !== headRow()) return -1;
+      const r = th.getBoundingClientRect();
+      return e.clientX >= r.right - EDGE ? th.cellIndex : -1;
+    };
+    head.addEventListener("pointermove", e => {
+      if (!fine || rz || e.pointerType !== "mouse") return;
+      const c = edgeCol(e);
+      head.style.cursor = c >= 0 ? "col-resize" : "";
+    });
+    head.addEventListener("pointerleave", () => { if (!rz) head.style.cursor = ""; });
+    head.addEventListener("pointerdown", e => {
+      if (!fine || e.pointerType !== "mouse" || e.button !== 0) return;
+      const c = edgeCol(e);
+      if (c < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      rz = { c, x0: e.clientX, w0: headRow().cells[c].getBoundingClientRect().width, key: cfg.colKey(c) };
+      document.body.style.cursor = "col-resize";
+    }, true);
+    document.addEventListener("pointermove", e => {
+      if (!rz) return;
+      widths[rz.key] = Math.max(MIN_W, Math.round(rz.w0 + e.clientX - rz.x0));
+      paintWidths();
+    });
+    document.addEventListener("pointerup", () => {
+      if (!rz) return;
+      const moved = widths[rz.key] != null && Math.abs(widths[rz.key] - rz.w0) > 1;
+      if (!moved) delete widths[rz.key];
+      store(WKEY, widths);
+      rz = null;
+      eatClick = true;   // not a sort
+      setTimeout(() => { eatClick = false; }, 0);
+      document.body.style.cursor = "";
+      paintWidths();
+      paintFreeze();
+      notify();
+    });
+    head.addEventListener("click", e => { if (eatClick || (fine && e.pointerType === "mouse" && edgeCol(e) >= 0)) { e.stopPropagation(); e.preventDefault(); eatClick = false; } }, true);
+    head.addEventListener("dblclick", e => {
+      const c = edgeCol(e);
+      if (c < 0) return;
+      e.stopPropagation();
+      delete widths[cfg.colKey(c)];
+      store(WKEY, widths);
+      paintWidths();
+      paintFreeze();
+      notify();
+    }, true);
+
+    // rows filtered by the ▾ column filters: the frozen rows / range change
+    let lraf = 0;
+    new MutationObserver(ms => {
+      if (!ms.some(m => m.target.tagName === "TR")) return;
+      if (!lraf) lraf = requestAnimationFrame(() => { lraf = 0; paintFreeze(); paint(); });
+    }).observe(body, { attributes: true, attributeFilter: ["class"], subtree: true });
+    window.addEventListener("resize", () => requestAnimationFrame(paintFreeze));
 
     return {
       // new rows / order / filters: the selection goes
-      reset() { act = anc = null; tapped.clear(); painted = []; if (cfg.onChange) cfg.onChange(0); },
+      reset() { act = anc = null; tapped.clear(); painted = []; if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
       refresh: paint,
       rows: picked,
+      layout,
+      setHeadings,
+      get headings() { return headings; },
+      get frozen() { return !isDefaultFreeze(); },
+      resetWidths,
+      freezeHere,
+      unfreeze,
+      snapshot: () => ({ headings, widths: { ...widths }, freeze: { ...freeze } }),
+      restore(v) {
+        if (!v) return;
+        headings = fine && v.headings !== false;
+        store(HKEY, headings);
+        widths = v.widths && typeof v.widths === "object" ? { ...v.widths } : {};
+        store(WKEY, widths);
+        freeze = v.freeze && v.freeze.cols >= 1 ? { cols: v.freeze.cols, rows: v.freeze.rows || 0 } : { ...FREEZE0 };
+        store(FKEY, freeze);
+        paintHeadings(); paintWidths();
+        requestAnimationFrame(paintFreeze);
+        notify();
+      },
     };
   }
 

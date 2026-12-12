@@ -82,6 +82,11 @@
 <button type="button" id="cpRbFind"><span data-i18n="ribbon.find">Find</span></button>
 <button type="button" id="cpRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
 <button type="button" id="cpRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
+<button type="button" id="cpRbViews"><span data-i18n="completion.lc.views.menu">Saved views</span></button>
+<button type="button" id="cpRbHeadings" aria-pressed="true"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="completion.lc.grid.headingsShort">Headings</span></button>
+<button type="button" id="cpRbResetWidths"><span data-i18n="completion.lc.grid.resetWidths">Reset widths</span></button>
+<button type="button" id="cpRbFreeze"><span data-i18n="completion.lc.grid.freezeShort">Freeze Panes</span></button>
+<button type="button" id="cpRbUnfreeze" hidden><span data-i18n="completion.lc.grid.unfreezeShort">Unfreeze Panes</span></button>
 </div>
 <div class="cp-chips" id="cpChips">
 <div class="cp-chip-list" id="cpChipList"></div>
@@ -96,6 +101,22 @@
 <div class="cp-list" id="cpList"></div>
 </div>
 
+</div>
+
+<!-- Saved views (computers: View tab) -->
+<div class="cp-fsheet-dim" id="cpViewsDim" hidden></div>
+<div class="cp-fsheet" id="cpViewsSheet" role="dialog" aria-modal="true" aria-labelledby="cpViewsTitle" hidden>
+<div class="cp-fsheet-grab" aria-hidden="true"></div>
+<div class="cp-fsheet-head"><span id="cpViewsTitle" data-i18n="completion.lc.views.menu">Saved views</span><button type="button" id="cpViewsClose" class="cp-fsheet-x" aria-label="Close">✕</button></div>
+<div class="cp-fsheet-body">
+<p class="cp-note" data-i18n="completion.lc.views.hint"></p>
+<form class="cp-view-save" id="cpViewForm" autocomplete="off">
+<input type="text" id="cpViewName" maxlength="40" required data-i18n-placeholder="completion.lc.views.namePh" placeholder="View name">
+<button type="submit" data-i18n="completion.lc.views.save">Save</button>
+</form>
+<div id="cpViewsList" class="cp-views-list"></div>
+</div>
+<div class="cp-fsheet-foot cp-views-foot"><button type="button" id="cpViewDefault" class="cp-view-default" data-i18n="completion.lc.views.default">Default layout</button></div>
 </div>
 
 <!-- Filter sheet -->
