@@ -1475,8 +1475,16 @@ function buildGroups(rows) {
 
     const groups = [...map.values()];
     groups.forEach(g => { g.totalLd = totals.get(g.key) || g.rows.length; });
-    // Highest risk first: latest days late, then largest OS.
-    groups.sort((a, b) => ((b.maxDay ?? -1) - (a.maxDay ?? -1)) || (b.osUsd - a.osUsd));
+    // No sort chosen: the customer's Day lowest first (no Day last),
+    // then the largest OS — like the LD table's default.
+    groups.sort((a, b) => {
+        if (a.maxDay !== b.maxDay) {
+            if (a.maxDay === null) return 1;
+            if (b.maxDay === null) return -1;
+            return a.maxDay - b.maxDay;
+        }
+        return b.osUsd - a.osUsd;
+    });
     return groups;
 }
 
