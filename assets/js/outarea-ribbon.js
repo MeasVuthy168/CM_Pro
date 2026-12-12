@@ -46,6 +46,7 @@
     },
     t, toast: (msg, type) => { if (window.CMToast && CMToast.show) CMToast.show({ type: type || "info", title: msg, message: "", duration: 3000 }); },
   });
+  window.oaViews = views;   // also the ⋮ menu on phones (outarea.js)
   if (views) $("oaRbViews").addEventListener("click", views.open);
   else $("oaRbViews").hidden = true;
 
