@@ -186,7 +186,7 @@
       lastType = e.pointerType;
       if (e.pointerType !== "mouse") {
         if (!touch) return;
-        // phones: hold a row = pick it and open the menu (taps: below)
+        // phones: hold a row = pick it (taps: below)
         clearTimeout(lp && lp.timer);
         const x = e.clientX, y = e.clientY;
         lp = { x, y, timer: setTimeout(() => { lp = null; longPress(hit, x, y); }, LONG_MS) };
@@ -228,9 +228,9 @@
     document.addEventListener("pointerup", () => { if (drag) { drag = null; table.classList.remove("lg-dragging"); } });
 
     // ---------- touch (phones / tablets) ----------
-    // Hold a row (owner, 12/2026): it is picked and the menu opens (Copy,
-    // Sort, Hide, Export, Delete). While rows are picked a tap on any row
-    // picks / unpicks it; a tap on the row number (No) always does.
+    // Hold a row (owner, 12/2026): it is picked (no menu: owner, 12/2026).
+    // While rows are picked a tap on any row picks / unpicks it; a tap on
+    // the row number (No) always does.
     const LONG_MS = 480;
     let lp = null;         // the hold being timed: { x, y, timer }
     let lastType = "";     // the last pointer on the table
@@ -250,7 +250,7 @@
       ctxC = hit.c;
       paint();
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
-      openMenu(x, y + 12);
+      // no menu on a hold any more (owner, 12/2026): it only picks
     }
     table.addEventListener("click", e => {
       if (eatNext) { eatNext = false; return; }

@@ -273,8 +273,6 @@
         if (e.pointerType === "mouse" && inTable) return;
         if (sel && !inTable) return;
         start = { x: e.clientX, y: e.clientY };
-        const at = { x: e.clientX, y: e.clientY };
-        const cell = e.target.closest("td");
         clearTimeout(timer);
         timer = setTimeout(() => {
             timer = null;
@@ -287,8 +285,7 @@
             sel.add(cif);
             mark();
             tipDone();
-            // phones: the same menu as right-click (shared/xl-grid.js), at the finger
-            if (inTable) window.scGrid.openMenu(at.x, at.y + 12, true, cell ? cell.cellIndex : null);
+            // phones: only the selection bar, no menu (owner, 12/2026)
         }, 450);
     });
     document.addEventListener("pointermove", e => {
