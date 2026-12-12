@@ -91,6 +91,17 @@ CMI18n.register({
   "completion.lc.showAllCols": { km: "បង្ហាញទាំងអស់", en: "Show all" },
   "completion.lc.fullscreen": { km: "ពេញអេក្រង់", en: "Fullscreen" },
   "completion.lc.exitFullscreen": { km: "ចេញពីពេញអេក្រង់", en: "Exit fullscreen" },
+  // Ribbon ScreenTips (computers)
+  "completion.lc.tip.excel": { km: "នាំចេញកម្ចីទាំងអស់តាមតម្រង ទៅជាឯកសារ Excel", en: "Export every loan of the current filters to Excel" },
+  "completion.lc.tip.find": { km: "ស្វែងរក LD / CIF / ឈ្មោះ / ទីតាំង", en: "Search by LD / CIF / name / location" },
+  "completion.lc.tip.clearFilters": { km: "សម្អាតការស្វែងរក តម្រង (លើកលែងខែ) និងតម្រងជួរឈរ", en: "Clear the search, the filters (not the month) and the column filters" },
+  "completion.lc.tip.clearSort": { km: "ត្រឡប់ទៅលំដាប់ដើម (ថ្ងៃបញ្ចប់ ថ្មីមុន)", en: "Back to the default order (completed date, newest first)" },
+  "completion.lc.tip.refresh": { km: "ទាញទិន្នន័យចុងក្រោយពីម៉ាស៊ីនមេម្តងទៀត", en: "Load the latest data from the server again" },
+  "completion.lc.tip.columns": { km: "ជ្រើសជួរឈរដែលត្រូវលាក់ ឬបង្ហាញ", en: "Choose which columns to hide or show" },
+  "completion.lc.tip.fullscreen": { km: "បង្ហាញតែតារាងពេញអេក្រង់ (ចុច Esc ដើម្បីចេញ)", en: "Show only the table, full screen (Esc to leave)" },
+  "completion.lc.tip.filters": { km: "បើកតម្រង (ខែ សាខា មន្ត្រី ចំណាត់ថ្នាក់)", en: "Open the filters (month, branch, officer, class)" },
+  "completion.lc.tip.delPicked": { km: "លុបកម្ចីដែលបានធីក (Admin)", en: "Delete the ticked loans (admin)" },
+  "completion.lc.tip.delMonth": { km: "លុបទិន្នន័យទាំងខែដែលបានជ្រើស (Admin)", en: "Delete all data of the picked month (admin)" },
   "completion.lc.moreActions": { km: "សកម្មភាពផ្សេងទៀត", en: "More actions" },
   "completion.lc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
   "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" }
