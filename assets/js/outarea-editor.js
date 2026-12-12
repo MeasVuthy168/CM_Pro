@@ -603,6 +603,10 @@
         api.cols = () => ({ list: cols().filter(c => c[0] !== "_no"), hidden: hidden() });
         api.setHidden = keys => { const h = hidden(); h.clear(); keys.forEach(k => { if (k !== "_name") h.add(k); }); saveHidden(); applyHiddenCols(); };
         api.sortState = () => oaSort;
+        api.view = () => outAreaViewMode;
+        api.branchFilter = () => outAreaBranchFilter;
+        // rows on screen: after the search / branch chip and the ▾ column filters
+        api.shownCount = () => { const b = document.getElementById("crTbody"); return b ? [...b.rows].filter(r => !r.classList.contains("cr-colf-hide")).length : 0; };
         // Clear filters: search, branch chip, ▾ column filters.
         api.clearFilters = () => {
             const q = document.getElementById("outAreaSearch");
@@ -673,6 +677,25 @@
         document.addEventListener("click", e => { if (!colsPop.hidden && !colsPop.contains(e.target) && !(colsAnchor && colsAnchor.contains(e.target))) closeCols(); });
         document.addEventListener("keydown", e => { if (e.key === "Escape" && !colsPop.hidden) closeCols(); });
         window.addEventListener("resize", () => { if (!colsPop.hidden) placeCols(); });
+
+        // Daily Arrears pop-up: ⋮ in its header (Columns / Clear sort / Excel)
+        const pmBtn = document.getElementById("oaPopMenuBtn"), pmDd = document.getElementById("oaPopMenuDd");
+        if (pmBtn && pmDd) {
+            const pmShow = on => { pmDd.classList.toggle("show", on); pmBtn.setAttribute("aria-expanded", on ? "true" : "false"); };
+            pmBtn.addEventListener("click", e => { e.stopPropagation(); pmShow(!pmDd.classList.contains("show")); });
+            pmDd.addEventListener("click", e => {
+                const b = e.target.closest("[data-oa-pm]");
+                if (!b) return;
+                e.stopPropagation();
+                pmShow(false);
+                const k = b.dataset.oaPm;
+                if (k === "cols") setTimeout(() => api.openCols(pmBtn));
+                else if (k === "sort") api.clearSort();
+                else if (k === "excel") api.exportExcel();
+            });
+            document.addEventListener("click", e => { if (!pmDd.contains(e.target)) pmShow(false); });
+            document.addEventListener("keydown", e => { if (e.key === "Escape") pmShow(false); });
+        }
 
         // header tap: sort ▲ / ▼ (the ▾ button opens the column filter)
         document.getElementById("crThead")?.addEventListener("click", e => {

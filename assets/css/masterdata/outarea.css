@@ -254,3 +254,102 @@ body.cm-rb-on .oa-page-hero .oa-ph-stat{ display:flex; align-items:baseline; gap
 body.cm-rb-on .oa-page-hero .oa-ph-stat b{ font-size:16px; }
 body.cm-rb-on .oa-page-hero .md-go-arrears{ margin:0; padding:6px 10px; }
 body.cm-rb-on .oa-page .oa-table-wrap{ max-height:calc(100vh - 300px); max-height:calc(100dvh - 300px); }
+
+/* ===========================================================
+   Phones (no ribbon), owner 12/2026 — like Spot Check: search · Filters
+   · + on one row, the To edit / Edited switch above the table, no
+   summary card (its counts are in the status bar on the bottom nav),
+   ⋮ in the top bar, Full screen.
+   =========================================================== */
+.oa-filter-btn, .oa-fs-exit{ display:none; }
+.oa-menu-wrap{ position:relative; }
+body.cm-rb-on .oa-menu-wrap, body.cm-rb-on .oa-status{ display:none !important; }
+.oa-menu-toggle{
+    width:40px; height:40px; border:none; border-radius:12px; background:rgba(255,255,255,.15);
+    color:#fff; font-size:20px; font-weight:bold; cursor:pointer; line-height:1;
+}
+.oa-menu-toggle:active{ transform:scale(.95); }
+.oa-menu-dropdown{
+    display:none; position:absolute; top:48px; right:0; z-index:1300; flex-direction:column; gap:2px;
+    min-width:200px; width:max-content; padding:6px; border-radius:12px;
+    background:var(--arr-card-bg, #fff); border:1px solid var(--arr-border, #e2e6ed); box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+.oa-menu-dropdown.show{ display:flex; }
+.oa-menu-dropdown button{
+    display:flex; align-items:center; gap:10px; height:40px; padding:0 12px; border:none; border-radius:8px;
+    background:transparent; color:var(--arr-text, #1c2333); font-family:'KRASAR',sans-serif; font-size:14px; font-weight:600;
+    text-align:left; white-space:nowrap; cursor:pointer;
+}
+.oa-menu-dropdown button:hover, .oa-menu-dropdown button:active{ background:rgba(212,175,55,.2); }
+.oa-menu-ico{ display:inline-flex; width:20px; color:#D4AF37; }
+
+body:not(.cm-rb-on) .oa-page-hero,
+body:not(.cm-rb-on) #outAreaListSubtitle,
+body:not(.cm-rb-on) .oa-page .oa-tab-count{ display:none !important; }
+body:not(.cm-rb-on) .oa-page .oa-sticky-tools{
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; column-gap:8px; align-items:center;
+    margin:-16px -16px 6px; padding:10px 12px 4px;
+}
+body:not(.cm-rb-on) .oa-page .oa-rb-line{ display:contents; }
+body:not(.cm-rb-on) .oa-page .oa-search{ grid-column:1; grid-row:1; margin:0; }
+body:not(.cm-rb-on) .oa-page .oa-search input{ height:40px; }
+body:not(.cm-rb-on) .oa-filter-btn{
+    grid-column:2; grid-row:1; display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 12px; position:relative;
+    border:none; border-radius:12px; background:#0E1B3C; color:#fff; font-family:'KRASAR',sans-serif; font-size:13.5px; font-weight:700; cursor:pointer;
+}
+[data-theme="dark"] body:not(.cm-rb-on) .oa-filter-btn, :root[data-theme="dark"] body:not(.cm-rb-on) .oa-filter-btn{ background:#2A3F6E; }
+body:not(.cm-rb-on) .oa-filter-btn svg{ color:#FFD700; }
+body.oa-filters-open:not(.cm-rb-on) .oa-filter-btn{ box-shadow:inset 0 0 0 2px #D4AF37; }
+.oa-filter-badge{ min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#FFD700; color:#0E1B3C; font-size:10.5px; font-weight:800; line-height:16px; text-align:center; }
+.oa-filter-badge[hidden]{ display:none; }
+body:not(.cm-rb-on) .oa-fs-exit:not([hidden]){
+    grid-column:3; grid-row:1; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px;
+    border:1px solid #D4AF37; border-radius:12px; background:rgba(212,175,55,.16); color:var(--arr-text, #1c2333); cursor:pointer;
+}
+body:not(.cm-rb-on) .oa-page .oa-manual-btn{
+    grid-column:3; grid-row:1; width:40px; height:40px; margin:0; padding:0; border:none; border-radius:12px;
+    background:linear-gradient(180deg,#FFD700,#D4AF37); color:#0E1B3C;
+}
+body:not(.cm-rb-on) .oa-page .oa-manual-btn .oa-pg-lbl{ display:none; }
+body.oa-full .oa-page .oa-manual-btn, body.oa-full .oa-page .oa-manual-panel{ display:none !important; }
+body:not(.cm-rb-on) .oa-page .oa-tabs{ grid-column:1 / -1; grid-row:2; margin:8px 0 0; padding:3px; }
+body:not(.cm-rb-on) .oa-page .oa-tab{ height:32px; font-size:13px; }
+body:not(.cm-rb-on) .oa-page .oa-manual-panel{ grid-column:1 / -1; grid-row:3; margin-top:8px; }
+body:not(.cm-rb-on) .oa-page .oa-branch-filter{ grid-column:1 / -1; grid-row:4; display:none; margin:8px 0 0; }
+body.oa-filters-open:not(.cm-rb-on) .oa-page .oa-branch-filter:not(:empty){ display:flex; }
+/* Edited: the clean-up box is one line (the Paid off button + how to pick) */
+body:not(.cm-rb-on) .oa-page .oa-clean{ padding:8px 10px; margin:6px 0 0; }
+body:not(.cm-rb-on) .oa-page .oa-clean-ico,
+body:not(.cm-rb-on) .oa-page .oa-clean-text b,
+body:not(.cm-rb-on) .oa-page .oa-clean-text small:not(.oa-clean-how){ display:none; }
+body:not(.cm-rb-on) .oa-page .oa-clean-text small{ font-size:11.5px; }
+body:not(.cm-rb-on) .page-container{ padding-top:10px; padding-bottom:calc(var(--oa-bottom, 110px) + 12px); }
+body:not(.cm-rb-on) .oa-page{ padding-bottom:10px; }
+/* picked for delete: the bar sits on the status bar */
+body:not(.cm-rb-on) #outAreaCard.oa-page .outarea-bulk-bar{
+    position:fixed; left:12px; right:12px; bottom:calc(var(--oa-bottom, 110px) + 8px); z-index:1100; margin:0;
+    background:var(--arr-card-bg, #fff);
+}
+
+/* status bar on the bottom nav (phones) */
+.oa-status{
+    position:fixed; left:0; right:0; bottom:var(--oa-nav-h, 0px); z-index:46;
+    min-height:28px; box-sizing:border-box; display:flex; align-items:center;
+    padding:2px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left));
+    background:#F3F3F3; border-top:1px solid #D6D6D6; color:#3B3B3B;
+    font-family:'KRASAR',sans-serif; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden;
+}
+.oa-st-item{ border:0; background:none; color:inherit; font:inherit; padding:3px 10px; border-radius:6px; cursor:pointer; }
+.oa-st-plain{ cursor:default; }
+.oa-st-item b{ font-weight:700; color:#0E1B3C; }
+.oa-st-item + .oa-st-item{ border-left:1px solid #D6D6D6; border-radius:0; }
+.oa-st-item.active{ box-shadow:inset 0 -2px 0 #D4AF37; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-status{ background:#131C2E; border-top-color:#223055; color:#CBD5E1; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-st-item b{ color:#FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-st-item + .oa-st-item{ border-left-color:#223055; }
+
+/* full screen: only the table */
+body.oa-full #topbar-container, body.oa-full #bottomnav-container, body.oa-full #offlineBanner{ display:none !important; }
+body.oa-full{ padding-top:0 !important; padding-bottom:0 !important; }
+body.oa-full .page-container{ padding-top:8px; }
+@media print{ .oa-status, .oa-menu-wrap, .oa-fs-exit{ display:none !important; } }

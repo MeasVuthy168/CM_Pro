@@ -5333,3 +5333,25 @@ body .lg-ctx{ z-index:2100; }
 .oa-cols-item:hover{ background:rgba(212,175,55,.12); }
 .oa-cols-item input{ width:17px; height:17px; accent-color:#1A2E57; }
 .oa-cols-item.fixed{ opacity:.6; cursor:default; }
+
+/* Out-of-area pop-up: ⋮ in its header (Columns / Clear sort / Excel) */
+.outarea-sticky-header .oa-pop-menu{ position:relative; margin-left:auto; }
+.outarea-sticky-header .oa-pop-menu + .outarea-close-x{ margin-left:0; }
+.oa-pop-menu-btn{
+    width:32px; height:32px; border-radius:50%; border:1px solid var(--arr-border, #e2e6ed);
+    background:var(--arr-card-bg, #fff); color:var(--arr-text, #1c2333); font-size:18px; font-weight:800; line-height:1; cursor:pointer;
+}
+.oa-pop-menu-btn:active{ transform:scale(.93); }
+.oa-pop-menu-dd{
+    display:none; position:absolute; top:40px; right:0; z-index:30; flex-direction:column; gap:2px;
+    min-width:190px; width:max-content; padding:6px; border-radius:12px;
+    background:var(--arr-card-bg, #fff); border:1px solid var(--arr-border, #e2e6ed); box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+.oa-pop-menu-dd.show{ display:flex; }
+.oa-pop-menu-dd button{
+    display:flex; align-items:center; gap:10px; height:40px; padding:0 12px; border:none; border-radius:8px;
+    background:transparent; color:var(--arr-text, #1c2333); font-family:'KRASAR',sans-serif; font-size:14px; font-weight:600;
+    text-align:left; white-space:nowrap; cursor:pointer;
+}
+.oa-pop-menu-dd button:hover, .oa-pop-menu-dd button:active{ background:rgba(212,175,55,.2); }
+.oa-pop-menu-dd .oa-menu-ico{ display:inline-flex; width:20px; color:#D4AF37; }

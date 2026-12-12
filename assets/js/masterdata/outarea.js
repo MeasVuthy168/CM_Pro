@@ -32,7 +32,8 @@ OutAreaEditor.init({
     getOfficerNames: branch => oaOfficersByBranch.get(branch) || [],
     canEdit: oaCanEdit,
     standalone: true,
-    onCounts: oaPaintHero,
+    onCounts: (view, n) => { oaPaintHero(view, n); if (window.oaStatusCounts) window.oaStatusCounts(view, n); },
+    onRender: () => requestAnimationFrame(() => { if (window.oaPaintStatus) window.oaPaintStatus(); }),
     // the View tab's Headings / Unfreeze follow the grid (outarea-ribbon.js)
     onGridLayout: st => { if (window.oaPaintViewBtns) window.oaPaintViewBtns(st); },
     // A saved loan leaves the NoCoRespone list on its own (its row object
@@ -56,6 +57,7 @@ function oaPaintHero(view, n) {
     set("oaPhToEdit", n);
     const todo = oaRows.filter(r => (r.coResponse || "").toLowerCase().includes("nocorespone"));
     set("oaPhBranches", new Set(todo.map(r => r.branch).filter(Boolean)).size);
+    set("oaStBranches", new Set(todo.map(r => r.branch).filter(Boolean)).size);
 }
 
 // "2026-10-19 04:06 PM" (Cambodia time) for the data date line.
@@ -300,6 +302,108 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
 });
 
 // ========================================
+// PHONES (owner, 12/2026), like Spot Check: search · Filters · + on one
+// row, the To edit / Edited switch above the table, the counts in a
+// status bar on the bottom nav (no summary card), ⋮ in the top bar
+// (Columns, Clear sort, Full screen, Excel, Saved views, Refresh). The
+// table fills the screen down to the status bar.
+// ========================================
+(function oaPhone() {
+    const $ = id => document.getElementById(id);
+    const E = window.OutAreaEditor;
+    const menu = $("oaMenuDropdown"), menuBtn = $("btnOaMenu");
+    if (menu && menuBtn) {
+        menuBtn.addEventListener("click", e => { e.stopPropagation(); menu.classList.toggle("show"); });
+        menu.addEventListener("click", e => { if (e.target.closest("button")) menu.classList.remove("show"); });
+        document.addEventListener("click", e => { if (!menu.contains(e.target) && e.target !== menuBtn) menu.classList.remove("show"); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape") menu.classList.remove("show"); });
+    }
+    // after the menu's own click closed it (and the pop-up's outside-click check ran)
+    $("oaMenuCols")?.addEventListener("click", () => setTimeout(() => E.openCols(menuBtn)));
+    $("oaMenuClearSort")?.addEventListener("click", () => E.clearSort());
+    $("oaMenuExcel")?.addEventListener("click", () => E.exportExcel());
+    $("oaMenuViews")?.addEventListener("click", () => { if (window.oaViews) window.oaViews.open(); });
+    $("oaMenuRefresh")?.addEventListener("click", () => $("btnOaRefresh")?.click());
+
+    // Full screen: only the table (no top bar / bottom nav); the gold
+    // button by + (or Esc) goes back.
+    function setFull(on) {
+        if (document.body.classList.contains("oa-full") === on) return;
+        document.body.classList.toggle("oa-full", on);
+        $("oaFsExit").hidden = !on;
+        const d = document.documentElement;
+        try {
+            if (on && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+            if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        } catch (e) { /* not allowed: the page still hides its bars */ }
+        requestAnimationFrame(oaFit);
+        setTimeout(oaFit, 300); // the bars come back a frame later
+    }
+    $("oaMenuFs")?.addEventListener("click", () => setFull(true));
+    $("oaFsExit")?.addEventListener("click", () => setFull(false));
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setFull(false); });
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && document.body.classList.contains("oa-full") && !document.querySelector(".oa-cols-pop:not([hidden]), .cr-colf-wrap:not([hidden]), .xv-sheet:not([hidden])")) setFull(false);
+    });
+
+    // Filters: shows / hides the branch chips (badge: a branch is picked).
+    $("btnOaFilter")?.addEventListener("click", () => {
+        const on = !document.body.classList.contains("oa-filters-open");
+        document.body.classList.toggle("oa-filters-open", on);
+        $("btnOaFilter").setAttribute("aria-expanded", String(on));
+        requestAnimationFrame(oaFit);
+    });
+
+    // Status bar: To edit · Edited · Branches; the open tab's count is
+    // "shown / all" while something filters it.
+    const totals = { candidates: NaN, edited: NaN };
+    const fmt = n => (Number.isFinite(n) ? n.toLocaleString() : "-");
+    function paintStatus() {
+        const view = E.view ? E.view() : "candidates";
+        const shown = E.shownCount ? E.shownCount() : NaN;
+        ["candidates", "edited"].forEach(v => {
+            const b = $(v === "edited" ? "oaStDone" : "oaStTodo");
+            if (!b) return;
+            const all = totals[v];
+            b.textContent = v === view && Number.isFinite(all) && shown < all && $("oaTableWrap") && !$("oaTableWrap").hidden
+                ? `${shown.toLocaleString()} / ${all.toLocaleString()}` : fmt(all);
+        });
+        document.querySelectorAll("[data-oa-st]").forEach(x => x.classList.toggle("active", x.dataset.oaSt === view));
+        const badge = $("oaFilterBadge");
+        if (badge) badge.hidden = !(E.branchFilter && E.branchFilter());
+    }
+    window.oaStatusCounts = (view, n) => { totals[view] = n; paintStatus(); };
+    window.oaPaintStatus = () => { paintStatus(); oaFit(); };
+    document.querySelectorAll("[data-oa-st]").forEach(x => x.addEventListener("click", () => {
+        const tab = $(x.dataset.oaSt === "edited" ? "oaTabEdited" : "oaTabCandidates");
+        if (tab) tab.click();
+    }));
+    const body = $("crTbody");
+    let q = 0;
+    if (body) new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; paintStatus(); }); })
+        .observe(body, { attributes: true, attributeFilter: ["class"], subtree: true });
+
+    // The table fills the screen down to the status bar (phones).
+    function oaFit() {
+        const wrap = $("oaTableWrap");
+        const nav = document.querySelector(".bottom-nav");
+        const navR = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect() : null;
+        const navH = navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0;
+        document.documentElement.style.setProperty("--oa-nav-h", `${Math.round(navH)}px`);
+        const st = $("oaStatus");
+        const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
+        document.documentElement.style.setProperty("--oa-bottom", `${Math.round(navH + stH)}px`);
+        if (!wrap || wrap.hidden || document.body.classList.contains("cm-rb-on")) { if (wrap) wrap.style.maxHeight = ""; return; }
+        const top = wrap.getBoundingClientRect().top + window.scrollY;
+        wrap.style.maxHeight = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;
+    }
+    window.oaFit = oaFit;
+    ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, () => requestAnimationFrame(oaFit)));
+    const bn = $("bottomnav-container");
+    if (bn) new MutationObserver(() => requestAnimationFrame(oaFit)).observe(bn, { childList: true });
+})();
+
+// ========================================
 // COMPONENT LOADER (topbar + bottomnav)
 // ========================================
 let oaLoaded = 0;
@@ -324,6 +428,10 @@ async function loadComponent(id, file) {
                 showLogo: false,
                 showProfile: false
             });
+            // Phones: the page's ⋮ goes on the top bar's right (like Spot Check).
+            const menuWrap = document.getElementById("oaMenuWrap");
+            const topbarRight = document.querySelector("#topbar-container .topbar-right");
+            if (menuWrap && topbarRight) topbarRight.insertBefore(menuWrap, topbarRight.firstChild);
             // Belongs under Master Data — Back goes there, not history.back().
             const backBtn = document.getElementById("topbarBackBtn");
             if (backBtn) {
