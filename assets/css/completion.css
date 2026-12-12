@@ -312,9 +312,47 @@ body.cm-rb-on .cp-chips { margin-top: 8px; }
 @media print { .cp-cols-pop, .cp-status, .cp-st-pop, .cp-fsheet, .cp-fsheet-dim, .cp-toolbar, .cp-chips { display: none !important; } }
 
 /* Admin delete: a pick box in the Name column, red menu items. */
-.cp-table input.cp-pick, .cp-table input.cp-pick-all { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: middle; accent-color: #1A2E57; cursor: pointer; }
-.cp-table thead input.cp-pick-all { accent-color: #FFD700; }
 .arrears-menu-dropdown button.cp-menu-danger { color: #DC2626; }
 [data-theme="dark"] .arrears-menu-dropdown button.cp-menu-danger, [data-theme="darkgray"] .arrears-menu-dropdown button.cp-menu-danger { color: #FCA5A5; }
 .arrears-menu-dropdown button[hidden] { display: none; }
 .cp-menu-glyph { display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+
+/* ---- The table like Excel (lc-grid.js, owner 12/2026): a tint over the
+   range, a gold box on the active cell, the row number and the column
+   header lit, the right-click menu. Same look as Daily Arrear. ---- */
+.cp-table.lg-grid:focus { outline: none; }
+.cp-table.lg-dragging { user-select: none; -webkit-user-select: none; }
+.cp-table.lg-grid tbody td.lg-in { background-image: linear-gradient(rgba(37,99,235,.16), rgba(37,99,235,.16)) !important; }
+.cp-table.lg-grid tbody td.lg-act { outline: 2px solid #D4A017; outline-offset: -2px; background-image: none !important; }
+.cp-table.lg-grid:not(:focus) tbody td.lg-act { outline-color: #9ca3af; }
+.cp-table tbody td.lg-rowhd .cr-rank { background: rgba(212,160,23,.35); color: #1A2E57; font-weight: 800; }
+.cp-table thead th.lg-colhd { background-image: linear-gradient(rgba(245,197,66,.28), rgba(245,197,66,.28)); }
+.cp-table .cr-rank { cursor: pointer; border-radius: 4px; padding: 0 3px; }
+@media (hover: hover) and (pointer: fine) { .cp-table .cr-rank:hover { background: rgba(212,160,23,.22); } }
+.lg-ctx {
+  position: fixed; z-index: 1000; min-width: 230px; max-width: 340px; padding: 4px; border-radius: 8px;
+  background: #fff; border: 1px solid #d5d9e2; box-shadow: 0 8px 24px rgba(15,23,42,.22);
+  font-family: 'KRASAR', sans-serif; font-size: 13px; color: #1f2937;
+}
+.lg-ctx[hidden] { display: none; }
+.lg-ctx button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 5px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.lg-ctx button:hover, .lg-ctx button:focus-visible { background: #EEF2F8; outline: none; }
+.lg-ctx button:focus { outline: none; }
+.lg-ctx button[disabled] { opacity: .45; cursor: default; background: none; }
+.lg-ctx button.lg-danger { color: #B91C1C; }
+.lg-ctx-ico { width: 18px; flex: 0 0 18px; text-align: center; color: #1A2E57; font-weight: 700; }
+.lg-ctx-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-ctx kbd { font: 11px/1 inherit; color: #6b7280; background: none; border: 0; padding: 0; }
+.lg-ctx-sep { height: 1px; margin: 4px 6px; background: #e5e7eb; }
+.lg-ctx-sep:first-child, .lg-ctx-sep:last-child { display: none; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx { background: #1f2636; border-color: #3a4358; color: #e5e7eb; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button:hover,
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button:focus-visible { background: #2c3549; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx-ico { color: #F5C542; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx-sep { background: #3a4358; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-ctx button.lg-danger { color: #FCA5A5; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-table tbody td.lg-rowhd .cr-rank { color: #FFD700; }
+@media print { .lg-ctx { display: none !important; } .cp-table tbody td.lg-in { background-image: none; } .cp-table tbody td.lg-act { outline: none; } }
