@@ -14,9 +14,8 @@
 
 .cp-hub { padding-top: 16px; }
 
-/* Loan Completed */
-.cp-page > * { max-width: 760px; margin-left: auto; margin-right: auto; }
-.cp-page { padding-left: 16px; padding-right: 16px; }
+/* Loan Completed — full width like Daily Arrear (12/2026) */
+.cp-page { padding-left: 16px; padding-right: 16px; padding-top: 12px; padding-bottom: calc(var(--cp-bottom, 90px) + 8px); }
 
 .cp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .cp-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -68,7 +67,7 @@
 
 /* Table like Daily Arrear: sort (▲/▼) and ▾ filter in each header
    (cr-colfilter.js, styles in creditreport/cr-table.css). */
-.cp-table-wrap { margin-top: 12px; overflow: auto; max-height: 70vh; border: 1px solid var(--cr-border); border-radius: 12px; transition: opacity .15s; }
+.cp-table-wrap { margin-top: 10px; overflow: auto; min-height: 240px; border: 1px solid var(--cr-border); border-radius: 12px; transition: opacity .15s; }
 .cp-table-wrap[hidden] { display: none; }
 .cp-table-wrap.is-loading { opacity: .5; }
 .cp-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -97,7 +96,6 @@
 .cp-renew-sub { display: block; margin-top: 3px; font-size: 10.5px; color: var(--cr-text-muted); white-space: nowrap; }
 [data-theme="dark"] .cp-chip.is-paid, [data-theme="darkgray"] .cp-chip.is-paid { color: #5EEAD4; }
 [data-theme="dark"] .cp-chip.is-wo, [data-theme="darkgray"] .cp-chip.is-wo { color: #FCA5A5; }
-.cp-page > .cp-card { max-width: 1200px; }
 .cp-searchrow .cp-search { flex: 1; }
 
 /* ⋮ menu in the topbar, like Daily Arrear. */
@@ -124,6 +122,135 @@
    other fields; the fifth filter spans the row. */
 .cp-field .ms-btn { height: 40px; background: var(--cr-page-bg); }
 .cp-filters > .cp-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ---------- Layout like Daily Arrear (owner, 12/2026) ---------- */
+.cp-card { padding: 10px; }
+@media (max-width: 600px) { .cp-page { padding-left: 10px; padding-right: 10px; padding-top: 8px; } .cp-card { padding: 8px; border-radius: 14px; } }
+
+/* Search + Filter + Refresh on one line */
+.cp-toolbar { display: flex; align-items: center; gap: 8px; }
+.cp-search-field { position: relative; flex: 1 1 auto; min-width: 0; }
+.cp-search-field .cp-search {
+  height: 40px; padding: 0 36px; border-radius: 12px; background: var(--cr-card-bg); outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.cp-search-field .cp-search::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.cp-search-field .cp-search:focus { border-color: #1A2E57; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-search-field .cp-search:focus { border-color: #D4AF37; }
+.cp-search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--cr-text-muted); pointer-events: none; }
+.cp-search-x {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; border: none; border-radius: 50%; background: rgba(26,46,87,.08);
+  color: var(--cr-text-muted); font-size: 12px; cursor: pointer;
+}
+.cp-search-x[hidden] { display: none; }
+.cp-filter-btn {
+  flex: 0 0 auto; height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
+  border: none; border-radius: 12px; background: #0E1B3C; color: #fff;
+  font-family: 'KRASAR', sans-serif; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-filter-btn { background: #2A3F6E; }
+.cp-filter-btn svg { color: #FFD700; }
+.cp-filter-btn:active, .cp-icon-btn:active { transform: scale(.97); }
+.cp-filter-count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #FFD700; color: #0E1B3C;
+  font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
+}
+.cp-filter-count[hidden] { display: none; }
+.cp-icon-btn {
+  flex: 0 0 auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--cr-border); border-radius: 12px; background: var(--cr-card-bg); color: var(--cr-text); cursor: pointer;
+}
+.cp-icon-btn.is-busy svg { animation: cpSpin .9s linear infinite; }
+@keyframes cpSpin { to { transform: rotate(360deg); } }
+@media (max-width: 420px) { .cp-filter-lbl { display: none; } .cp-filter-btn { padding: 0 11px; } }
+
+/* What is picked, as chips (the month always) */
+.cp-chips { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.cp-chip-list { display: flex; gap: 6px; overflow-x: auto; min-width: 0; flex: 0 1 auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cp-chip-list::-webkit-scrollbar { display: none; }
+.cp-chip-list:empty { display: none; }
+.cp-fchip {
+  flex: 0 0 auto; max-width: 240px; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 10px;
+  border: 1px solid var(--cr-border); border-radius: 999px; background: rgba(26,46,87,.06); color: var(--cr-text);
+  font-family: 'KRASAR', sans-serif; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-fchip { background: rgba(255,255,255,.06); }
+.cp-fchip.is-month { border-color: #D4AF37; background: rgba(212,175,55,.14); }
+.cp-fchip-k { color: var(--cr-text-muted); }
+.cp-fchip-v { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.cp-fchip-x { margin-left: 3px; color: var(--cr-text-muted); font-size: 11px; }
+.cp-chip-clear {
+  flex: 0 0 auto; border: none; background: none; padding: 4px 2px; color: #c0392b;
+  font-family: 'KRASAR', sans-serif; font-size: 12.5px; text-decoration: underline; cursor: pointer; white-space: nowrap;
+}
+.cp-chip-clear[hidden] { display: none; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-chip-clear { color: #ff8a7a; }
+
+/* Filter sheet: from the bottom on phones, a centred panel on computers */
+.cp-fsheet-dim { position: fixed; inset: 0; z-index: 1200; background: rgba(8,14,30,.45); }
+.cp-fsheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1201; max-width: 620px; margin: 0 auto;
+  max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column;
+  background: var(--cr-card-bg); color: var(--cr-text); border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 28px rgba(0,0,0,.25); padding-bottom: env(safe-area-inset-bottom);
+  animation: cpSheetUp .2s ease-out;
+}
+.cp-fsheet[hidden], .cp-fsheet-dim[hidden] { display: none; }
+@keyframes cpSheetUp { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+body.cp-fsheet-open { overflow: hidden; }
+.cp-fsheet-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--cr-border); margin: 8px auto 2px; flex: 0 0 auto; }
+.cp-fsheet-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 8px; flex: 0 0 auto; }
+.cp-fsheet-head > span { font-size: 17px; font-weight: 800; }
+.cp-fsheet-x { width: 34px; height: 34px; border: none; border-radius: 50%; background: rgba(26,46,87,.08); color: var(--cr-text); font-size: 14px; cursor: pointer; }
+.cp-fsheet-body { overflow-y: auto; padding: 0 16px 8px; flex: 1 1 auto; -webkit-overflow-scrolling: touch; }
+.cp-fsheet-foot { padding: 10px 16px 14px; border-top: 1px solid var(--cr-border); flex: 0 0 auto; }
+.cp-fsheet-apply {
+  width: 100%; height: 44px; border: none; border-radius: 12px; background: #FFD700; color: #0E1B3C;
+  font-family: 'KRASAR', sans-serif; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.cp-fsheet-apply:active { transform: scale(.98); }
+@media (min-width: 761px) {
+  .cp-fsheet { bottom: auto; top: 50%; transform: translateY(-50%); border-radius: 18px; max-height: 80vh; animation: none; }
+  .cp-fsheet-grab { display: none; }
+  .cp-fsheet-head { padding-top: 14px; }
+}
+
+/* Status bar on the bottom nav (tap: the details) */
+.cp-status {
+  position: fixed; left: 0; right: 0; bottom: var(--cp-nav-h, 0px); z-index: 46;
+  min-height: 26px; box-sizing: border-box; display: flex; align-items: center; gap: 14px;
+  padding: 3px max(12px, env(safe-area-inset-right)) 3px max(12px, env(safe-area-inset-left));
+  background: #F3F3F3; border-top: 1px solid #D6D6D6; color: #3B3B3B;
+  font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; cursor: pointer; user-select: none;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-status { background: #131C2E; border-top-color: #223055; color: #CBD5E1; }
+.cp-st-item b { font-weight: 700; }
+.cp-st-count b { color: #0E1B3C; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-st-item b { color: #FFD700; }
+.cp-st-item + .cp-st-item { padding-left: 14px; border-left: 1px solid #D6D6D6; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-st-item + .cp-st-item { border-left-color: #223055; }
+.cp-st-wo { margin-left: auto; color: #B45309; font-size: 11.5px; }
+.cp-st-wo:empty { display: none; }
+@media (max-width: 600px) {
+  .cp-status { gap: 8px; font-size: 11.5px; }
+  .cp-st-item + .cp-st-item { padding-left: 8px; }
+  .cp-st-wo { display: none; }
+}
+@media (max-width: 380px) { .cp-status .cp-st-item:nth-child(3) { display: none; } }
+.cp-st-pop {
+  position: fixed; left: 12px; bottom: calc(var(--cp-bottom, 90px) + 8px); z-index: 1100;
+  min-width: 260px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 10px 14px; border-radius: 14px;
+  background: var(--cr-card-bg); color: var(--cr-text); border: 1px solid var(--cr-border); box-shadow: 0 10px 28px rgba(0,0,0,.22);
+}
+.cp-st-pop[hidden] { display: none; }
+.cp-st-row { display: flex; justify-content: space-between; gap: 18px; padding: 6px 0; font-size: 13px; }
+.cp-st-row + .cp-st-row { border-top: 1px solid var(--cr-border); }
+.cp-st-row span { color: var(--cr-text-muted); }
+.cp-st-row b { font-variant-numeric: tabular-nums; }
+.cp-st-row-sub b { color: #B45309; }
+.cp-fsheet .cp-note { margin-top: 12px; }
+@media print { .cp-status, .cp-st-pop, .cp-fsheet, .cp-fsheet-dim, .cp-toolbar, .cp-chips { display: none !important; } }
 
 /* Admin delete: a pick box in the Name column, red menu items. */
 .cp-table input.cp-pick, .cp-table input.cp-pick-all { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: middle; accent-color: #1A2E57; cursor: pointer; }

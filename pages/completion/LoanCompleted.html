@@ -43,23 +43,28 @@
 <div id="arrearsMenuWrap" class="arrears-menu-wrap"><button type="button" id="btnArrearsMenu" class="arrears-menu-toggle" aria-label="More actions" data-i18n-aria-label="completion.lc.moreActions">⋮</button><div id="arrearsMenuDropdown" class="arrears-menu-dropdown"><button type="button" id="btnExport" disabled><img src="/CM_Pro/assets/icons/arrear/export_excel.png" alt="" class="menu-icon"><span data-i18n="completion.lc.exportExcel">Export Excel</span></button><button type="button" id="btnDelPicked" class="cp-menu-danger" hidden disabled><span class="menu-icon cp-menu-glyph" aria-hidden="true">🗑</span><span><span data-i18n="completion.lc.delPicked">Delete selected loans</span><span id="cpDelCount"></span></span></button><button type="button" id="btnDelMonth" class="cp-menu-danger" hidden disabled><span class="menu-icon cp-menu-glyph" aria-hidden="true">🗓</span><span data-i18n="completion.lc.delMonth">Delete this month's data</span></button></div></div>
 <div class="page-container cp-page">
 
-<div class="cp-kpis cp-kpis-4" id="cpKpis">
-<div class="cp-kpi cp-kpi-main"><b id="cpKpiCount">–</b><span data-i18n="completion.lc.kpiCount">Loans completed</span><small id="cpKpiWo"></small></div>
-<div class="cp-kpi"><b id="cpKpiSize">–</b><span data-i18n="completion.lc.kpiLoanSize">Total loan size</span></div>
-<div class="cp-kpi"><b id="cpKpiOs">–</b><span data-i18n="completion.lc.kpiOs">Last OS balance</span></div>
-<div class="cp-kpi" data-i18n-title="completion.lc.renewTip" title="Renew = the same CIF has a new LD disbursed within 30 days after the payoff date (once Yes, it stays Yes)"><b id="cpKpiRenew">–</b><span data-i18n="completion.lc.kpiRenew">Renew rate</span></div>
-</div>
-
+<!-- Like Daily Arrear: Search + Filter + Refresh on one line, the
+     filters in a sheet (chips show what is picked), the table fills
+     the screen, the figures on a status bar above the bottom nav. -->
 <div class="cp-card">
-<div class="cp-filters">
-<div class="cp-field"><span data-i18n="completion.lc.month">Month</span><select id="cpMonth"></select></div>
-<div class="cp-field"><span data-i18n="completion.lc.branch">Branch</span><select id="cpBranch"></select></div>
-<div class="cp-field"><span data-i18n="completion.lc.co">Credit Officer</span><select id="cpCo"></select></div>
-<div class="cp-field"><span data-i18n="completion.lc.coRespFilter">Responsible officer</span><select id="cpResp"></select></div>
-<div class="cp-field"><span data-i18n="completion.lc.class">Class</span><select id="cpClass"></select></div>
+<div class="cp-toolbar">
+<div class="cp-search-field">
+<svg class="cp-search-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+<input type="search" id="cpSearch" class="cp-search" autocomplete="off" enterkeyhint="search" data-i18n-placeholder="completion.lc.search" placeholder="Search LD / CIF / name" data-i18n-aria-label="completion.lc.search" aria-label="Search">
+<button type="button" id="cpSearchClear" class="cp-search-x" data-i18n-aria-label="completion.lc.clearSearch" aria-label="Clear" hidden>✕</button>
 </div>
-<div class="cp-searchrow">
-<input type="search" id="cpSearch" class="cp-search" autocomplete="off" data-i18n-placeholder="completion.lc.search" placeholder="Search LD / CIF / name">
+<button type="button" id="cpFilterBtn" class="cp-filter-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cpFilterSheet">
+<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+<span class="cp-filter-lbl" data-i18n="completion.lc.filters">Filters</span>
+<span id="cpFilterCount" class="cp-filter-count" hidden>0</span>
+</button>
+<button type="button" id="cpRefresh" class="cp-icon-btn" data-i18n-title="completion.lc.refresh" title="Refresh" data-i18n-aria-label="completion.lc.refresh" aria-label="Refresh">
+<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+</div>
+<div class="cp-chips" id="cpChips">
+<div class="cp-chip-list" id="cpChipList"></div>
+<button type="button" id="cpClearAll" class="cp-chip-clear" data-i18n="completion.lc.clearAll" hidden>Clear all</button>
 </div>
 <div class="cp-table-wrap" id="cpTableWrap" hidden>
 <table id="crTable" class="cp-table">
@@ -68,9 +73,42 @@
 </table>
 </div>
 <div class="cp-list" id="cpList"></div>
-<p class="cp-note" data-i18n="completion.lc.howNote"></p>
 </div>
 
+</div>
+
+<!-- Filter sheet -->
+<div class="cp-fsheet-dim" id="cpFilterDim" hidden></div>
+<div class="cp-fsheet" id="cpFilterSheet" role="dialog" aria-modal="true" aria-labelledby="cpFilterTitle" hidden>
+<div class="cp-fsheet-grab" aria-hidden="true"></div>
+<div class="cp-fsheet-head"><span id="cpFilterTitle" data-i18n="completion.lc.filters">Filters</span><button type="button" id="cpFilterClose" class="cp-fsheet-x" aria-label="Close">✕</button></div>
+<div class="cp-fsheet-body">
+<div class="cp-filters">
+<div class="cp-field"><span data-i18n="completion.lc.month">Month</span><select id="cpMonth"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.branch">Branch</span><select id="cpBranch"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.co">Credit Officer</span><select id="cpCo"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.coRespFilter">Responsible officer</span><select id="cpResp"></select></div>
+<div class="cp-field"><span data-i18n="completion.lc.class">Class</span><select id="cpClass"></select></div>
+</div>
+<p class="cp-note" data-i18n="completion.lc.howNote"></p>
+</div>
+<div class="cp-fsheet-foot"><button type="button" id="cpFilterDone" class="cp-fsheet-apply"><span id="cpFilterResult">-</span></button></div>
+</div>
+
+<!-- Status bar: the figures of what is shown (tap: the details) -->
+<div class="cp-status" id="cpStatus" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="cpStatusPop" aria-expanded="false">
+<span class="cp-st-item cp-st-count"><b id="cpKpiCount">–</b> <span data-i18n="completion.lc.stLoans">loans</span></span>
+<span class="cp-st-item"><span data-i18n="completion.lc.stSize">Size</span> <b id="cpKpiSize">–</b></span>
+<span class="cp-st-item"><span data-i18n="completion.lc.stOs">OS</span> <b id="cpKpiOs">–</b></span>
+<span class="cp-st-item" data-i18n-title="completion.lc.renewTip" title="Renew"><span data-i18n="completion.lc.stRenew">Renew</span> <b id="cpKpiRenew">–</b></span>
+<span class="cp-st-wo" id="cpKpiWo"></span>
+</div>
+<div class="cp-st-pop" id="cpStatusPop" role="dialog" hidden>
+<div class="cp-st-row"><span data-i18n="completion.lc.kpiCount">Loans completed</span><b id="cpPopCount">–</b></div>
+<div class="cp-st-row cp-st-row-sub" id="cpPopWoRow" hidden><span data-i18n="completion.lc.writtenOff">Written off</span><b id="cpPopWo">–</b></div>
+<div class="cp-st-row"><span data-i18n="completion.lc.kpiLoanSize">Total loan size</span><b id="cpPopSize">–</b></div>
+<div class="cp-st-row"><span data-i18n="completion.lc.kpiOs">Last OS balance</span><b id="cpPopOs">–</b></div>
+<div class="cp-st-row" data-i18n-title="completion.lc.renewTip" title="Renew"><span data-i18n="completion.lc.kpiRenew">Renew rate</span><b id="cpPopRenew">–</b></div>
 </div>
 <div id="bottomnav-container"></div>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>

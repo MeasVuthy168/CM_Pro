@@ -77,6 +77,16 @@ CMI18n.register({
   "completion.lc.confirmDelMonthAgain": { km: "បញ្ជាក់ម្តងទៀត៖ លុបទិន្នន័យខែ {month}?", en: "Confirm again: delete the data of {month}?" },
   "completion.lc.deleted": { km: "បានលុប {n} កម្ចី", en: "{n} loans deleted" },
   "completion.lc.deleteFailed": { km: "លុបមិនបាន", en: "Delete failed" },
+  // Layout like Daily Arrear (12/2026): toolbar, filter sheet, status bar
+  "completion.lc.filters": { km: "តម្រង", en: "Filters" },
+  "completion.lc.refresh": { km: "ផ្ទុកឡើងវិញ", en: "Refresh" },
+  "completion.lc.clearAll": { km: "សម្អាតទាំងអស់", en: "Clear all" },
+  "completion.lc.clearSearch": { km: "សម្អាត", en: "Clear" },
+  "completion.lc.showN": { km: "បង្ហាញ {n} កម្ចី", en: "Show {n} loans" },
+  "completion.lc.stLoans": { km: "កម្ចី", en: "loans" },
+  "completion.lc.stSize": { km: "ទំហំ", en: "Size" },
+  "completion.lc.stOs": { km: "OS", en: "OS" },
+  "completion.lc.stRenew": { km: "Renew", en: "Renew" },
   "completion.lc.moreActions": { km: "សកម្មភាពផ្សេងទៀត", en: "More actions" },
   "completion.lc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
   "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" }
