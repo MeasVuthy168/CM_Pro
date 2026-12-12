@@ -226,3 +226,31 @@
 /* the table scrolls in its own box: the tools above it no longer pin
    (they covered the table's top rows) */
 .oa-page .oa-sticky-tools{ position:static; box-shadow:none; }
+
+/* ---------- Ribbon on computers (outarea-ribbon.js, shared/ribbon.js) ---------- */
+#oaRibbon{
+    --rb-bg:var(--arr-card-bg, #fff); --rb-page:var(--arr-page-bg, #F5F7FA); --rb-border:var(--arr-border, #E2E6ED);
+    --rb-text:var(--arr-text, #1C2333); --rb-muted:var(--arr-text-muted, #6B7280);
+    max-width:1240px; margin:0 auto 10px;
+}
+body.oa-detail-on #oaRibbon{ display:none; }
+.oa-rb-lbl{ display:none; }
+.cm-ribbon .oa-rb-lbl{ display:inline; }
+.cm-ribbon .oa-pg-lbl{ display:none; }
+.cm-ribbon #btnOaManual .ui-ico{ display:none; }
+.cm-ribbon #btnOaRefresh .ui-ico{ display:none; }
+/* the tabs + search on the tab line */
+.rb-search .oa-rb-line{ display:flex; align-items:center; gap:8px; }
+.rb-search .oa-tabs{ margin:0; padding:2px; gap:2px; border-radius:8px; }
+.rb-search .oa-tab{ height:28px; min-height:0; padding:0 12px; font-size:12.5px; border-radius:6px; }
+.rb-search .oa-search{ margin:0; width:280px; }
+.rb-search .oa-search input{ height:28px; font-size:13px; border-radius:7px; }
+/* computers: the summary card is one slim line */
+body.cm-rb-on .oa-page-hero{ display:flex; align-items:center; gap:16px; padding:8px 14px; border-radius:12px; flex-wrap:wrap; }
+body.cm-rb-on .oa-page-hero .oa-ph-top{ flex:1 1 auto; min-width:0; }
+body.cm-rb-on .oa-page-hero .oa-ph-ico{ display:none; }
+body.cm-rb-on .oa-page-hero .oa-ph-stats{ display:flex; gap:14px; margin:0; }
+body.cm-rb-on .oa-page-hero .oa-ph-stat{ display:flex; align-items:baseline; gap:6px; padding:0; background:none; }
+body.cm-rb-on .oa-page-hero .oa-ph-stat b{ font-size:16px; }
+body.cm-rb-on .oa-page-hero .md-go-arrears{ margin:0; padding:6px 10px; }
+body.cm-rb-on .oa-page .oa-table-wrap{ max-height:calc(100vh - 300px); max-height:calc(100dvh - 300px); }

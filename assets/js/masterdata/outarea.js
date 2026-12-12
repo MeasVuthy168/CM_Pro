@@ -33,6 +33,8 @@ OutAreaEditor.init({
     canEdit: oaCanEdit,
     standalone: true,
     onCounts: oaPaintHero,
+    // the View tab's Headings / Unfreeze follow the grid (outarea-ribbon.js)
+    onGridLayout: st => { if (window.oaPaintViewBtns) window.oaPaintViewBtns(st); },
     // A saved loan leaves the NoCoRespone list on its own (its row object
     // is patched); Daily Arrears' cached rows are now out of date, so
     // drop them and it reloads on its next visit.
