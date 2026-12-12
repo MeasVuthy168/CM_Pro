@@ -735,6 +735,8 @@
   // line; the ⋮ menu is hidden there (its items are in the ribbon).
   const DEFAULT_SORT = { key: "completedOn", type: "date", dir: -1 };
   $("cpRbFind").addEventListener("click", () => { el.search.focus(); el.search.select(); });
+  // the filter sheet's Clear all (like Daily Arrear's): the same — the month stays
+  $("cpFilterClear").addEventListener("click", () => $("cpRbClearFilters").click());
   $("cpRbClearFilters").addEventListener("click", () => {
     CHIP_FILTERS.forEach(([k]) => setFilter(el[k], []));
     el.search.value = "";

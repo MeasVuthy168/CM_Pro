@@ -144,6 +144,7 @@
       const R = rect();
       if (!R) return;
       const tr = R.list[posOf(R.list, act.i)];
+      if (tr) reveal(tr);
       const td = tr && tr.cells[act.c];
       if (td) td.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
@@ -486,6 +487,7 @@
     // Freeze Panes: sticky cells, measured from the table as it is now
     function paintFreeze() {
       if (!fine) { fStyle.textContent = ""; return; }
+      windowRows();   // the frozen rows are laid out before they are measured
       const T = `#${table.id}`;
       const ths = headRow() ? [...headRow().cells] : [];
       const BG = "var(--cr-card-bg, #fff)";
@@ -544,7 +546,7 @@
       const ths = headRow() ? [...headRow().cells] : [];
       let w = 0, h = 0;
       for (let c = 0; c < cols; c++) if (visible(c) && ths[c]) w += ths[c].getBoundingClientRect().width;
-      for (let p = 0; p < rows; p++) h += list[p].getBoundingClientRect().height;
+      for (let p = 0; p < rows; p++) h += list[p].getBoundingClientRect().height || rowH;   // (rows off screen: not laid out)
       const box = cfg.wrap || table.parentElement;
       const headH = headRow() ? headRow().getBoundingClientRect().height : 0;
       if (w > box.clientWidth * 0.7 || h > (box.clientHeight - headH) * 0.6) { cfg.toast(t("completion.lc.grid.freezeTooBig"), "warning"); return; }
@@ -607,17 +609,84 @@
       notify();
     }, true);
 
-    // rows filtered by the ▾ column filters: the frozen rows / range change
+    // ---------- windowed rows: smooth scroll (owner, 12/2026) ----------
+    // Every row stays in the table (the ▾ column filters, the selection,
+    // copy and PDF read them), but only the rows near the screen are laid
+    // out: the others are .lg-far (display: none) and two spacer rows keep
+    // the height. ~1,000 rows with sticky No / Name made phones stutter
+    // (57 ms a frame; 17 ms laid out like this), as Daily Arrear's
+    // virtual list never did. The frozen rows (Freeze Panes) always show.
+    const box = cfg.wrap || table.parentElement;
+    const WIN_MIN = 150;   // fewer rows: all laid out
+    const BUF = 40;        // rows kept above / below the screen
+    // each spacer is a <tbody> of its own around the rows' one, so that
+    // keeps only the rows (its :nth-child, .rows and the column filters as before)
+    const spacer = () => { const tb = document.createElement("tbody"); tb.className = "lg-spacer"; tb.setAttribute("aria-hidden", "true"); tb.innerHTML = '<tr><td colspan="99"></td></tr>'; return tb; };
+    const spTop = spacer(), spBot = spacer();
+    let rowH = 33, win = "", wraf = 0, wStart = 0, wEnd = 0;
+    const setH = (sp, h) => { sp.rows[0].cells[0].style.height = `${h}px`; };
+    function windowRows() {
+      wraf = 0;
+      const list = rowsShown();
+      const n = list.length;
+      if (n <= WIN_MIN) {
+        if (win !== "all") { list.forEach(tr => tr.classList.remove("lg-far")); spTop.remove(); spBot.remove(); win = "all"; }
+        return;
+      }
+      const k = fine ? Math.min(freeze.rows || 0, n) : 0;
+      const seen = list.find((tr, p) => p >= k && !tr.classList.contains("lg-far"));
+      const h = seen && seen.getBoundingClientRect().height;
+      if (h > 4) rowH = h;
+      // in blocks (as Daily Arrear builds its rows): nothing changes while
+      // the screen is 10+ rows inside the laid-out part; then one step of
+      // ~40 rows. A step every frame = the whole table laid out each frame.
+      const vTop = Math.floor(box.scrollTop / rowH);
+      // (the box before its height is set is as tall as the table: the screen, at most)
+      const vBot = vTop + Math.ceil(Math.min(box.clientHeight || innerHeight, innerHeight) / rowH);
+      const base = `${n}:${k}`;
+      if (win === base && vTop - wStart >= 10 && wEnd - vBot >= 10) return;
+      if (win === base && wStart <= k && vTop - k >= 0 && wEnd - vBot >= 10) return;   // at the top
+      if (win === base && wEnd >= n && wEnd - vBot >= 0 && vTop - wStart >= 10) return;   // at the end
+      const start = Math.max(k, Math.min(vTop - BUF, n - 1));
+      const end = Math.min(n, Math.max(start, vBot + BUF));
+      win = base;
+      wStart = start;
+      wEnd = end;
+      list.forEach((tr, p) => {
+        const far = p >= k && (p < start || p >= end);
+        if (tr.classList.contains("lg-far") !== far) tr.classList.toggle("lg-far", far);
+      });
+      // the spacers sit before and after the rows and never move (moving a
+      // row would renumber the others: :nth-child zebra = every cell restyled).
+      // The frozen rows come after the top one: sticky, they stay on top.
+      if (spTop.nextSibling !== body) body.parentNode.insertBefore(spTop, body);
+      if (body.nextSibling !== spBot) body.parentNode.insertBefore(spBot, body.nextSibling);
+      setH(spTop, (start - k) * rowH);
+      setH(spBot, (n - end) * rowH);
+    }
+    // a row about to be shown (keys, menu): lay its part of the list out first
+    function reveal(tr) {
+      if (!tr.classList.contains("lg-far")) return;
+      const p = rowsShown().indexOf(tr);
+      if (p < 0) return;
+      box.scrollTop = Math.max(0, p * rowH - box.clientHeight / 2);
+      windowRows();
+    }
+    box.addEventListener("scroll", () => { if (!wraf) wraf = requestAnimationFrame(windowRows); }, { passive: true });
+
+    // rows filtered by the ▾ column filters: the frozen rows / range / window change
+    // (not the rows this file lays out or not: .lg-far)
     let lraf = 0;
+    const colf = v => /(^|\s)cr-colf-hide(\s|$)/.test(v || "");
     new MutationObserver(ms => {
-      if (!ms.some(m => m.target.tagName === "TR")) return;
-      if (!lraf) lraf = requestAnimationFrame(() => { lraf = 0; paintFreeze(); paint(); });
-    }).observe(body, { attributes: true, attributeFilter: ["class"], subtree: true });
+      if (!ms.some(m => m.target.tagName === "TR" && colf(m.oldValue) !== colf(m.target.className))) return;
+      if (!lraf) lraf = requestAnimationFrame(() => { lraf = 0; win = ""; windowRows(); paintFreeze(); paint(); });
+    }).observe(body, { attributes: true, attributeFilter: ["class"], subtree: true, attributeOldValue: true });
     window.addEventListener("resize", () => requestAnimationFrame(paintFreeze));
 
     return {
       // new rows / order / filters: the selection goes
-      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
+      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; win = ""; windowRows(); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
       refresh: paint,
       rows: picked,
       layout,
