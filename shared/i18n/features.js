@@ -244,6 +244,7 @@ CMI18n.register({
   "arrears.grid.copiedValue": { km: "បានចម្លង {v}", en: "Copied {v}" },
   "arrears.grid.min": { km: "តូចបំផុត", en: "Min" },
   "arrears.grid.max": { km: "ធំបំផុត", en: "Max" },
+  "arrears.grid.multiCopy": { km: "មិនអាចចម្លងការជ្រើសច្រើនកន្លែង ដែលមានជួរឈរ និងជួរខុសគ្នាបានទេ — ជ្រើសជួរឈរដូចគ្នា ឬជួរដូចគ្នា", en: "Can't copy several selections with different columns and rows — pick the same columns or the same rows" },
   "arrears.grid.copied": { km: "បានចម្លង {n} ក្រឡា — អាច Paste ចូល Excel", en: "Copied {n} cells — paste into Excel" },
   "arrears.grid.sortTip": { km: "ចុចជ្រើសជួរឈរ · ចុច ↕ ខាងស្ដាំដើម្បីតម្រៀប · Shift+ចុច ↕ ដើម្បីតម្រៀបបន្ថែមកម្រិតទី ២, ៣…", en: "Click to select the column · click ↕ on the right to sort · Shift+click ↕ to add a 2nd, 3rd… sort level" },
   "arrears.grid.headings": { km: "បង្ហាញ Headings (A, B, C… / 1, 2, 3…)", en: "Show Headings (A, B, C… / 1, 2, 3…)" },
