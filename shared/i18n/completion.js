@@ -132,6 +132,7 @@ CMI18n.register({
   "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" },
   // Project Completion (owner, 13/12/2026): loans still in OS maturing this month or next
   "completion.pc.title": { km: "Project Completion", en: "Project Completion" },
+  "completion.pc.productType": { km: "ប្រភេទផលិតផល", en: "Product Type" },
   "completion.pc.colDaysLeft": { km: "នៅសល់", en: "Days left" },
   "completion.pc.osUsd": { km: "OS (USD)", en: "OS (USD)" },
   "completion.pc.kpiCount": { km: "កម្ចីដល់ថ្ងៃផុតកំណត់", en: "Loans maturing" },

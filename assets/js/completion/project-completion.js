@@ -13,7 +13,7 @@
 
   const $ = id => document.getElementById(id);
   const el = {
-    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), search: $("cpSearch"),
+    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), product: $("cpProduct"), search: $("cpSearch"),
     list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
     menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
     count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), passed: $("cpKpiPassed"), passedWrap: $("cpKpiPassedWrap"),
@@ -120,7 +120,7 @@
     const big = !!(opts && opts.overlay) && typeof showAppLoading === "function";
     if (big) showAppLoading(t("completion.pc.loadingData"), { progress: true, key: "completion:maturing" });
     const qs = new URLSearchParams();
-    [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls]]
+    [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls], ["product", el.product]]
       .forEach(([name, sel]) => picks(sel).forEach(v => qs.append(name, v)));
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
@@ -149,6 +149,8 @@
     fillSelect(el.co, d.cos.map(c => ({ value: c.id, label: c.name && c.name !== c.id ? `${c.name} (${c.id})` : c.id })), picks(el.co), t("completion.lc.all"));
     fillSelect(el.resp, (d.resps || []).map(n => ({ value: n, label: n })), picks(el.resp), t("completion.lc.all"));
     fillSelect(el.cls, (d.classes || []).map(c => ({ value: c, label: c })), picks(el.cls), t("completion.lc.all"));
+    // Product Type (OS!FM, owner 13/12/2026)
+    fillSelect(el.product, (d.products || []).map(p => ({ value: p, label: p })), picks(el.product), t("completion.lc.all"));
     el.month.disabled = !d.months.length;
 
     el.count.textContent = d.totals.count.toLocaleString();
@@ -347,7 +349,7 @@
 
   let searchTimer = null;
   el.search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
-  [el.month, el.branch, el.co, el.resp, el.cls].forEach(sel => {
+  [el.month, el.branch, el.co, el.resp, el.cls, el.product].forEach(sel => {
     if (MS) MS.enhance(sel);
     sel.addEventListener("change", load);
   });
@@ -377,7 +379,7 @@
   // ---- Layout like Daily Arrear (owner, 12/2026) ----
   // Chips: the month always (tap: the filter sheet), then each other
   // filter picked, with x to clear it. The Filter button counts those.
-  const CHIP_FILTERS = [["branch", "completion.lc.branch"], ["co", "completion.lc.co"], ["resp", "completion.lc.coRespFilter"], ["cls", "completion.lc.class"]];
+  const CHIP_FILTERS = [["branch", "completion.lc.branch"], ["co", "completion.lc.co"], ["resp", "completion.lc.coRespFilter"], ["cls", "completion.lc.class"], ["product", "completion.pc.productType"]];
   const optText = (sel, v) => { const o = [...sel.options].find(x => x.value === v); return o ? o.textContent : v; };
   function chipText(sel) {
     const vals = picks(sel);

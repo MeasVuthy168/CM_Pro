@@ -893,6 +893,7 @@ function saButtonLoading(btn, on) {
   const $ = (id) => document.getElementById(id);
   const el = {
     card: $("mtaCard"), toggle: $("mtaToggle"), days: $("mtaDays"), lastRun: $("mtaLastRun"),
+    products: $("mtaProducts"), productsRow: $("mtaProductsRow"), classes: $("mtaClasses"), classesRow: $("mtaClassesRow"),
     preview: $("mtaBtnPreview"), send: $("mtaBtnSend"),
     result: $("mtaResult"), body: $("mtaBody"), tableWrap: $("mtaTableWrap"),
     recipients: $("mtaRecipients"), recipientsTitle: $("mtaRecipientsTitle"), empty: $("mtaEmpty"),
@@ -904,6 +905,9 @@ function saButtonLoading(btn, on) {
   let days = 7;
   let count = 0;
   let last = null;
+  // Product Types / Loan Classes picked (none = all) and the choices
+  const picked = { products: [], classes: [] };
+  let choiceLists = null;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dmy = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "");
   const usd = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
@@ -978,6 +982,10 @@ function saButtonLoading(btn, on) {
       const data = await api("/api/admin/maturity-alert");
       setToggle(!!(data.settings && data.settings.enabled));
       setDays((data.settings && data.settings.days) || 7);
+      picked.products = (data.settings && data.settings.products) || [];
+      picked.classes = (data.settings && data.settings.classes) || [];
+      choiceLists = data.choices || null;
+      renderPicks();
       last = data.last || null;
       renderLast();
       if (show) render(data);
@@ -1027,6 +1035,49 @@ function saButtonLoading(btn, on) {
     }, 600);
   }
   el.days.addEventListener("input", daysChanged);
+
+  // ---- Product Type / Loan Class picks: tap to turn on / off, saved a
+  // moment after the last tap; none on = every one is sent ----
+  function paintPicks(box, row, list, on) {
+    row.hidden = !choiceLists;   // an older server has no choices
+    if (!choiceLists) return;
+    box.innerHTML = (list || []).map((v) => `<button type="button" data-v="${esc(v)}" class="${on.includes(v) ? "on" : ""}" aria-pressed="${on.includes(v)}">${esc(v === "-" ? t("admin.maturityAlert.none_") : v)}</button>`).join("") +
+      (on.length ? "" : `<span class="sa-picks-all">${esc(t("admin.maturityAlert.allSent"))}</span>`);
+  }
+  function renderPicks() {
+    paintPicks(el.products, el.productsRow, choiceLists && choiceLists.products, picked.products);
+    paintPicks(el.classes, el.classesRow, choiceLists && choiceLists.classes, picked.classes);
+  }
+  const pickTimers = {};
+  const pickBefore = {};
+  function pickClicked(kind, box) {
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-v]");
+      if (!b) return;
+      const v = b.dataset.v;
+      if (!(kind in pickBefore)) pickBefore[kind] = picked[kind].slice();   // the saved picks
+      picked[kind] = picked[kind].includes(v) ? picked[kind].filter((x) => x !== v) : [...picked[kind], v];
+      renderPicks();
+      clearTimeout(pickTimers[kind]);
+      pickTimers[kind] = setTimeout(async () => {
+        const before = pickBefore[kind];
+        delete pickBefore[kind];
+        try {
+          const s = await save({ [kind]: picked[kind] });
+          picked[kind] = s[kind] || picked[kind];
+          renderPicks();
+          AdminUI.toast(t(picked[kind].length ? "admin.maturityAlert.picksSaved" : "admin.maturityAlert.picksAll", { n: picked[kind].length }), "success");
+          if (!el.result.hidden) load(true);
+        } catch (err) {
+          picked[kind] = before;
+          renderPicks();
+          AdminUI.toast(err.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+        }
+      }, 700);
+    });
+  }
+  pickClicked("products", el.products);
+  pickClicked("classes", el.classes);
   // the shared − / + steppers (min 1) set the value first; 30 is the top
   $("mtaStepper").addEventListener("click", (e) => {
     if (!e.target.closest(".sa-step")) return;
@@ -1066,6 +1117,6 @@ function saButtonLoading(btn, on) {
   el.toggle.addEventListener("click", flip);
   el.preview.addEventListener("click", runPreview);
   el.send.addEventListener("click", sendNow);
-  window.addEventListener("cm-language-changed", () => { renderLast(); });
+  window.addEventListener("cm-language-changed", () => { renderLast(); renderPicks(); });
   load(false);
 })();

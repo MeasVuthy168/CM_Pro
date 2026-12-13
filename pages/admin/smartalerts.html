@@ -465,6 +465,23 @@
               <em data-i18n="admin.maturityAlert.daysUnit">days</em>
             </div>
           </div>
+          <!-- Only some Product Types / Loan Classes (owner, 13/12/2026): none picked = all -->
+          <div class="sa-rule-row" id="mtaProductsRow" hidden>
+            <div class="sa-rule-ico sa-par" aria-hidden="true"><span class="ui-ico ui-ico-package"></span></div>
+            <div class="sa-rule-body">
+              <div class="sa-rule-name" data-i18n="admin.maturityAlert.products">Product Type</div>
+              <div class="sa-rule-hint" data-i18n="admin.maturityAlert.pickHint">tap to pick; none picked = all</div>
+            </div>
+            <div class="sa-compare-pick"><div class="sa-picks" id="mtaProducts" role="group"></div></div>
+          </div>
+          <div class="sa-rule-row" id="mtaClassesRow" hidden>
+            <div class="sa-rule-ico sa-os" aria-hidden="true"><span class="ui-ico ui-ico-alert"></span></div>
+            <div class="sa-rule-body">
+              <div class="sa-rule-name" data-i18n="admin.maturityAlert.classes">Loan Class</div>
+              <div class="sa-rule-hint" data-i18n="admin.maturityAlert.pickHint">tap to pick; none picked = all</div>
+            </div>
+            <div class="sa-compare-pick"><div class="sa-picks" id="mtaClasses" role="group"></div></div>
+          </div>
         </div>
         <p class="sa-compare" id="mtaLastRun"></p>
         <div class="adm-modal-footer sa-actions sa-actions-start">
