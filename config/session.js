@@ -544,7 +544,20 @@ let cmUnlockedAt = 0;
 const CM_UNLOCK_GRACE_MS = 5000;
 function cmInUnlockGrace() { return cmBioInFlight || Date.now() - cmUnlockedAt < CM_UNLOCK_GRACE_MS; }
 
-async function cmTryBiometricUnlock() {
+// A dropped connection (iPhone: "Load failed", Chrome: "Failed to fetch")
+// or a non-JSON reply (a 502 / 503 page while the server restarts) — never
+// show the browser's raw English text under the dots.
+function cmIsNetworkError(err) {
+    if (!err) return false;
+    if (err.name === "SyntaxError") return true;
+    return err.name === "TypeError" && /load failed|failed to fetch|networkerror|network connection/i.test(err.message || "");
+}
+function cmNetworkErrorText() {
+    return navigator.onLine === false ? t("applock.offline") : t("applock.serverBusy");
+}
+window.cmIsNetworkError = cmIsNetworkError;
+
+async function cmTryBiometricUnlock(isRetry) {
 
     if (cmBioInFlight) return;
     cmBioInFlight = true;
@@ -569,6 +582,18 @@ async function cmTryBiometricUnlock() {
         console.error("[app-lock] biometric unlock failed:", err);
         // Backing out of (or timing out) the system prompt just leaves the
         // keypad ready — no red "Cancelled or timed out." under the dots.
+        if (cmIsNetworkError(err)) {
+            statusEl.innerText = cmNetworkErrorText();
+            // The server was probably restarting: try once more, quietly,
+            // if the lock is still up (a dropped connection only — a 502
+            // page means it is up but not ready, so leave it to the user).
+            if (!isRetry && err.name === "TypeError" && navigator.onLine !== false) {
+                setTimeout(() => {
+                    if (overlayEl && overlayEl.classList.contains("show") && !cmBioInFlight) cmTryBiometricUnlock(true);
+                }, 5000);
+            }
+            return;
+        }
         statusEl.innerText = (err && err.name === "NotAllowedError")
             ? ""
             : (err.message || t("login.msg.fingerprintFailed"));

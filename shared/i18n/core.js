@@ -213,6 +213,7 @@ CMI18n.register({
   "applock.greeting": { km: "សូមស្វាគមន៍មកវិញ, {name}", en: "Welcome back, {name}" },
   "applock.lockedMessage": { km: "ការព្យាយាមខុសច្រើនដងពេក។ សូមចូលប្រើប្រាស់ម្តងទៀត។", en: "Too many incorrect attempts. Please log in again." },
   "applock.attemptsRemaining": { km: "កូដ PIN មិនត្រឹមត្រូវ — នៅសល់ {n} ដងទៀត", en: "Incorrect PIN — {n} attempts remaining" },
+  "applock.serverBusy": { km: "ម៉ាស៊ីនមេកំពុងចាប់ផ្ដើមឡើងវិញ — សូមរង់ចាំបន្តិច ហើយព្យាយាមម្ដងទៀត", en: "The server is restarting — wait a moment and try again" },
   "applock.offline": { km: "គ្មានការតភ្ជាប់អ៊ីនធឺណិត — មិនអាចផ្ទៀងផ្ទាត់បានទេ", en: "No internet connection — cannot verify right now" },
   // Own copy of "Log Out" rather than reusing settings.logout — that
   // key only loads on Settings pages (shared/i18n/settings.js), but
