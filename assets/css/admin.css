@@ -1462,6 +1462,16 @@ table.adm-table {
 }
 .sa-seg button.on { background: var(--adm-navy-900); color: var(--adm-gold-300); }
 [data-theme="dark"] .sa-seg button.on { background: var(--adm-gold-500); color: #0E1B3C; }
+/* Maturity alert: Product Type / Loan Class picks (13/12/2026) — none on = all */
+.sa-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.sa-picks button {
+  border: 1px solid var(--adm-border); background: var(--adm-bg); color: var(--adm-text-muted);
+  font: inherit; font-size: 0.78rem; font-weight: 700; line-height: 1.25;
+  padding: 7px 12px; border-radius: 999px; cursor: pointer;
+}
+.sa-picks button.on { background: var(--adm-navy-900); border-color: var(--adm-navy-900); color: var(--adm-gold-300); }
+[data-theme="dark"] .sa-picks button.on { background: var(--adm-gold-500); border-color: var(--adm-gold-500); color: #0E1B3C; }
+.sa-picks-all { font-size: 0.74rem; color: var(--adm-text-muted); align-self: center; }
 .sa-os-date { margin-top: 8px; width: 200px; }
 .sa-os-date[hidden] { display: none; }
 input.sa-date {
