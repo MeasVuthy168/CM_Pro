@@ -986,6 +986,8 @@ function saButtonLoading(btn, on) {
       picked.classes = (data.settings && data.settings.classes) || [];
       choiceLists = data.choices || null;
       renderPicks();
+      when = (data.settings && data.settings.when) || "morning";
+      paintWhen(!!(data.settings && data.settings.when));
       last = data.last || null;
       renderLast();
       if (show) render(data);
@@ -1036,48 +1038,101 @@ function saButtonLoading(btn, on) {
   }
   el.days.addEventListener("input", daysChanged);
 
-  // ---- Product Type / Loan Class picks: tap to turn on / off, saved a
-  // moment after the last tap; none on = every one is sent ----
-  function paintPicks(box, row, list, on) {
-    row.hidden = !choiceLists;   // an older server has no choices
+  // ---- Product Type / Loan Class: a small box (what is picked, or All);
+  // tap: a list with ticks. Saved a moment after the last tick; none
+  // ticked = every one is sent. Hidden with an older server (no choices). ----
+  const PICK = {
+    products: { btn: $("mtaProductsBtn"), val: $("mtaProductsVal"), pop: $("mtaProductsPop"), list: el.products, row: el.productsRow },
+    classes: { btn: $("mtaClassesBtn"), val: $("mtaClassesVal"), pop: $("mtaClassesPop"), list: el.classes, row: el.classesRow }
+  };
+  const label = (v) => (v === "-" ? t("admin.maturityAlert.none_") : v);
+  function renderPick(kind) {
+    const p = PICK[kind], on = picked[kind];
+    p.row.hidden = !choiceLists;
     if (!choiceLists) return;
-    box.innerHTML = (list || []).map((v) => `<button type="button" data-v="${esc(v)}" class="${on.includes(v) ? "on" : ""}" aria-pressed="${on.includes(v)}">${esc(v === "-" ? t("admin.maturityAlert.none_") : v)}</button>`).join("") +
-      (on.length ? "" : `<span class="sa-picks-all">${esc(t("admin.maturityAlert.allSent"))}</span>`);
+    p.val.textContent = on.length ? label(on[0]) + (on.length > 1 ? ` +${on.length - 1}` : "") : t("admin.maturityAlert.allSent");
+    p.val.classList.toggle("is-all", !on.length);
+    p.btn.title = on.length ? on.map(label).join(", ") : t("admin.maturityAlert.allSent");
+    if (p.pop.hidden) return;   // the list is drawn when opened
+    p.list.innerHTML = (choiceLists[kind] || []).map((v) => `<label class="sa-pick-item"><input type="checkbox" value="${esc(v)}"${on.includes(v) ? " checked" : ""}><span>${esc(label(v))}</span></label>`).join("");
   }
-  function renderPicks() {
-    paintPicks(el.products, el.productsRow, choiceLists && choiceLists.products, picked.products);
-    paintPicks(el.classes, el.classesRow, choiceLists && choiceLists.classes, picked.classes);
+  function renderPicks() { renderPick("products"); renderPick("classes"); }
+  function openPick(kind, open) {
+    const p = PICK[kind];
+    const show = open ?? p.pop.hidden;
+    if (show) Object.keys(PICK).forEach((k) => { if (k !== kind) openPick(k, false); });
+    p.pop.hidden = !show;
+    p.btn.setAttribute("aria-expanded", String(show));
+    if (show) renderPick(kind);
   }
   const pickTimers = {};
   const pickBefore = {};
-  function pickClicked(kind, box) {
-    box.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-v]");
-      if (!b) return;
-      const v = b.dataset.v;
-      if (!(kind in pickBefore)) pickBefore[kind] = picked[kind].slice();   // the saved picks
-      picked[kind] = picked[kind].includes(v) ? picked[kind].filter((x) => x !== v) : [...picked[kind], v];
-      renderPicks();
-      clearTimeout(pickTimers[kind]);
-      pickTimers[kind] = setTimeout(async () => {
-        const before = pickBefore[kind];
-        delete pickBefore[kind];
-        try {
-          const s = await save({ [kind]: picked[kind] });
-          picked[kind] = s[kind] || picked[kind];
-          renderPicks();
-          AdminUI.toast(t(picked[kind].length ? "admin.maturityAlert.picksSaved" : "admin.maturityAlert.picksAll", { n: picked[kind].length }), "success");
-          if (!el.result.hidden) load(true);
-        } catch (err) {
-          picked[kind] = before;
-          renderPicks();
-          AdminUI.toast(err.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
-        }
-      }, 700);
+  function savePicks(kind) {
+    clearTimeout(pickTimers[kind]);
+    pickTimers[kind] = setTimeout(async () => {
+      const before = pickBefore[kind];
+      delete pickBefore[kind];
+      try {
+        const s = await save({ [kind]: picked[kind] });
+        picked[kind] = s[kind] || picked[kind];
+        renderPick(kind);
+        AdminUI.toast(t(picked[kind].length ? "admin.maturityAlert.picksSaved" : "admin.maturityAlert.picksAll", { n: picked[kind].length }), "success");
+        if (!el.result.hidden) load(true);
+      } catch (err) {
+        picked[kind] = before;
+        renderPick(kind);
+        AdminUI.toast(err.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+      }
+    }, 700);
+  }
+  function setPicks(kind, next) {
+    if (!(kind in pickBefore)) pickBefore[kind] = picked[kind].slice();   // the saved picks
+    picked[kind] = next;
+    renderPick(kind);
+    savePicks(kind);
+  }
+  Object.entries(PICK).forEach(([kind, p]) => {
+    p.btn.addEventListener("click", (e) => { e.stopPropagation(); openPick(kind); });
+    p.pop.addEventListener("click", (e) => e.stopPropagation());
+    p.list.addEventListener("change", (e) => {
+      const c = e.target.closest("input[type=checkbox]");
+      if (!c) return;
+      const v = c.value, cur = picked[kind];
+      setPicks(kind, c.checked ? (cur.includes(v) ? cur : [...cur, v]) : cur.filter((x) => x !== v));
+    });
+    p.pop.querySelector("[data-pick-all]").addEventListener("click", () => { if (picked[kind].length) setPicks(kind, []); });
+  });
+  document.addEventListener("click", () => Object.keys(PICK).forEach((k) => { if (!PICK[k].pop.hidden) openPick(k, false); }));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") Object.keys(PICK).forEach((k) => { if (!PICK[k].pop.hidden) { openPick(k, false); PICK[k].btn.focus(); } }); });
+
+  // ---- Send time: 07:30 every morning, or after the day's first OS upload ----
+  const whenRow = $("mtaWhenRow"), whenSeg = $("mtaWhen");
+  let when = "morning";
+  function paintWhen(serverHasIt) {
+    if (serverHasIt !== undefined) whenRow.hidden = !serverHasIt;
+    whenSeg.querySelectorAll("button[data-when]").forEach((b) => {
+      const on = b.dataset.when === when;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", String(on));
     });
   }
-  pickClicked("products", el.products);
-  pickClicked("classes", el.classes);
+  whenSeg.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-when]");
+    if (!b || b.dataset.when === when) return;
+    const before = when;
+    when = b.dataset.when;
+    paintWhen();
+    try {
+      const s = await save({ when });
+      when = s.when || when;
+      paintWhen();
+      AdminUI.toast(t(when === "afterOs" ? "admin.maturityAlert.whenSavedOs" : "admin.maturityAlert.whenSavedMorning"), "success");
+    } catch (err) {
+      when = before;
+      paintWhen();
+      AdminUI.toast(err.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+    }
+  });
   // the shared − / + steppers (min 1) set the value first; 30 is the top
   $("mtaStepper").addEventListener("click", (e) => {
     if (!e.target.closest(".sa-step")) return;

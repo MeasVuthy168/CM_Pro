@@ -450,8 +450,20 @@
             <span class="adm-toggle-knob"></span>
           </button>
         </div>
-        <p class="adm-modal-message" data-i18n="admin.maturityAlert.explain">Every morning at 07:30 each Credit Officer / FSRO is told which of their loans (owner or area) reach the maturity date within the days below; branch managers get their branch and Admin gets all.</p>
+        <p class="adm-modal-message" data-i18n="admin.maturityAlert.explain">Once a day (at the send time below) each Credit Officer / FSRO is told which of their loans (owner or area) reach the maturity date within the days below; branch managers get their branch and Admin gets all.</p>
         <div class="sa-rule-list">
+          <!-- When (owner, 13/12/2026): 07:30 every morning, or after the day's first OS upload -->
+          <div class="sa-rule-row" id="mtaWhenRow" hidden>
+            <div class="sa-rule-ico sa-os" aria-hidden="true"><span class="ui-ico ui-ico-clock"></span></div>
+            <div class="sa-rule-body">
+              <div class="sa-rule-name" data-i18n="admin.maturityAlert.when">Send time</div>
+              <div class="sa-rule-hint" data-i18n="admin.maturityAlert.whenHint">once a day</div>
+            </div>
+            <div class="sa-seg sa-seg-when" id="mtaWhen" role="radiogroup">
+              <button type="button" data-when="morning" role="radio" data-i18n="admin.maturityAlert.whenMorning">07:30 every morning</button>
+              <button type="button" data-when="afterOs" role="radio" data-i18n="admin.maturityAlert.whenAfterOs">After OS upload</button>
+            </div>
+          </div>
           <div class="sa-rule-row">
             <div class="sa-rule-ico sa-npl" aria-hidden="true"><span class="ui-ico ui-ico-calendar"></span></div>
             <div class="sa-rule-body">
@@ -472,7 +484,13 @@
               <div class="sa-rule-name" data-i18n="admin.maturityAlert.products">Product Type</div>
               <div class="sa-rule-hint" data-i18n="admin.maturityAlert.pickHint">tap to pick; none picked = all</div>
             </div>
-            <div class="sa-compare-pick"><div class="sa-picks" id="mtaProducts" role="group"></div></div>
+            <div class="sa-pickbox">
+              <button type="button" class="sa-pick-btn" id="mtaProductsBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="mtaProductsPop"><span class="sa-pick-val" id="mtaProductsVal">-</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sa-pick-pop" id="mtaProductsPop" role="dialog" aria-label="Product Type" hidden>
+                <div class="sa-pick-head"><b data-i18n="admin.maturityAlert.products">Product Type</b><button type="button" class="sa-link" data-pick-all data-i18n="admin.maturityAlert.pickAll">All</button></div>
+                <div class="sa-pick-list" id="mtaProducts"></div>
+              </div>
+            </div>
           </div>
           <div class="sa-rule-row" id="mtaClassesRow" hidden>
             <div class="sa-rule-ico sa-os" aria-hidden="true"><span class="ui-ico ui-ico-alert"></span></div>
@@ -480,7 +498,13 @@
               <div class="sa-rule-name" data-i18n="admin.maturityAlert.classes">Loan Class</div>
               <div class="sa-rule-hint" data-i18n="admin.maturityAlert.pickHint">tap to pick; none picked = all</div>
             </div>
-            <div class="sa-compare-pick"><div class="sa-picks" id="mtaClasses" role="group"></div></div>
+            <div class="sa-pickbox">
+              <button type="button" class="sa-pick-btn" id="mtaClassesBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="mtaClassesPop"><span class="sa-pick-val" id="mtaClassesVal">-</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sa-pick-pop" id="mtaClassesPop" role="dialog" aria-label="Loan Class" hidden>
+                <div class="sa-pick-head"><b data-i18n="admin.maturityAlert.classes">Loan Class</b><button type="button" class="sa-link" data-pick-all data-i18n="admin.maturityAlert.pickAll">All</button></div>
+                <div class="sa-pick-list" id="mtaClasses"></div>
+              </div>
+            </div>
           </div>
         </div>
         <p class="sa-compare" id="mtaLastRun"></p>

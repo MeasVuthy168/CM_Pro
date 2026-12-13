@@ -1462,16 +1462,37 @@ table.adm-table {
 }
 .sa-seg button.on { background: var(--adm-navy-900); color: var(--adm-gold-300); }
 [data-theme="dark"] .sa-seg button.on { background: var(--adm-gold-500); color: #0E1B3C; }
-/* Maturity alert: Product Type / Loan Class picks (13/12/2026) — none on = all */
-.sa-picks { display: flex; flex-wrap: wrap; gap: 6px; }
-.sa-picks button {
-  border: 1px solid var(--adm-border); background: var(--adm-bg); color: var(--adm-text-muted);
-  font: inherit; font-size: 0.78rem; font-weight: 700; line-height: 1.25;
-  padding: 7px 12px; border-radius: 999px; cursor: pointer;
+/* Maturity alert (13/12/2026): Send time and the Product Type / Loan Class
+   pickers — a small box on the right like the Days stepper; tap: a list
+   with ticks (none ticked = all) */
+.sa-seg.sa-seg-when { grid-template-columns: 1fr 1fr; flex: none; width: 280px; }
+.sa-pickbox { position: relative; flex: none; width: 240px; }
+.sa-pick-btn {
+  width: 100%; height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 10px 0 12px; border-radius: 10px; border: 1px solid var(--adm-border);
+  background: var(--adm-card-bg); color: var(--adm-text); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
 }
-.sa-picks button.on { background: var(--adm-navy-900); border-color: var(--adm-navy-900); color: var(--adm-gold-300); }
-[data-theme="dark"] .sa-picks button.on { background: var(--adm-gold-500); border-color: var(--adm-gold-500); color: #0E1B3C; }
-.sa-picks-all { font-size: 0.74rem; color: var(--adm-text-muted); align-self: center; }
+.sa-pick-btn[aria-expanded="true"], .sa-pick-btn:focus-visible { outline: none; border-color: var(--adm-gold-500); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2); }
+.sa-pick-btn svg { flex: none; color: var(--adm-text-muted); }
+.sa-pick-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-pick-val.is-all { color: var(--adm-text-muted); font-weight: 600; }
+.sa-pick-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 280px; max-height: 340px;
+  display: flex; flex-direction: column;
+  background: var(--adm-card-bg); border: 1px solid var(--adm-border); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(14, 27, 60, 0.18);
+}
+.sa-pick-pop[hidden] { display: none; }
+.sa-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--adm-border); font-size: 0.86rem; }
+.sa-pick-list { overflow-y: auto; padding: 4px 0; }
+.sa-pick-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 0.86rem; color: var(--adm-text); cursor: pointer; }
+.sa-pick-item:hover { background: var(--adm-bg); }
+.sa-pick-item input { width: 18px; height: 18px; accent-color: var(--adm-navy-900); flex: none; }
+[data-theme="dark"] .sa-pick-item input { accent-color: var(--adm-gold-500); }
+@media (max-width: 520px) {
+  .sa-rule-row .sa-pickbox, .sa-rule-row .sa-seg-when { margin-left: 48px; width: calc(100% - 48px); }
+  .sa-pick-pop { width: 100%; }
+}
 .sa-os-date { margin-top: 8px; width: 200px; }
 .sa-os-date[hidden] { display: none; }
 input.sa-date {
