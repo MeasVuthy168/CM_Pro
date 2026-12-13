@@ -482,7 +482,13 @@ document.getElementById("btnBioLogin")?.addEventListener("click",async()=>{
         setLoading(false);
         // Backing out of the system prompt isn't an error worth shouting about.
         if(!(err && err.name==="NotAllowedError")){
-            showMessage(err.message || t("login.msg.fingerprintFailed"),"error");
+            // A dropped connection / a 502 page while the server restarts:
+            // not the browser's raw "Load failed".
+            const net=window.cmIsNetworkError ? cmIsNetworkError(err)
+                : !!err && (err.name==="SyntaxError" || (err.name==="TypeError" && /load failed|failed to fetch|networkerror|network connection/i.test(err.message||"")));
+            showMessage(net
+                ? (navigator.onLine===false ? t("applock.offline") : t("applock.serverBusy"))
+                : (err.message || t("login.msg.fingerprintFailed")),"error");
         }
 
     }
