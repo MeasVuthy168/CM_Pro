@@ -26,6 +26,68 @@ function saButtonLoading(btn, on) {
   btn.disabled = on;
 }
 
+// Send time (owner, 13/12/2026): every alert can go at a time the admin
+// picks. o: { row, input, seg?, atValue?, save(patch) -> settings }.
+// With a seg (At a time | After OS upload) the time box shows only for
+// "At a time". Saved as soon as a new time is picked; a failed save puts
+// the old value back. Returns { set({ when, time }), state }.
+function saSendTime(o) {
+  const t = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
+  const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const state = { when: o.atValue || null, time: "" };
+  function paint() {
+    if (o.seg) {
+      o.seg.querySelectorAll("button[data-when]").forEach((b) => {
+        const on = b.dataset.when === state.when;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-checked", String(on));
+      });
+    }
+    o.input.hidden = !!o.seg && state.when !== o.atValue;
+    if (document.activeElement !== o.input || !o.input.value) o.input.value = state.time || "";
+  }
+  async function commit(patch) {
+    const before = { ...state };
+    Object.assign(state, patch);
+    paint();
+    try {
+      const s = (await o.save(patch)) || {};
+      if (s.when) state.when = s.when;
+      if (s.time) state.time = s.time;
+      paint();
+      AdminUI.toast(state.when === "afterOs" && o.seg
+        ? t("admin.sendTime.savedOs")
+        : t("admin.sendTime.saved", { time: state.time }), "success");
+    } catch (err) {
+      Object.assign(state, before);
+      o.input.value = state.time || "";
+      paint();
+      AdminUI.toast(err.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+    }
+  }
+  if (o.seg) {
+    o.seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-when]");
+      if (!b || b.dataset.when === state.when) return;
+      commit({ when: b.dataset.when });
+    });
+  }
+  o.input.addEventListener("change", () => {
+    const v = o.input.value;
+    if (!TIME.test(v)) { o.input.value = state.time || ""; return; }
+    if (v !== state.time) commit({ time: v });
+  });
+  return {
+    state,
+    set(s) {
+      if (s && s.when) state.when = s.when;
+      if (s && s.time) state.time = s.time;
+      if (o.row) o.row.hidden = !(s && s.time);   // hidden with an older server
+      paint();
+    }
+  };
+}
+
 (function () {
   if (!window.CMAdmin) return; // admin-loader.js already redirected away
 
@@ -46,6 +108,8 @@ function saButtonLoading(btn, on) {
     saveBar: document.getElementById("saSaveBar"),
     osCompare: document.getElementById("saOsCompare"),
     osCompareDate: document.getElementById("saOsCompareDate"),
+    sendAt: document.getElementById("saTime"),
+    sendAtRow: document.getElementById("saTimeRow"),
     date: document.getElementById("saDate"),
     btnPreview: document.getElementById("saBtnPreview"),
     btnSend: document.getElementById("saBtnSend"),
@@ -112,19 +176,25 @@ function saButtonLoading(btn, on) {
     Object.keys(FIELDS).forEach((k) => { FIELDS[k].value = th && th[k] != null ? th[k] : ""; });
     const c = (th && th.osCompare) || { mode: "prev", date: null };
     setOsMode(c.mode, c.date);
+    if (el.sendAt) {
+      el.sendAt.value = (th && th.sendAt) || "";
+      el.sendAtRow.hidden = !(th && th.sendAt);   // hidden with an older server
+    }
   }
 
   function readForm() {
     const out = {};
     Object.keys(FIELDS).forEach((k) => { out[k] = Number(FIELDS[k].value); });
     out.osCompare = { mode: osMode, date: osMode === "date" ? (el.osCompareDate.value || null) : null };
+    if (el.sendAt && !el.sendAtRow.hidden) out.sendAt = el.sendAt.value;
     return out;
   }
 
   function formValid() {
     const v = readForm();
     return v.parRisePct > 0 && v.osDropPct > 0 && v.nplRiseCount >= 1 &&
-      (v.osCompare.mode !== "date" || !!v.osCompare.date);
+      (v.osCompare.mode !== "date" || !!v.osCompare.date) &&
+      (v.sendAt === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(v.sendAt));
   }
 
   function isDirty() {
@@ -132,7 +202,8 @@ function saButtonLoading(btn, on) {
     const v = readForm();
     const sc = saved.osCompare || { mode: "prev", date: null };
     return Object.keys(FIELDS).some((k) => Number(saved[k]) !== v[k]) ||
-      sc.mode !== v.osCompare.mode || (sc.date || null) !== v.osCompare.date;
+      sc.mode !== v.osCompare.mode || (sc.date || null) !== v.osCompare.date ||
+      (v.sendAt !== undefined && (saved.sendAt || "") !== v.sendAt);
   }
 
   function refreshButtons() {
@@ -208,6 +279,10 @@ function saButtonLoading(btn, on) {
     refreshButtons();
   });
   el.osCompareDate.addEventListener("input", refreshButtons);
+  if (el.sendAt) {
+    el.sendAt.addEventListener("input", refreshButtons);
+    el.sendAt.addEventListener("change", refreshButtons);
+  }
   el.btnUndo.addEventListener("click", () => {
     if (saved) fillForm(saved);
     refreshButtons();
@@ -549,17 +624,24 @@ function saButtonLoading(btn, on) {
   }
 
   function renderLastRun(v) {
-    // "2026-10-19:09" -> "2026-10-19 9:00"
-    const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2}):(\d{2})$/);
+    // "2026-12-13:daily" -> "2026-12-13"; older "2026-10-19:09" -> "2026-10-19 9:00"
+    const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2}):(\w+)$/);
+    const slot = m && (m[2] === "09" ? " 9:00" : m[2] === "15" ? " 15:00" : "");
     el.lastRun.textContent = m
-      ? t("admin.officerReminders.lastRun", { when: `${m[1]} ${m[2] === "09" ? "9:00" : "15:00"}` })
+      ? t("admin.officerReminders.lastRun", { when: m[1] + slot })
       : t("admin.officerReminders.neverRun");
   }
+
+  const sendTime = saSendTime({
+    row: $("orTimeRow"), input: $("orTime"),
+    save: async (patch) => (await api("/api/admin/officer-reminders/settings", { method: "PUT", body: JSON.stringify({ settings: patch }) })).settings
+  });
 
   async function load() {
     try {
       const data = await api("/api/admin/officer-reminders/settings");
       setToggle(!!(data.settings && data.settings.enabled));
+      sendTime.set(data.settings);
       renderLastRun(data.lastRun);
       if (data.workDay === false) el.lastRun.textContent += " · " + t("admin.officerReminders.offDay");
     } catch (e) {
@@ -699,6 +781,11 @@ function saButtonLoading(btn, on) {
     el.toggle.setAttribute("aria-checked", on ? "true" : "false");
   }
 
+  const sendTime = saSendTime({
+    row: $("lcaTimeRow"), input: $("lcaTime"), seg: $("lcaWhen"), atValue: "time",
+    save: async (patch) => (await api("/api/admin/loan-completed-alert", { method: "PUT", body: JSON.stringify(patch) })).settings
+  });
+
   function renderLast(last) {
     el.lastRun.textContent = last
       ? t("admin.loanCompletedAlert.lastRun", { os: dmy(last.completedOn), sent: last.sent || 0 })
@@ -748,6 +835,7 @@ function saButtonLoading(btn, on) {
     try {
       const data = await api("/api/admin/loan-completed-alert");
       setToggle(!!(data.settings && data.settings.enabled));
+      sendTime.set(data.settings);
       renderLast(data.last);
       if (show) render(data);
       return data;
@@ -986,8 +1074,7 @@ function saButtonLoading(btn, on) {
       picked.classes = (data.settings && data.settings.classes) || [];
       choiceLists = data.choices || null;
       renderPicks();
-      when = (data.settings && data.settings.when) || "morning";
-      paintWhen(!!(data.settings && data.settings.when));
+      sendTime.set(data.settings);
       last = data.last || null;
       renderLast();
       if (show) render(data);
@@ -1057,13 +1144,34 @@ function saButtonLoading(btn, on) {
     p.list.innerHTML = (choiceLists[kind] || []).map((v) => `<label class="sa-pick-item"><input type="checkbox" value="${esc(v)}"${on.includes(v) ? " checked" : ""}><span>${esc(label(v))}</span></label>`).join("");
   }
   function renderPicks() { renderPick("products"); renderPick("classes"); }
+  // Phones: the list opens as a sheet from the bottom of the screen (its
+  // own scroll, page dimmed behind) so every choice can be reached; on a
+  // wide screen it drops down under the box and is scrolled into view.
+  const phone = window.matchMedia("(max-width: 520px)");
+  let backdrop = null;
+  function sheet(on) {
+    if (on && !backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.className = "sa-pick-backdrop";
+      document.body.appendChild(backdrop);
+    }
+    if (backdrop) backdrop.hidden = !on;
+    document.body.classList.toggle("sa-pick-sheet-open", on);
+  }
   function openPick(kind, open) {
     const p = PICK[kind];
     const show = open ?? p.pop.hidden;
     if (show) Object.keys(PICK).forEach((k) => { if (k !== kind) openPick(k, false); });
     p.pop.hidden = !show;
     p.btn.setAttribute("aria-expanded", String(show));
-    if (show) renderPick(kind);
+    if (show) {
+      renderPick(kind);
+      p.list.scrollTop = 0;
+      if (phone.matches) sheet(true);
+      else if (p.pop.scrollIntoView) p.pop.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } else if (!Object.values(PICK).some((x) => !x.pop.hidden)) {
+      sheet(false);
+    }
   }
   const pickTimers = {};
   const pickBefore = {};
@@ -1101,37 +1209,17 @@ function saButtonLoading(btn, on) {
       setPicks(kind, c.checked ? (cur.includes(v) ? cur : [...cur, v]) : cur.filter((x) => x !== v));
     });
     p.pop.querySelector("[data-pick-all]").addEventListener("click", () => { if (picked[kind].length) setPicks(kind, []); });
+    const done = p.pop.querySelector("[data-pick-done]");
+    if (done) done.addEventListener("click", () => { openPick(kind, false); p.btn.focus(); });
   });
   document.addEventListener("click", () => Object.keys(PICK).forEach((k) => { if (!PICK[k].pop.hidden) openPick(k, false); }));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") Object.keys(PICK).forEach((k) => { if (!PICK[k].pop.hidden) { openPick(k, false); PICK[k].btn.focus(); } }); });
 
-  // ---- Send time: 07:30 every morning, or after the day's first OS upload ----
-  const whenRow = $("mtaWhenRow"), whenSeg = $("mtaWhen");
-  let when = "morning";
-  function paintWhen(serverHasIt) {
-    if (serverHasIt !== undefined) whenRow.hidden = !serverHasIt;
-    whenSeg.querySelectorAll("button[data-when]").forEach((b) => {
-      const on = b.dataset.when === when;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-checked", String(on));
-    });
-  }
-  whenSeg.addEventListener("click", async (e) => {
-    const b = e.target.closest("button[data-when]");
-    if (!b || b.dataset.when === when) return;
-    const before = when;
-    when = b.dataset.when;
-    paintWhen();
-    try {
-      const s = await save({ when });
-      when = s.when || when;
-      paintWhen();
-      AdminUI.toast(t(when === "afterOs" ? "admin.maturityAlert.whenSavedOs" : "admin.maturityAlert.whenSavedMorning"), "success");
-    } catch (err) {
-      when = before;
-      paintWhen();
-      AdminUI.toast(err.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
-    }
+  // ---- Send time: at a time the admin picks (default 07:30), or after
+  // the day's first OS upload ----
+  const sendTime = saSendTime({
+    row: $("mtaWhenRow"), input: $("mtaTime"), seg: $("mtaWhen"), atValue: "morning",
+    save: (patch) => save(patch)
   });
   // the shared − / + steppers (min 1) set the value first; 30 is the top
   $("mtaStepper").addEventListener("click", (e) => {
@@ -1174,4 +1262,114 @@ function saButtonLoading(btn, on) {
   el.send.addEventListener("click", sendNow);
   window.addEventListener("cm-language-changed", () => { renderLast(); renderPicks(); });
   load(false);
+})();
+
+/* =====================================================
+   LGs Loans alert (13/12/2026)
+   GET/PUT /api/admin/lgs-alert (on / off, when, time), POST .../send.
+   Hidden until the server answers (an older server has no route).
+   ===================================================== */
+(function () {
+  if (!window.CMAdmin) return;
+
+  const API_BASE = (window.API && window.API.BASE_URL) || "";
+  const t = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
+  const $ = (id) => document.getElementById(id);
+  const el = { card: $("lgaCard"), toggle: $("lgaToggle"), lastRun: $("lgaLastRun"), pending: $("lgaPending"), send: $("lgaBtnSend") };
+  if (!el.card) return;
+
+  let enabled = true;
+  let last = null;
+  let pending = null;
+
+  async function api(path, opts = {}) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...opts,
+      headers: { Authorization: `Bearer ${window.CMAdmin.token}`, "Content-Type": "application/json", ...(opts.headers || {}) }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      const err = new Error(data.message || `HTTP ${res.status}`);
+      err.serverMessage = data.message;
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+  const put = async (patch) => (await api("/api/admin/lgs-alert", { method: "PUT", body: JSON.stringify(patch) })).settings;
+
+  function setToggle(on) {
+    enabled = on;
+    el.toggle.classList.toggle("adm-toggle-on", on);
+    el.toggle.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  const when = (d) => {
+    const x = new Date(d);
+    if (isNaN(x)) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${p(x.getDate())}/${p(x.getMonth() + 1)}/${x.getFullYear()} ${p(x.getHours())}:${p(x.getMinutes())}`;
+  };
+  function renderLast() {
+    el.lastRun.textContent = last && last.sentAt
+      ? t("admin.lgsAlert.lastRun", { when: when(last.sentAt), title: last.title || "" })
+      : t("admin.lgsAlert.neverRun");
+    el.pending.hidden = !pending;
+    if (pending) el.pending.textContent = t("admin.lgsAlert.pending", { title: pending.title || "", time: sendTime.state.time });
+  }
+
+  const sendTime = saSendTime({
+    row: $("lgaTimeRow"), input: $("lgaTime"), seg: $("lgaWhen"), atValue: "time",
+    save: async (patch) => { const s = await put(patch); setTimeout(renderLast); return s; }
+  });
+
+  async function load() {
+    try {
+      const data = await api("/api/admin/lgs-alert");
+      el.card.classList.remove("sa-needs-server");
+      setToggle(!!(data.settings && data.settings.enabled));
+      sendTime.set(data.settings);
+      last = data.last || null;
+      pending = data.pending || null;
+      renderLast();
+    } catch (e) {
+      // 404: an older server without the LGs settings — keep the card hidden.
+      if (e.status !== 404) AdminUI.toast(e.serverMessage || t("admin.smartAlerts.loadFailed"), "error");
+    }
+  }
+
+  async function flip() {
+    const next = !enabled;
+    setToggle(next);
+    try {
+      await put({ enabled: next });
+      AdminUI.toast(t(next ? "admin.lgsAlert.on" : "admin.lgsAlert.off"), "success");
+    } catch (e) {
+      setToggle(!next);
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+    }
+  }
+
+  async function sendNow() {
+    const ok = await AdminUI.confirm({
+      title: t("admin.lgsAlert.sendConfirmTitle"),
+      message: t("admin.lgsAlert.sendConfirm"),
+      confirmLabel: t("admin.smartAlerts.sendNow")
+    });
+    if (!ok) return;
+    el.send.disabled = true;
+    try {
+      const data = await api("/api/admin/lgs-alert/send", { method: "POST", body: "{}" });
+      AdminUI.toast(t("admin.smartAlerts.sent", { n: data.sent }), "success");
+      load();
+    } catch (e) {
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.sendFailed"), "error");
+    } finally {
+      el.send.disabled = false;
+    }
+  }
+
+  el.toggle.addEventListener("click", flip);
+  el.send.addEventListener("click", sendNow);
+  window.addEventListener("cm-language-changed", renderLast);
+  load();
 })();
