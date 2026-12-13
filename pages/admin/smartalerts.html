@@ -437,6 +437,73 @@
       </div>
 
       <!-- ========================= -->
+      <!-- PROJECT COMPLETION (before the maturity date, 07:30 daily) — GET/PUT -->
+      <!-- /api/admin/maturity-alert, POST .../send (13/12/2026) -->
+      <!-- ========================= -->
+      <div class="adm-card sa-card" data-panel="or" id="mtaCard">
+        <div class="sa-card-head">
+          <div class="adm-card-label">
+            <span class="adm-ico adm-ico-bell" aria-hidden="true"></span>
+            <span data-i18n="admin.maturityAlert.label">Project Completion — before the maturity date</span>
+          </div>
+          <button type="button" class="adm-toggle-switch" id="mtaToggle" role="switch" aria-checked="false">
+            <span class="adm-toggle-knob"></span>
+          </button>
+        </div>
+        <p class="adm-modal-message" data-i18n="admin.maturityAlert.explain">Every morning at 07:30 each Credit Officer / FSRO is told which of their loans (owner or area) reach the maturity date within the days below; branch managers get their branch and Admin gets all.</p>
+        <div class="sa-rule-list">
+          <div class="sa-rule-row">
+            <div class="sa-rule-ico sa-npl" aria-hidden="true"><span class="ui-ico ui-ico-calendar"></span></div>
+            <div class="sa-rule-body">
+              <div class="sa-rule-name" data-i18n="admin.maturityAlert.days">Days before maturity</div>
+              <div class="sa-rule-hint" data-i18n="admin.maturityAlert.daysHint">loans maturing from today to this many days ahead (1–30)</div>
+            </div>
+            <div class="sa-stepper" id="mtaStepper" data-step="1" data-min="1">
+              <button type="button" class="sa-step" data-dir="-1" aria-label="−">−</button>
+              <input type="number" id="mtaDays" min="1" max="30" step="1" inputmode="numeric">
+              <button type="button" class="sa-step" data-dir="1" aria-label="+">+</button>
+              <em data-i18n="admin.maturityAlert.daysUnit">days</em>
+            </div>
+          </div>
+        </div>
+        <p class="sa-compare" id="mtaLastRun"></p>
+        <div class="adm-modal-footer sa-actions sa-actions-start">
+          <button type="button" class="adm-btn" id="mtaBtnPreview">
+            <span class="adm-ico adm-ico-eye" aria-hidden="true"></span>
+            <span data-i18n="admin.smartAlerts.preview">Preview</span>
+          </button>
+          <button type="button" class="adm-btn adm-btn-primary" id="mtaBtnSend" disabled>
+            <span class="adm-ico adm-ico-bell" aria-hidden="true"></span>
+            <span data-i18n="admin.smartAlerts.sendNow">Send Now</span>
+          </button>
+        </div>
+        <div id="mtaResult" hidden>
+          <div class="sa-kpis or-kpis">
+            <div class="sa-kpi"><b id="mtaKpiOfficers">0</b><span data-i18n="admin.officerReminders.kpiOfficers">Officers</span></div>
+            <div class="sa-kpi"><b id="mtaKpiLoans">0</b><span data-i18n="admin.maturityAlert.kpiLoans">Loans maturing</span></div>
+            <div class="sa-kpi"><b id="mtaKpiToday">0</b><span data-i18n="admin.maturityAlert.kpiToday">Today</span></div>
+            <div class="sa-kpi"><b id="mtaKpiOs">$0</b><span data-i18n="admin.maturityAlert.kpiOs">OS (USD)</span></div>
+          </div>
+          <div id="mtaTableWrap" class="sa-table-wrap">
+            <table class="adm-table sa-table">
+              <thead>
+                <tr>
+                  <th data-i18n="admin.officerReminders.colOfficer">Officer</th>
+                  <th data-i18n="admin.maturityAlert.colLoans">Loans</th>
+                  <th data-i18n="admin.maturityAlert.colSize">Loan size</th>
+                  <th data-i18n="admin.maturityAlert.colOs">OS</th>
+                </tr>
+              </thead>
+              <tbody id="mtaBody"></tbody>
+            </table>
+          </div>
+          <h3 class="sa-sub" id="mtaRecipientsTitle" data-i18n="admin.smartAlerts.recipientsTitle">Recipients &amp; message preview</h3>
+          <div class="sa-recipients" id="mtaRecipients"></div>
+          <p class="sa-empty" id="mtaEmpty" hidden></p>
+        </div>
+      </div>
+
+      <!-- ========================= -->
       <!-- CM PRO AI COMPARISON — GET/PUT /api/admin/assistant/settings -->
       <!-- What every user's chat cards compare against by default; users -->
       <!-- can still switch on each card. -->
