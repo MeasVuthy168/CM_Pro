@@ -103,6 +103,15 @@
 [data-theme="dark"] .cp-chip.is-renew, [data-theme="darkgray"] .cp-chip.is-renew { color: #86EFAC; }
 [data-theme="dark"] .cp-chip.is-paid, [data-theme="darkgray"] .cp-chip.is-paid { color: #5EEAD4; }
 [data-theme="dark"] .cp-chip.is-wo, [data-theme="darkgray"] .cp-chip.is-wo { color: #FCA5A5; }
+/* Project Completion (13/12/2026): days left to maturity — red when matured
+   or today, gold within 7 days, grey later */
+.cp-chip.cp-days { white-space: nowrap; }
+.cp-chip.cp-days.is-due { background: rgba(220,38,38,.13); color: #B91C1C; }
+.cp-chip.cp-days.is-soon { background: rgba(217,119,6,.15); color: #B45309; }
+.cp-chip.cp-days.is-later { background: rgba(100,116,139,.12); color: var(--cr-text-muted); }
+[data-theme="dark"] .cp-chip.cp-days.is-due, [data-theme="darkgray"] .cp-chip.cp-days.is-due { color: #FCA5A5; }
+[data-theme="dark"] .cp-chip.cp-days.is-soon, [data-theme="darkgray"] .cp-chip.cp-days.is-soon { color: #FCD34D; }
+.cp-st-passed b { color: #DC2626; }
 .cp-searchrow .cp-search { flex: 1; }
 
 /* ⋮ menu in the topbar, like Daily Arrear. */

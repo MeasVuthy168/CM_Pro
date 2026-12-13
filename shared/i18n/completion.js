@@ -9,7 +9,7 @@ CMI18n.register({
   "completion.hub.loanCompleted": { km: "Loan Completed", en: "Loan Completed" },
   "completion.hub.loanCompletedSub": { km: "កម្ចីដែលបានបញ្ចប់ (ចេញពី OS) តាមខែ សាខា និងមន្ត្រី", en: "Loans that left OS, by month, branch and officer" },
   "completion.hub.projectCompletion": { km: "Project Completion", en: "Project Completion" },
-  "completion.hub.projectCompletionSub": { km: "នឹងមកដល់ឆាប់ៗ", en: "Coming soon" },
+  "completion.hub.projectCompletionSub": { km: "ឥណទានដល់ថ្ងៃផុតកំណត់ ខែនេះ និងខែក្រោយ", en: "Loans maturing this month and next" },
   "completion.hub.soon": { km: "ឆាប់ៗ", en: "Soon" },
 
   "completion.lc.title": { km: "Loan Completed", en: "Loan Completed" },
@@ -129,5 +129,23 @@ CMI18n.register({
   "completion.lc.tip.print": { km: "បោះពុម្ពជួរដែលកំពុងបង្ហាញ ដូចឯកសារ PDF", en: "Print the rows shown, laid out like the PDF" },
   "completion.lc.moreActions": { km: "សកម្មភាពផ្សេងទៀត", en: "More actions" },
   "completion.lc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
-  "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" }
+  "completion.lc.exportTitle": { km: "Loan Completed — {month} ({n} កម្ចី)", en: "Loan Completed — {month} ({n} loans)" },
+  // Project Completion (owner, 13/12/2026): loans still in OS maturing this month or next
+  "completion.pc.title": { km: "Project Completion", en: "Project Completion" },
+  "completion.pc.colDaysLeft": { km: "នៅសល់", en: "Days left" },
+  "completion.pc.osUsd": { km: "OS (USD)", en: "OS (USD)" },
+  "completion.pc.kpiCount": { km: "កម្ចីដល់ថ្ងៃផុតកំណត់", en: "Loans maturing" },
+  "completion.pc.kpiOs": { km: "សមតុល្យ OS", en: "OS balance" },
+  "completion.pc.stPassed": { km: "ហួសកំណត់", en: "Matured" },
+  "completion.pc.passedLong": { km: "ហួសថ្ងៃផុតកំណត់ ប៉ុន្តែនៅក្នុង OS", en: "Matured, still in OS" },
+  "completion.pc.thisMonth": { km: "ខែនេះ", en: "This month" },
+  "completion.pc.nextMonth": { km: "ខែក្រោយ", en: "Next month" },
+  "completion.pc.today": { km: "ថ្ងៃនេះ", en: "Today" },
+  "completion.pc.daysLeftN": { km: "{n} ថ្ងៃ", en: "{n} days" },
+  "completion.pc.daysPassedN": { km: "ហួស {n} ថ្ងៃ", en: "{n} days over" },
+  "completion.pc.loadingData": { km: "កំពុងទាញទិន្នន័យ Project Completion...", en: "Loading Project Completion..." },
+  "completion.pc.noData": { km: "មិនទាន់មានទិន្នន័យ — សូម Upload OS ជាមុនសិន", en: "No data yet — please upload the OS first" },
+  "completion.pc.empty": { km: "គ្មានកម្ចីដល់ថ្ងៃផុតកំណត់ តាមការជ្រើសរើសនេះទេ", en: "No loans maturing for this selection" },
+  "completion.pc.pdfTitle": { km: "កម្ចីដល់ថ្ងៃផុតកំណត់ (Project Completion) — ខែ {month}", en: "Project Completion — {month}" },
+  "completion.pc.exportTitle": { km: "Project Completion — {month} ({n} កម្ចី)", en: "Project Completion — {month} ({n} loans)" }
 });
