@@ -877,3 +877,195 @@ function saButtonLoading(btn, on) {
   if (el.compare) { el.compare.addEventListener("click", compareNow); resumeIfRunning(); }
   load(false);
 })();
+
+/* =====================================================
+   Project Completion — before the maturity date (owner, 13/12/2026)
+   Every morning at 07:30 the server tells each officer / manager / admin
+   their loans maturing within N days (lib/maturity-alert.js). Here: On /
+   Off, N (1–30), the last run, today's preview and Send again.
+   GET/PUT /api/admin/maturity-alert, POST /api/admin/maturity-alert/send.
+   ===================================================== */
+(function () {
+  if (!window.CMAdmin) return;
+
+  const API_BASE = (window.API && window.API.BASE_URL) || "";
+  const t = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    card: $("mtaCard"), toggle: $("mtaToggle"), days: $("mtaDays"), lastRun: $("mtaLastRun"),
+    preview: $("mtaBtnPreview"), send: $("mtaBtnSend"),
+    result: $("mtaResult"), body: $("mtaBody"), tableWrap: $("mtaTableWrap"),
+    recipients: $("mtaRecipients"), recipientsTitle: $("mtaRecipientsTitle"), empty: $("mtaEmpty"),
+    kOfficers: $("mtaKpiOfficers"), kLoans: $("mtaKpiLoans"), kToday: $("mtaKpiToday"), kOs: $("mtaKpiOs")
+  };
+  if (!el.toggle) return;
+
+  let enabled = true;
+  let days = 7;
+  let count = 0;
+  let last = null;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const dmy = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "");
+  const usd = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
+  const clamp = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 1 && n <= 30 ? n : null; };
+
+  async function api(path, opts = {}) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...opts,
+      headers: { Authorization: `Bearer ${window.CMAdmin.token}`, "Content-Type": "application/json", ...(opts.headers || {}) }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      const err = new Error(data.message || `HTTP ${res.status}`);
+      err.serverMessage = data.message;
+      throw err;
+    }
+    return data;
+  }
+
+  function setToggle(on) {
+    enabled = on;
+    el.toggle.classList.toggle("adm-toggle-on", on);
+    el.toggle.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  function setDays(n) {
+    days = n;
+    el.days.value = n;
+  }
+
+  function renderLast() {
+    if (!last || !last.day) { el.lastRun.textContent = t("admin.maturityAlert.neverRun"); return; }
+    el.lastRun.textContent = last.disabled
+      ? t("admin.maturityAlert.lastRunOff", { day: dmy(last.day) })
+      : t("admin.maturityAlert.lastRun", { day: dmy(last.day), n: last.count || 0, sent: last.sent || 0 });
+  }
+
+  function render(data) {
+    const list = data.officers || [];
+    const tot = data.totals || {};
+    count = tot.count || 0;
+    el.result.hidden = false;
+    el.kOfficers.textContent = list.length;
+    el.kLoans.textContent = count;
+    el.kToday.textContent = tot.today || 0;
+    el.kOs.textContent = usd(tot.osUsd);
+    el.tableWrap.hidden = el.recipientsTitle.hidden = el.recipients.hidden = !list.length;
+    el.empty.hidden = list.length > 0;
+    el.empty.textContent = t(data.roster === false ? "admin.maturityAlert.noRoster" : "admin.maturityAlert.none", { days });
+    el.body.innerHTML = list.map((r) => `
+      <tr>
+        <td class="sa-who"><b>${esc(r.name || r.coId || "—")}</b><span class="sa-who-sub">${esc(r.coId)}${r.branch ? " · " + esc(r.branch) : ""}</span></td>
+        <td class="or-n or-hot">${r.count}</td>
+        <td class="or-n">${usd(r.loanSize)}</td>
+        <td class="or-n">${usd(r.osUsd)}</td>
+      </tr>`).join("");
+    el.recipients.innerHTML = (data.recipients || []).map((p, i) => `
+      <details class="sa-recipient"${i === 0 ? " open" : ""}>
+        <summary>
+          <span class="adm-ico ${p.key === "role:admin" ? "adm-ico-users" : "adm-ico-bell"}" aria-hidden="true"></span>
+          <span class="sa-recipient-name">${esc(p.key === "role:admin" ? t("admin.smartAlerts.toAdmins") : p.key.replace(/^user:/, ""))}</span>
+          <span class="sa-count">${p.count}</span>
+        </summary>
+        <div class="sa-message">
+          <div class="sa-line"><b>${esc(p.title)}</b></div>
+          ${String(p.message || "").split("\n").map((l) => `<div class="sa-line">${esc(l)}</div>`).join("")}
+        </div>
+      </details>`).join("");
+  }
+
+  async function load(show) {
+    try {
+      const data = await api("/api/admin/maturity-alert");
+      setToggle(!!(data.settings && data.settings.enabled));
+      setDays((data.settings && data.settings.days) || 7);
+      last = data.last || null;
+      renderLast();
+      if (show) render(data);
+      return data;
+    } catch (e) {
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.loadFailed"), "error");
+      return null;
+    }
+  }
+
+  async function save(body) {
+    return (await api("/api/admin/maturity-alert", { method: "PUT", body: JSON.stringify(body) })).settings || {};
+  }
+
+  async function flip() {
+    const next = !enabled;
+    setToggle(next);
+    try {
+      await save({ enabled: next });
+      AdminUI.toast(t(next ? "admin.maturityAlert.on" : "admin.maturityAlert.off"), "success");
+    } catch (e) {
+      setToggle(!next);
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+    }
+  }
+
+  // Days: saved a moment after the last change (typing or − / +).
+  let daysTimer = null;
+  function daysChanged() {
+    clearTimeout(daysTimer);
+    daysTimer = setTimeout(async () => {
+      const n = clamp(el.days.value);
+      if (n == null) { el.days.value = days; AdminUI.toast(t("admin.maturityAlert.daysInvalid"), "error"); return; }
+      el.days.value = n;
+      if (n === days) return;
+      const before = days;
+      days = n;
+      try {
+        const s = await save({ days: n });
+        setDays(s.days || n);
+        AdminUI.toast(t("admin.maturityAlert.daysSaved", { days: s.days || n }), "success");
+        if (!el.result.hidden) load(true);
+      } catch (e) {
+        setDays(before);
+        AdminUI.toast(e.serverMessage || t("admin.smartAlerts.saveFailed"), "error");
+      }
+    }, 600);
+  }
+  el.days.addEventListener("input", daysChanged);
+  // the shared − / + steppers (min 1) set the value first; 30 is the top
+  $("mtaStepper").addEventListener("click", (e) => {
+    if (!e.target.closest(".sa-step")) return;
+    if (Number(el.days.value) > 30) el.days.value = 30;
+    daysChanged();
+  });
+
+  async function runPreview() {
+    if (typeof saButtonLoading === "function") saButtonLoading(el.preview, true);
+    try {
+      await load(true);
+    } finally {
+      if (typeof saButtonLoading === "function") saButtonLoading(el.preview, false);
+      el.send.disabled = count === 0;
+    }
+  }
+
+  async function sendNow() {
+    const ok = await AdminUI.confirm({
+      title: t("admin.maturityAlert.sendConfirmTitle"),
+      message: t("admin.maturityAlert.sendConfirm", { n: count, days }),
+      confirmLabel: t("admin.smartAlerts.sendNow")
+    });
+    if (!ok) return;
+    el.send.disabled = true;
+    try {
+      const data = await api("/api/admin/maturity-alert/send", { method: "POST", body: "{}" });
+      AdminUI.toast(t("admin.smartAlerts.sent", { n: data.sent }), "success");
+      load(false);
+    } catch (e) {
+      AdminUI.toast(e.serverMessage || t("admin.smartAlerts.sendFailed"), "error");
+    } finally {
+      el.send.disabled = count === 0;
+    }
+  }
+
+  el.toggle.addEventListener("click", flip);
+  el.preview.addEventListener("click", runPreview);
+  el.send.addEventListener("click", sendNow);
+  window.addEventListener("cm-language-changed", () => { renderLast(); });
+  load(false);
+})();

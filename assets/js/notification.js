@@ -737,6 +737,8 @@ const DETAIL_TYPES=["smart_alert","officer_reminder"];
 const LGS_ALERT_URL="/CM_Pro/pages/masterdata/lgs.html";
 // Loan Completed alert (after an OS upload) opens its page.
 const LOAN_COMPLETED_URL="/CM_Pro/pages/completion/LoanCompleted.html";
+// Project Completion alert (loans maturing soon, 13/12/2026)
+const PROJECT_COMPLETION_URL="/CM_Pro/pages/completion/ProjectCompletion.html";
 
 // "Reason Arrear Waiting for Approval" (to Admin) opens the records
 // page straight on its waiting-for-approval list.
@@ -744,7 +746,7 @@ const PENDING_URL="/CM_Pro/pages/masterdata/reasons.html?view=pending";
 const isPendingAlert=item=>item.eventKey==="reasonarrear_pending";
 
 function hasDetail(item){
-return DETAIL_TYPES.includes(item.type) || item.type==="lgs_alert" || item.type==="loan_completed" || isPendingAlert(item) ||
+return DETAIL_TYPES.includes(item.type) || item.type==="lgs_alert" || item.type==="loan_completed" || item.type==="loan_maturing" || isPendingAlert(item) ||
 (item.moduleCode==="ReasonArrear_Submit" && !!item.extra && ((Array.isArray(item.extra.clients) && item.extra.clients.length>0) || Number(item.extra.clientCount)>0));
 }
 
@@ -938,6 +940,7 @@ function openCardDetail(card){
     if(!item) return;
     if(item.type==="lgs_alert"){ location.href=LGS_ALERT_URL; return; }
     if(item.type==="loan_completed"){ location.href=LOAN_COMPLETED_URL; return; }
+    if(item.type==="loan_maturing"){ location.href=PROJECT_COMPLETION_URL; return; }
     if(isPendingAlert(item)){
         // keepalive: the page is leaving, so a plain fetch could be cut off.
         if(!item.isRead){
@@ -1749,7 +1752,7 @@ const known=["backup","upload","warning","error","success","update","delete","sy
 
 // Smart Alerts / Officer Reminders carry no emoji in their text — the
 // card's own icon says what they are.
-const byType={ smart_alert:"warning", officer_reminder:"clipboard", lgs_alert:"success", loan_completed:"success" };
+const byType={ smart_alert:"warning", officer_reminder:"clipboard", lgs_alert:"success", loan_completed:"success", loan_maturing:"warning" };
 
 if(byType[type]) return byType[type];
 
