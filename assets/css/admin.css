@@ -1489,9 +1489,43 @@ table.adm-table {
 .sa-pick-item:hover { background: var(--adm-bg); }
 .sa-pick-item input { width: 18px; height: 18px; accent-color: var(--adm-navy-900); flex: none; }
 [data-theme="dark"] .sa-pick-item input { accent-color: var(--adm-gold-500); }
+.sa-pick-list { min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sa-pick-done { display: none; }
+/* a card shown only once its server route answers (the tabs toggle [hidden]) */
+.sa-needs-server { display: none !important; }
+.sa-pick-backdrop { position: fixed; inset: 0; z-index: 1190; background: rgba(14, 27, 60, 0.45); animation: saFadeIn 0.15s ease; }
+.sa-pick-backdrop[hidden] { display: none; }
+@keyframes saFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes saSheetIn { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Send time (13/12/2026): At a time | After OS upload, and the time box */
+.sa-time-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+input.sa-time {
+  height: 38px; width: 150px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--adm-border);
+  background-color: var(--adm-card-bg); color: var(--adm-text);
+  font-family: inherit; font-size: 1rem; font-weight: 800; text-align: center;
+}
+input.sa-time:focus { outline: none; border-color: var(--adm-gold-500); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2); }
+input.sa-time[hidden] { display: none; }
+[data-theme="dark"] input.sa-time { color-scheme: dark; }
 @media (max-width: 520px) {
   .sa-rule-row .sa-pickbox, .sa-rule-row .sa-seg-when { margin-left: 48px; width: calc(100% - 48px); }
-  .sa-pick-pop { width: 100%; }
+  .sa-rule-row .sa-time-ctl { margin-left: 48px; width: calc(100% - 48px); justify-content: flex-start; }
+  .sa-time-ctl .sa-seg-when { margin-left: 0; width: 100%; }
+  /* the list: a sheet from the bottom of the screen with its own scroll */
+  .sa-pick-pop {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 1200;
+    width: auto; max-height: 75vh; max-height: 75dvh;
+    border-radius: 16px 16px 0 0; border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -12px 32px rgba(14, 27, 60, 0.25);
+    animation: saSheetIn 0.18s ease;
+  }
+  .sa-pick-head { padding: 12px 16px; font-size: 0.95rem; }
+  .sa-pick-head b { flex: 1; }
+  .sa-pick-done { display: inline-flex; padding: 6px 14px; }
+  .sa-pick-list { flex: 1; }
+  .sa-pick-item { padding: 12px 16px; font-size: 0.92rem; }
+  body.sa-pick-sheet-open { overflow: hidden; }
 }
 .sa-os-date { margin-top: 8px; width: 200px; }
 .sa-os-date[hidden] { display: none; }
