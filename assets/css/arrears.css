@@ -2474,6 +2474,21 @@ display:none !important;
 [data-theme="dark"] .outarea-bulk-delete-btn{
     background:#1c2333;
 }
+/* To edit: edit the picked loans together */
+.outarea-bulk-edit-btn{
+    flex-shrink:0;
+    padding:8px 14px;
+    border-radius:8px;
+    border:1px solid #D4AF37;
+    background:#D4AF37;
+    color:#0E1B3C;
+    font-family:'KRASAR',sans-serif;
+    font-size:12.5px;
+    font-weight:800;
+    cursor:pointer;
+}
+.outarea-bulk-edit-btn[hidden]{ display:none; }
+.outarea-bulk-edit-btn:active{ transform:scale(.97); }
 
 /* ==========================================
    COLUMN VISIBILITY PICKER

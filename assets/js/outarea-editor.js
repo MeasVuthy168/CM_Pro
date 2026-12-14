@@ -182,8 +182,7 @@
 
             if (outAreaViewMode === "candidates") {
                 document.getElementById("outAreaSelectBar").hidden = true;
-                document.getElementById("outAreaBulkBar").hidden = true;
-                outAreaSelectedForDelete.clear();
+                // picks stay through search / filters (tab change, Cancel, Save clear them)
                 if (!searchTerm.trim()) setOutAreaTabCount("candidates", getOutAreaCandidates("").length);
                 const all = getOutAreaCandidates(searchTerm).map(row => ({
                     customer: row.customer,
@@ -337,7 +336,7 @@
             return text;
         }
 
-        let outAreaSelectedForDelete = new Set(); // LD-CIFs picked for bulk delete (Edited tab)
+        let outAreaSelectedForDelete = new Set(); // LD-CIFs picked: To edit = edit together, Edited = delete
         let outAreaPaidOffLdCifs = new Set();     // LD-CIFs marked "Paid off" in the current render — powers the quick "select all Paid off" action
         // The last rendered Edited list, so a pick / sort doesn't re-fetch it.
         let outAreaLastEdited = null; // { shown, subtitle }
@@ -348,7 +347,7 @@
             renderOutAreaRows(shown, shown.length, subtitle, true);
         }
 
-        // Kept for the old callers: picks only live on the Edited tab.
+        // Kept for the old callers; picks live on both tabs.
         function setOutAreaSelectMode(on, rerender = true) {
             if (!on) outAreaSelectedForDelete.clear();
             if (rerender && outAreaViewMode === "edited") renderEditedFromCache();
@@ -578,6 +577,10 @@
                 exportRows: idx => exportExcel(idx.map(i => oaShown[i]).filter(Boolean)),
                 get canDelete() { return outAreaViewMode === "edited" && !!host.canEdit; },
                 deleteRows: idx => bulkDelete(idx.map(i => oaShown[i] && oaShown[i].ldCif).filter(Boolean)),
+                // To edit: the selected rows get one new branch / officer together
+                items: n => (outAreaViewMode === "candidates" && host.canEdit
+                    ? [{ id: "editPicked", label: tf("arrears.oaEditPicked", { n: n.toLocaleString() }), ico: "✎", off: !n }] : []),
+                onItem: (id, rows) => { if (id === "editPicked") editPicked(rows.map(i => oaShown[i]).filter(Boolean)); },
                 open: i => { const e = oaShown[i]; if (e) selectOutAreaCustomer(e.row); },
                 touch: false,
                 picked: pickedIdx,
@@ -718,7 +721,7 @@
         const rowEntry = el => { const tr = el.closest && el.closest("#crTbody tr[data-i]"); return tr ? oaShown[Number(tr.dataset.i)] : null; };
         document.getElementById("crTbody")?.addEventListener("pointerdown", e => {
             lastType = e.pointerType || "";
-            if (e.pointerType === "mouse" || outAreaViewMode !== "edited" || !host.canEdit) return;
+            if (e.pointerType === "mouse" || !host.canEdit) return;
             const entry = rowEntry(e.target);
             if (!entry) return;
             holdAt = { x: e.clientX, y: e.clientY };
@@ -745,7 +748,7 @@
             if (Date.now() < skipUntil) { skipUntil = 0; e.stopPropagation(); return; }
             const entry = rowEntry(e.target);
             if (!entry) return;
-            if (outAreaSelectedForDelete.size && outAreaViewMode === "edited") {
+            if (outAreaSelectedForDelete.size) {
                 if (outAreaSelectedForDelete.has(entry.ldCif)) outAreaSelectedForDelete.delete(entry.ldCif);
                 else outAreaSelectedForDelete.add(entry.ldCif);
                 paintPicks();
@@ -1058,12 +1061,33 @@
             const bar = document.getElementById("outAreaBulkBar");
             const countEl = document.getElementById("outAreaBulkCount");
             const count = outAreaSelectedForDelete.size;
-            // Only on the Edited tab, with something picked.
-            bar.hidden = (outAreaViewMode !== "edited") || count === 0;
+            const edited = outAreaViewMode === "edited";
+            // With something picked: To edit = edit them together, Edited = delete.
+            bar.hidden = count === 0;
             countEl.textContent = tf("arrears.oaSelectedCount", { n: count.toLocaleString() });
+            const del = document.getElementById("btnOutAreaBulkDelete");
+            const ed = document.getElementById("btnOutAreaBulkEdit");
+            if (del) del.hidden = !edited;
+            if (ed) {
+                ed.hidden = edited;
+                ed.textContent = "✎ " + tf("arrears.oaEditPicked", { n: count.toLocaleString() });
+            }
+        }
+
+        // To edit: open the first pick with the others as its group; the
+        // detail screen's "Apply to all N" box (ticked) saves them all.
+        function editPicked(entries) {
+            const list = entries || oaShown.filter(e => outAreaSelectedForDelete.has(e.ldCif));
+            const rows = list.map(e => e.row).filter(Boolean);
+            if (!rows.length) return;
+            rows[0].applyGroup = rows.length > 1 ? rows : null;
+            outAreaSelectedForDelete.clear();
+            paintPicks();
+            selectOutAreaCustomer(rows[0]);
         }
 
         document.getElementById("btnOutAreaBulkDelete")?.addEventListener("click", () => bulkDelete([...outAreaSelectedForDelete]));
+        document.getElementById("btnOutAreaBulkEdit")?.addEventListener("click", () => editPicked());
 
         document.getElementById("outAreaSearch")?.addEventListener("input", () => {
             clearTimeout(window.__outAreaSearchDebounce);
