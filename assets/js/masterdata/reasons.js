@@ -93,12 +93,13 @@ const isoToDMY = v => { const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2}
 // Daily Arrear); none = all. The entry date is a quick range (Cambodia
 // time) or Custom (two dates).
 const ms = id => (window.MultiSelect ? MultiSelect.values($(id)) : ($(id).value ? [$(id).value] : []));
-let rrDate = "";   // "" | today | 7 | 30 | month | lastMonth | custom
+// the date pick: "" | today | 7 | 30 | month | lastMonth | custom
+const rrDateOf = () => ms("rrDateSel")[0] || "";
 const ppDay = iso => { const d = Date.parse(iso || ""); return isNaN(d) ? "" : new Date(d + 7 * 3600e3).toISOString().slice(0, 10); };
 function dateRange() {
     const today = ppDay(new Date().toISOString());
     const shift = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
-    switch (rrDate) {
+    switch (rrDateOf()) {
         case "today": return { from: today, to: today };
         case "7": return { from: shift(today, -6), to: today };
         case "30": return { from: shift(today, -29), to: today };
@@ -298,6 +299,7 @@ const DATE_LABEL = { today: "rr.dToday", 7: "rr.d7", 30: "rr.d30", month: "rr.dM
 const optText = (id, v) => { const o = [...$(id).options].find(x => x.value === v); return o ? o.textContent.trim() : v; };
 function setPick(key, vals) {
     if (window.MultiSelect) MultiSelect.setValues($(PICK_EL[key]), vals);
+    if (key === "branch") renderOfficers();
     refresh();
 }
 function chipHtml(attr, label, value) {
@@ -318,6 +320,7 @@ function paintFilterUi() {
         if (!f[k].length) return;
         chips.push(chipHtml(`data-chip-key="${k}"`, t(PICK_LABEL[k]), optText(PICK_EL[k], f[k][0]) + more(f[k])));
     });
+    const rrDate = rrDateOf();
     if (rrDate) {
         const v = rrDate === "custom" ? `${isoToDMY(f.from) || "…"} → ${isoToDMY(f.to) || "…"}` : t(DATE_LABEL[rrDate]);
         chips.push(chipHtml('data-chip-key="date"', t("rr.colAt"), v));
@@ -328,17 +331,7 @@ function paintFilterUi() {
     badge.textContent = String(n);
     $("rrActiveChips").hidden = !n;
     $("rrChipList").innerHTML = chips.join("");
-    // the sheet: status chips, date chips, the result count
-    const picked = new Set(f.status);
-    fSheet.querySelector('[data-chips-for="status"]').innerHTML = [...$("rrStatusSel").options].filter(o => !o.hidden).map(o => {
-        const on = o.value === "" ? !picked.size : picked.has(o.value);
-        return `<button type="button" class="arr-fchip${on ? " on" : ""}" data-v="${escapeHtml(o.value)}" aria-pressed="${on}">${escapeHtml(o.textContent.trim())}</button>`;
-    }).join("");
-    fSheet.querySelectorAll("#rrDateChips [data-date]").forEach(b => {
-        const on = b.dataset.date === rrDate;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-pressed", String(on));
-    });
+    // the sheet: custom dates, the result count
     $("rrDateCustom").hidden = rrDate !== "custom";
     $("rrFilterResult").textContent = tf("rr.showN", { n: rrShown.length.toLocaleString() });
 }
@@ -357,28 +350,16 @@ document.addEventListener("keydown", e => {
     // a picker open over the sheet closes first
     if (e.key === "Escape" && !fSheet.hidden && !document.querySelector(".ms-dim:not([hidden])")) setSheetOpen(false);
 });
-fSheet.addEventListener("click", e => {
-    const st = e.target.closest('[data-chips-for="status"] .arr-fchip');
-    if (st) {
-        const v = st.dataset.v;
-        if (v === "") return setPick("status", []);
-        const vals = new Set(ms("rrStatusSel"));
-        if (vals.has(v)) vals.delete(v); else vals.add(v);
-        return setPick("status", [...vals]);
-    }
-    const d = e.target.closest("#rrDateChips [data-date]");
-    if (d) {
-        rrDate = d.dataset.date;
-        refresh();
-        if (rrDate === "custom" && !$("rrFrom").value) setTimeout(() => $("rrFrom").focus(), 50);
-    }
+$("rrDateSel").addEventListener("change", () => {
+    refresh();
+    if (rrDateOf() === "custom" && !$("rrFrom").value) setTimeout(() => $("rrFrom").focus(), 50);
 });
 $("rrChipList").addEventListener("click", e => {
     const col = e.target.closest("[data-colf-chip]");
     if (col) { rrColf.delete(col.dataset.colfChip); saveColf(); return renderTable(); }
     const chip = e.target.closest("[data-chip-key]");
     if (!chip) return;
-    if (chip.dataset.chipKey === "date") { rrDate = ""; return refresh(); }
+    if (chip.dataset.chipKey === "date") { MultiSelect.setValues($("rrDateSel"), []); return refresh(); }
     setPick(chip.dataset.chipKey, []);
 });
 
@@ -564,7 +545,7 @@ function renderFacets() {
     const set = key => [...new Set(rrAll.map(r => r[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const branches = set("branch");
     fillSelect($("rrBranch"), branches, "rr.allBranches");
-    fillSelect($("rrOfficer"), set("coResponse"), "rr.allOfficers");
+    renderOfficers();
     // By name (A-Z), the value stays the username the filter uses.
     const uploaders = set("uploadedBy").sort((a, b) => userLabel(a).localeCompare(userLabel(b)));
     fillSelect($("rrUploader"), uploaders, "rr.allUploaders", userLabel);
@@ -575,10 +556,21 @@ function renderFacets() {
     const unk = [...$("rrStatusSel").options].find(o => o.value === "unknown");
     if (unk) unk.hidden = !rrAll.some(r => !r.status || r.status === "unknown") && !ms("rrStatusSel").includes("unknown");
 }
-// The pickers become Daily Arrear's multi-select buttons; Status is chips.
-if (window.MultiSelect) ["rrBranch", "rrOfficer", "rrUploader"].forEach(id => MultiSelect.enhance($(id)));
-$("rrStatusSel").multiple = true;
-$("rrStatusSel").hidden = true;
+// Officers: only those of the picked branches (all when none picked);
+// a picked officer outside them is dropped.
+function renderOfficers() {
+    const br = ms("rrBranch");
+    const rows = br.length ? rrAll.filter(r => br.includes(r.branch)) : rrAll;
+    const list = [...new Set(rows.map(r => r.coResponse).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const el = $("rrOfficer");
+    if (window.MultiSelect) MultiSelect.setValues(el, ms("rrOfficer").filter(v => list.includes(v)));
+    fillSelect(el, list, "rr.allOfficers");
+}
+// Every filter is a Daily Arrear picker button; the date picks one.
+if (window.MultiSelect) {
+    ["rrBranch", "rrOfficer", "rrUploader", "rrStatusSel"].forEach(id => MultiSelect.enhance($(id)));
+    MultiSelect.enhance($("rrDateSel"), { single: true });
+}
 
 // ========================================
 // THE TABLE
@@ -898,8 +890,8 @@ function ensureGrid() {
 function clearSort() { rrSort = null; renderTable(); }
 function clearFilters() {
     $("rrSearch").value = "";
-    if (window.MultiSelect) ["rrBranch", "rrOfficer", "rrUploader", "rrStatusSel"].forEach(id => MultiSelect.setValues($(id), []));
-    rrDate = "";
+    if (window.MultiSelect) ["rrBranch", "rrOfficer", "rrUploader", "rrStatusSel", "rrDateSel"].forEach(id => MultiSelect.setValues($(id), []));
+    if (rrAll.length) renderOfficers();
     $("rrFrom").value = $("rrTo").value = "";
     rrColf.clear();
     saveColf();
@@ -1233,7 +1225,8 @@ function setCard(card) {
 document.querySelectorAll("[data-rr-card]").forEach(btn => btn.addEventListener("click", () => setCard(btn.dataset.rrCard)));
 let searchTimer = null;
 $("rrSearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => refresh(), 250); });
-["rrBranch", "rrOfficer", "rrUploader", "rrFrom", "rrTo"].forEach(id => $(id).addEventListener("change", () => refresh()));
+$("rrBranch").addEventListener("change", () => { renderOfficers(); refresh(); });
+["rrOfficer", "rrUploader", "rrStatusSel", "rrFrom", "rrTo"].forEach(id => $(id).addEventListener("change", () => refresh()));
 $("btnRrClear").addEventListener("click", clearFilters);
 $("btnRrRefresh").addEventListener("click", () => load());
 $("btnRrCopy").addEventListener("click", copyReport);

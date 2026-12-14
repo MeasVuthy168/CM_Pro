@@ -45,6 +45,9 @@ select.ms-native{ display:none !important; }
 .ms-box{ flex:0 0 auto; width:22px; height:22px; border-radius:7px; border:2px solid var(--arr-border, var(--cr-border, var(--ms-border))); display:grid; place-items:center; }
 .ms-item.on .ms-box{ background:#D4AF37; border-color:#D4AF37; }
 .ms-item.on .ms-box::after{ content:""; width:6px; height:11px; border-right:2.5px solid #0E1B3C; border-bottom:2.5px solid #0E1B3C; transform:translateY(-1px) rotate(45deg); }
+.ms-single .ms-tools, .ms-single .ms-foot{ display:none !important; }
+.ms-single .ms-box{ border-radius:50%; }
+.ms-single .ms-item.on .ms-box::after{ width:8px; height:8px; border:0; border-radius:50%; background:#0E1B3C; transform:none; }
 .ms-item.on{ font-weight:700; }
 .ms-item.ms-off{ opacity:.4; cursor:not-allowed; }
 .ms-empty{ padding:18px 4px; text-align:center; color:var(--arr-text-muted, var(--cr-text-muted, var(--ms-muted))); }

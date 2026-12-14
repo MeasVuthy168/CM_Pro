@@ -163,31 +163,29 @@ No Internet Connection
         <label for="rrUploader" data-i18n="rr.colUser">អ្នកបញ្ចូល</label>
         <select id="rrUploader"><option value="" data-i18n="rr.allUploaders">អ្នកបញ្ចូលទាំងអស់</option></select>
       </div>
-    </div>
-
-    <!-- Status: the <select> stays the source of truth; drawn as tap chips -->
-    <div class="arr-fgroup-title" data-i18n="rr.colStatus">ស្ថានភាព</div>
-    <div class="arr-fchip-host">
-      <select id="rrStatusSel" aria-label="ស្ថានភាព" data-i18n-aria-label="rr.colStatus">
-        <option value="" data-i18n="rr.optAll">ទាំងអស់</option>
-        <option value="arrears" data-i18n="rr.st.arrears">នៅយឺតយ៉ាវ</option>
-        <option value="current" data-i18n="rr.st.current">ឈប់យឺតហើយ</option>
-        <option value="closed" data-i18n="rr.st.closed">បិទកម្ចីហើយ</option>
-        <option value="unknown" data-i18n="rr.st.unknown">មិនដឹង (គ្មាន OS)</option>
-      </select>
-      <div class="arr-fchips" data-chips-for="status"></div>
-    </div>
-
-    <!-- Entered on: quick ranges (Cambodia time); Custom shows two dates -->
-    <div class="arr-fgroup-title" data-i18n="rr.colAt">ថ្ងៃបញ្ចូល</div>
-    <div class="arr-fchips" id="rrDateChips">
-      <button type="button" class="arr-fchip" data-date="" data-i18n="rr.optAll">ទាំងអស់</button>
-      <button type="button" class="arr-fchip" data-date="today" data-i18n="rr.dToday">ថ្ងៃនេះ</button>
-      <button type="button" class="arr-fchip" data-date="7" data-i18n="rr.d7">៧ ថ្ងៃចុងក្រោយ</button>
-      <button type="button" class="arr-fchip" data-date="30" data-i18n="rr.d30">៣០ ថ្ងៃចុងក្រោយ</button>
-      <button type="button" class="arr-fchip" data-date="month" data-i18n="rr.dMonth">ខែនេះ</button>
-      <button type="button" class="arr-fchip" data-date="lastMonth" data-i18n="rr.dLastMonth">ខែមុន</button>
-      <button type="button" class="arr-fchip" data-date="custom" data-i18n="rr.dCustom">កំណត់ខ្លួនឯង</button>
+      <div class="filter-group">
+        <label for="rrStatusSel" data-i18n="rr.colStatus">ស្ថានភាព</label>
+        <select id="rrStatusSel">
+          <option value="" data-i18n="rr.allStatus">ស្ថានភាពទាំងអស់</option>
+          <option value="arrears" data-i18n="rr.st.arrears">នៅយឺតយ៉ាវ</option>
+          <option value="current" data-i18n="rr.st.current">ឈប់យឺតហើយ</option>
+          <option value="closed" data-i18n="rr.st.closed">បិទកម្ចីហើយ</option>
+          <option value="unknown" data-i18n="rr.st.unknown">មិនដឹង (គ្មាន OS)</option>
+        </select>
+      </div>
+      <!-- Entered on: one quick range (Cambodia time); Custom shows two dates -->
+      <div class="filter-group">
+        <label for="rrDateSel" data-i18n="rr.colAt">ថ្ងៃបញ្ចូល</label>
+        <select id="rrDateSel">
+          <option value="" data-i18n="rr.allDates">គ្រប់ថ្ងៃ</option>
+          <option value="today" data-i18n="rr.dToday">ថ្ងៃនេះ</option>
+          <option value="7" data-i18n="rr.d7">៧ ថ្ងៃចុងក្រោយ</option>
+          <option value="30" data-i18n="rr.d30">៣០ ថ្ងៃចុងក្រោយ</option>
+          <option value="month" data-i18n="rr.dMonth">ខែនេះ</option>
+          <option value="lastMonth" data-i18n="rr.dLastMonth">ខែមុន</option>
+          <option value="custom" data-i18n="rr.dCustom">កំណត់ខ្លួនឯង</option>
+        </select>
+      </div>
     </div>
     <div class="rr-date-custom" id="rrDateCustom" hidden>
       <label class="rr-date"><span data-i18n="rr.from">ពី</span><input type="date" id="rrFrom"></label>
