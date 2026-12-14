@@ -358,6 +358,7 @@ CMI18n.register({
   "arrears.oaCol.at": { km: "ពេលរក្សាទុក", en: "Saved at" },
   "arrears.oaCol.status": { km: "ស្ថានភាព", en: "Status" },
   "arrears.oaSelectAllShown": { km: "ជ្រើសទាំងអស់ដែលបង្ហាញ ({n})", en: "Select all shown ({n})" },
+  "arrears.oaEditPicked": { km: "កែសម្រួល ({n})", en: "Edit ({n})" },
   "arrears.oaSelectedCount": { km: "បានជ្រើស {n}", en: "{n} selected" },
   "arrears.oaEditedCount": { km: "បានកែសម្រួល: {n} នាក់", en: "Edited: {n}" },
   "arrears.oaPaidOffCount": { km: "Paid off: {n} នាក់", en: "Paid off: {n}" },
