@@ -2488,6 +2488,19 @@ display:none !important;
     cursor:pointer;
 }
 .outarea-bulk-edit-btn[hidden]{ display:none; }
+/* To edit, one by one: «‹ 2 / 3 ›» above the loan */
+.oa-queue{
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    margin:0 0 12px; padding:6px; border-radius:12px;
+    background:rgba(212,175,55,.15); border:1px solid rgba(212,175,55,.5);
+    font-size:15px; color:inherit;
+}
+.oa-queue-btn{
+    width:36px; height:36px; border-radius:50%; border:1px solid #D4AF37;
+    background:#D4AF37; color:#0E1B3C; font-size:20px; font-weight:800; line-height:1; cursor:pointer;
+}
+.oa-queue-btn:disabled{ background:transparent; color:inherit; opacity:.35; cursor:default; }
+.oa-queue-btn:not(:disabled):active{ transform:scale(.94); }
 .outarea-bulk-edit-btn:active{ transform:scale(.97); }
 
 /* ==========================================
