@@ -2446,6 +2446,7 @@ display:none !important;
 
 .outarea-bulk-bar{
     display:flex;
+    flex-wrap:wrap;
     align-items:center;
     justify-content:space-between;
     gap:10px;
@@ -2488,6 +2489,10 @@ display:none !important;
     cursor:pointer;
 }
 .outarea-bulk-edit-btn[hidden]{ display:none; }
+/* Edited: «បានជ្រើស N · បោះបង់» on top, «កែសម្រួល · លុប» side by side below */
+.outarea-bulk-bar.oa-bulk-two #outAreaBulkCount{ flex:1 1 55%; }
+.outarea-bulk-bar.oa-bulk-two .outarea-bulk-edit-btn{ order:3; flex:1 1 40%; }
+.outarea-bulk-bar.oa-bulk-two .outarea-bulk-delete-btn{ order:4; flex:1 1 40%; }
 /* To edit, one by one: «‹ 2 / 3 ›» above the loan */
 .oa-queue{
     display:flex; align-items:center; justify-content:center; gap:14px;

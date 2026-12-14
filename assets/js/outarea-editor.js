@@ -579,8 +579,8 @@
                 exportRows: idx => exportExcel(idx.map(i => oaShown[i]).filter(Boolean)),
                 get canDelete() { return outAreaViewMode === "edited" && !!host.canEdit; },
                 deleteRows: idx => bulkDelete(idx.map(i => oaShown[i] && oaShown[i].ldCif).filter(Boolean)),
-                // To edit: the selected rows get one new branch / officer together
-                items: n => (outAreaViewMode === "candidates" && host.canEdit
+                // both tabs: edit the selected rows one by one
+                items: n => (host.canEdit
                     ? [{ id: "editPicked", label: tf("arrears.oaEditPicked", { n: n.toLocaleString() }), ico: "✎", off: !n }] : []),
                 onItem: (id, rows) => { if (id === "editPicked") editPicked(rows.map(i => oaShown[i]).filter(Boolean)); },
                 open: i => { const e = oaShown[i]; if (e) selectOutAreaCustomer(e.row); },
@@ -1074,14 +1074,20 @@
             const countEl = document.getElementById("outAreaBulkCount");
             const count = outAreaSelectedForDelete.size;
             const edited = outAreaViewMode === "edited";
-            // With something picked: To edit = edit them together, Edited = delete.
+            // With something picked: both tabs edit them (one by one); Edited also deletes.
             bar.hidden = count === 0;
+            bar.classList.toggle("oa-bulk-two", edited);   // edit + delete: their own row
             countEl.textContent = tf("arrears.oaSelectedCount", { n: count.toLocaleString() });
             const del = document.getElementById("btnOutAreaBulkDelete");
             const ed = document.getElementById("btnOutAreaBulkEdit");
-            if (del) del.hidden = !edited;
+            if (del) {
+                del.hidden = !edited;
+                // short label «លុប (N)», so four controls fit on a phone
+                const lab = del.lastElementChild;
+                if (lab) { lab.removeAttribute("data-i18n"); lab.textContent = tf("arrears.oaDeletePicked", { n: count.toLocaleString() }); }
+            }
             if (ed) {
-                ed.hidden = edited;
+                ed.hidden = false;
                 ed.textContent = "✎ " + tf("arrears.oaEditPicked", { n: count.toLocaleString() });
             }
         }
