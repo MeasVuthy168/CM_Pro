@@ -368,7 +368,10 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
             b.textContent = v === view && Number.isFinite(all) && shown < all && $("oaTableWrap") && !$("oaTableWrap").hidden
                 ? `${shown.toLocaleString()} / ${all.toLocaleString()}` : fmt(all);
         });
-        document.querySelectorAll("[data-oa-st]").forEach(x => x.classList.toggle("active", x.dataset.oaSt === view));
+        document.querySelectorAll("[data-oa-st]").forEach(x => {
+            x.classList.toggle("active", x.dataset.oaSt === view);
+            if (x.getAttribute("role") === "tab") x.setAttribute("aria-selected", String(x.dataset.oaSt === view));
+        });
         const badge = $("oaFilterBadge");
         if (badge) badge.hidden = !(E.branchFilter && E.branchFilter());
     }

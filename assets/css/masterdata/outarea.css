@@ -109,6 +109,23 @@
 .oa-ph-todo b{ color:#FFD700; }
 .oa-ph-done b{ color:#86EFAC; }
 
+/* The summary tiles are the tabs (owner, 14/12/2026 — like Work to
+   complete / Reason Arrear): To edit · Edited switch the list; Branches
+   is information only. */
+.oa-tiles .wk-tile{
+    border:1px solid transparent; font:inherit; color:inherit; text-align:left;
+    padding:8px 10px; align-items:flex-start; gap:2px;
+    -webkit-tap-highlight-color:transparent;
+}
+.oa-tiles button.wk-tile{ cursor:pointer; transition:transform .12s ease, background .15s ease, border-color .15s ease; }
+.oa-tiles button.wk-tile:active{ transform:scale(.97); }
+.oa-tiles .wk-tile.active{ border-color:#FFD700; background:rgba(255,215,0,.14); }
+.oa-tiles .wk-tile-ico{ font-size:15px; opacity:.9; }
+.oa-tiles .wk-tile-label{ font-size:11.5px; opacity:.85; white-space:normal; line-height:1.3; overflow-wrap:anywhere; }
+.oa-tiles .oa-ph-todo .wk-tile-ico{ color:#FFD700; }
+.oa-tiles .oa-ph-done .wk-tile-ico{ color:#86EFAC; }
+.oa-tiles .oa-ph-branch .wk-tile-ico, .oa-tiles .oa-ph-branch b{ color:#93C5FD; }
+
 /* ---------- Tabs / search / branch chips stay under the topbar ---------- */
 .oa-page .oa-sticky-tools{
     position:sticky;
@@ -285,7 +302,6 @@ body.oa-area.cm-rb-on .oa-menu-wrap, body.oa-area.cm-rb-on .oa-status{ display:n
 .oa-menu-dropdown button:hover, .oa-menu-dropdown button:active{ background:rgba(212,175,55,.2); }
 .oa-menu-ico{ display:inline-flex; width:20px; color:#D4AF37; }
 
-body.oa-area:not(.cm-rb-on) .oa-page-hero,
 body.oa-area:not(.cm-rb-on) #outAreaListSubtitle,
 body.oa-area:not(.cm-rb-on) .oa-page .oa-tab-count{ display:none !important; }
 body.oa-area:not(.cm-rb-on) .oa-page .oa-sticky-tools{
@@ -355,3 +371,10 @@ body.oa-full #topbar-container, body.oa-full #bottomnav-container, body.oa-full 
 body.oa-full{ padding-top:0 !important; padding-bottom:0 !important; }
 body.oa-full .page-container{ padding-top:8px; }
 @media print{ .oa-status, .oa-menu-wrap, .oa-fs-exit{ display:none !important; } }
+
+/* Phones: the summary tiles switch To edit / Edited, so the separate
+   switch row is not shown (computers keep it on the ribbon line). */
+body.oa-area:not(.cm-rb-on) .oa-page .oa-tabs{ display:none !important; }
+/* computers: the slim summary line keeps its tiles flat */
+body.oa-area.cm-rb-on .oa-page-hero .oa-tiles .wk-tile-ico{ display:none; }
+body.oa-area.cm-rb-on .oa-page-hero .oa-tiles .wk-tile{ border:none; padding:2px 6px; border-radius:8px; }

@@ -79,10 +79,11 @@ No Internet Connection
     </div>
     <button type="button" id="btnOaRefresh" class="oa-ph-refresh" aria-label="Refresh" data-i18n-aria-label="common.refresh"><span class="ui-ico ui-ico-refresh" aria-hidden="true"></span><span class="oa-rb-lbl" data-i18n="arrears.oaRbRefresh">ផ្ទុកឡើងវិញ</span></button>
   </div>
-  <div class="oa-ph-stats">
-    <div class="oa-ph-stat oa-ph-todo"><b id="oaPhToEdit">-</b><span data-i18n="arrears.oaTabCandidates">ត្រូវកែសម្រួល</span></div>
-    <div class="oa-ph-stat oa-ph-done"><b id="oaPhEdited">-</b><span data-i18n="arrears.oaTabEdited">បានកែសម្រួល</span></div>
-    <div class="oa-ph-stat"><b id="oaPhBranches">-</b><span data-i18n="masterdata.outArea.branches">សាខា</span></div>
+  <!-- The summary tiles are the tabs (like Work to complete): tap one -->
+  <div class="oa-ph-stats wk-tiles oa-tiles" role="tablist">
+    <button type="button" class="oa-ph-stat wk-tile oa-ph-todo active" data-oa-st="candidates" role="tab" aria-selected="true"><span class="ui-ico ui-ico-pin wk-tile-ico" aria-hidden="true"></span><b id="oaPhToEdit">-</b><span class="wk-tile-label" data-i18n="arrears.oaTabCandidates">ត្រូវកែសម្រួល</span></button>
+    <button type="button" class="oa-ph-stat wk-tile oa-ph-done" data-oa-st="edited" role="tab" aria-selected="false"><span class="ui-ico ui-ico-edit wk-tile-ico" aria-hidden="true"></span><b id="oaPhEdited">-</b><span class="wk-tile-label" data-i18n="arrears.oaTabEdited">បានកែសម្រួល</span></button>
+    <div class="oa-ph-stat wk-tile oa-ph-branch"><span class="ui-ico ui-ico-map wk-tile-ico" aria-hidden="true"></span><b id="oaPhBranches">-</b><span class="wk-tile-label" data-i18n="masterdata.outArea.branches">សាខា</span></div>
   </div>
   <a class="md-go-arrears" href="/CM_Pro/pages/arrears/index.html">
     <img src="/CM_Pro/assets/icons/menu/daily-arrears.png" alt="" aria-hidden="true">
