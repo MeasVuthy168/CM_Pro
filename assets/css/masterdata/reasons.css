@@ -15,17 +15,7 @@
 .rr-go-clean{ width:100%; font:inherit; font-weight:700; text-align:left; cursor:pointer; }
 .rr-go-clean[hidden]{ display:none; }
 
-.rr-filters{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-.rr-sel, .rr-date input{
-    min-height:38px; padding:6px 10px; border-radius:10px; font:inherit; font-size:14px;
-    border:1px solid var(--arr-border); background:var(--arr-card-bg); color:var(--arr-text);
-}
-.rr-sel{ flex:1 1 150px; min-width:0; }
-.rr-sel[hidden]{ display:none; }
-.rr-date{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--arr-text-muted); flex:1 1 calc(50% - 4px); min-width:0; }
-.rr-date input{ flex:1; min-width:0; }
 .rr-clear{ min-height:38px; padding:6px 12px; border-radius:10px; border:1px solid #f87171; background:transparent; color:#dc2626; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; }
-.rr-clear[hidden]{ display:none; }
 
 .rr-item{ align-items:flex-start; cursor:default; }
 .rr-flags{ display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
@@ -156,9 +146,6 @@ body.rr-pending-on #rrRibbon{ display:none; }
     max-width:1240px; margin:0 auto 10px;
 }
 .cm-ribbon #btnRrRefresh .ui-ico, .cm-ribbon #btnRrCopy .ui-ico{ display:none; }
-body.rr-area.cm-rb-on .rr-filters{ margin-top:0; flex-wrap:nowrap; }
-body.rr-area.cm-rb-on .rr-filters .rr-sel{ flex:1 1 170px; }
-body.rr-area.cm-rb-on .rr-filters .rr-date{ flex:0 1 200px; }
 
 /* Admin notes / buttons above the table (phones too) */
 .rr-banners{ max-width:720px; margin:0 auto; }
@@ -175,23 +162,13 @@ body.rr-area.cm-rb-on .rr-filters .rr-date{ flex:0 1 200px; }
 .rr-note{ margin:0 0 10px; padding:8px 12px; border-radius:10px; background:rgba(234,88,12,.1); color:#C2410C; font-size:13px; font-weight:700; }
 [data-theme="dark"] .rr-note, [data-theme="darkgray"] .rr-note{ color:#FDBA74; }
 
-/* Phones: the pickers open under the search row (Filters) */
-body.rr-area:not(.cm-rb-on) .oa-page .rr-filters{ grid-column:1 / -1; grid-row:2; display:none; margin:8px 0 0; }
-body.rr-area.oa-filters-open:not(.cm-rb-on) .oa-page .rr-filters{ display:flex; }
 body.rr-area:not(.cm-rb-on) #rrSubtitle{ display:none; }
 body.rr-area:not(.cm-rb-on) .rr-banner{ padding:6px 10px; font-size:12.5px; margin-bottom:8px; }
 
 /* The table */
-.rr-table{ --cp-no-w:66px; }
+.rr-table{ --cp-no-w:48px; }
 .rr-table td.cp-no{ text-align:left; padding-left:6px; white-space:nowrap; }
 .rr-table thead th.cp-no{ text-align:center; }
-.rr-box{
-    display:inline-grid; place-items:center; width:17px; height:17px; margin-right:6px; box-sizing:border-box;
-    border:1.5px solid #9aa3b2; border-radius:4px; background:#fff; cursor:pointer; font-size:12px; font-weight:800; line-height:1;
-    vertical-align:middle;
-}
-.rr-box[aria-checked="true"]{ background:#1A2E57; border-color:#1A2E57; color:#FFD700; }
-.rr-box[aria-checked="true"]::after{ content:"✓"; }
 .rr-table tr.oa-picked td.cp-no::before{ content:none; }
 .rr-table tr.rr-row-arrears td.cp-no{ box-shadow:inset 4px 0 0 #DC2626; }
 .rr-table tr.rr-row-current td.cp-no{ box-shadow:inset 4px 0 0 #16A34A; }
@@ -215,3 +192,35 @@ body.rr-area:not(.cm-rb-on) .rr-banner{ padding:6px 10px; font-size:12.5px; marg
 /* Picked: the bar sits on the status bar */
 body.rr-area .rr-selbar{ bottom:calc(var(--oa-bottom, 80px) + 8px); }
 body.rr-area.rr-selecting .page-container{ padding-bottom:calc(var(--oa-bottom, 80px) + 130px) !important; }
+
+/* ---------- Filters like Daily Arrear (owner, 12/2026): a sheet with
+   multi-select pickers, Status and Entered-on chips; what is picked as
+   removable chips under the search ---------- */
+body.rr-area .oa-page .oa-sticky-tools .oa-rb-line{ display:flex; align-items:center; gap:8px; }
+body.rr-area .oa-page .oa-rb-line .oa-search{ flex:1 1 auto; min-width:0; margin:0; }
+body.rr-area .oa-filter-btn{
+    display:inline-flex; align-items:center; gap:6px; flex:none; height:40px; padding:0 12px; position:relative;
+    border:none; border-radius:12px; background:#0E1B3C; color:#fff; font-family:'KRASAR',sans-serif; font-size:13.5px; font-weight:700; cursor:pointer;
+}
+body.rr-area .oa-filter-btn svg{ color:#FFD700; }
+[data-theme="dark"] body.rr-area .oa-filter-btn, [data-theme="darkgray"] body.rr-area .oa-filter-btn{ background:#2A3F6E; }
+body.rr-area .oa-filter-btn[aria-expanded="true"]{ box-shadow:inset 0 0 0 2px #D4AF37; }
+/* on the ribbon's tab line */
+.rb-search #btnRrFilter{ height:28px; padding:0 10px; font-size:12.5px; border-radius:7px; }
+body.rr-area:not(.cm-rb-on) .oa-page .oa-sticky-tools{ grid-template-columns:minmax(0,1fr) auto; }
+body.rr-area:not(.cm-rb-on) .oa-page .oa-rb-line{ display:flex; grid-column:1; grid-row:1; }
+body.rr-area:not(.cm-rb-on) .oa-fs-exit:not([hidden]){ grid-column:2; }
+body.rr-area .rr-chips{ grid-column:1 / -1; margin:8px 0 0; }
+body.rr-area.cm-rb-on .rr-chips{ margin:0 0 8px; }
+/* the sheet: over the status bar / ribbon */
+.rr-fsheet{ z-index:1250; }
+#rrFilterDim{ z-index:1240; }
+.rr-fsheet .arr-fchips{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+.rr-fsheet .filter-group[hidden]{ display:none; }
+.rr-date-custom{ display:flex; gap:8px; margin:6px 0 4px; }
+.rr-date-custom[hidden]{ display:none; }
+.rr-date{ display:flex; align-items:center; gap:6px; flex:1 1 0; min-width:0; font-size:13px; color:var(--arr-text-muted); }
+.rr-date input{
+    flex:1; min-width:0; min-height:40px; padding:6px 10px; border-radius:10px; font:inherit; font-size:14px;
+    border:1px solid var(--arr-border); background:var(--arr-card-bg); color:var(--arr-text);
+}

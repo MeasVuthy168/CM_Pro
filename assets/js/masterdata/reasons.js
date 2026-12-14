@@ -89,28 +89,65 @@ function fmtDateTime(iso) {
 const isoToDMY = v => { const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
 
 // ---------- the filters (the server's own rules, lib/reason-records.js) ----------
+// Branch / officer / user / status pick several (multi-select.js, like
+// Daily Arrear); none = all. The entry date is a quick range (Cambodia
+// time) or Custom (two dates).
+const ms = id => (window.MultiSelect ? MultiSelect.values($(id)) : ($(id).value ? [$(id).value] : []));
+let rrDate = "";   // "" | today | 7 | 30 | month | lastMonth | custom
+const ppDay = iso => { const d = Date.parse(iso || ""); return isNaN(d) ? "" : new Date(d + 7 * 3600e3).toISOString().slice(0, 10); };
+function dateRange() {
+    const today = ppDay(new Date().toISOString());
+    const shift = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+    switch (rrDate) {
+        case "today": return { from: today, to: today };
+        case "7": return { from: shift(today, -6), to: today };
+        case "30": return { from: shift(today, -29), to: today };
+        case "month": return { from: `${today.slice(0, 8)}01`, to: today };
+        case "lastMonth": { const end = shift(`${today.slice(0, 8)}01`, -1); return { from: `${end.slice(0, 8)}01`, to: end }; }
+        case "custom": return { from: $("rrFrom").value, to: $("rrTo").value };
+        default: return { from: "", to: "" };
+    }
+}
 function filters() {
+    const d = dateRange();
     return {
         q: $("rrSearch").value.trim().slice(0, 100),
-        branch: $("rrBranch").value,
-        officer: $("rrOfficer").value,
-        uploadedBy: $("rrUploader").value,
-        from: $("rrFrom").value,
-        to: $("rrTo").value
+        branch: ms("rrBranch"),
+        officer: ms("rrOfficer"),
+        uploadedBy: ms("rrUploader"),
+        status: ms("rrStatusSel"),
+        from: d.from,
+        to: d.to
     };
 }
+const PICK_KEYS = ["branch", "officer", "uploadedBy", "status"];
 function matchesFilters(r, f) {
-    if (f.branch && r.branch !== f.branch) return false;
-    if (f.officer && r.coResponse !== f.officer) return false;
-    if (f.uploadedBy && r.uploadedBy !== f.uploadedBy) return false;
-    const day = String(r.uploadedAt || "").slice(0, 10);
-    if (f.from && (!day || day < f.from)) return false;
-    if (f.to && (!day || day > f.to)) return false;
+    if (f.branch.length && !f.branch.includes(r.branch)) return false;
+    if (f.officer.length && !f.officer.includes(r.coResponse)) return false;
+    if (f.uploadedBy.length && !f.uploadedBy.includes(r.uploadedBy)) return false;
+    if (f.status.length && !f.status.includes(r.status || "unknown")) return false;
+    if (f.from || f.to) {
+        const day = ppDay(r.uploadedAt);
+        if (f.from && (!day || day < f.from)) return false;
+        if (f.to && (!day || day > f.to)) return false;
+    }
     if (f.q) {
         const hay = [r.cif, r.loanNumber, r.customerCif, r.customer, r.coResponse, r.uploadedBy].join(" ").toLowerCase();
         if (!hay.includes(f.q.toLowerCase())) return false;
     }
     return true;
+}
+// The filters in words (Excel's info line, the Telegram copy).
+function filterWords(f) {
+    const list = (vals, fmt = v => v) => vals.slice(0, 3).map(fmt).join(", ") + (vals.length > 3 ? ` +${vals.length - 3}` : "");
+    return [
+        f.branch.length && list(f.branch),
+        f.officer.length && list(f.officer),
+        f.uploadedBy.length && `${t("rr.colUser")}: ${list(f.uploadedBy, userLabel)}`,
+        f.status.length && list(f.status, v => t(`rr.st.${v}`)),
+        (f.from || f.to) && `${f.from || "…"} → ${f.to || "…"}`,
+        f.q && `"${f.q}"`
+    ].filter(Boolean);
 }
 function matchesCard(r, card) {
     switch (card) {
@@ -252,16 +289,98 @@ function refresh(fresh = true) {
     renderTable();
 }
 
-// Clear filters shows while anything filters (▾ column filters too);
-// the Filters badge counts the pickers + ▾ filters set.
-function paintFilterState() {
-    const f = filters();
-    $("btnRrClear").hidden = !Object.values(f).some(Boolean) && !rrColf.size;
-    const badge = $("rrFilterBadge");
-    const nf = ["branch", "officer", "uploadedBy", "from", "to"].filter(k => f[k]).length + rrColf.size;
-    badge.hidden = !nf;
-    badge.textContent = String(nf);
+// ---------- the filter sheet + chips (like Daily Arrear, arrears.js) ----------
+const fSheet = $("rrFilterSheet"), fDim = $("rrFilterDim");
+document.body.append(fDim, fSheet);   // never clipped by the page
+const PICK_EL = { branch: "rrBranch", officer: "rrOfficer", uploadedBy: "rrUploader", status: "rrStatusSel" };
+const PICK_LABEL = { branch: "rr.colBranch", officer: "rr.colOfficer", uploadedBy: "rr.colUser", status: "rr.colStatus" };
+const DATE_LABEL = { today: "rr.dToday", 7: "rr.d7", 30: "rr.d30", month: "rr.dMonth", lastMonth: "rr.dLastMonth", custom: "rr.dCustom" };
+const optText = (id, v) => { const o = [...$(id).options].find(x => x.value === v); return o ? o.textContent.trim() : v; };
+function setPick(key, vals) {
+    if (window.MultiSelect) MultiSelect.setValues($(PICK_EL[key]), vals);
+    refresh();
 }
+function chipHtml(attr, label, value) {
+    const aria = tf("arrears.removeFilterAria", { f: label });
+    return `<button type="button" class="arr-chip" ${attr} aria-label="${escapeHtml(aria)}">
+        <span class="arr-chip-k">${escapeHtml(label)}:</span> <span class="arr-chip-v">${escapeHtml(value)}</span>
+        <span class="arr-chip-x" aria-hidden="true">✕</span></button>`;
+}
+function paintFilterUi() {
+    const f = filters();
+    const more = vals => (vals.length > 1 ? ` +${vals.length - 1}` : "");
+    const chips = [];
+    [...rrColf].forEach(([key, set]) => {
+        const vals = [...set];
+        chips.push(chipHtml(`data-colf-chip="${escapeHtml(key)}"`, colLabelOf(key), (vals[0] || colfT("creditreport.colf.blank")) + more(vals)));
+    });
+    PICK_KEYS.forEach(k => {
+        if (!f[k].length) return;
+        chips.push(chipHtml(`data-chip-key="${k}"`, t(PICK_LABEL[k]), optText(PICK_EL[k], f[k][0]) + more(f[k])));
+    });
+    if (rrDate) {
+        const v = rrDate === "custom" ? `${isoToDMY(f.from) || "…"} → ${isoToDMY(f.to) || "…"}` : t(DATE_LABEL[rrDate]);
+        chips.push(chipHtml('data-chip-key="date"', t("rr.colAt"), v));
+    }
+    const n = chips.length;
+    const badge = $("rrFilterBadge");
+    badge.hidden = !n;
+    badge.textContent = String(n);
+    $("rrActiveChips").hidden = !n;
+    $("rrChipList").innerHTML = chips.join("");
+    // the sheet: status chips, date chips, the result count
+    const picked = new Set(f.status);
+    fSheet.querySelector('[data-chips-for="status"]').innerHTML = [...$("rrStatusSel").options].filter(o => !o.hidden).map(o => {
+        const on = o.value === "" ? !picked.size : picked.has(o.value);
+        return `<button type="button" class="arr-fchip${on ? " on" : ""}" data-v="${escapeHtml(o.value)}" aria-pressed="${on}">${escapeHtml(o.textContent.trim())}</button>`;
+    }).join("");
+    fSheet.querySelectorAll("#rrDateChips [data-date]").forEach(b => {
+        const on = b.dataset.date === rrDate;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", String(on));
+    });
+    $("rrDateCustom").hidden = rrDate !== "custom";
+    $("rrFilterResult").textContent = tf("rr.showN", { n: rrShown.length.toLocaleString() });
+}
+function setSheetOpen(open) {
+    fSheet.hidden = !open;
+    fDim.hidden = !open;
+    document.body.classList.toggle("arr-fsheet-open", open);
+    $("btnRrFilter").setAttribute("aria-expanded", String(open));
+    if (open) { paintFilterUi(); fSheet.querySelector(".arr-fsheet-body").scrollTop = 0; }
+}
+$("btnRrFilter").addEventListener("click", () => setSheetOpen(true));
+fDim.addEventListener("click", () => setSheetOpen(false));
+$("btnRrFilterDone").addEventListener("click", () => setSheetOpen(false));
+$("btnRrClearSheet").addEventListener("click", () => clearFilters());
+document.addEventListener("keydown", e => {
+    // a picker open over the sheet closes first
+    if (e.key === "Escape" && !fSheet.hidden && !document.querySelector(".ms-dim:not([hidden])")) setSheetOpen(false);
+});
+fSheet.addEventListener("click", e => {
+    const st = e.target.closest('[data-chips-for="status"] .arr-fchip');
+    if (st) {
+        const v = st.dataset.v;
+        if (v === "") return setPick("status", []);
+        const vals = new Set(ms("rrStatusSel"));
+        if (vals.has(v)) vals.delete(v); else vals.add(v);
+        return setPick("status", [...vals]);
+    }
+    const d = e.target.closest("#rrDateChips [data-date]");
+    if (d) {
+        rrDate = d.dataset.date;
+        refresh();
+        if (rrDate === "custom" && !$("rrFrom").value) setTimeout(() => $("rrFrom").focus(), 50);
+    }
+});
+$("rrChipList").addEventListener("click", e => {
+    const col = e.target.closest("[data-colf-chip]");
+    if (col) { rrColf.delete(col.dataset.colfChip); saveColf(); return renderTable(); }
+    const chip = e.target.closest("[data-chip-key]");
+    if (!chip) return;
+    if (chip.dataset.chipKey === "date") { rrDate = ""; return refresh(); }
+    setPick(chip.dataset.chipKey, []);
+});
 
 function renderCounts(c) {
     const fmt = n => (n || 0).toLocaleString();
@@ -429,15 +548,15 @@ function userLabel(by) {
     return name ? `${name}-${id}` : id;
 }
 
-// Pickers keep the chosen value even if it falls out of the list.
+// Pickers keep the chosen values even if they fall out of the list.
 // label(v): the text shown for a value (the value itself by default).
 function fillSelect(el, values, allKey, label = v => v) {
-    const cur = el.value;
+    const cur = window.MultiSelect ? MultiSelect.values(el) : [];
     const opts = [`<option value="">${escapeHtml(t(allKey))}</option>`]
-        .concat(values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(label(v))}</option>`));
-    if (cur && !values.includes(cur)) opts.push(`<option value="${escapeHtml(cur)}">${escapeHtml(label(cur))}</option>`);
+        .concat(values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(label(v))}</option>`))
+        .concat(cur.filter(v => !values.includes(v)).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(label(v))}</option>`));
     el.innerHTML = opts.join("");
-    el.value = cur;
+    if (window.MultiSelect) MultiSelect.setValues(el, cur);
 }
 
 // The values to pick from: every record's (not only the filtered ones).
@@ -450,9 +569,16 @@ function renderFacets() {
     const uploaders = set("uploadedBy").sort((a, b) => userLabel(a).localeCompare(userLabel(b)));
     fillSelect($("rrUploader"), uploaders, "rr.allUploaders", userLabel);
     // One branch / one officer only: no point offering the picker.
-    $("rrBranch").hidden = rrIsStaff || branches.length < 2;
-    $("rrOfficer").hidden = rrIsStaff;
+    $("rrBranchGroup").hidden = rrIsStaff || branches.length < 2;
+    $("rrOfficerGroup").hidden = rrIsStaff;
+    // "Unknown (no OS)" only when there are such records
+    const unk = [...$("rrStatusSel").options].find(o => o.value === "unknown");
+    if (unk) unk.hidden = !rrAll.some(r => !r.status || r.status === "unknown") && !ms("rrStatusSel").includes("unknown");
 }
+// The pickers become Daily Arrear's multi-select buttons; Status is chips.
+if (window.MultiSelect) ["rrBranch", "rrOfficer", "rrUploader"].forEach(id => MultiSelect.enhance($(id)));
+$("rrStatusSel").multiple = true;
+$("rrStatusSel").hidden = true;
 
 // ========================================
 // THE TABLE
@@ -531,7 +657,7 @@ function renderHead() {
 
 function cellHtml(c, r, i, picked) {
     const [key, type, , val, html] = c;
-    if (key === "_no") return `<td class="cp-no lg-rh"><span class="rr-box" data-stop role="checkbox" aria-checked="${picked}" aria-label="${escapeHtml(t("rr.pick"))}"></span>${i + 1}</td>`;
+    if (key === "_no") return `<td class="cp-no lg-rh">${i + 1}</td>`;
     const text = val(r);
     const inner = html ? html(r) : escapeHtml(text == null ? "" : type === "number" && typeof text === "number" ? text.toLocaleString() : text);
     const cls = [type === "number" ? "cp-num" : "", key === "_name" ? "cr-name-col" : "", LONG.has(key) && key !== "_name" ? "oa-td-long" : ""].filter(Boolean).join(" ");
@@ -587,7 +713,7 @@ function renderTable() {
     $("rrSubtitle").textContent = tf("rr.subtitle", { tab: t(CARD_LABEL[rrCard]), n: rrShown.length.toLocaleString() });
     renderSelBar();
     paintStatus();
-    paintFilterState();
+    paintFilterUi();
     requestAnimationFrame(() => { rrFit(); fillWrap(); });
 }
 
@@ -772,7 +898,9 @@ function ensureGrid() {
 function clearSort() { rrSort = null; renderTable(); }
 function clearFilters() {
     $("rrSearch").value = "";
-    ["rrBranch", "rrOfficer", "rrUploader", "rrFrom", "rrTo"].forEach(id => { $(id).value = ""; });
+    if (window.MultiSelect) ["rrBranch", "rrOfficer", "rrUploader", "rrStatusSel"].forEach(id => MultiSelect.setValues($(id), []));
+    rrDate = "";
+    $("rrFrom").value = $("rrTo").value = "";
     rrColf.clear();
     saveColf();
     refresh();
@@ -857,8 +985,6 @@ function paintPicks() {
         const r = rrShown[Number(tr.dataset.i)];
         const on = !!r && rrSel.has(r.cif);
         tr.classList.toggle("oa-picked", on);
-        const box = tr.querySelector(".rr-box");
-        if (box) box.setAttribute("aria-checked", String(on));
     }
     renderSelBar();
     if (rrGrid && rrGrid.refresh) rrGrid.refresh();
@@ -941,7 +1067,7 @@ function openPicked() {
     let holdTimer = null, holdAt = null, holdFired = false, skipUntil = 0;
     const rowOf = el => { const tr = el.closest && el.closest("#crTbody tr[data-i]"); return tr ? rrShown[Number(tr.dataset.i)] : null; };
     body.addEventListener("pointerdown", e => {
-        if (e.pointerType === "mouse" || e.target.closest(".rr-box")) return;
+        if (e.pointerType === "mouse") return;
         const r = rowOf(e.target);
         if (!r) return;
         holdAt = { x: e.clientX, y: e.clientY };
@@ -967,7 +1093,6 @@ function openPicked() {
         if (Date.now() < skipUntil) { skipUntil = 0; e.stopPropagation(); return; }
         const r = rowOf(e.target);
         if (!r) return;
-        if (e.target.closest(".rr-box")) { togglePick(r); return; }
         const mouse = e.pointerType === "mouse" || (!e.pointerType && fine());
         if (mouse) return;                       // computers: select (xl-grid.js)
         if (rrSel.size) { togglePick(r); return; }
@@ -1004,7 +1129,7 @@ async function exportExcel(rows, { deleted = false } = {}) {
         ];
         const f = filters();
         const info = [`${t("rr.heroTitle")} · ${t(CARD_LABEL[deleted ? "closed" : rrCard])} · ${list.length.toLocaleString()}`]
-            .concat(Object.entries(f).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`));
+            .concat(filterWords(f));
         const stamp = new Date().toISOString().slice(0, 10);
         await ArrExport.excel({
             filename: `ReasonArrear_${deleted ? "deleted_closed" : rrCard}_${stamp}.xlsx`,
@@ -1028,8 +1153,7 @@ async function copyReport() {
     try {
         const c = countCards(rrFiltered);
         const f = filters();
-        const where = [f.branch, f.officer, f.uploadedBy && `${t("rr.colUser")}: ${userLabel(f.uploadedBy)}`,
-            (f.from || f.to) && `${f.from || "…"} → ${f.to || "…"}`, f.q && `"${f.q}"`].filter(Boolean).join(" · ");
+        const where = filterWords(f).join(" · ");
         const n = v => (v || 0).toLocaleString();
         const lines = [
             `📋 ${t("rr.heroTitle")}`,
@@ -1169,13 +1293,6 @@ $("btnRrOpenWork").addEventListener("click", openPicked);
         if (e.key === "Escape" && document.body.classList.contains("oa-full") && !document.querySelector(".oa-cols-pop:not([hidden]), .cr-colf-wrap:not([hidden]), .xv-sheet:not([hidden])")) setFull(false);
     });
 
-    // Filters: shows / hides the pickers (badge: how many are set).
-    $("btnRrFilter").addEventListener("click", () => {
-        const on = !document.body.classList.contains("oa-filters-open");
-        document.body.classList.toggle("oa-filters-open", on);
-        $("btnRrFilter").setAttribute("aria-expanded", String(on));
-        requestAnimationFrame(rrFit);
-    });
 
     ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, () => requestAnimationFrame(rrFit)));
     const bn = $("bottomnav-container");
