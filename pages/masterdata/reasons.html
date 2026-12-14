@@ -26,9 +26,11 @@ content="#0e1b3c">
 <link rel="stylesheet" href="../../assets/css/main.css">
 <link rel="stylesheet" href="../../assets/css/masterdata/masterdata.css">
 <link rel="stylesheet" href="../../assets/css/arrears.css">
+<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
 <link rel="stylesheet" href="../../assets/css/masterdata/outarea.css">
 <link rel="stylesheet" href="../../assets/css/masterdata/work.css">
 <link rel="stylesheet" href="../../assets/css/masterdata/reasons.css">
+<link rel="stylesheet" href="../../assets/css/ribbon.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/loading.css">
@@ -39,7 +41,7 @@ content="#0e1b3c">
 <script src="/CM_Pro/shared/sw-register.js"></script>
 </head>
 
-<body>
+<body class="oa-area rr-area">
 
 <div id="offlineBanner" data-i18n="common.offline">
 No Internet Connection
@@ -49,7 +51,9 @@ No Internet Connection
 
 <div class="page-container">
 
-<!-- Summary: the cards are also the list's tabs (tap one) -->
+<!-- Summary: the cards are also the list's tabs (tap one). Computers:
+     one slim line (the ribbon has the commands); phones: hidden (the
+     counts are in the status bar on the bottom nav). -->
 <section class="oa-page-hero">
   <div class="oa-ph-top">
     <span class="oa-ph-ico"><span class="ui-ico ui-ico-clipboard" aria-hidden="true"></span></span>
@@ -57,9 +61,8 @@ No Internet Connection
       <div class="oa-ph-title" data-i18n="rr.heroTitle">Reason Arrear — បញ្ជីដែលបានបញ្ចូល</div>
       <div class="oa-ph-sub" id="rrSub">-</div>
     </div>
-    <button type="button" id="btnRrCopy" class="oa-ph-refresh wk-copy" aria-label="Copy report" data-i18n-aria-label="rr.copy"><span class="ui-ico ui-ico-copy" aria-hidden="true"></span></button>
-    <button type="button" id="btnRrExport" class="oa-ph-refresh" aria-label="Export Excel" data-i18n-aria-label="rr.export"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button>
-    <button type="button" id="btnRrRefresh" class="oa-ph-refresh" aria-label="Refresh" data-i18n-aria-label="common.refresh"><span class="ui-ico ui-ico-refresh" aria-hidden="true"></span></button>
+    <button type="button" id="btnRrCopy" class="oa-ph-refresh wk-copy" aria-label="Copy report" data-i18n-aria-label="rr.copy"><span class="ui-ico ui-ico-copy" aria-hidden="true"></span><span class="oa-rb-lbl" data-i18n="rr.rbCopy">ចម្លង Telegram</span></button>
+    <button type="button" id="btnRrRefresh" class="oa-ph-refresh" aria-label="Refresh" data-i18n-aria-label="common.refresh"><span class="ui-ico ui-ico-refresh" aria-hidden="true"></span><span class="oa-rb-lbl" data-i18n="arrears.oaRbRefresh">ផ្ទុកឡើងវិញ</span></button>
   </div>
   <div class="oa-ph-stats wk-tiles rr-tiles" role="tablist">
     <button type="button" class="oa-ph-stat wk-tile rr-tile-all active" data-rr-card="all" role="tab"><span class="ui-ico ui-ico-clipboard wk-tile-ico" aria-hidden="true"></span><b id="rrCount-all">-</b><span class="wk-tile-label" data-i18n="rr.cardAll">សរុប</span></button>
@@ -70,19 +73,23 @@ No Internet Connection
     <button type="button" class="oa-ph-stat wk-tile rr-tile-poor" data-rr-card="poor" role="tab"><span class="ui-ico ui-ico-edit wk-tile-ico" aria-hidden="true"></span><b id="rrCount-poor">-</b><span class="wk-tile-label" data-i18n="rr.cardPoor">គុណភាពខ្សោយ</span></button>
     <button type="button" class="oa-ph-stat wk-tile rr-tile-messy" data-rr-card="messy" role="tab"><span class="ui-ico ui-ico-alert wk-tile-ico" aria-hidden="true"></span><b id="rrCount-messy">-</b><span class="wk-tile-label" data-i18n="rr.cardMessy">ទម្រង់មិនច្បាស់</span></button>
   </div>
-  <!-- "Loan closed" card: delete those records (Excel backup first) -->
-  <button type="button" class="md-go-arrears rr-go-clean" id="btnRrDelete" hidden>
+</section>
+
+<!-- Admin: delete the "loan closed" records (Excel backup first); officer
+     changes waiting for approval. On every screen (phones too). -->
+<div class="rr-banners" id="rrBanners">
+  <div class="rr-note" id="rrNoOs" hidden data-i18n="rr.noOs">OS មិនទាន់មានទិន្នន័យ</div>
+  <button type="button" class="rr-banner rr-banner-del" id="btnRrDelete" hidden>
     <span class="ui-ico ui-ico-trash rr-go-ico" aria-hidden="true"></span>
     <span id="rrDeleteText"></span>
-    <span class="md-go-chev" aria-hidden="true">›</span>
+    <span class="rr-banner-chev" aria-hidden="true">›</span>
   </button>
-  <!-- Officer changes to admin-corrected reasons, waiting for approval -->
-  <button type="button" class="md-go-arrears rr-go-clean rr-go-pending" id="btnRrPending" hidden>
+  <button type="button" class="rr-banner rr-banner-pending" id="btnRrPending" hidden>
     <span class="ui-ico ui-ico-alert rr-go-ico" aria-hidden="true"></span>
     <span id="rrPendingText"></span>
-    <span class="md-go-chev" aria-hidden="true">›</span>
+    <span class="rr-banner-chev" aria-hidden="true">›</span>
   </button>
-</section>
+</div>
 
 <!-- Waiting for approval: Admin's version vs the officer's change -->
 <div class="reason-card noreason-card oa-page rr-pending-view" id="rrPendingView" hidden>
@@ -101,11 +108,17 @@ No Internet Connection
 <div class="reason-card noreason-card oa-page" id="rrMainCard">
 
   <div class="oa-sticky-tools">
+    <!-- Search: on the ribbon's tab line on computers -->
+    <div class="oa-rb-line">
     <div class="oa-search">
       <span class="ui-ico ui-ico-search oa-search-ico" aria-hidden="true"></span>
-      <input type="search" id="rrSearch" placeholder="ឈ្មោះ / LD / CIF / មន្ត្រី / អ្នកបញ្ចូល..." data-i18n-placeholder="rr.searchPlaceholder" autocomplete="off">
+      <input type="search" id="rrSearch" placeholder="ឈ្មោះ / LD / CIF / មន្ត្រី / អ្នកបញ្ចូល..." data-i18n-placeholder="rr.searchPlaceholder" autocomplete="off" aria-label="ស្វែងរក" data-i18n-aria-label="common.search">
     </div>
-    <div class="rr-filters">
+    </div>
+    <!-- Phones: Filters (branch / officer / user / dates) and, in full screen, back -->
+    <button type="button" class="oa-filter-btn" id="btnRrFilter" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span data-i18n="arrears.oaFilters">តម្រង</span><span class="oa-filter-badge" id="rrFilterBadge" hidden>1</span></button>
+    <button type="button" class="oa-fs-exit" id="rrFsExit" hidden aria-label="Exit full screen" data-i18n-aria-label="arrears.oaExitFull"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+    <div class="rr-filters" id="rrFilters">
       <select id="rrBranch" class="rr-sel"><option value="" data-i18n="rr.allBranches">សាខាទាំងអស់</option></select>
       <select id="rrOfficer" class="rr-sel"><option value="" data-i18n="rr.allOfficers">មន្ត្រីទាំងអស់</option></select>
       <select id="rrUploader" class="rr-sel"><option value="" data-i18n="rr.allUploaders">អ្នកបញ្ចូលទាំងអស់</option></select>
@@ -116,14 +129,20 @@ No Internet Connection
   </div>
 
   <div class="reason-subtitle oa-count" id="rrSubtitle">-</div>
+
+  <!-- The records as a table, like Edit Out-of-Area Arrears
+       (shared/xl-grid.js + ▾ column filters). Phones: tap a row = edit it
+       in Work to complete; tap ☐ (or hold a row) = pick several. -->
+  <div class="oa-table-wrap" id="rrTableWrap" hidden>
+    <table id="crTable" class="oa-table rr-table"><thead id="crThead"></thead><tbody id="crTbody"></tbody></table>
+  </div>
   <div id="rrList" class="oa-list"></div>
-  <button type="button" id="btnRrMore" class="rr-more" hidden></button>
 
 </div>
 
 </div>
 
-<!-- Selected records (tap cards / Select all) -> edit in Work to complete -->
+<!-- Picked records -> edit them in Work to complete -->
 <div class="arx-selbar rr-selbar" id="rrSelBar" hidden>
   <div class="arx-selbar-top">
     <span class="arx-seln" id="rrSelN">0</span>
@@ -135,6 +154,44 @@ No Internet Connection
   <button type="button" class="arx-selbtn arx-selbtn-main rr-open-work" id="btnRrOpenWork"></button>
 </div>
 
+<!-- Phones: ⋮ in the top bar (moved there by reasons.js) -->
+<div class="oa-menu-wrap" id="rrMenuWrap">
+  <button type="button" id="btnRrMenu" class="oa-menu-toggle" aria-label="More" data-i18n-aria-label="arrears.oaMore" aria-haspopup="menu">⋮</button>
+  <div class="oa-menu-dropdown" id="rrMenuDropdown" role="menu">
+    <button type="button" id="rrMenuCols"><span class="oa-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/></svg></span><span data-i18n="arrears.oaCols">ជួរឈរ</span></button>
+    <button type="button" id="rrMenuClearSort"><span class="oa-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M14 6l6 6M20 6l-6 6"/></svg></span><span data-i18n="ribbon.clearSort">ដកការតម្រៀប</span></button>
+    <button type="button" id="rrMenuFs"><span class="oa-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span data-i18n="arrears.oaFull">ពេញអេក្រង់</span></button>
+    <button type="button" id="rrMenuExcel"><span class="oa-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13l5 5M14 13l-5 5"/></svg></span><span data-i18n="arrears.oaExcel">Excel</span></button>
+    <button type="button" id="rrMenuCopy"><span class="oa-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span><span data-i18n="rr.copy">ចម្លងរបាយការណ៍ (Telegram)</span></button>
+    <button type="button" id="rrMenuViews"><span class="oa-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/></svg></span><span data-i18n="grid.views.menu">View ដែលបានរក្សាទុក</span></button>
+    <button type="button" id="rrMenuRefresh"><span class="oa-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></span><span data-i18n="arrears.oaRbRefresh">ផ្ទុកឡើងវិញ</span></button>
+  </div>
+</div>
+<!-- Phones: the counts on the bottom nav (tap one to show those records) -->
+<div class="oa-status rr-status" id="rrStatus">
+  <button type="button" class="oa-st-item" data-rr-card="all"><span data-i18n="rr.cardAll">សរុប</span> <b id="rrSt-all">-</b></button>
+  <button type="button" class="oa-st-item" data-rr-card="arrears"><span data-i18n="rr.cardArrears">នៅយឺតយ៉ាវ</span> <b id="rrSt-arrears">-</b></button>
+  <button type="button" class="oa-st-item" data-rr-card="current"><span data-i18n="rr.cardCurrent">ឈប់យឺតហើយ</span> <b id="rrSt-current">-</b></button>
+  <button type="button" class="oa-st-item" data-rr-card="closed"><span data-i18n="rr.cardClosed">បិទកម្ចីហើយ</span> <b id="rrSt-closed">-</b></button>
+  <button type="button" class="oa-st-item" data-rr-card="stale"><span class="rr-st-stale-lbl" data-i18n="rr.cardStale">ចាស់ (&gt; 30 ថ្ងៃ)</span> <b id="rrSt-stale">-</b></button>
+  <button type="button" class="oa-st-item" data-rr-card="poor"><span data-i18n="rr.cardPoor">គុណភាពខ្សោយ</span> <b id="rrSt-poor">-</b></button>
+  <button type="button" class="oa-st-item" data-rr-card="messy"><span data-i18n="rr.cardMessy">ទម្រង់មិនច្បាស់</span> <b id="rrSt-messy">-</b></button>
+</div>
+<!-- Ribbon-only commands (computers), moved in by reasons.js -->
+<div id="rrRbHold" hidden>
+  <button type="button" id="rrRbExcel"><span data-i18n="arrears.oaExcel">Excel</span></button>
+  <button type="button" id="rrRbFind"><span data-i18n="ribbon.find">Find</span></button>
+  <button type="button" id="rrRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
+  <button type="button" id="rrRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
+  <button type="button" id="rrRbPickAll"><span data-i18n="rr.rbPickAll">ជ្រើសទាំងអស់</span></button>
+  <button type="button" id="rrRbOpenWork"><span data-i18n="rr.rbOpenWork">កែក្នុងបញ្ជីការងារ</span></button>
+  <button type="button" id="rrRbCols"><span data-i18n="arrears.oaCols">Columns</span></button>
+  <button type="button" id="rrRbViews"><span data-i18n="grid.views.menu">Saved views</span></button>
+  <button type="button" id="rrRbHeadings" aria-pressed="false"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="grid.headings">Headings</span></button>
+  <button type="button" id="rrRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
+  <button type="button" id="rrRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
+  <button type="button" id="rrRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
+</div>
 <div id="bottomnav-container"></div>
 
 <script src="../../config/api.js"></script>
@@ -150,12 +207,17 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/features.js"></script>
 <script src="/CM_Pro/shared/i18n/masterdata.js"></script>
+<script src="/CM_Pro/shared/i18n/grid.js"></script>
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
 <script src="/CM_Pro/shared/loading.js"></script>
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
 
 <script src="../../assets/js/arrears-export.js"></script>
+<script src="/CM_Pro/shared/xl-grid.js"></script>
+<script src="/CM_Pro/shared/ribbon.js"></script>
+<script src="/CM_Pro/shared/xl-views.js"></script>
 <script src="../../assets/js/masterdata/reasons.js"></script>
 
 </body>
