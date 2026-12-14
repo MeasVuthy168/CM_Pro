@@ -712,9 +712,12 @@
         // Rows: a tap (phones) opens the loan; a mouse click selects
         // (xl-grid.js; double-click / Enter / Open opens). Edited: hold a
         // row to pick it for delete, then taps add / remove.
-        let holdTimer = null, holdAt = null, holdFired = false, skipUntil = 0;
+        // The kind of pointer comes from pointerdown: iOS Safari gives a
+        // tap's click pointerType "mouse" (as xl-grid.js does).
+        let holdTimer = null, holdAt = null, holdFired = false, skipUntil = 0, lastType = "";
         const rowEntry = el => { const tr = el.closest && el.closest("#crTbody tr[data-i]"); return tr ? oaShown[Number(tr.dataset.i)] : null; };
         document.getElementById("crTbody")?.addEventListener("pointerdown", e => {
+            lastType = e.pointerType || "";
             if (e.pointerType === "mouse" || outAreaViewMode !== "edited" || !host.canEdit) return;
             const entry = rowEntry(e.target);
             if (!entry) return;
@@ -748,7 +751,7 @@
                 paintPicks();
                 return;
             }
-            if (e.pointerType === "mouse" || (!e.pointerType && fine())) return;   // computers: select (xl-grid.js)
+            if (lastType ? lastType === "mouse" : fine()) return;   // computers: select (xl-grid.js)
             selectOutAreaCustomer(entry.row);
         });
 
