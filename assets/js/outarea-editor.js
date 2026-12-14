@@ -881,6 +881,7 @@
             const heroArrears = parseFloat(row.arreas) || 0;
             document.getElementById("outAreaDetailSubtitle").innerHTML = `
                 <span>${escapeHtml(formatLdCif(row.concate))}</span>
+                ${oaQueue ? `<span class="oa-q-pos">${(oaQueue.i + 1).toLocaleString()} / ${oaQueue.rows.length.toLocaleString()}</span>` : ""}
                 ${Number.isFinite(heroDay) ? `<span class="arr-day-badge">${heroDay.toLocaleString()} <small>${escapeHtml(t("arrears.cardDays"))}</small></span>` : ""}
                 ${heroArrears > 0 ? `<span class="oa-hero-arrears">Arrears ${escapeHtml(arrFormatAmount(row.arreas))}${row.ccy ? ` ${escapeHtml(row.ccy)}` : ""}</span>` : ""}`;
 
@@ -892,14 +893,12 @@
                         <div class="oa-info-value"${id ? ` id="${id}"` : ""}>${escapeHtml(value || "-")}</div>
                     </div>
                 </div>`;
+            // One by one: ‹ › in the sticky footer, as on Work to complete.
             const q = oaQueue;
+            const qPrev = document.getElementById("btnOutAreaQPrev"), qNext = document.getElementById("btnOutAreaQNext");
+            if (qPrev) { qPrev.hidden = !q; qPrev.disabled = !q || q.i === 0; }
+            if (qNext) { qNext.hidden = !q; qNext.disabled = !q || q.i >= q.rows.length - 1; }
             document.getElementById("outAreaInfo").innerHTML =
-                (q ? `
-                <div class="oa-queue">
-                    <button type="button" class="oa-queue-btn" data-q="-1" aria-label="${escapeHtml(t("arrears.oaQueuePrev"))}"${q.i ? "" : " disabled"}>‹</button>
-                    <b>${(q.i + 1).toLocaleString()} / ${q.rows.length.toLocaleString()}</b>
-                    <button type="button" class="oa-queue-btn" data-q="1" aria-label="${escapeHtml(t("arrears.oaQueueNext"))}"${q.i < q.rows.length - 1 ? "" : " disabled"}>›</button>
-                </div>` : "") +
                 (row.manualNote ? `<div class="oa-manual-note">${escapeHtml(row.manualNote)}</div>` : "") +
                 (outAreaApplyGroup ? `
                 <label class="oa-apply-all">
@@ -1110,10 +1109,8 @@
             oaQueue.i = i;
             selectOutAreaCustomer(oaQueue.rows[i], true);
         }
-        document.getElementById("outAreaInfo")?.addEventListener("click", e => {
-            const b = e.target.closest(".oa-queue-btn");
-            if (b && oaQueue) openQueued(oaQueue.i + Number(b.dataset.q));
-        });
+        document.getElementById("btnOutAreaQPrev")?.addEventListener("click", () => { if (oaQueue) openQueued(oaQueue.i - 1); });
+        document.getElementById("btnOutAreaQNext")?.addEventListener("click", () => { if (oaQueue) openQueued(oaQueue.i + 1); });
 
         document.getElementById("btnOutAreaBulkDelete")?.addEventListener("click", () => bulkDelete([...outAreaSelectedForDelete]));
         document.getElementById("btnOutAreaBulkEdit")?.addEventListener("click", () => editPicked());

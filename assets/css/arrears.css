@@ -2493,19 +2493,20 @@ display:none !important;
 .outarea-bulk-bar.oa-bulk-two #outAreaBulkCount{ flex:1 1 55%; }
 .outarea-bulk-bar.oa-bulk-two .outarea-bulk-edit-btn{ order:3; flex:1 1 40%; }
 .outarea-bulk-bar.oa-bulk-two .outarea-bulk-delete-btn{ order:4; flex:1 1 40%; }
-/* To edit, one by one: «‹ 2 / 3 ›» above the loan */
-.oa-queue{
-    display:flex; align-items:center; justify-content:center; gap:14px;
-    margin:0 0 12px; padding:6px; border-radius:12px;
-    background:rgba(212,175,55,.15); border:1px solid rgba(212,175,55,.5);
-    font-size:15px; color:inherit;
+/* One by one: ‹ › in the loan's sticky footer (like Work to complete) */
+.oa-actions .oa-q-nav{
+    flex:0 0 46px; width:46px; height:46px; padding:0; margin:0; border-radius:12px;
+    border:1px solid var(--arr-border, #e2e6ed); background:transparent; color:var(--arr-text, inherit);
+    font-size:22px; font-weight:800; line-height:1; cursor:pointer;
 }
-.oa-queue-btn{
-    width:36px; height:36px; border-radius:50%; border:1px solid #D4AF37;
-    background:#D4AF37; color:#0E1B3C; font-size:20px; font-weight:800; line-height:1; cursor:pointer;
+.oa-actions .oa-q-nav[hidden]{ display:none; }
+.oa-actions .oa-q-nav:disabled{ opacity:.35; cursor:default; }
+.oa-actions .oa-q-nav:not(:disabled):active{ transform:scale(.95); }
+.oa-q-pos{
+    display:inline-block; padding:1px 9px; border-radius:999px; border:1px solid #D4AF37;
+    color:#B8860B; font-weight:800; font-size:.92em;
 }
-.oa-queue-btn:disabled{ background:transparent; color:inherit; opacity:.35; cursor:default; }
-.oa-queue-btn:not(:disabled):active{ transform:scale(.94); }
+[data-theme="dark"] .oa-q-pos{ color:#FFD700; }
 .outarea-bulk-edit-btn:active{ transform:scale(.97); }
 
 /* ==========================================
