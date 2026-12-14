@@ -129,3 +129,89 @@ body.rr-selecting .page-container{ padding-bottom:150px; }
     font:inherit; font-size:12.5px; font-weight:700; color:#1F6FD1;
 }
 [data-theme="dark"] .rr-parts-more{ color:#8AB8FF; }
+
+/* ===========================================================
+   The records as a table, like Edit Out-of-Area Arrears (owner, 12/2026).
+   body.oa-area brings outarea.css's phone layout (search · Filters row,
+   status bar, ⋮, full screen, no summary card) and the slim summary line
+   on computers; these are this page's own bits (body.rr-area).
+   =========================================================== */
+@media (min-width:1024px){
+    body.rr-area .oa-page, body.rr-area .oa-page-hero, body.rr-area .rr-banners{ max-width:1240px; }
+}
+/* Computers: the cards are tabs on the slim summary line */
+body.rr-area.cm-rb-on .oa-page-hero .rr-tiles{ display:flex; flex-wrap:wrap; gap:4px; }
+body.rr-area.cm-rb-on .oa-page-hero .wk-tile{
+    flex-direction:row; align-items:baseline; gap:6px; padding:3px 9px; border-radius:8px; border:1px solid transparent;
+}
+body.rr-area.cm-rb-on .oa-page-hero .wk-tile:hover{ background:rgba(255,255,255,.08); }
+body.rr-area.cm-rb-on .oa-page-hero .wk-tile.active{ border-color:#FFD700; background:rgba(255,215,0,.14); }
+body.rr-area.cm-rb-on .oa-page-hero .wk-tile-ico{ display:none; }
+body.rr-area.cm-rb-on .oa-page-hero .wk-tile b{ font-size:15px; }
+body.rr-area.cm-rb-on .oa-page-hero .wk-tile > .wk-tile-label{ font-size:12px; white-space:nowrap; }
+body.rr-pending-on #rrRibbon{ display:none; }
+#rrRibbon{
+    --rb-bg:var(--arr-card-bg, #fff); --rb-page:var(--arr-page-bg, #F5F7FA); --rb-border:var(--arr-border, #E2E6ED);
+    --rb-text:var(--arr-text, #1C2333); --rb-muted:var(--arr-text-muted, #6B7280);
+    max-width:1240px; margin:0 auto 10px;
+}
+.cm-ribbon #btnRrRefresh .ui-ico, .cm-ribbon #btnRrCopy .ui-ico{ display:none; }
+body.rr-area.cm-rb-on .rr-filters{ margin-top:0; flex-wrap:nowrap; }
+body.rr-area.cm-rb-on .rr-filters .rr-sel{ flex:1 1 170px; }
+body.rr-area.cm-rb-on .rr-filters .rr-date{ flex:0 1 200px; }
+
+/* Admin notes / buttons above the table (phones too) */
+.rr-banners{ max-width:720px; margin:0 auto; }
+.rr-banner{
+    display:flex; align-items:center; gap:10px; width:100%; margin:0 0 10px; padding:8px 12px; border-radius:12px;
+    border:1px solid rgba(220,38,38,.35); background:rgba(220,38,38,.07); color:var(--arr-text, #1c2333);
+    font:inherit; font-size:13.5px; font-weight:700; text-align:left; cursor:pointer;
+}
+.rr-banner[hidden], .rr-note[hidden]{ display:none; }
+.rr-banner-pending{ border-color:rgba(212,175,55,.6); background:rgba(212,175,55,.12); }
+.rr-banner .rr-go-ico{ width:26px; height:26px; display:grid; place-items:center; border-radius:8px; background:#fff; color:#DC2626; flex:none; box-shadow:0 0 0 1px rgba(0,0,0,.06); }
+.rr-banner-pending .rr-go-ico{ color:#B45309; }
+.rr-banner-chev{ margin-left:auto; flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:#D4AF37; color:#0E1B3C; font-size:18px; line-height:1; padding-bottom:2px; }
+.rr-note{ margin:0 0 10px; padding:8px 12px; border-radius:10px; background:rgba(234,88,12,.1); color:#C2410C; font-size:13px; font-weight:700; }
+[data-theme="dark"] .rr-note, [data-theme="darkgray"] .rr-note{ color:#FDBA74; }
+
+/* Phones: the pickers open under the search row (Filters) */
+body.rr-area:not(.cm-rb-on) .oa-page .rr-filters{ grid-column:1 / -1; grid-row:2; display:none; margin:8px 0 0; }
+body.rr-area.oa-filters-open:not(.cm-rb-on) .oa-page .rr-filters{ display:flex; }
+body.rr-area:not(.cm-rb-on) #rrSubtitle{ display:none; }
+body.rr-area:not(.cm-rb-on) .rr-banner{ padding:6px 10px; font-size:12.5px; margin-bottom:8px; }
+
+/* The table */
+.rr-table{ --cp-no-w:66px; }
+.rr-table td.cp-no{ text-align:left; padding-left:6px; white-space:nowrap; }
+.rr-table thead th.cp-no{ text-align:center; }
+.rr-box{
+    display:inline-grid; place-items:center; width:17px; height:17px; margin-right:6px; box-sizing:border-box;
+    border:1.5px solid #9aa3b2; border-radius:4px; background:#fff; cursor:pointer; font-size:12px; font-weight:800; line-height:1;
+    vertical-align:middle;
+}
+.rr-box[aria-checked="true"]{ background:#1A2E57; border-color:#1A2E57; color:#FFD700; }
+.rr-box[aria-checked="true"]::after{ content:"✓"; }
+.rr-table tr.oa-picked td.cp-no::before{ content:none; }
+.rr-table tr.rr-row-arrears td.cp-no{ box-shadow:inset 4px 0 0 #DC2626; }
+.rr-table tr.rr-row-current td.cp-no{ box-shadow:inset 4px 0 0 #16A34A; }
+.rr-table tr.rr-row-closed td.cp-no, .rr-table tr.rr-row-unknown td.cp-no{ box-shadow:inset 4px 0 0 #94A3B8; }
+.rr-table .oa-td-long{ max-width:240px; }
+.rr-table .rr-chip{ padding:1px 8px; font-size:11px; }
+/* the table is white in every theme: the chips keep their light-theme ink */
+.rr-table .rr-st-arrears{ color:#B91C1C !important; }
+.rr-table .rr-st-current{ color:#15803D !important; }
+.rr-table .rr-st-closed{ color:#475569 !important; }
+.rr-table .rr-st-stale{ color:#C2410C !important; }
+.rr-table .rr-st-poor{ color:#1D4ED8 !important; }
+.rr-table .rr-st-messy{ color:#A21CAF !important; }
+.rr-table .rr-st-admin{ color:#92700C !important; }
+
+/* Status bar: seven counts, scrolls sideways */
+.rr-status{ overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.rr-status::-webkit-scrollbar{ display:none; }
+.rr-status .oa-st-item{ flex:none; }
+
+/* Picked: the bar sits on the status bar */
+body.rr-area .rr-selbar{ bottom:calc(var(--oa-bottom, 80px) + 8px); }
+body.rr-area.rr-selecting .page-container{ padding-bottom:calc(var(--oa-bottom, 80px) + 130px) !important; }
