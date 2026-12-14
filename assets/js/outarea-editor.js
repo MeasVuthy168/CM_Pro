@@ -90,6 +90,8 @@
         document.getElementById("outAreaCard")?.classList.toggle("oa-readonly", !host.canEdit);
 
         let outAreaSelectedRow = null;
+        // The picked loans edited in turn (To edit, "Edit (N)"): { rows, i }.
+        let oaQueue = null;
 
         let outAreaViewMode = "candidates"; // "candidates" | "edited"
 
@@ -860,7 +862,9 @@
         // same move to all of them (outarea.js sets row.applyGroup).
         let outAreaApplyGroup = null;
 
-        async function selectOutAreaCustomer(row) {
+        // fromQueue: opened by the one-by-one queue; any other open ends it.
+        async function selectOutAreaCustomer(row, fromQueue) {
+            if (!fromQueue) oaQueue = null;
             outAreaSelectedRow = row;
             outAreaHasSavedRecord = false;
             outAreaApplyGroup = Array.isArray(row.applyGroup) && row.applyGroup.length > 1 ? row.applyGroup : null;
@@ -888,7 +892,14 @@
                         <div class="oa-info-value"${id ? ` id="${id}"` : ""}>${escapeHtml(value || "-")}</div>
                     </div>
                 </div>`;
+            const q = oaQueue;
             document.getElementById("outAreaInfo").innerHTML =
+                (q ? `
+                <div class="oa-queue">
+                    <button type="button" class="oa-queue-btn" data-q="-1" aria-label="${escapeHtml(t("arrears.oaQueuePrev"))}"${q.i ? "" : " disabled"}>‹</button>
+                    <b>${(q.i + 1).toLocaleString()} / ${q.rows.length.toLocaleString()}</b>
+                    <button type="button" class="oa-queue-btn" data-q="1" aria-label="${escapeHtml(t("arrears.oaQueueNext"))}"${q.i < q.rows.length - 1 ? "" : " disabled"}>›</button>
+                </div>` : "") +
                 (row.manualNote ? `<div class="oa-manual-note">${escapeHtml(row.manualNote)}</div>` : "") +
                 (outAreaApplyGroup ? `
                 <label class="oa-apply-all">
@@ -972,6 +983,7 @@
                 document.getElementById("outAreaDetailScreen").style.display = "none";
                 outAreaSelectedRow = null;
                 outAreaHasSavedRecord = false;
+                oaQueue = null;
             } catch (err) {
                 console.error("[outArea] delete failed:", err);
                 notify(err.message || "លុបបរាជ័យ", "error");
@@ -1074,17 +1086,28 @@
             }
         }
 
-        // To edit: open the first pick with the others as its group; the
-        // detail screen's "Apply to all N" box (ticked) saves them all.
+        // To edit: the picks open one by one (owner, 12/2026) — each gets its
+        // own branch / officer; Save opens the next, ‹ › move without saving.
         function editPicked(entries) {
             const list = entries || oaShown.filter(e => outAreaSelectedForDelete.has(e.ldCif));
             const rows = list.map(e => e.row).filter(Boolean);
             if (!rows.length) return;
-            rows[0].applyGroup = rows.length > 1 ? rows : null;
+            rows.forEach(r => { delete r.applyGroup; });
             outAreaSelectedForDelete.clear();
             paintPicks();
-            selectOutAreaCustomer(rows[0]);
+            if (rows.length === 1) return selectOutAreaCustomer(rows[0]);
+            oaQueue = { rows, i: 0 };
+            openQueued(0);
         }
+        function openQueued(i) {
+            if (!oaQueue || i < 0 || i >= oaQueue.rows.length) return;
+            oaQueue.i = i;
+            selectOutAreaCustomer(oaQueue.rows[i], true);
+        }
+        document.getElementById("outAreaInfo")?.addEventListener("click", e => {
+            const b = e.target.closest(".oa-queue-btn");
+            if (b && oaQueue) openQueued(oaQueue.i + Number(b.dataset.q));
+        });
 
         document.getElementById("btnOutAreaBulkDelete")?.addEventListener("click", () => bulkDelete([...outAreaSelectedForDelete]));
         document.getElementById("btnOutAreaBulkEdit")?.addEventListener("click", () => editPicked());
@@ -1095,6 +1118,7 @@
         });
 
         document.getElementById("btnOutAreaBackTop")?.addEventListener("click", () => {
+            oaQueue = null;
             document.getElementById("outAreaListScreen").style.display = "block";
             document.getElementById("outAreaDetailScreen").style.display = "none";
         });
@@ -1163,6 +1187,16 @@
                     notify(targets.length > 1 ? tf("arrears.oaSavedN", { n: ok }) : "បានរក្សាទុកដោយជោគជ័យ", "success");
                 }
                 if (outAreaViewMode !== "edited") refreshOutAreaEditedCount();
+
+                // One by one: saved, on to the next pick (the list refreshes behind).
+                if (oaQueue && oaQueue.i < oaQueue.rows.length - 1) {
+                    notify(tf("arrears.oaSavedStep", { i: oaQueue.i + 1, n: oaQueue.rows.length }), "success");
+                    renderOutAreaList();
+                    if (host.onSaved) host.onSaved();
+                    openQueued(oaQueue.i + 1);
+                    return;
+                }
+                oaQueue = null;
 
                 // Back to the list instead of closing — lets the admin pick the
                 // next customer without having to reopen the whole modal each time.
