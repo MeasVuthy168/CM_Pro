@@ -79,6 +79,11 @@
             if (e.target === sheet || e.target.closest("[data-ms-close]")) return close();
             const row = e.target.closest(".ms-item");
             if (row && row.classList.contains("ms-off")) return;
+            if (row && current._msSingle) {
+                // one pick: tap = choose and close (the "All" row clears)
+                picked = row.dataset.v ? new Set([row.dataset.v]) : new Set();
+                return apply();
+            }
             if (row) {
                 const v = row.dataset.v;
                 if (picked.has(v)) picked.delete(v); else picked.add(v);
@@ -105,10 +110,12 @@
 
     function paintList() {
         const q = sheet.querySelector(".ms-q").value.trim().toLowerCase();
-        const opts = [...current.options].filter(o => !isAll(o) && (!q || o.textContent.toLowerCase().includes(q)));
+        const single = !!current._msSingle;
+        // a single pick lists "All" too; a hidden (not disabled) <option> is not offered
+        const opts = [...current.options].filter(o => !(o.hidden && !o.disabled) && (single || !isAll(o)) && (!q || o.textContent.toLowerCase().includes(q)));
         sheet.querySelector(".ms-list").innerHTML = opts.length
             ? opts.map(o => {
-                const on = picked.has(o.value);
+                const on = single && isAll(o) ? !picked.size : picked.has(o.value);
                 // A disabled <option>: shown, greyed, can't be picked.
                 const off = o.disabled ? " disabled aria-disabled=\"true\"" : "";
                 return `<button type="button" class="ms-item${on ? " on" : ""}${o.disabled ? " ms-off" : ""}" role="option" aria-selected="${on}" data-v="${esc(o.value)}"${off}><span class="ms-box" aria-hidden="true"></span><span>${esc(o.textContent)}</span></button>`;
@@ -128,6 +135,11 @@
         sheet.querySelector(".ms-search").hidden = el.options.length - 1 <= SEARCH_FROM;
         sheet.querySelector('[data-ms="all"]').textContent = tr("ms.selectAll");
         sheet.querySelector('[data-ms="none"]').textContent = tr("ms.clear");
+        const single = !!el._msSingle;
+        sheet.classList.toggle("ms-single", single);
+        sheet.querySelector(".ms-tools").hidden = single;
+        sheet.querySelector(".ms-foot").hidden = single;
+        sheet.querySelector(".ms-list").setAttribute("aria-multiselectable", String(!single));
         paintList();
         sheet.hidden = false;
         document.body.classList.add("ms-open");
@@ -147,6 +159,7 @@
         if (values(el).join("\u0001") !== before) el.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
+    // opts.single: one value only (a tap picks it and closes the sheet).
     // opts.copyClass: the button also takes the <select>'s own classes, so
     // it keeps that page's box look (Credit Report's .cr-select).
     function enhance(el, opts) {
@@ -163,6 +176,7 @@
         btn.addEventListener("click", () => open(el));
         el.after(btn);
         el._msBtn = btn;
+        el._msSingle = !!(opts && opts.single);
         if (el.id) {
             btn.id = `${el.id}Btn`;
             const lab = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
