@@ -328,6 +328,10 @@ body.oa-area:not(.cm-rb-on) .oa-page .oa-clean-text small{ font-size:11.5px; }
 body.oa-area:not(.cm-rb-on) .page-container{ padding-top:10px; padding-bottom:calc(var(--oa-bottom, 110px) + 12px); }
 body.oa-area:not(.cm-rb-on) .oa-page{ padding-bottom:10px; }
 /* picked for delete: the bar sits on the status bar */
+/* the loan's footer (‹ [លុប] [រក្សាទុក] ›) stays in view above the status bar + nav */
+body.oa-area:not(.cm-rb-on) #outAreaCard.oa-page .oa-actions{
+    bottom:calc(var(--oa-bottom, 110px) + 8px); margin-bottom:0;
+}
 body.oa-area:not(.cm-rb-on) #outAreaCard.oa-page .outarea-bulk-bar{
     position:fixed; left:12px; right:12px; bottom:calc(var(--oa-bottom, 110px) + 8px); z-index:1100; margin:0;
     background:var(--arr-card-bg, #fff);
