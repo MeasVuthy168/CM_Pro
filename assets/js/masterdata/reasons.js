@@ -1051,14 +1051,17 @@ function openPicked() {
     openInWork([...rrSel.values()].sort((a, b) => (order.get(a.cif) ?? 1e9) - (order.get(b.cif) ?? 1e9)));
 }
 
-// Rows: ☐ picks; a tap (phones) opens the record (while some are picked,
-// taps pick / unpick); a mouse click selects (xl-grid.js; double-click /
-// Enter opens). Hold a row (phones) to pick it.
+// Rows (phones): hold a row to pick it; then each tap picks / unpicks;
+// with nothing picked a tap opens the record. Computers: a click selects
+// (xl-grid.js; double-click / Enter opens, right-click opens the picks).
+// The kind of pointer comes from pointerdown: iOS Safari gives a tap's
+// click pointerType "mouse" (as xl-grid.js does).
 (function rowEvents() {
     const body = $("crTbody");
-    let holdTimer = null, holdAt = null, holdFired = false, skipUntil = 0;
+    let holdTimer = null, holdAt = null, holdFired = false, skipUntil = 0, lastType = "";
     const rowOf = el => { const tr = el.closest && el.closest("#crTbody tr[data-i]"); return tr ? rrShown[Number(tr.dataset.i)] : null; };
     body.addEventListener("pointerdown", e => {
+        lastType = e.pointerType || "";
         if (e.pointerType === "mouse") return;
         const r = rowOf(e.target);
         if (!r) return;
@@ -1085,7 +1088,7 @@ function openPicked() {
         if (Date.now() < skipUntil) { skipUntil = 0; e.stopPropagation(); return; }
         const r = rowOf(e.target);
         if (!r) return;
-        const mouse = e.pointerType === "mouse" || (!e.pointerType && fine());
+        const mouse = lastType ? lastType === "mouse" : fine();
         if (mouse) return;                       // computers: select (xl-grid.js)
         if (rrSel.size) { togglePick(r); return; }
         openInWork(shownRows(), r.cif);
