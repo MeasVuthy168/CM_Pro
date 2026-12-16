@@ -506,10 +506,29 @@
     const headRow = () => head.rows[head.rows.length - 1];
     const notify = () => { if (cfg.onLayout) cfg.onLayout({ headings, freeze: { ...freeze }, frozen: !isDefaultFreeze(), widths: { ...widths } }); };
 
+    // Headings like Daily Arrear (owner, 16/12/2026): the row-number
+    // column (lg-rh) is Excel's grey gutter — a blank corner over "1" (the
+    // names row), then 2, 3 … (a row's data-i + 2); letters A, B, C… start
+    // at the first real column. Without Headings the column reads #, 1, 2 …
+    const gutter = () => { const r = body.rows[0]; return !!(r && r.cells[0] && r.cells[0].classList.contains("lg-rh")) || !!(headRow() && headRow().cells[0] && /(^|\s)(cp-no|sc-col-no)(\s|$)/.test(headRow().cells[0].className)); };
+    function numberRows() {
+      for (const tr of body.rows) {
+        const td = tr.cells[0];
+        if (td && td.classList.contains("lg-rh") && tr.dataset.i != null) {
+          const rn = String(Number(tr.dataset.i) + 2);
+          if (td.dataset.rn !== rn) td.dataset.rn = rn;
+        }
+      }
+    }
     function paintHeadings() {
       table.classList.toggle("lg-headings", headings);
       const ths = headRow() ? headRow().cells : [];
-      [...ths].forEach((th, c) => { th.dataset.letter = letter(c); });
+      const g = gutter();
+      [...ths].forEach((th, c) => {
+        th.dataset.letter = g ? (c === 0 ? "" : letter(c - 1)) : letter(c);
+        th.classList.toggle("lg-rhhead", g && c === 0);
+      });
+      if (g) numberRows();
     }
     function paintWidths() {
       wStyle.textContent = Object.entries(widths).map(([key, w]) => {
@@ -738,6 +757,7 @@
     // (not the rows this file lays out or not: .lg-far)
     let lraf = 0;
     const colf = v => /(^|\s)cr-colf-hide(\s|$)/.test(v || "");
+    new MutationObserver(() => numberRows()).observe(body, { childList: true });
     new MutationObserver(ms => {
       if (!ms.some(m => m.target.tagName === "TR" && colf(m.oldValue) !== colf(m.target.className))) return;
       if (!lraf) lraf = requestAnimationFrame(() => { lraf = 0; win = ""; windowRows(); paintFreeze(); paint(); });
