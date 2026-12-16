@@ -650,6 +650,7 @@ function scEnsureTable() {
     const recs = (idx) => idx.map((i) => scCurrentRows[i]).filter(Boolean);
     const t = scT;
     scGrid = XLGrid.create({
+      statusEl: document.getElementById("scStatus"),   // the status bar (computers)
       table, body: scTblBody, head: table.tHead,
       get colCount() { return last() + 1; },
       colLabel: (c) => (c === 0 ? "No" : c < last() ? scT(scGridCols()[c - 1].label) : ""),
@@ -808,7 +809,7 @@ function scBuildTable(rows) {
   const dl = scEscapeHtml(scT("spotcheck.downloadBtn"));
   const rowHtml = (rec, i) => `<tr data-i="${i}" data-index="${i}" data-cif="${scEscapeHtml(rec.cif)}"${scIsRisk(rec) ? ' class="sc-row-risk"' : ""}><td class="sc-col-no lg-rh">${i + 1}</td>${cols.map((c) => cell(rec, c)).join("")}<td class="sc-col-act" data-stop><div class="sc-table-actions"><button type="button" class="sc-row-dl sc-export-btn" aria-label="${dl}" title="${dl}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button></div></td></tr>`;
 
-  table.tHead.innerHTML = `<tr><th class="sc-col-no">#</th>${head}<th class="sc-col-act">${scEscapeHtml(scT("spotcheck.colActions"))}</th></tr>`;
+  table.tHead.innerHTML = `<tr><th class="sc-col-no">${scEscapeHtml(scT("arrears.colNo"))}</th>${head}<th class="sc-col-act">${scEscapeHtml(scT("spotcheck.colActions"))}</th></tr>`;
   scTblBody.innerHTML = rows.map(rowHtml).join("");
   if (window.SCList && SCList.refresh) SCList.refresh();
   return wrap;

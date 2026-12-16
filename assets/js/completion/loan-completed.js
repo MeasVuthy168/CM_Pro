@@ -587,6 +587,7 @@
       return val(r);
     };
     grid = XLGrid.create({
+      statusEl: el.status,   // the status bar: Ready, figures, zoom (computers)
       table: $("crTable"), body: el.body, head: el.head,
       colCount: COLS.length,
       colLabel: c => t(COLS[c][2]),

@@ -857,6 +857,7 @@ function ensureGrid() {
     if (rrGrid || !window.XLGrid) return;
     const keyOf = c => { const col = RR_COLS[c]; return col && col[0] !== "_no" ? col[0] : ""; };
     rrGrid = XLGrid.create({
+      statusEl: $("rrStatus"),   // the status bar: Ready, figures, zoom (computers)
         table: $("crTable"), body: $("crTbody"), head: $("crThead"),
         colCount: RR_COLS.length,
         colLabel: c => lab(RR_COLS[c][2]),

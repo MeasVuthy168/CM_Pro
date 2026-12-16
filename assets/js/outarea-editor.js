@@ -565,6 +565,7 @@
             const keyOf = c => { const col = cols()[c]; return col && col[0] !== "_no" ? col[0] : ""; };
             const pickedIdx = () => oaShown.map((e, i) => (outAreaSelectedForDelete.has(e.ldCif) ? i : -1)).filter(i => i >= 0);
             oaGrid = XLGrid.create({
+                statusEl: document.getElementById("oaStatus"),   // the status bar (computers; none on Daily Arrear)
                 table, body: document.getElementById("crTbody"), head: document.getElementById("crThead"),
                 get colCount() { return cols().length; },
                 colLabel: c => t(cols()[c][2]),
