@@ -98,6 +98,14 @@
     padding-right: 10px !important;
   }
 
+  /* Credit Report hub: the data card and the meeting card line up with
+     the tile grids (4px gutter) instead of 16px in from each side */
+  body:not(.cm-rb-on) .page-container > .cr-hub-dates,
+  body:not(.cm-rb-on) .page-container > .cr-hub-meeting-card {
+    width: calc(100% - 8px) !important;
+    max-width: none !important;
+  }
+
   /* Spot Check: the sticky head bleeds over the page gutter */
   body:not(.cm-rb-on) .sc-head-card {
     margin-left: -4px !important;
