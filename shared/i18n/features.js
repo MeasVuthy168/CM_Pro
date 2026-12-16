@@ -603,6 +603,8 @@ CMI18n.register({
   "spotcheck.grid.edit": { km: "កែសម្រួល ({n})", en: "Edit ({n})" },
   "spotcheck.grid.word": { km: "ទាញយកទម្រង់ Word ({n})", en: "Download Word forms ({n})" },
   "spotcheck.grid.word1": { km: "ទាញយកទម្រង់ Word", en: "Download Word form" },
+  "spotcheck.detail.edit": { km: "បើកទម្រង់ / កែសម្រួល", en: "Open form / Edit" },
+  "spotcheck.detail.close": { km: "បិទ", en: "Close" },
   "spotcheck.tip.selectPc": { km: "ចុចលើក្រឡាដើម្បីជ្រើស ចុចពីរដងដើម្បីបើក ហើយចុចកណ្ដុរស្ដាំសម្រាប់ចម្លង នាំចេញ ឬលុប", en: "Click a cell to select it, double-click to open, right-click to copy, export or delete" },
   "spotcheck.menu.viewsHint": { km: "ជួរឈរ និងការតម្រៀប រក្សាទុកលើឧបករណ៍នេះ", en: "Columns and sort, saved on this device" },
   "spotcheck.tip.views": { km: "រក្សាទុក ឬប្រើរបៀបតារាង (ជួរឈរ ការតម្រៀប ទទឹង ការបង្កក)", en: "Save or use a table layout (columns, sort, widths, frozen panes)" },
