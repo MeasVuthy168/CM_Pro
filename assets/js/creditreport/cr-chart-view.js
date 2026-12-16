@@ -753,7 +753,7 @@
                     // Daily: the finest of 1/8/15/22 … that fits the width;
                     // Monthly / Yearly: the months / years.
                     x: {
-                        ticks: K.dailyTicks(cal, { color: textMuted, padding: 6 }),
+                        ticks: K.dailyTicks(cal, { color: textMuted, padding: 6, everyDay: true }),
                         ...K.dashGrid(grid)
                     }
                 }
