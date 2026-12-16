@@ -7,6 +7,8 @@ CMI18n.register({
   "grid.sortDesc": { km: "តម្រៀប {col} ពីធំទៅតូច (Z→A)", en: "Sort {col} largest to smallest (Z→A)" },
   "grid.hide": { km: "លាក់ជួរឈរ ({n})", en: "Hide column(s) ({n})" },
   "grid.showAll": { km: "បង្ហាញជួរឈរទាំងអស់", en: "Show all columns" },
+  "grid.hideRows": { km: "លាក់ជួរដេក ({n})", en: "Hide rows ({n})" },
+  "grid.showRows": { km: "បង្ហាញជួរដេកដែលលាក់ ({n})", en: "Show hidden rows ({n})" },
   "grid.unpick": { km: "លែងជ្រើស", en: "Clear selection" },
   "grid.exportSel": { km: "នាំចេញជួរដែលបានជ្រើស ទៅ Excel ({n})", en: "Export selected rows to Excel ({n})" },
   "grid.copied": { km: "បានចម្លង {n} ក្រឡា", en: "Copied {n} cells" },

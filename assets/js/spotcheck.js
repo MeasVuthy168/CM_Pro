@@ -668,8 +668,13 @@ function scEnsureTable() {
         if (cifs.length) scOpenDeleteMany(cifs, () => { if (window.SCList) SCList.endSelect(); });
       },
       open: (i) => { const rec = scCurrentRows[i]; if (rec) scOpenForm(rec); },
-      items: (n) => [{ id: "word", label: t(n === 1 ? "spotcheck.grid.word1" : "spotcheck.grid.word", { n: n.toLocaleString() }), ico: "W", off: !n }],
+      items: (n) => [
+        { id: "edit", label: t("spotcheck.grid.edit", { n: n.toLocaleString() }), ico: "✎", off: !n },
+        { id: "word", label: t(n === 1 ? "spotcheck.grid.word1" : "spotcheck.grid.word", { n: n.toLocaleString() }), ico: "W", off: !n },
+      ],
+      rowKey: (i) => (scCurrentRows[i] ? scCurrentRows[i].cif : i),
       onItem: (id, idx) => {
+        if (id === "edit") { if (window.SCList && SCList.editQueue) SCList.editQueue(recs(idx).map((r) => r.cif)); return; }
         if (id !== "word") return;
         const r = recs(idx);
         if (r.length === 1) scExportForm(r[0], document.createElement("button"));
