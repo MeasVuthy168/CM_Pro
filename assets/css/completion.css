@@ -348,3 +348,36 @@ body.cm-rb-on .cp-page { padding: 8px 8px calc(var(--cp-bottom, 90px) + 4px); }
 body.cm-rb-on .cp-card { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
 html:has(body.cm-rb-on .cp-page), body.cm-rb-on:has(.cp-page) { scrollbar-width: none; }
 html:has(body.cm-rb-on .cp-page)::-webkit-scrollbar, body.cm-rb-on:has(.cp-page)::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ---- Phones (owner, 12/2026): Renew dot, row details sheet, a readable
+   status bar. Computers (body.cm-rb-on) keep the Excel look. ---- */
+.cp-rn-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; position: relative; top: -1px; flex: none; }
+.cp-rn-dot.is-yes { background: #16A34A; box-shadow: 0 0 0 2px rgba(22,163,74,.18); }
+.cp-rn-dot.is-no { border: 1.5px solid #94A3B8; box-sizing: border-box; }
+body.cm-rb-on .cp-rn-dot { display: none; }
+
+.cp-dhead { gap: 10px; }
+.cp-dtitle { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cp-dtitle > span { font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-dtitle > small { font-size: 12.5px; color: var(--cr-text-muted); font-variant-numeric: tabular-nums; }
+.cp-dbody { padding-bottom: 14px; }
+.cp-drow { display: grid; grid-template-columns: minmax(96px, 40%) 1fr; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--cr-border); font-size: 14px; line-height: 1.45; }
+.cp-drow:last-child { border-bottom: 0; }
+.cp-dk { color: var(--cr-text-muted); font-size: 13px; }
+.cp-dv { font-weight: 600; word-break: break-word; font-variant-numeric: tabular-nums; }
+
+body:not(.cm-rb-on) .cp-status {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; align-items: stretch;
+  min-height: 42px; padding: 3px max(4px, env(safe-area-inset-right)) 3px max(4px, env(safe-area-inset-left));
+  white-space: nowrap;
+}
+body:not(.cm-rb-on) .cp-status .cp-st-item:not([hidden]) {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0;
+  padding: 0 4px; font-size: 10.5px; line-height: 1.2; overflow: hidden;
+}
+body:not(.cm-rb-on) .cp-status .cp-st-item + .cp-st-item { padding-left: 4px; }
+body:not(.cm-rb-on) .cp-status .cp-st-item[hidden] { display: none; }
+body:not(.cm-rb-on) .cp-status .cp-st-item b { font-size: 15px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+body:not(.cm-rb-on) .cp-status .cp-st-count { flex-direction: column-reverse; }
+body:not(.cm-rb-on) .cp-status .cp-st-wo { display: none; }
+body:not(.cm-rb-on) .cp-rn-of { display: none; }

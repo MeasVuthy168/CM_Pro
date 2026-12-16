@@ -57,6 +57,7 @@ CMI18n.register({
   "completion.lc.location": { km: "ទីតាំង", en: "Location" },
   "completion.lc.colStatus": { km: "ស្ថានភាព", en: "Status" },
   "completion.lc.colRenew": { km: "Renew", en: "Renew" },
+  "completion.lc.detailClose": { km: "បិទ", en: "Close" },
   "completion.lc.renewYes": { km: "Yes", en: "Yes" },
   "completion.lc.renewNo": { km: "No", en: "No" },
   "completion.lc.kpiRenew": { km: "អត្រា Renew (បង់ផ្តាច់)", en: "Renew rate (paid off)" },

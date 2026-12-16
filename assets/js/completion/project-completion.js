@@ -509,6 +509,34 @@
   document.addEventListener("click", e => { if (!el.colsPop.hidden && !el.colsPop.contains(e.target)) toggleCols(false); });
   applyHiddenCols();
 
+  // ---- Phones (owner, 12/2026): a tap on a row opens a sheet with every
+  // field of the loan (no sideways scrolling) ----
+  function closeDetail() {
+    $("cpDetailDim")?.remove();
+    $("cpDetailSheet")?.remove();
+    if (el.sheet.hidden) document.body.classList.remove("cp-fsheet-open");
+  }
+  function openDetail(r) {
+    closeDetail();
+    const dim = document.createElement("div");
+    dim.className = "cp-fsheet-dim"; dim.id = "cpDetailDim";
+    const sh = document.createElement("div");
+    sh.className = "cp-fsheet cp-dsheet"; sh.id = "cpDetailSheet";
+    sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "cpDetailTitle");
+    const rows = COLS.filter(c => c[0] !== "_no" && c[0] !== "_name" && c[0] !== "key")
+      .map(([, , label, , html]) => `<div class="cp-drow"><span class="cp-dk">${esc(t(label))}</span><span class="cp-dv">${html(r, 0)}</span></div>`).join("");
+    sh.innerHTML = `<div class="cp-fsheet-grab" aria-hidden="true"></div>
+      <div class="cp-fsheet-head cp-dhead"><div class="cp-dtitle"><span id="cpDetailTitle">${esc(r.name || r.nameEn || "—")}</span><small>${esc(r.key || "")}</small></div>
+        <button type="button" class="cp-fsheet-x" aria-label="${esc(t("completion.lc.detailClose"))}">✕</button></div>
+      <div class="cp-fsheet-body cp-dbody">${rows}</div>`;
+    document.body.append(dim, sh);
+    document.body.classList.add("cp-fsheet-open");
+    dim.addEventListener("click", closeDetail);
+    sh.querySelector(".cp-fsheet-x").addEventListener("click", closeDetail);
+    sh.querySelector(".cp-fsheet-x").focus({ preventScroll: true });
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("cpDetailSheet")) closeDetail(); });
+
   // ---- The table like Excel (xl-grid.js): select, copy, right-click ----
   if (window.XLGrid) {
     const cellValue = (r, c) => {
@@ -535,6 +563,7 @@
       wrap: el.wrap,
       onLayout: paintViewBtns,
       exportRows: idx => exportExcel(idx.map(i => shown[i]).filter(Boolean)),
+      tap: i => { if (shown[i]) openDetail(shown[i]); },   // phones: the row's details
       // its own widths / headings / freeze (not Loan Completed's)
       store: { headings: "pcp_grid_headings", widths: "pcp_col_widths", freeze: "pcp_grid_freeze" },
       t, toast,

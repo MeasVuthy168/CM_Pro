@@ -37,6 +37,7 @@
 //     headingsDefault             Headings on at first (true)
 //     bg, line                    the frozen cells' background / edge colours
 //     msgs: { id: i18nKey }       the page's own words (else grid.<id>)
+//     tap(i)                      phones: a plain tap on row i (not the No cell)
 //     touch: false                phones: the page picks rows itself (no hold
 //                                 here); picked() = its rows (data-i), unpick()
 //     open(i)                     double-click / Enter / Open = open the row
@@ -295,6 +296,9 @@
       if (eatNext) { eatNext = false; return; }
       if (lastType === "mouse" || !touch) return;
       const hit = cellOf(e.target);
+      // a plain tap on a row (nothing picked, not the row number): the
+      // page's own action, e.g. a details sheet (cfg.tap, owner 12/2026)
+      if (hit && !hit.rank && !tapped.size && hit.i >= 0 && cfg.tap && !e.target.closest("[data-stop]")) { cfg.tap(hit.i); return; }
       if (!hit || !(hit.rank || tapped.size)) return;
       if (tapped.has(hit.i)) tapped.delete(hit.i); else tapped.add(hit.i);
       act = anc = null;
