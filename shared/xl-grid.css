@@ -67,6 +67,18 @@
 .lg-grid.lg-headings tbody td.lg-rh.lg-rowhd { background: #F5D77A !important; background-image: none !important; color: #1A2E57; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th::before,
 :is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings tbody td.lg-rh { background: #2A3245 !important; color: #C7CEDB; }
+/* Excel's row numbers (like Daily Arrear): the gutter shows 1 by the
+   column names, then 2, 3 … (data-rn, xl-grid.js); its corner has no letter */
+.lg-grid.lg-headings thead th.lg-rhhead { color: transparent !important; background: #E9ECF2 !important; }
+.lg-grid.lg-headings thead th.lg-rhhead > * { visibility: hidden; }
+.lg-grid.lg-headings thead th.lg-rhhead::after {
+  content: "1" !important; position: absolute; left: 0; right: 0; top: calc(50% + 10px); transform: translateY(-50%);
+  text-align: center; color: #4B5568; font-size: 12px; font-weight: 600; visibility: visible; background: none; border: 0; margin: 0; width: auto; height: auto;
+}
+.lg-grid.lg-headings tbody td.lg-rh[data-rn] { font-size: 0 !important; }
+.lg-grid.lg-headings tbody td.lg-rh[data-rn]::after { content: attr(data-rn); font-size: 12px; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th.lg-rhhead { background: #2A3245 !important; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th.lg-rhhead::after { color: #C7CEDB; }
 /* Headings: a tick box on the ribbon, like Excel's View > Show */
 .lg-tick { display: none; }
 .cm-ribbon .lg-tick {

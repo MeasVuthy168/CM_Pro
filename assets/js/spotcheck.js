@@ -112,11 +112,8 @@ let scOccupationSuggestions = [];
 let scConclusionSuggestions = [];
 let scCollateralTypeSuggestions = [...SC_OPTION_LISTS.cboCollateralType]; // presets + typed before   // conclusions written by hand before (សរសេរផ្ទាល់)
 let scCurrentRows = [];     // whatever's currently displayed (post-filter, post-sort) — feeds Export Excel
-// Table (list) is the default view (owner, 10/12/2026); card only when chosen.
-let scViewMode = localStorage.getItem("sc_view") === "card" ? "card" : "list";
-// Phones (no ribbon) only have the table (owner, 12/2026); the saved
-// choice stays for computers.
-function scShownMode() { return document.body.classList.contains("cm-rb-on") ? scViewMode : "list"; }
+// The table only (owner, 16/12/2026: the card view is gone).
+try { localStorage.removeItem("sc_view"); } catch (_) { /* private mode */ }
 let scOriginalCycle = null; // the cycle value a record was opened with, while editing — see the cboCycle change listener
 let scLastSavedCif = null;  // most recently saved/updated CIF — pinned to the top of the list/card view
 let scRiskOnly = false;     // "ត្រូវតាមដាន" tile: only records whose conclusion flags a risk
@@ -553,8 +550,7 @@ function scRenderList() {
   const emptyState = document.getElementById("emptyState");
   const noResultsState = document.getElementById("noResultsState");
 
-  const mode = scShownMode();
-  container.classList.toggle("sc-list-table", mode === "list");
+  container.classList.add("sc-list-table");
   container.innerHTML = "";
 
   if (scAllRecords.length === 0) {
@@ -568,35 +564,14 @@ function scRenderList() {
     noResultsState.hidden = false;
     // Keep the header (its filter buttons) on screen when only the
     // column filters emptied the list, so they can be undone there.
-    if (mode === "list" && window.SCList && SCList.active().length) { container.appendChild(scBuildTable(filtered)); if (scGrid) scGrid.reset(); }
+    if (window.SCList && SCList.active().length) { container.appendChild(scBuildTable(filtered)); if (scGrid) scGrid.reset(); }
     if (window.SCList) SCList.afterRender();
     return;
   }
   noResultsState.hidden = true;
 
-  if (mode === "list") {
-    container.appendChild(scBuildTable(filtered));
-    if (scGrid) scGrid.reset();
-  } else {
-    // Cards: SC_CHUNK at a time, the next when the last card nears view.
-    let shown = 0;
-    const sentinel = document.createElement("div");
-    sentinel.className = "sc-more-sentinel";
-    const more = () => {
-      if (!container.contains(sentinel)) return false;   // re-rendered since
-      const next = Math.min(filtered.length, shown + SC_CHUNK);
-      const frag = document.createDocumentFragment();
-      for (let i = shown; i < next; i++) { const card = scBuildCard(filtered[i]); card.dataset.index = i; frag.appendChild(card); }
-      container.insertBefore(frag, sentinel);
-      shown = next;
-      if (window.SCList && SCList.refresh) SCList.refresh();
-      if (shown >= filtered.length) { sentinel.remove(); return false; }
-      return true;
-    };
-    container.appendChild(sentinel);
-    more();
-    if (shown < filtered.length) scWhenNearEnd(sentinel, null, more);
-  }
+  container.appendChild(scBuildTable(filtered));
+  if (scGrid) scGrid.reset();
   if (window.SCList) SCList.afterRender();
 }
 
@@ -626,22 +601,6 @@ let scHiddenColsCache = null;
 function scVisibleCols() {
   const hidden = scHiddenColsCache || (scHiddenColsCache = scHiddenCols());
   return SC_COLS.filter((c) => c.key === SC_FROZEN_COL || !hidden.has(c.key));
-}
-
-// Cards are built SC_CHUNK at a time; the next chunk is added as
-// the end comes into view (362 rows were ~9,000 nodes, 150–240 ms per
-// sort or filter). Data-wide actions (select all, exports) use the rows.
-const SC_CHUNK = 80;
-function scWhenNearEnd(sentinel, root, more) {
-  if (!("IntersectionObserver" in window)) { while (more()) { /* all at once */ } return; }
-  const io = new IntersectionObserver((entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    io.unobserve(sentinel);
-    // Re-observing reports again at once, so a sentinel still in view
-    // after a chunk pulls the next one.
-    if (more()) io.observe(sentinel); else io.disconnect();
-  }, { root, rootMargin: "600px 0px" });
-  io.observe(sentinel);
 }
 
 // The table (owner 12/2026, like Loan Completed): one table kept across
@@ -749,7 +708,6 @@ function scBindViewTools() {
   const $ = (id) => document.getElementById(id);
   // the grid lives in the table view: switch to it first
   const withGrid = (fn) => () => {
-    if (scViewMode !== "list") scSetViewMode("list");
     if (scGrid) fn(scGrid);
   };
   $("scRbHeadings")?.addEventListener("click", withGrid((g) => g.setHeadings(!g.headings)));
@@ -849,21 +807,6 @@ function scBuildTable(rows) {
   scTblBody.innerHTML = rows.map(rowHtml).join("");
   if (window.SCList && SCList.refresh) SCList.refresh();
   return wrap;
-}
-
-// ---------------------------------------------------------
-// List / Card view toggle (persisted) — same pattern as List Officer
-// ---------------------------------------------------------
-function scApplyViewModeButtons() {
-  document.getElementById("scViewCardBtn").classList.toggle("active", scViewMode === "card");
-  document.getElementById("scViewListBtn").classList.toggle("active", scViewMode === "list");
-}
-
-function scSetViewMode(mode) {
-  scViewMode = mode;
-  localStorage.setItem("sc_view", mode);
-  scApplyViewModeButtons();
-  scRenderList();
 }
 
 // ---------------------------------------------------------
@@ -1591,49 +1534,6 @@ async function scExportPdf(rowsArg) {
     el?.remove();
     if (typeof hideAppLoading === "function") hideAppLoading();
   }
-}
-
-function scBuildCard(rec) {
-  const card = document.createElement("div");
-  const risk = scIsRisk(rec);
-  card.className = "sc-card" + (risk ? " sc-card-risk" : "");
-  card.setAttribute("role", "button");
-  card.tabIndex = 0;
-  const tone = scRepaymentTone(rec.repaymentHistory);
-  const chips = [
-    rec.branch && `<span class="sc-chip"><span class="ui-ico ui-ico-map" aria-hidden="true"></span>${scEscapeHtml(rec.branch)}</span>`,
-    rec.creditOfficer && `<span class="sc-chip"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span>${scEscapeHtml(scOfficerLabel(rec.creditOfficer))}</span>`,
-    rec.cycle && `<span class="sc-chip">${scEscapeHtml(scT("spotcheck.cycleChip"))} ${scEscapeHtml(rec.cycle)}</span>`,
-    rec.repaymentHistory && `<span class="sc-chip sc-chip-${tone}">${scEscapeHtml(rec.repaymentHistory)}</span>`,
-    // A normal conclusion is the same sentence on most cards — a small
-    // chip says it; only a risk conclusion gets the full box below.
-    rec.conclusion && !risk && `<span class="sc-chip sc-chip-good sc-chip-ok" title="${scEscapeHtml(rec.conclusion)}">✓ ${scEscapeHtml(scT("spotcheck.card.noRisk"))}</span>`,
-  ].filter(Boolean).join("");
-  // Compact card (owner, 10/12/2026): tap = edit, the small icon =
-  // download its form. Delete is not on the card (long press → Delete,
-  // or the table row) so it can't be hit by mistake while scrolling.
-  const dl = scEscapeHtml(scT("spotcheck.downloadBtn"));
-  card.innerHTML = `
-    <div class="sc-card-top">
-      <div class="sc-card-id">
-        <div class="sc-card-name">${scEscapeHtml(rec.customerName || "—")}</div>
-        <div class="sc-card-cif">CIF ${scEscapeHtml(rec.cif)}${rec.loanId ? ` · ${scEscapeHtml(rec.loanId)}` : ""}</div>
-      </div>
-      <div class="sc-card-side">
-        <span class="sc-card-date"><span class="ui-ico ui-ico-calendar" aria-hidden="true"></span>${scEscapeHtml(scDisplayDate(rec.spotCheckDate))}</span>
-        <button type="button" class="sc-card-dl sc-export-btn" data-stop aria-label="${dl}" title="${dl}"><span class="ui-ico ui-ico-install" aria-hidden="true"></span></button>
-      </div>
-    </div>
-    ${chips ? `<div class="sc-card-meta">${chips}</div>` : ""}
-    ${rec.conclusion && risk ? `<div class="sc-badge sc-badge-risk"><span class="ui-ico ui-ico-alert" aria-hidden="true"></span><span class="sc-badge-text">${scEscapeHtml(rec.conclusion)}</span></div>` : ""}
-  `;
-  card.querySelector(".sc-export-btn").addEventListener("click", (e) => {
-    e.stopPropagation();
-    scExportForm(rec, e.currentTarget);
-  });
-  card.addEventListener("click", () => scOpenForm(rec));
-  card.addEventListener("keydown", (e) => { if (e.key === "Enter") scOpenForm(rec); });
-  return card;
 }
 
 async function scExportForm(rec, btn) {
@@ -2548,9 +2448,6 @@ function scBindEvents() {
   scForm.addEventListener("input", scUpdateTabBadges);
   scForm.addEventListener("change", scUpdateTabBadges);
 
-  document.getElementById("scViewCardBtn").addEventListener("click", () => scSetViewMode("card"));
-  document.getElementById("scViewListBtn").addEventListener("click", () => scSetViewMode("list"));
-  scApplyViewModeButtons();
 
   const scMenuToggle = document.getElementById("btnScMenu");
   const scMenuDropdown = document.getElementById("scMenuDropdown");

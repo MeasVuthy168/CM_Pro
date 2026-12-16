@@ -191,7 +191,7 @@
     function applySheet() { save(); closeSheet(); rerender(); }
 
     // ---------- long press: multi-select ----------
-    const ROW_SEL = "#scTableWrap tbody tr[data-index], #listContainer .sc-card[data-index]";
+    const ROW_SEL = "#scTableWrap tbody tr[data-index]";
     let sel = null;   // Set of CIFs (survives a re-render / re-sort)
     let timer = null, start = null, longFired = false, skipUntil = 0;
 
@@ -537,7 +537,6 @@
             btn.querySelector(".sc-cols-txt").textContent = t("spotcheck.cols.btn");
             btn.title = t("spotcheck.cols.title");
             btn.setAttribute("aria-label", btn.title);
-            btn.hidden = (typeof scViewMode !== "undefined" ? scViewMode : "list") !== "list";
         };
         const build = () => {
             const shown = new Set(scVisibleCols().map(c => c.key));
@@ -575,9 +574,6 @@
         window.addEventListener("resize", () => { if (!pop.hidden) place(); });
         window.addEventListener("scroll", () => { if (!pop.hidden) place(); }, { capture: true, passive: true });
         window.addEventListener("cm-language-changed", () => { paint(); if (!pop.hidden) build(); });
-        // The view toggle re-renders: show the button only for the table.
-        document.getElementById("scViewCardBtn")?.addEventListener("click", () => { close(); setTimeout(paint); });
-        document.getElementById("scViewListBtn")?.addEventListener("click", () => setTimeout(paint));
         paint();
     })();
 
