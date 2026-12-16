@@ -339,3 +339,12 @@ body.cm-rb-on .cp-chips { margin-top: 8px; }
 /* The table like Excel: shared/xl-grid.css. Its ribbon tick here: */
 .cm-ribbon .rb-cmds > #cpRbHeadings[aria-pressed="true"] { background: transparent; border-color: transparent; }
 .cm-ribbon .rb-cmds > #cpRbHeadings[aria-pressed="true"]:hover { background: rgba(212,175,55,.18); border-color: var(--rb-border); }
+
+/* Computers, like Daily Arrear and Spot Check (owner 16/12/2026): the
+   ribbon and the table run nearly edge to edge — no card around them,
+   8px margins; the table still fills the screen down to the status bar
+   (fitTable), the page itself never scrolls (one scrollbar: the table's). */
+body.cm-rb-on .cp-page { padding: 8px 8px calc(var(--cp-bottom, 90px) + 4px); }
+body.cm-rb-on .cp-card { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+html:has(body.cm-rb-on .cp-page), body.cm-rb-on:has(.cp-page) { scrollbar-width: none; }
+html:has(body.cm-rb-on .cp-page)::-webkit-scrollbar, body.cm-rb-on:has(.cp-page)::-webkit-scrollbar { display: none; width: 0; height: 0; }
