@@ -17,6 +17,20 @@
 
 (function () {
 
+    // Phone full width: one shared stylesheet that gives every page the
+    // Daily Arrear look on phones (4px side gutter). Rules are phone-only
+    // inside the file, so PC is unaffected.
+    try {
+        if (!/\/login\.html$/.test(location.pathname) &&
+            !document.getElementById("cmPhoneFullwidth")) {
+            var pfw = document.createElement("link");
+            pfw.id = "cmPhoneFullwidth";
+            pfw.rel = "stylesheet";
+            pfw.href = "/CM_Pro/assets/css/phone-fullwidth.css";
+            (document.head || document.documentElement).appendChild(pfw);
+        }
+    } catch (err) {}
+
     var TAB_ROOTS = [
         "/CM_Pro/",
         "/CM_Pro/index.html",
