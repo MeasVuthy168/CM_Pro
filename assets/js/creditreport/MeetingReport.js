@@ -825,7 +825,7 @@ function mrRenderDaily(d) {
     const seg = K ? { spanGaps: true, segment: K.gapSegment(cal.days) } : {};
     // Dashed gridlines on both axes (cr-chart-kit.js dashGrid).
     const dash = K ? K.dashGrid(MR_C.grid) : {};
-    const x = K ? { ticks: K.dailyTicks(cal, { color: MR_C.text, font: { size: 10 }, padding: 6 }), ...dash } : mrX();
+    const x = K ? { ticks: K.dailyTicks(cal, { color: MR_C.text, font: { size: 10 }, padding: 6, everyDay: true }), ...dash } : mrX();
     const title = { title: items => (items[0] ? CI.dmy(String(cal.days[items[0].dataIndex].date).slice(0, 10)) : "") };
     mrChart("mrChDailyOs", {
         data: {

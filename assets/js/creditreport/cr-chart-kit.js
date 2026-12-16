@@ -117,11 +117,15 @@ window.CRChartKit = (() => {
 
     // x ticks of a daily calendar (cal from calendarOf): the finest level
     // that fits; monthly / yearly: Chart.js's own skipping.
+    // everyDay: a skipped day gets "" (no label, but its grid line stays)
+    // instead of null (no label and no grid line).
     function dailyTicks(cal, extra = {}) {
-        if (!cal.levels) return { maxRotation: 0, autoSkip: true, autoSkipPadding: 12, ...extra };
+        const { everyDay, ...rest } = extra;
+        if (!cal.levels) return { maxRotation: 0, autoSkip: true, autoSkipPadding: 12, ...rest };
+        const skip = everyDay ? "" : null;
         return {
-            maxRotation: 0, autoSkip: false, ...extra,
-            callback: function (v, i) { return pickLevel(cal.levels, this.maxWidth || this.width).has(i) ? cal.labels[i] : null; }
+            maxRotation: 0, autoSkip: false, ...rest,
+            callback: function (v, i) { return pickLevel(cal.levels, this.maxWidth || this.width).has(i) ? cal.labels[i] : skip; }
         };
     }
 
@@ -209,10 +213,8 @@ window.CRChartKit = (() => {
         };
     }
 
-    // Dashed gridlines (both axes) for the Daily History charts: Chart.js
-    // draws a line per tick, and a tick whose label callback gives null
-    // (dailyTicks' skipped days) draws none — so vertical lines sit on
-    // the labelled days only.
+    // Dashed gridlines (both axes) for the Daily History charts. With
+    // dailyTicks(cal, { everyDay: true }) the x axis has a line every day.
     function dashGrid(color) {
         return { grid: { color, drawTicks: false }, border: { display: false, dash: [4, 4] } };
     }
