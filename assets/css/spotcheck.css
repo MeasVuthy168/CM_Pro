@@ -1316,6 +1316,19 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 /* Computers: the counts are on the status bar (xl-grid, #860), so no
    summary card above the table */
 body.cm-rb-on .sc-head-card .sc-summary { display: none; }
+/* Computers, like Daily Arrear (owner 16/12/2026): the ribbon and the
+   table run nearly edge to edge; no card around the ribbon, no big Add
+   bar (Add is on the ribbon) and no "N checks" line (the status bar has
+   the count). The page does not scroll: the table fills the screen down
+   to the status bar (spotcheck-list.js fitPc), one scrollbar only. */
+body.cm-rb-on .sc-main { min-height: 0; padding: 8px 8px 0; }
+body.cm-rb-on .sc-head-card { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 0 8px; box-shadow: none; }
+body.cm-rb-on .sc-head-card > .cm-ribbon { margin: 0; }
+body.cm-rb-on .sc-head-card .sc-chips { margin-top: 6px; }
+body.cm-rb-on .sc-head-actions,
+body.cm-rb-on .sc-results-bar { display: none !important; }
+html:has(body.cm-rb-on .sc-main), body.cm-rb-on:has(.sc-main) { scrollbar-width: none; }
+html:has(body.cm-rb-on .sc-main)::-webkit-scrollbar, body.cm-rb-on:has(.sc-main)::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 @media (max-width: 600px) {
   .sc-table th, .sc-table td { padding: 8px 10px; }

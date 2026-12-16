@@ -436,7 +436,25 @@
         const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
         return navH + stH;
     }
+    // Computers (ribbon on, owner 16/12/2026), like Daily Arrear: the page
+    // itself does not scroll — the ribbon on top, the table filling the
+    // rest down to the status bar, so there is one scrollbar (the table's)
+    // and its horizontal one sits just above the status bar.
+    function fitPc() {
+        const wrap = document.getElementById("scTableWrap");
+        const main = document.querySelector(".sc-main");
+        const below = bottomH();
+        if (main) main.style.paddingBottom = Math.round(below) + "px";
+        if (!wrap) return;
+        const sc = document.scrollingElement;
+        if (sc && sc.scrollTop) sc.scrollTop = 0;
+        const h = window.innerHeight - wrap.getBoundingClientRect().top - below - 8;
+        wrap.style.maxHeight = Math.max(200, Math.round(h)) + "px";
+    }
     function fitTable() {
+        if (document.body.classList.contains("cm-rb-on")) { fitPc(); return; }
+        const main = document.querySelector(".sc-main");
+        if (main && main.style.paddingBottom) main.style.paddingBottom = "";
         const bar = pinBar();
         const top = document.querySelector(".topbar");
         const topH = top && getComputedStyle(top).position === "fixed" ? top.getBoundingClientRect().bottom : 0;
@@ -453,6 +471,14 @@
     let fitQueued = false;
     const fitSoon = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitTable(); }); };
     ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, fitSoon));
+    // what sits above the table changes height (ribbon collapsed, filter
+    // chips, the tip): fit again
+    if (window.ResizeObserver) {
+        const ro = new ResizeObserver(fitSoon);
+        const watch = () => document.querySelectorAll(".sc-head-card, .sc-sel-tip, .sc-hint, .sc-status").forEach(el => { if (!el.dataset.scFit) { el.dataset.scFit = "1"; ro.observe(el); } });
+        watch();
+        new MutationObserver(() => { watch(); fitSoon(); }).observe(document.querySelector(".sc-main") || document.body, { childList: true });
+    }
     document.addEventListener("scroll", fitSoon, { capture: true, passive: true });
 
     // Like Daily Arrears (arrears-scroll.js onBoxScroll): scrolling the
