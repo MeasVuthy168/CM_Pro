@@ -1305,6 +1305,18 @@ body.sc-selecting .sc-main { padding-bottom: 150px; }
 .sc-form-nav-btn:disabled { opacity: .35; cursor: default; }
 .sc-form-nav-n { font-weight: 700; font-size: 13px; min-width: 44px; text-align: center; }
 
+/* Phones / tablets (owner 16/12/2026): columns as wide as their content,
+   not stretched to 1,280px; long names / text cut with … */
+@media (max-width: 899px) {
+  .sc-table { min-width: 100%; width: max-content; }
+  .sc-table tbody td:not(.sc-col-no):not(.sc-col-act) { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  .sc-table tbody td.sc-td-wrap { min-width: 140px; max-width: 220px; }
+  .sc-table thead th[data-sort-key] { padding-right: 34px; }
+}
+/* Computers: the counts are on the status bar (xl-grid, #860), so no
+   summary card above the table */
+body.cm-rb-on .sc-head-card .sc-summary { display: none; }
+
 @media (max-width: 600px) {
   .sc-table th, .sc-table td { padding: 8px 10px; }
   .sc-table .sc-col-no { width: 36px; min-width: 36px; }
