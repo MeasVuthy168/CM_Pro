@@ -100,6 +100,8 @@ CMI18n.register({
   "rr.selectedN": { km: "បានជ្រើស {n}", en: "{n} selected" },
   "rr.selectAll": { km: "ជ្រើសទាំងអស់ ({n})", en: "Select all ({n})" },
   "rr.unselectAll": { km: "ដកការជ្រើសទាំងអស់", en: "Unselect all" },
+  "rr.detailEdit": { km: "កែ (បើកក្នុងបញ្ជីការងារ)", en: "Edit (open in the work list)" },
+  "rr.detailClose": { km: "បិទ", en: "Close" },
   "rr.openInWork": { km: "បើកកែក្នុងបញ្ជីការងារ ({n})", en: "Open in the work list ({n})" },
   "rr.tooMany": { km: "បើកបាន {max} ដំបូង (ក្នុងចំណោម {n})", en: "Opened the first {max} (of {n})" },
   "rr.openFailed": { km: "បើកមិនបាន — ជ្រើសតិចជាងនេះ", en: "Could not open — select fewer" },

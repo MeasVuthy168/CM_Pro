@@ -371,6 +371,7 @@ function renderCounts(c) {
     document.querySelectorAll(".rr-st-stale-lbl").forEach(x => { x.textContent = staleN; });
     rrCounts = c;
     paintStatus();
+    paintQuick();
     document.querySelectorAll("[data-rr-card]").forEach(b => {
         const on = b.dataset.rrCard === rrCard;
         b.classList.toggle("active", on);
@@ -586,7 +587,9 @@ const flagsOf = r => [
 ].filter(Boolean);
 const RR_COLS = [
     ["_no", "int", "No"],
-    ["_name", "text", "rr.colCustomer", r => r.customer || ""],
+    // phones: a status dot before the name (red arrears, green stopped, grey closed; hidden on computers)
+    ["_name", "text", "rr.colCustomer", r => r.customer || "",
+        r => `<i class="rr-dot rr-dot-${escapeHtml(r.status || "unknown")}" aria-hidden="true"></i>${escapeHtml(r.customer || "")}`],
     ["ld", "text", "LD", r => r.loanNumber || ""],
     ["cif", "text", "CIF", r => r.customerCif || ""],
     ["day", "number", "rr.colDays", r => (r.day === "" || r.day == null || isNaN(Number(r.day)) ? (r.day || "") : Number(r.day))],
@@ -1092,7 +1095,7 @@ function openPicked() {
         const mouse = lastType ? lastType === "mouse" : fine();
         if (mouse) return;                       // computers: select (xl-grid.js)
         if (rrSel.size) { togglePick(r); return; }
-        openInWork(shownRows(), r.cif);
+        openDetail(r);   // phones: the record's details first (owner, 12/2026)
     });
 })();
 
@@ -1217,6 +1220,58 @@ async function deleteClosed() {
         load();
     }
 }
+
+// ---------- Phones (owner, 12/2026): a tap on a row opens a sheet with
+// every field of the record; «កែ» opens it in the work list ----------
+function closeDetail() {
+    $("rrDetailDim")?.remove();
+    $("rrDetailSheet")?.remove();
+    document.body.classList.remove("rr-dsheet-open");
+}
+function openDetail(r) {
+    closeDetail();
+    const dim = document.createElement("div");
+    dim.className = "arr-fsheet-dim"; dim.id = "rrDetailDim";
+    const sh = document.createElement("div");
+    sh.className = "arr-fsheet rr-dsheet"; sh.id = "rrDetailSheet";
+    sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "rrDetailTitle");
+    const rows = RR_COLS.filter(c => !["_no", "_name", "ld", "cif"].includes(c[0])).map(c => {
+        const [, type, label, val, html] = c;
+        const v = val(r);
+        const inner = html ? html(r) : escapeHtml(v == null || v === "" ? "" : type === "number" && typeof v === "number" ? v.toLocaleString() : v);
+        return `<div class="rr-drow"><span class="rr-dk">${escapeHtml(lab(label))}</span><span class="rr-dv">${inner || "–"}</span></div>`;
+    }).join("");
+    sh.innerHTML = `<div class="arr-fsheet-grab" aria-hidden="true"></div>
+      <div class="arr-fsheet-head rr-dhead"><div class="rr-dtitle"><span id="rrDetailTitle">${escapeHtml(r.customer || r.cif || "")}</span><small>${escapeHtml([r.loanNumber, r.customerCif].filter(Boolean).join(" · "))}</small></div>
+        <button type="button" class="rr-dclose" aria-label="${escapeHtml(t("rr.detailClose"))}">✕</button></div>
+      <div class="arr-fsheet-body rr-dbody">${rows}</div>
+      <div class="arr-fsheet-foot"><button type="button" class="arr-fsheet-apply rr-dedit">${escapeHtml(t("rr.detailEdit"))}</button></div>`;
+    document.body.append(dim, sh);
+    document.body.classList.add("rr-dsheet-open");
+    dim.addEventListener("click", closeDetail);
+    sh.querySelector(".rr-dclose").addEventListener("click", closeDetail);
+    sh.querySelector(".rr-dedit").addEventListener("click", () => { closeDetail(); openInWork(shownRows(), r.cif); });
+    sh.querySelector(".rr-dclose").focus({ preventScroll: true });
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("rrDetailSheet")) closeDetail(); });
+
+// ---------- Phones (owner, 12/2026): quick chips under the search — the
+// same cards as the status bar, one tap ----------
+function paintQuick() {
+    const box = $("rrQuick");
+    if (!box) return;
+    box.hidden = !rrAll.length;
+    box.innerHTML = CARDS.map(k => {
+        const lbl = k === "stale" ? tf("rr.cardStaleN", { n: rrMeta.staleDays }) : t(CARD_LABEL[k]);
+        return `<button type="button" class="rr-qchip is-${k}${rrCard === k ? " is-on" : ""}" data-q="${k}" aria-pressed="${rrCard === k}">${escapeHtml(lbl)} <b>${(rrCounts[k] || 0).toLocaleString()}</b></button>`;
+    }).join("");
+    const on = box.querySelector(".is-on");
+    if (on && on.scrollIntoView && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, on.offsetLeft - 8);
+}
+$("rrQuick")?.addEventListener("click", e => {
+    const b = e.target.closest("[data-q]");
+    if (b) setCard(rrCard === b.dataset.q && b.dataset.q !== "all" ? "all" : b.dataset.q);
+});
 
 // ---------- events ----------
 function setCard(card) {
