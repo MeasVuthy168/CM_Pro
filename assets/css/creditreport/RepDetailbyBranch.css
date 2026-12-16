@@ -38,7 +38,7 @@
     --cr-series-7:#4a3aa7;
     --cr-series-8:#e34948;
     --cr-chart-surface:#fcfcfb;
-    --cr-chart-grid:rgba(14, 27, 60,.10);
+    --cr-chart-grid:rgba(14, 27, 60,.16);
 }
 
 [data-theme="dark"]{
@@ -68,7 +68,7 @@
     --cr-series-7:#9085e9;
     --cr-series-8:#e66767;
     --cr-chart-surface:#1a1a19;
-    --cr-chart-grid:rgba(255,255,255,.10);
+    --cr-chart-grid:rgba(255,255,255,.14);
 }
 
 /* GOLD THEME — its own warm page/card background, not just a

@@ -823,7 +823,9 @@ function mrRenderDaily(d) {
     const col = f => cal.days.map(s => (s.crEmpty ? null : f(s)));
     const pct = k => col(s => (s[k] == null ? null : +(s[k] * 100).toFixed(2)));
     const seg = K ? { spanGaps: true, segment: K.gapSegment(cal.days) } : {};
-    const x = K ? { ticks: K.dailyTicks(cal, { color: MR_C.text, font: { size: 10 } }), grid: { display: false } } : mrX();
+    // Dashed gridlines on both axes (cr-chart-kit.js dashGrid).
+    const dash = K ? K.dashGrid(MR_C.grid) : {};
+    const x = K ? { ticks: K.dailyTicks(cal, { color: MR_C.text, font: { size: 10 }, padding: 6 }), ...dash } : mrX();
     const title = { title: items => (items[0] ? CI.dmy(String(cal.days[items[0].dataIndex].date).slice(0, 10)) : "") };
     mrChart("mrChDailyOs", {
         data: {
@@ -835,7 +837,7 @@ function mrRenderDaily(d) {
         },
         options: {
             plugins: { tooltip: { callbacks: { ...title, ...mrChangeMoney() } } },
-            scales: { x, y: mrAxis(mrMoneyAxis()), y1: mrAxis(mrMoneyAxis(), { position: "right", grid: { display: false } }) }
+            scales: { x, y: mrAxis(mrMoneyAxis(), dash), y1: mrAxis(mrMoneyAxis(), { position: "right", grid: { display: false }, border: { display: false } }) }
         }
     });
     mrChart("mrChDailyRisk", {
@@ -849,7 +851,7 @@ function mrRenderDaily(d) {
         },
         options: {
             plugins: { tooltip: { callbacks: { ...title, ...mrChangePt() } } },
-            scales: { x, y: mrAxis(v => `${v}%`) }
+            scales: { x, y: mrAxis(v => `${v}%`, dash) }
         }
     });
 }
