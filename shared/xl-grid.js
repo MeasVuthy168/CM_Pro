@@ -397,17 +397,14 @@
       const items = [];
       const add = (id, label, ico, kbd, off, danger) => items.push({ id, label, ico, kbd, off, danger });
       const sep = () => items.push(null);
-      if (cfg.open && fine && act && !rowMode()) { add("open", t("open"), "↗", "Enter"); sep(); }
+      // Open: one row only (owner, 16/12/2026 — with several picked it
+      // opened just the active one)
+      if (cfg.open && fine && act && !rowMode() && picked().length <= 1) { add("open", t("open"), "↗", "Enter"); sep(); }
       add("copy", t("copy"), "⧉", "Ctrl+C");
       add("copyHead", t("copyHead"), "⧉");
       const cc = ctxC != null ? ctxC : act ? act.c : null;
       menu.dataset.col = cc == null ? "" : String(cc);
-      if (cc != null && cfg.colKey(cc)) {
-        const col = cfg.colLabel(cc);
-        sep();
-        add("sortAsc", t("sortAsc", { col }), "↑");
-        add("sortDesc", t("sortDesc", { col }), "↓");
-      }
+      // (no Sort here — owner, 16/12/2026: the column header's ↕ sorts)
       sep();
       const hideable = [];
       // whole rows picked: only the column right-clicked, not all of them
