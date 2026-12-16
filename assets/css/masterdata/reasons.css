@@ -224,3 +224,25 @@ body.rr-area.cm-rb-on .rr-chips{ margin:0 0 8px; }
     flex:1; min-width:0; min-height:40px; padding:6px 10px; border-radius:10px; font:inherit; font-size:14px;
     border:1px solid var(--arr-border); background:var(--arr-card-bg); color:var(--arr-text);
 }
+
+/* Computers, like Daily Arrear / Spot Check / Loan Completed (owner
+   16/12/2026): the ribbon and the table run nearly edge to edge (no
+   1240px cap, no card around the table, 8px margins); no summary line
+   or count line — the counts (and their tab taps) are on the status bar
+   with Ready · the range · the figures · the zoom (xl-grid). The table
+   fills the screen down to it (rrFit); the page never scrolls, so the
+   only scrollbar is the table's. */
+body.rr-area.cm-rb-on .page-container{ padding:8px 8px 0; }
+body.rr-area.cm-rb-on #rrRibbon,
+body.rr-area.cm-rb-on .oa-page,
+body.rr-area.cm-rb-on .rr-banners{ max-width:none; margin-left:0; margin-right:0; }
+body.rr-area.cm-rb-on #rrRibbon{ margin-bottom:8px; }
+body.rr-area.cm-rb-on .oa-page-hero,
+body.rr-area.cm-rb-on #rrSubtitle{ display:none !important; }
+body.rr-area.cm-rb-on #rrMainCard{ background:none; border:0; border-radius:0; padding:0; margin:0; box-shadow:none; }
+body.rr-area.cm-rb-on #rrMainCard .oa-table-wrap{ margin-top:0; }
+@media (hover:hover) and (pointer:fine){
+    body.rr-area.cm-rb-on .rr-status.lg-status-host{ display:flex !important; }
+}
+html:has(body.rr-area.cm-rb-on), body.rr-area.cm-rb-on{ scrollbar-width:none; }
+html:has(body.rr-area.cm-rb-on)::-webkit-scrollbar, body.rr-area.cm-rb-on::-webkit-scrollbar{ display:none; width:0; height:0; }
