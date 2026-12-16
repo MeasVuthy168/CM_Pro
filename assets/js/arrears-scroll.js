@@ -94,9 +94,10 @@
         const el = document.createElement("div");
         el.className = `arr-sbar arr-sbar-${axis}`;
         el.hidden = true;
-        el.innerHTML = `<div class="arr-sbar-track"><div class="arr-sbar-thumb"></div></div>`;
+        // Excel's look (owner 16/12/2026): ▲ ▼ / ◀ ▶ at the ends of a grey track
+        el.innerHTML = `<button type="button" class="arr-sbar-btn" data-d="-1" tabindex="-1" aria-hidden="true"></button><div class="arr-sbar-track"><div class="arr-sbar-thumb"></div></div><button type="button" class="arr-sbar-btn" data-d="1" tabindex="-1" aria-hidden="true"></button>`;
         document.body.appendChild(el);
-        const track = el.firstElementChild;
+        const track = el.querySelector(".arr-sbar-track");
         const thumb = track.firstElementChild;
         const X = axis === "x";
         const pos = box => (X ? box.scrollLeft : box.scrollTop);
@@ -143,6 +144,23 @@
             const v = (at - thumbLen() / 2) / Math.max(1, trackLen() - thumbLen()) * max(box);
             box.scrollTo({ [X ? "left" : "top"]: v, behavior: "smooth" });
         });
+        // the arrows: a step (a row / ~3 columns), held = keeps going, like Excel
+        let rep = 0;
+        const stopRep = () => { clearTimeout(rep); clearInterval(rep); rep = 0; };
+        el.querySelectorAll(".arr-sbar-btn").forEach(b => {
+            b.addEventListener("pointerdown", e => {
+                const box = activeBox();
+                if (!box || e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const step = Number(b.dataset.d) * (X ? 120 : 36);
+                const go = () => setPos(box, pos(box) + step);
+                go();
+                stopRep();
+                rep = setTimeout(() => { rep = setInterval(go, 50); }, 350);
+            });
+            ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stopRep));
+        });
         return { el, paint };
     }
     const hbar = makeBar("x");
@@ -174,7 +192,7 @@
             const top = Math.max(r.top, topH + bar.getBoundingClientRect().height) + 4;
             const bottom = Math.min(r.bottom, window.innerHeight - navH - HBAR_H - 6) - 4;
             vbar.el.hidden = bottom - top < 60;
-            vbar.el.style.left = `${Math.min(r.right, window.innerWidth) - 14}px`;
+            vbar.el.style.left = `${Math.min(r.right, window.innerWidth) - 17}px`;
             vbar.el.style.top = `${top}px`;
             vbar.el.style.height = `${Math.max(0, bottom - top)}px`;
             vbar.paint(box);

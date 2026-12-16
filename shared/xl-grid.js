@@ -779,6 +779,7 @@
     // (57 ms a frame; 17 ms laid out like this), as Daily Arrear's
     // virtual list never did. The frozen rows (Freeze Panes) always show.
     const box = cfg.wrap || table.parentElement;
+    if (fine) box.classList.add("lg-xlscroll");   // Excel's scrollbars (xl-grid.css, owner 16/12/2026)
     const WIN_MIN = 150;   // fewer rows: all laid out
     const BUF = 40;        // rows kept above / below the screen
     // each spacer is a <tbody> of its own around the rows' one, so that

@@ -4040,6 +4040,34 @@ body .arr-cif-table-wrap::-webkit-scrollbar{ display:none; width:0; height:0; }
 /* While the gold bars show, the page's own scrollbar is hidden (one bar per direction). */
 html:has(body.arr-sbars-on), body.arr-sbars-on{ scrollbar-width:none; }
 html:has(body.arr-sbars-on)::-webkit-scrollbar, body.arr-sbars-on::-webkit-scrollbar{ display:none; width:0; height:0; }
+/* Excel's scrollbars (owner 16/12/2026): a grey track with ▲ ▼ / ◀ ▶ at its
+   ends and a grey thumb, light or dark with the theme (were gold pills). */
+.arr-sbar-x{ height:17px; padding:0; align-items:stretch; }
+.arr-sbar-y{ width:17px; flex-direction:column; align-items:stretch; }
+.arr-sbar .arr-sbar-track, .arr-sbar-x .arr-sbar-track, .arr-sbar-y .arr-sbar-track{ height:auto; width:auto; flex:1 1 auto; border-radius:0; background:#F1F1F1; box-shadow:none; }
+.arr-sbar .arr-sbar-thumb, .arr-sbar-y .arr-sbar-thumb{ border-radius:0; background:#C1C1C1; box-shadow:none; }
+.arr-sbar-x .arr-sbar-thumb{ top:3px; height:calc(100% - 6px); }
+.arr-sbar-y .arr-sbar-thumb{ left:3px; width:calc(100% - 6px); }
+.arr-sbar-thumb:hover{ background:#A8A8A8; }
+.arr-sbar.dragging .arr-sbar-thumb{ background:#787878; filter:none; }
+.arr-sbar-btn{ flex:0 0 17px; width:17px; height:17px; padding:0; border:0; border-radius:0; margin:0; pointer-events:auto; cursor:default; background-color:#F1F1F1; background-repeat:no-repeat; background-position:center; background-size:9px 9px; }
+.arr-sbar-btn:hover{ background-color:#DADADA; }
+.arr-sbar-btn:active{ background-color:#A8A8A8; }
+.arr-sbar-y .arr-sbar-btn[data-d="-1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 2.5 9 7.5H1z' fill='%23606060'/%3E%3C/svg%3E"); }
+.arr-sbar-y .arr-sbar-btn[data-d="1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 7.5 1 2.5h8z' fill='%23606060'/%3E%3C/svg%3E"); }
+.arr-sbar-x .arr-sbar-btn[data-d="-1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 5 7.5 1v8z' fill='%23606060'/%3E%3C/svg%3E"); }
+.arr-sbar-x .arr-sbar-btn[data-d="1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M7.5 5 2.5 9V1z' fill='%23606060'/%3E%3C/svg%3E"); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar .arr-sbar-track{ background:#33363B; box-shadow:none; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar .arr-sbar-thumb{ background:#6B6F76; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar .arr-sbar-thumb:hover{ background:#868A92; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar.dragging .arr-sbar-thumb{ background:#A3A7AE; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar-btn{ background-color:#33363B; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar-btn:hover{ background-color:#45494F; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar-btn:active{ background-color:#5A5E65; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar-y .arr-sbar-btn[data-d="-1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 2.5 9 7.5H1z' fill='%23C9CDD3'/%3E%3C/svg%3E"); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar-y .arr-sbar-btn[data-d="1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 7.5 1 2.5h8z' fill='%23C9CDD3'/%3E%3C/svg%3E"); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar-x .arr-sbar-btn[data-d="-1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 5 7.5 1v8z' fill='%23C9CDD3'/%3E%3C/svg%3E"); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .arr-sbar-x .arr-sbar-btn[data-d="1"]{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M7.5 5 2.5 9V1z' fill='%23C9CDD3'/%3E%3C/svg%3E"); }
 @media print{ .arr-sbar{ display:none !important; } }
 /* Room under the table so the page can scroll far enough to pin the bar. */
 body:not(.arr-view-card) .page-container{ padding-bottom:var(--arr-pad-bottom, calc(var(--arr-bottom, 78px) + 60px)); }
