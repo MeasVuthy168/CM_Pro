@@ -1,0 +1,108 @@
+/* =========================================================
+   PHONE FULL WIDTH
+   On phones every page uses the whole screen width the way Daily
+   Arrear does: a 4px side gutter instead of 12-24px, and lighter
+   side padding inside cards. Injected on every page by
+   shared/page-transition.js. Phone only (<=768px), so PC and the
+   ribbon layout (body.cm-rb-on) are untouched.
+   ========================================================= */
+@media (max-width: 768px) {
+
+  /* ---- page shells: 4px side gutter ---- */
+  body:not(.cm-rb-on) .dashboard-container,
+  body:not(.cm-rb-on) .adm-main,
+  body:not(.cm-rb-on):not(.arr-da) .page-container,
+  body:not(.cm-rb-on) .sc-main,
+  body:not(.cm-rb-on) .wrapper,
+  body:not(.cm-rb-on) div.cp-page:not(.page-container),
+  body:not(.cm-rb-on) .pin-page,
+  body:not(.cm-rb-on) .fp-page,
+  /* hubs / lists that carry the gutter themselves */
+  body:not(.cm-rb-on) .cr-hub-tools,
+  body:not(.cm-rb-on) .cr-hub-section-title,
+  body:not(.cm-rb-on) .cr-hub-grid,
+  body:not(.cm-rb-on) .md-hub-list,
+  body:not(.cm-rb-on) .md-summary-row,
+  body:not(.cm-rb-on) .md-toolbar,
+  body:not(.cm-rb-on) .md-add-row,
+  body:not(.cm-rb-on) .md-list,
+  body:not(.cm-rb-on) .notify-view-tabs,
+  body:not(.cm-rb-on) .notify-filter-tabs,
+  body:not(.cm-rb-on) .notify-tools,
+  body:not(.cm-rb-on) .notify-chips,
+  body:not(.cm-rb-on) .notify-list {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+
+  /* Bare page / section titles keep a small indent so text never
+     touches the screen edge. */
+  body:not(.cm-rb-on) .adm-header,
+  body:not(.cm-rb-on) .pi-section-title,
+  body:not(.cm-rb-on) .cr-hub-section-title {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  /* Settings home: cards and lists sit on side margins */
+  body:not(.cm-rb-on) .profile-card,
+  body:not(.cm-rb-on) .setting-list {
+    margin-left: 4px !important;
+    margin-right: 4px !important;
+  }
+  body:not(.cm-rb-on) .setting-section-label {
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+  }
+
+  /* ---- cards: lighter side padding (Daily Arrear uses ~10px) ---- */
+  body:not(.cm-rb-on) .assistant-box,
+  body:not(.cm-rb-on) .adm-card,
+  body:not(.cm-rb-on) .adm-table-card,
+  body:not(.cm-rb-on) .sa-hero,
+  body:not(.cm-rb-on) .pi-card,
+  body:not(.cm-rb-on) .mr-report,
+  body:not(.cm-rb-on) .filter-card,
+  body:not(.cm-rb-on) .cst-search-card,
+  body:not(.cm-rb-on) .form-card,
+  body:not(.cm-rb-on) .result-card,
+  body:not(.cm-rb-on) .foot-note,
+  body:not(.cm-rb-on) .ab-hero,
+  body:not(.cm-rb-on) .lg-hero,
+  body:not(.cm-rb-on) .lg-period,
+  body:not(.cm-rb-on) .mp-hero,
+  body:not(.cm-rb-on) .mp-card,
+  body:not(.cm-rb-on) .oa-page-hero,
+  body:not(.cm-rb-on) .md-hub-card,
+  body:not(.cm-rb-on) .wrapper > .card,
+  body:not(.cm-rb-on) .wrapper .hero,
+  body:not(.cm-rb-on) .ct-card,
+  body:not(.cm-rb-on) div.cp-page:not(.page-container) .cp-card,
+  body:not(.cm-rb-on) .pin-card,
+  body:not(.cm-rb-on) .fp-card {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  /* Out-of-area / Reasons / Work card: its sticky toolbar bleeds to the
+     card edge with a negative margin, so both move together. */
+  body:not(.cm-rb-on) .reason-card.oa-page,
+  body:not(.cm-rb-on) .reason-card.out-area-card {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  body:not(.cm-rb-on) .reason-card .oa-sticky-tools {
+    margin-left: -10px !important;
+    margin-right: -10px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  /* Spot Check: the sticky head bleeds over the page gutter */
+  body:not(.cm-rb-on) .sc-head-card {
+    margin-left: -4px !important;
+    margin-right: -4px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+}
