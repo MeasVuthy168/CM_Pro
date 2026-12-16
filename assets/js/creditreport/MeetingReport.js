@@ -726,13 +726,32 @@ function mrChart(id, config) {
     const base = {
         responsive: true, maintainAspectRatio: false, animation: false,
         ...(pin && config.type !== "doughnut" ? { onClick: pin.onClick, interaction: { mode: "index", intersect: false } } : {}),
-        plugins: { legend: { labels: { color: MR_C.text, boxWidth: 12, font: { family: "KRASAR", size: 11 } } } },
+        plugins: {
+            legend: { labels: { color: MR_C.text, boxWidth: 12, font: { family: "KRASAR", size: 11 } } },
+            tooltip: { titleFont: { family: "KRASAR" }, bodyFont: { family: "KRASAR" }, footerFont: { family: "KRASAR" } }
+        },
         scales: {}
     };
+    // The chart's own plugins options go over the base ones (legend /
+    // tooltip merged one level, so the Khmer font stays).
+    const basePlugins = base.plugins, own = (config.options && config.options.plugins) || {};
     config.options = Object.assign(base, config.options || {});
-    config.options.plugins = Object.assign(base.plugins, (config.options || {}).plugins || {});
+    config.options.plugins = { ...basePlugins, ...own };
+    ["legend", "tooltip"].forEach(k => { if (own[k]) config.options.plugins[k] = { ...basePlugins[k], ...own[k] }; });
     if (pin) config.plugins = [...(config.plugins || []), pin.plugin];
-    mrCharts.set(id, new Chart(el, config));
+    const chart = new Chart(el, config);
+    mrCharts.set(id, chart);
+    // Khmer in the legend / tooltips: a canvas draws with whatever font is
+    // loaded at that moment, and KRASAR loads only when something asks for
+    // it — drawn before, the Khmer letters came out loose. Load it, then
+    // redraw (owner, 16/12/2026).
+    mrFontReady().then(() => { if (mrCharts.get(id) === chart) chart.update("none"); });
+}
+let mrFontWait = null;
+function mrFontReady() {
+    if (!document.fonts || !document.fonts.load) return Promise.reject();
+    if (!mrFontWait) mrFontWait = document.fonts.load('11px "KRASAR"', "ក").catch(() => null);
+    return mrFontWait;
 }
 const mrAxis = (fmt, extra = {}) => ({ ticks: { color: MR_C.text, font: { size: 10 }, callback: fmt }, grid: { color: MR_C.grid }, ...extra });
 const mrX = () => ({ ticks: { color: MR_C.text, font: { size: 10 }, maxRotation: 0, autoSkip: true }, grid: { display: false } });
