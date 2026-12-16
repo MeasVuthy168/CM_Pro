@@ -57,12 +57,22 @@
   };
   const daysTone = r => (r.daysLeft <= 0 ? "is-due" : r.daysLeft <= 7 ? "is-soon" : "is-later");
   const daysHtml = r => (Number.isFinite(Number(r.daysLeft)) ? `<span class="cp-chip cp-days ${daysTone(r)}">${esc(daysText(r))}</span>` : "—");
+  const daysShort = r => {
+    const d = Number(r.daysLeft);
+    if (d === 0) return t("completion.pc.today");
+    return d > 0 ? t("completion.pc.daysShortN", { n: d }) : t("completion.pc.daysOverShortN", { n: -d });
+  };
+  const daysBadge = r => (Number.isFinite(Number(r.daysLeft)) ? `<i class="cp-dbadge ${daysTone(r)}">${esc(daysShort(r))}</i>` : "");
+  // Phones (owner, 12/2026): Days left and Maturity right after LD-CIF, so
+  // they show on the first screen; computers keep the Excel order.
+  const PHONE = !(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
   // Table columns: [sort key, type, i18n label, cell value for sorting, cell HTML]
   const COLS = [
     // No (owner, 12/2026): its own column, like Daily Arrear — the row
     // header (click / drag it: whole rows; phones: tap it to pick the row)
     ["_no", "int", "completion.lc.colNo", () => 0, (r, i) => String(i + 1)],
-    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", r => esc(r.name || r.nameEn || "—")],
+    // phones: a short Days-left badge after the name (hidden on computers)
+    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", r => esc(r.name || r.nameEn || "—") + daysBadge(r)],
     ["key", "text", "completion.lc.colKey", r => r.key, r => esc(r.key)],
     ["co", "text", "completion.lc.co", r => r.coName || r.coId || "", r => esc(r.coName || r.coId || "—")],
     ["coResp", "text", "completion.lc.coResp", r => r.coRespName || "", r => esc(r.coRespName || "—")],
@@ -77,6 +87,11 @@
     ["maturity", "date", "completion.lc.maturity", r => r.maturity || "", r => dmy(r.maturity)],
     ["daysLeft", "number", "completion.pc.colDaysLeft", r => Number(r.daysLeft) || 0, r => daysHtml(r)]
   ];
+  if (PHONE) {
+    const pick = k => COLS.splice(COLS.findIndex(c => c[0] === k), 1)[0];
+    const days = pick("daysLeft"), mat = pick("maturity");
+    COLS.splice(COLS.findIndex(c => c[0] === "key") + 1, 0, days, mat);
+  }
 
   function sortedRows(rows) {
     const col = COLS.find(c => c[0] === sortState.key);
@@ -96,8 +111,35 @@
     }).join("")}</tr>`;
   }
 
+  // ---- Quick chips on phones (owner, 12/2026): All · Matured · ≤7 days ·
+  // ≤30 days, one tap; computers ignore them (hidden there) ----
+  const QUICK = [
+    ["all", () => true],
+    ["passed", r => Number(r.daysLeft) <= 0],
+    ["d7", r => Number(r.daysLeft) > 0 && Number(r.daysLeft) <= 7],
+    ["d30", r => Number(r.daysLeft) > 0 && Number(r.daysLeft) <= 30]
+  ];
+  let quick = "all";
+  const quickOn = () => quick !== "all" && !document.body.classList.contains("cm-rb-on");
+  function paintQuick(rows) {
+    const box = $("cpQuick");
+    if (!box) return;
+    const n = k => rows.filter(QUICK.find(q => q[0] === k)[1]).length;
+    const label = { all: t("completion.lc.all"), passed: t("completion.pc.stPassed"), d7: t("completion.pc.quickN", { n: 7 }), d30: t("completion.pc.quickN", { n: 30 }) };
+    box.hidden = !rows.length;
+    box.innerHTML = QUICK.map(([k]) => `<button type="button" class="cp-qchip is-${k}${quick === k ? " is-on" : ""}" data-q="${k}" aria-pressed="${quick === k}">${esc(label[k])} <b>${n(k).toLocaleString()}</b></button>`).join("");
+  }
+  $("cpQuick")?.addEventListener("click", e => {
+    const b = e.target.closest("[data-q]");
+    if (!b || !last) return;
+    quick = quick === b.dataset.q ? "all" : b.dataset.q;
+    renderTable(last.rows);
+  });
+
   function renderTable(rows) {
     renderHead();
+    paintQuick(rows);
+    if (quickOn()) rows = rows.filter(QUICK.find(q => q[0] === quick)[1]);
     // every row (the ▾ column filters work on the rows in the table)
     shown = sortedRows(rows);
     el.body.innerHTML = shown.map((r, i) =>
@@ -667,6 +709,7 @@
     el.search.value = "";
     syncSearchX();
     if (window.CRColFilter) CRColFilter.clear();
+    quick = "all";
     load();
   });
   $("cpRbClearSort").addEventListener("click", () => { sortState = { ...DEFAULT_SORT }; if (last) renderTable(last.rows); });
