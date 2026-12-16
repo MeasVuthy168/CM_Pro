@@ -588,21 +588,30 @@
     }
     const unfreeze = () => setFreeze(FREEZE0, true);
 
-    // drag a header's right edge to resize; double-click it: auto
+    // drag a column's border in the header (the A B C letters sit in the
+    // same cell) to resize; double-click it: auto. Either side of the
+    // border grabs, and the cursor shows ↔ there (as on Daily Arrear —
+    // the th's own pointer cursor hid it before).
     const EDGE = 6, MIN_W = 40;
     let rz = null, eatClick = false;
     const edgeCol = e => {
       const th = e.target.closest && e.target.closest("th");
       if (!th || th.parentElement !== headRow()) return -1;
       const r = th.getBoundingClientRect();
-      return e.clientX >= r.right - EDGE ? th.cellIndex : -1;
+      const c = th.cellIndex;
+      if (e.clientX >= r.right - EDGE) return c >= 1 ? c : -1;
+      if (e.clientX <= r.left + EDGE) {
+        let p = c - 1;
+        while (p >= 1 && !visible(p)) p--;
+        return p >= 1 ? p : -1;
+      }
+      return -1;
     };
     head.addEventListener("pointermove", e => {
       if (!fine || rz || e.pointerType !== "mouse") return;
-      const c = edgeCol(e);
-      head.style.cursor = c >= 0 ? "col-resize" : "";
+      head.classList.toggle("xg-edge", edgeCol(e) >= 0);
     });
-    head.addEventListener("pointerleave", () => { if (!rz) head.style.cursor = ""; });
+    head.addEventListener("pointerleave", () => { if (!rz) head.classList.remove("xg-edge"); });
     head.addEventListener("pointerdown", e => {
       if (!fine || e.pointerType !== "mouse" || e.button !== 0) return;
       const c = edgeCol(e);
@@ -610,7 +619,7 @@
       e.preventDefault();
       e.stopPropagation();
       rz = { c, x0: e.clientX, w0: headRow().cells[c].getBoundingClientRect().width, key: cfg.colKey(c) };
-      document.body.style.cursor = "col-resize";
+      document.body.classList.add("xg-resizing");
     }, true);
     document.addEventListener("pointermove", e => {
       if (!rz) return;
@@ -625,7 +634,8 @@
       rz = null;
       eatClick = true;   // not a sort
       setTimeout(() => { eatClick = false; }, 0);
-      document.body.style.cursor = "";
+      document.body.classList.remove("xg-resizing");
+      head.classList.remove("xg-edge");
       paintWidths();
       paintFreeze();
       notify();
