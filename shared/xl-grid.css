@@ -123,3 +123,10 @@ body.xv-open { overflow: hidden; }
   .xv-head { padding-top: 14px; }
 }
 @media print { .xv-sheet, .xv-dim { display: none !important; } }
+
+/* Resizing a column (computers): ↔ on a header border, and no text
+   selection while dragging — the th's own cursor would hide it. */
+@media (hover:hover) and (pointer:fine){
+  thead.xg-edge th, thead.xg-edge th *, thead.xg-edge th::before, thead.xg-edge th::after { cursor: col-resize !important; }
+}
+body.xg-resizing, body.xg-resizing * { cursor: col-resize !important; user-select: none !important; -webkit-user-select: none !important; }
