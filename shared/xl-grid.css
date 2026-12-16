@@ -64,22 +64,95 @@
 }
 .lg-grid.lg-headings thead th::after { top: calc(50% + 10px); }
 .lg-grid.lg-headings thead th.lg-colhd::before { background: #F5D77A; color: #1A2E57; font-weight: 800; }
-.lg-grid.lg-headings tbody td.lg-rh { background: #E9ECF2 !important; box-shadow: inset -1px 0 0 #D3D8E2 !important; color: #4B5568; }
-.lg-grid.lg-headings tbody td.lg-rh.lg-rowhd { background: #F5D77A !important; background-image: none !important; color: #1A2E57; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th::before,
-:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings tbody td.lg-rh { background: #2A3245 !important; color: #C7CEDB; }
-/* Excel's row numbers (like Daily Arrear): the gutter shows 1 by the
-   column names, then 2, 3 … (data-rn, xl-grid.js); its corner has no letter */
-.lg-grid.lg-headings thead th.lg-rhhead { color: transparent !important; background: #E9ECF2 !important; }
-.lg-grid.lg-headings thead th.lg-rhhead > * { visibility: hidden; }
+/* Excel's row numbers, like Daily Arrear (owner 16/12/2026): a grey
+   gutter drawn left of the No cells (their ::before, data-rn = 2, 3 …;
+   "1" by the column names), so No stays a column of its own (A, 1, 2,
+   3 … in the order shown). The table moves right to make room; the
+   frozen columns stick after the gutter (xl-grid.js paintFreeze). */
+.lg-grid.lg-headings { --lg-gw: 46px; margin-left: var(--lg-gw); }
+:where(.lg-grid.lg-headings tbody td.lg-rh) { position: relative; }
+.lg-grid.lg-headings tbody td.lg-rh[data-rn]::before,
 .lg-grid.lg-headings thead th.lg-rhhead::after {
-  content: "1" !important; position: absolute; left: 0; right: 0; top: calc(50% + 10px); transform: translateY(-50%);
-  text-align: center; color: #4B5568; font-size: 12px; font-weight: 600; visibility: visible; background: none; border: 0; margin: 0; width: auto; height: auto;
+  content: attr(data-rn); position: absolute; top: -1px; bottom: -1px; left: calc(-1px - var(--lg-gw)); right: auto;
+  width: calc(var(--lg-gw) + 1px); height: auto; box-sizing: border-box; margin: 0; transform: none; opacity: 1;
+  display: flex; align-items: center; justify-content: center;
+  background: #E9ECF2; color: #4B5568; border: 1px solid #D3D8E2;
+  font-size: 11px; font-weight: 600; font-style: normal; font-variant-numeric: tabular-nums; cursor: e-resize;
 }
-.lg-grid.lg-headings tbody td.lg-rh[data-rn] { font-size: 0 !important; }
-.lg-grid.lg-headings tbody td.lg-rh[data-rn]::after { content: attr(data-rn); font-size: 12px; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th.lg-rhhead { background: #2A3245 !important; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th.lg-rhhead::after { color: #C7CEDB; }
+/* the names row: a blank corner over its "1" (a click there: every cell) */
+.lg-grid.lg-headings thead th.lg-rhhead::after {
+  content: "1" !important; padding-top: 20px;
+  background: linear-gradient(#E9ECF2 0 19px, #C9CFDA 19px 20px, #E9ECF2 20px) !important;
+}
+.lg-grid.lg-headings tbody td.lg-rh.lg-rowhd { background-image: none !important; color: inherit; font-weight: inherit; }
+.lg-grid.lg-headings tbody td.lg-rh.lg-rowhd.lg-in { background-image: linear-gradient(rgba(37,99,235,.16), rgba(37,99,235,.16)) !important; }
+.lg-grid.lg-headings tbody td.lg-rh.lg-rowhd::before { background: #F5D77A; color: #1A2E57; font-weight: 800; box-shadow: inset -2px 0 0 #D4A017; }
+.lg-grid.lg-headings thead th.lg-rhhead.lg-rowhd::after {
+  color: #1A2E57; font-weight: 800;
+  background: linear-gradient(#E9ECF2 0 19px, #C9CFDA 19px 20px, #F5D77A 20px) !important;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th::before { background: #2A3245 !important; color: #C7CEDB; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings tbody td.lg-rh[data-rn]::before { background: #2A3245; color: #C7CEDB; border-color: #3A4358; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th.lg-rhhead::after { color: #C7CEDB; border-color: #3A4358; background: linear-gradient(#2A3245 0 19px, #3A4358 19px 20px, #2A3245 20px) !important; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings tbody td.lg-rh.lg-rowhd::before { background: #3A4560; color: #FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-grid.lg-headings thead th.lg-rhhead.lg-rowhd::after { color: #FFD700; background: linear-gradient(#2A3245 0 19px, #3A4358 19px 20px, #3A4560 20px) !important; }
+@media (hover: hover) and (pointer: fine) {
+  .lg-grid.lg-headings tbody td.lg-rh { cursor: cell; }
+  .lg-grid.lg-headings tbody td.lg-rh:hover { background-image: none; }
+  .lg-grid.lg-headings thead th::before { cursor: s-resize; }
+}
+/* the names row in a range (drag onto it, ↑ from the first row …) */
+.lg-grid thead th.lg-in { box-shadow: inset 0 0 0 999px rgba(96,165,250,.38) !important; }
+.lg-grid thead th.lg-act { outline: 2px solid #D4A017; outline-offset: -2px; }
+.lg-grid:not(:focus) thead th.lg-act { outline-color: #9ca3af; }
+@media print {
+  .lg-grid.lg-headings { margin-left: 0; }
+  .lg-grid.lg-headings tbody td.lg-rh::before, .lg-grid.lg-headings thead th.lg-rhhead::after { display: none; }
+}
+
+/* ---- the status bar (computers), like Daily Arrear's: in the page's own
+   bar at the foot — Ready, the range's size, the figures, the zoom ---- */
+@media (hover: hover) and (pointer: fine) {
+  body .lg-status-host { display: flex !important; align-items: center; gap: 14px; height: 26px; min-height: 26px; padding-top: 0; padding-bottom: 0; user-select: none; overflow: hidden; }
+}
+.lg-st-mode { flex: 0 0 auto; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.lg-st-size { color: #6B6B6B; }
+.lg-st-right { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; cursor: default; }
+.lg-st-stats { flex: 1 1 auto; display: flex; justify-content: flex-end; gap: 4px; min-width: 0; overflow: hidden; }
+.lg-st-stat { border: 0; background: none; font: inherit; color: inherit; padding: 2px 8px; border-radius: 3px; white-space: nowrap; cursor: pointer; }
+.lg-st-stat b { font-weight: 600; }
+.lg-st-stat:hover { background: #E1E1E1; }
+.lg-st-zoom { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding-left: 10px; border-left: 1px solid #D6D6D6; }
+.lg-st-zbtn, .lg-st-pct { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 3px; line-height: 20px; }
+.lg-st-zbtn { font-size: 15px; font-weight: 600; }
+.lg-st-pct { min-width: 44px; text-align: right; }
+.lg-st-zbtn:hover, .lg-st-pct:hover { background: #E1E1E1; }
+.lg-st-range { -webkit-appearance: none; appearance: none; width: 120px; height: 16px; margin: 0; background: transparent; cursor: pointer; }
+.lg-st-range::-webkit-slider-runnable-track { height: 2px; background: #8A8A8A; }
+.lg-st-range::-moz-range-track { height: 2px; background: #8A8A8A; }
+.lg-st-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 6px; height: 14px; margin-top: -6px; border-radius: 1px; background: #D4AF37; border: 1px solid #8A6D1A; }
+.lg-st-range::-moz-range-thumb { width: 6px; height: 14px; border-radius: 1px; background: #D4AF37; border: 1px solid #8A6D1A; }
+.lg-st-menu { position: fixed; z-index: 1400; min-width: 230px; padding: 4px 0; background: #fff; color: #222; border: 1px solid #C8C8C8; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 12.5px; }
+.lg-st-menu[hidden] { display: none; }
+.lg-st-menu-title { padding: 6px 12px 4px; font-weight: 700; color: #555; }
+.lg-st-menu button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 6px 12px; cursor: pointer; }
+.lg-st-menu button:hover { background: #F0F0F0; }
+.lg-st-tick { width: 14px; color: #1A7F37; font-weight: 700; visibility: hidden; }
+.lg-st-menu button[aria-checked="true"] .lg-st-tick { visibility: visible; }
+.lg-st-val { margin-left: auto; color: #666; font-variant-numeric: tabular-nums; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-size { color: #97A0B2; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-stat:hover,
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-zbtn:hover,
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-pct:hover { background: rgba(255,255,255,.08); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-zoom { border-left-color: #3A4660; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-range::-webkit-slider-runnable-track { background: #7C869A; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-range::-moz-range-track { background: #7C869A; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-stat b { color: #FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-menu { background: #1E2A45; color: #E5E7EB; border-color: #33415F; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-menu-title { color: #AAB3C5; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-menu button:hover { background: rgba(255,255,255,.06); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .lg-st-val { color: #AAB3C5; }
+@media print { .lg-st-menu { display: none !important; } }
 /* Headings: a tick box on the ribbon, like Excel's View > Show */
 .lg-tick { display: none; }
 .cm-ribbon .lg-tick {

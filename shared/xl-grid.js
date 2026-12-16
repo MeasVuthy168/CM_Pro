@@ -68,6 +68,9 @@
     const tapped = new Set();   // phones: rows picked by tapping their number
     let painted = [];
     let ctxC = null;       // the column right-clicked (sort / hide there)
+    let stEl = null;       // the status bar's parts (computers, cfg.statusEl)
+    let zoom = 1;          // the status bar's zoom (the table's CSS zoom)
+    const zm = () => zoom || 1;   // sizes read on screen ÷ zm = the table's own px
 
     table.tabIndex = 0;
     table.classList.add("lg-grid");
@@ -86,7 +89,12 @@
         if (tr.classList.contains("lg-rowhide") !== h) tr.classList.toggle("lg-rowhide", h);
       }
     }
-    const posOf = (list, i) => list.findIndex(tr => Number(tr.dataset.i) === i);
+    // The header row is row H (Excel's row 1, owner 16/12/2026, like Daily
+    // Arrear): a range may take it in (drag onto it, ↑ from the first row,
+    // Shift+click a name, the letters / the "1" in Headings). Its position
+    // in the rows shown is -1; a row not shown is NOPE.
+    const H = -1, NOPE = -9;
+    const posOf = (list, i) => { if (i === H) return -1; const p = list.findIndex(tr => Number(tr.dataset.i) === i); return p < 0 ? NOPE : p; };
     const visible = c => !cfg.colHidden(c);
     const firstCol = () => { for (let c = 0; c < cfg.colCount; c++) if (visible(c)) return c; return 0; };
     const lastCol = () => { for (let c = cfg.colCount - 1; c >= 0; c--) if (visible(c)) return c; return 0; };
@@ -98,9 +106,9 @@
     // the range, as positions in the rows shown: { list, p0, p1, c0, c1 }
     function rectOf(x, a, list) {
       const pa = posOf(list, x.i);
-      if (pa < 0) return null;
+      if (pa === NOPE) return null;
       let pb = posOf(list, a.i);
-      if (pb < 0) pb = pa;
+      if (pb === NOPE) pb = pa;
       return { list, p0: Math.min(pa, pb), p1: Math.max(pa, pb), c0: Math.min(x.c, a.c), c1: Math.max(x.c, a.c) };
     }
     function rect() { return act ? rectOf(act, anc || act, rowsShown()) : null; }
@@ -118,7 +126,7 @@
       const rs = rects();
       if (!rs.length) return [];
       const on = new Set();
-      rs.forEach(R => { for (let p = R.p0; p <= R.p1; p++) on.add(p); });
+      rs.forEach(R => { for (let p = Math.max(0, R.p0); p <= R.p1; p++) on.add(p); });
       return [...on].sort((x, y) => x - y).map(p => Number(rs[0].list[p].dataset.i));
     }
     // the loans picked: the tapped rows (phones), else the range's rows
@@ -148,7 +156,11 @@
         const many = rs.length > 1;
         rs.forEach(R => {
           for (let c = R.c0; c <= R.c1; c++) if (visible(c)) mark(ths[c], "lg-colhd");
-          for (let p = R.p0; p <= R.p1; p++) {
+          if (R.p0 < 0) {
+            mark(ths[0], "lg-rowhd");   // the "1" in the gutter
+            if (many || R.p1 > R.p0 || R.c1 > R.c0) for (let c = R.c0; c <= R.c1; c++) if (visible(c)) mark(ths[c], "lg-in");
+          }
+          for (let p = Math.max(0, R.p0); p <= R.p1; p++) {
             const tr = R.list[p];
             mark(tr.cells[0], "lg-rowhd");
             if (!many && R.p0 === R.p1 && R.c0 === R.c1) continue;   // one cell alone: the box only
@@ -156,22 +168,35 @@
           }
         });
         const R = rs[rs.length - 1];
-        const tr = act && R.list[posOf(R.list, act.i)];
-        mark(tr && tr.cells[act.c], "lg-act");
+        if (act && act.i === H) mark(ths[act.c], "lg-act");
+        else { const tr = act && R.list[posOf(R.list, act.i)]; mark(tr && tr.cells[act.c], "lg-act"); }
       }
+      statusPaint(rs);
       if (cfg.onChange) cfg.onChange(picked().length);
     }
 
-    function cellOf(el) {
+    // Headings on (computers), the row numbers are a grey gutter drawn left
+    // of the No cells (their ::before), as on Daily Arrear: a press there
+    // picks the row; on No itself, the cell. Headings off: No picks the row.
+    const gutterOn = () => fine && headings;
+    function cellOf(el, x) {
       const td = el && el.closest && el.closest("td");
       if (!td || td.parentElement.parentElement !== body) return null;
       const tr = td.parentElement;
       if (tr.dataset.i == null) return null;
-      return { i: Number(tr.dataset.i), c: td.cellIndex, td, rank: td.classList.contains("lg-rh") || !!el.closest(".cr-rank") };
+      const rh = td.classList.contains("lg-rh");
+      const rank = rh ? (!gutterOn() || (x != null && x < td.getBoundingClientRect().left)) : !!el.closest(".cr-rank");
+      return { i: Number(tr.dataset.i), c: td.cellIndex, td, rank };
+    }
+    // a header cell (the column names row) under the pointer, for a drag
+    function headOf(el) {
+      const th = el && el.closest && el.closest("th");
+      return th && headRow() && th.parentElement === headRow() ? { i: H, c: th.cellIndex, th } : null;
     }
     function show() {
       const R = rect();
       if (!R) return;
+      if (act.i === H) { const th = headRow() && headRow().cells[act.c]; if (th) th.scrollIntoView({ block: "nearest", inline: "nearest" }); return; }
       const tr = R.list[posOf(R.list, act.i)];
       if (tr) reveal(tr);
       const td = tr && tr.cells[act.c];
@@ -193,7 +218,7 @@
 
     // ---------- mouse ----------
     table.addEventListener("pointerdown", e => {
-      const hit = cellOf(e.target);
+      const hit = cellOf(e.target, e.clientX);
       if (!hit || e.target.closest("[data-stop]")) return;
       lastType = e.pointerType;
       if (e.pointerType !== "mouse") {
@@ -232,7 +257,9 @@
     });
     document.addEventListener("pointermove", e => {
       if (!drag) return;
-      const hit = cellOf(document.elementFromPoint(e.clientX, e.clientY));
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      if (drag === "col") return;
+      const hit = cellOf(under, e.clientX) || headOf(under);
       if (!hit) return;
       if (drag === "row") { if (act.i !== hit.i) { act = { i: hit.i, c: lastCol() }; paint(); } }
       else if (act.i !== hit.i || act.c !== hit.c) { if (!anc) anc = act; act = { i: hit.i, c: hit.c }; paint(); }
@@ -277,8 +304,8 @@
 
     // double-click a cell: open its row (cfg.open)
     table.addEventListener("dblclick", e => {
-      const hit = cellOf(e.target);
-      if (!hit || !cfg.open || e.target.closest("[data-stop]") || lastType !== "mouse") return;
+      const hit = cellOf(e.target, e.clientX);
+      if (!hit || hit.rank || !cfg.open || e.target.closest("[data-stop]") || lastType !== "mouse") return;
       e.preventDefault();
       cfg.open(hit.i);
     });
@@ -301,7 +328,7 @@
       }
       if (mod && (k === "c" || k === "C")) { if (act || rowMode()) { e.preventDefault(); copy(false); } return; }
       if (k === "Control" || k === "Meta" || k === "Shift") return;
-      if (k === "Enter" && cfg.open && act && !mod) { e.preventDefault(); cfg.open(act.i); return; }
+      if (k === "Enter" && cfg.open && act && act.i !== H && !mod) { e.preventDefault(); cfg.open(act.i); return; }
       if (k === "Escape") { if (act || tapped.size) { e.preventDefault(); clear(); } return; }
       if ((k === "F10" && e.shiftKey) || k === "ContextMenu") {
         const R = rect();
@@ -317,24 +344,24 @@
       if (!act) return;
       const list = rowsShown();
       let p = posOf(list, act.i);
-      if (p < 0) return;
+      if (p === NOPE) return;
       let c = act.c;
       const page = Math.max(1, Math.floor((table.parentElement.clientHeight || 400) / 40) - 1);
       switch (k) {
-        case "ArrowUp": p = mod ? 0 : Math.max(0, p - 1); break;
+        case "ArrowUp": p = mod ? -1 : Math.max(-1, p - 1); break;   // up to the names row (Excel's row 1)
         case "ArrowDown": p = mod ? list.length - 1 : Math.min(list.length - 1, p + 1); break;
         case "ArrowLeft": c = mod ? firstCol() : stepC(c, -1); break;
         case "ArrowRight": c = mod ? lastCol() : stepC(c, 1); break;
         case "Tab": c = e.shiftKey ? stepC(c, -1) : stepC(c, 1); break;
-        case "Home": c = firstCol(); if (mod) p = 0; break;
+        case "Home": c = firstCol(); if (mod) p = -1; break;
         case "End": c = lastCol(); if (mod) p = list.length - 1; break;
-        case "PageUp": p = Math.max(0, p - page); break;
+        case "PageUp": p = Math.max(p < 0 ? -1 : 0, p - page); break;
         case "PageDown": p = Math.min(list.length - 1, p + page); break;
         default: return;
       }
       e.preventDefault();
       extra = [];   // the keys move one range, as in Excel
-      go(Number(list[p].dataset.i), c, e.shiftKey && k !== "Tab");
+      go(p < 0 ? H : Number(list[p].dataset.i), c, e.shiftKey && k !== "Tab");
     });
 
     // ---------- copy ----------
@@ -354,17 +381,19 @@
         if (sameCols) {
           for (let c = rs[0].c0; c <= rs[0].c1; c++) if (visible(c)) cols.push(c);
           rows = rangeRows();
+          if (rs.some(R => R.p0 < 0)) withHead = true;
         } else if (sameRows) {
           const on = new Set();
           rs.forEach(R => { for (let c = R.c0; c <= R.c1; c++) if (visible(c)) on.add(c); });
           cols = [...on].sort((x, y) => x - y);
-          rows = rs[0].list.slice(rs[0].p0, rs[0].p1 + 1).map(tr => Number(tr.dataset.i));
+          rows = rs[0].list.slice(Math.max(0, rs[0].p0), rs[0].p1 + 1).map(tr => Number(tr.dataset.i));
+          if (rs[0].p0 < 0) withHead = true;
         } else return { text: "", n: 0, multi: true };
       } else return { text: "", n: 0 };
       const clean = v => String(v ?? "").replace(/[\t\r\n]+/g, " ");
       const lines = rows.map(i => cols.map(c => clean(cfg.text(i, c))).join("\t"));
       if (withHead) lines.unshift(cols.map(c => clean(cfg.colLabel(c))).join("\t"));
-      return { text: lines.join("\r\n"), n: rows.length * cols.length };
+      return { text: lines.join("\r\n"), n: (rows.length + (withHead ? 1 : 0)) * cols.length };
     }
     async function copy(withHead) {
       const { text, n, multi } = tsv(withHead);
@@ -522,14 +551,16 @@
     const wStyle = document.createElement("style");
     const fStyle = document.createElement("style");
     document.head.append(wStyle, fStyle);
+    const GW = 46;   // the Headings gutter's width (xl-grid.css --lg-gw)
     const letter = c => { let s = ""; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
     const headRow = () => head.rows[head.rows.length - 1];
     const notify = () => { if (cfg.onLayout) cfg.onLayout({ headings, freeze: { ...freeze }, frozen: !isDefaultFreeze(), widths: { ...widths } }); };
 
-    // Headings like Daily Arrear (owner, 16/12/2026): the row-number
-    // column (lg-rh) is Excel's grey gutter — a blank corner over "1" (the
-    // names row), then 2, 3 … (a row's data-i + 2); letters A, B, C… start
-    // at the first real column. Without Headings the column reads #, 1, 2 …
+    // Headings like Daily Arrear (owner, 16/12/2026): Excel's row numbers
+    // in a grey gutter left of the No column (the No cells' ::before: "1"
+    // by the names, then a row's data-i + 2); No is column A, a column like
+    // the others (1, 2, 3 … in the order shown). Headings off: no gutter,
+    // No picks whole rows.
     const gutter = () => { const r = body.rows[0]; return !!(r && r.cells[0] && r.cells[0].classList.contains("lg-rh")) || !!(headRow() && headRow().cells[0] && /(^|\s)(cp-no|sc-col-no)(\s|$)/.test(headRow().cells[0].className)); };
     function numberRows() {
       for (const tr of body.rows) {
@@ -545,7 +576,7 @@
       const ths = headRow() ? headRow().cells : [];
       const g = gutter();
       [...ths].forEach((th, c) => {
-        th.dataset.letter = g ? (c === 0 ? "" : letter(c - 1)) : letter(c);
+        th.dataset.letter = letter(c);
         th.classList.toggle("lg-rhhead", g && c === 0);
       });
       if (g) numberRows();
@@ -564,8 +595,8 @@
       const T = `#${table.id}`;
       const ths = headRow() ? [...headRow().cells] : [];
       const out = [`${T} thead th{z-index:5}`];
-      // columns: left offsets of the shown ones
-      let left = 0, lastC = -1;
+      // columns: left offsets of the shown ones (after the Headings gutter)
+      let left = headings && gutter() ? GW : 0, lastC = -1;
       for (let c = 0; c < Math.min(freeze.cols, cfg.colCount); c++) {
         if (!visible(c) || !ths[c]) continue;
         const n = c + 1;
@@ -574,7 +605,7 @@
           `${T} tbody tr:nth-child(even) td:nth-child(${n}){box-shadow:inset 0 0 0 999px rgba(26,46,87,.035)}`,
           `${T} tbody tr:hover td:nth-child(${n}){box-shadow:inset 0 0 0 999px rgba(212,175,55,.10)}`,
           `${T} thead th:nth-child(${n}){z-index:6}`);
-        left += ths[c].getBoundingClientRect().width;
+        left += ths[c].getBoundingClientRect().width / zm();
         lastC = n;
       }
       if (lastC > 0) out.push(`${T} tr > :nth-child(${lastC}){box-shadow:2px 0 0 ${LINE}}`,
@@ -582,7 +613,7 @@
         `${T} tbody tr:hover td:nth-child(${lastC}){box-shadow:inset 0 0 0 999px rgba(212,175,55,.10),2px 0 0 ${LINE}}`);
       // rows: the first ones shown, under the header
       if (freeze.rows) {
-        let top = headRow() ? headRow().getBoundingClientRect().height : 0;
+        let top = headRow() ? headRow().getBoundingClientRect().height / zm() : 0;
         const list = rowsShown().slice(0, freeze.rows);
         list.forEach((tr, k) => {
           const sel = `${T} tbody tr[data-i="${tr.dataset.i}"]`;
@@ -590,7 +621,7 @@
           out.push(`${sel} > td{position:sticky;top:${top}px;z-index:2;background-color:${BG}}`,
             `${sel} > td:nth-child(-n+${Math.max(lastC, 0)}), ${sel} > td:last-child{z-index:4}`);   // (last: a sticky Actions column)
           if (lastRow) out.push(`${sel} > td{border-bottom:2px solid #9AA6BC}`);
-          top += tr.getBoundingClientRect().height;
+          top += tr.getBoundingClientRect().height / zm();
         });
       }
       fStyle.textContent = out.join("\n");
@@ -613,7 +644,7 @@
     function freezeHere() {
       if (!act) { cfg.toast(t("freezePick"), "warning"); return; }
       const list = rowsShown();
-      const rows = Math.max(0, posOf(list, act.i));
+      const rows = Math.max(0, posOf(list, act.i));   // (the names row / a row not shown: 0)
       const cols = Math.max(FREEZE0.cols, act.c);
       const ths = headRow() ? [...headRow().cells] : [];
       let w = 0, h = 0;
@@ -691,6 +722,55 @@
       notify();
     }, true);
 
+    // ---------- the names row: pick it like Daily Arrear (computers) ----------
+    // Headings on: the "1" left of the names picks the names row, a letter
+    // the whole column (drag along the letters: several), the corner
+    // every cell. Shift+click a name stretches the range up to it. A
+    // plain click on a name still sorts (and its cell is where a drag up
+    // from the rows ends). These clicks do not sort.
+    const lastRowI = () => { const l = rowsShown(); return l.length ? Number(l[l.length - 1].dataset.i) : H; };
+    head.addEventListener("pointerdown", e => {
+      if (!fine || e.pointerType !== "mouse" || e.button !== 0 || rz) return;
+      const th = e.target.closest && e.target.closest("th");
+      if (!th || th.parentElement !== headRow() || e.target.closest("button, input, select, a, [data-stop]")) return;
+      const r = th.getBoundingClientRect();
+      const inGut = headings && th.cellIndex === 0 && gutter() && e.clientX < r.left;
+      const inBand = headings && e.clientY < r.top + 20;
+      const c = th.cellIndex;
+      const add = (e.ctrlKey || e.metaKey) && !e.shiftKey && !!act;
+      const pick = (a, b) => {
+        e.preventDefault();
+        table.focus({ preventScroll: true });
+        tapped.clear();
+        if (add) extra.push({ a: act, b: anc || act }); else if (!e.shiftKey) extra = [];
+        anc = a; act = b;
+        paint();
+        eatClick = true;
+      };
+      if (inGut && inBand) pick({ i: H, c: firstCol() }, { i: lastRowI(), c: lastCol() });
+      else if (inGut) { pick(e.shiftKey && act ? { i: (anc || act).i, c: firstCol() } : { i: H, c: firstCol() }, { i: H, c: lastCol() }); drag = "row"; }
+      else if (inBand) { pick({ i: H, c: e.shiftKey && act ? (anc || act).c : c }, { i: lastRowI(), c }); drag = "col"; }
+      else if (e.shiftKey && act) { pick(anc || act, { i: H, c }); }
+      else {
+        // a name: its cell (a drag goes on into the rows); the click sorts
+        if (add) extra.push({ a: act, b: anc || act }); else extra = [];
+        tapped.clear();
+        table.focus({ preventScroll: true });
+        anc = null; act = { i: H, c };
+        paint();
+        drag = "cell";
+        return;
+      }
+      table.classList.add("lg-dragging");
+    }, true);
+    // drag along the letters: more columns
+    document.addEventListener("pointermove", e => {
+      if (drag !== "col") return;
+      const th = headOf(document.elementFromPoint(e.clientX, e.clientY)) || (cellOf(document.elementFromPoint(e.clientX, e.clientY)) || null);
+      if (th && th.c !== act.c) { act = { i: act.i, c: th.c }; paint(); }
+    });
+    document.addEventListener("pointerup", () => { if (eatClick) setTimeout(() => { eatClick = false; }, 0); });
+
     // ---------- windowed rows: smooth scroll (owner, 12/2026) ----------
     // Every row stays in the table (the ▾ column filters, the selection,
     // copy and PDF read them), but only the rows near the screen are laid
@@ -706,7 +786,7 @@
     const spacer = () => { const tb = document.createElement("tbody"); tb.className = "lg-spacer"; tb.setAttribute("aria-hidden", "true"); tb.innerHTML = '<tr><td colspan="99"></td></tr>'; return tb; };
     const spTop = spacer(), spBot = spacer();
     let rowH = 33, win = "", wraf = 0, wStart = 0, wEnd = 0;
-    const setH = (sp, h) => { sp.rows[0].cells[0].style.height = `${h}px`; };
+    const setH = (sp, h) => { sp.rows[0].cells[0].style.height = `${h / zm()}px`; };   // (rowH: on screen, zoom and all)
     function windowRows() {
       wraf = 0;
       const list = rowsShown();
@@ -784,9 +864,162 @@
     }).observe(body, { attributes: true, attributeFilter: ["class"], subtree: true, attributeOldValue: true });
     window.addEventListener("resize", () => requestAnimationFrame(paintFreeze));
 
+    // ---------- the status bar (computers), like Daily Arrear ----------
+    // In the page's own bar (cfg.statusEl, at the foot of the screen):
+    // Ready, the selected range's size (3R × 2C), then the selection's
+    // figures in Excel's order (Average, Count, Sum; right-click picks
+    // them, a click copies one) and the zoom slider (kept per device).
+    const SKEY = "lg_grid_stats";
+    const STATS = ["avg", "count", "numCount", "min", "max", "sum"];
+    let statsOn = new Set(["avg", "count", "sum"]);
+    { const v = load(SKEY, null); if (Array.isArray(v)) statsOn = new Set(v.filter(k => STATS.includes(k))); }
+    const ZKEY = ST.zoom || `${HKEY}_zoom`, ZMIN = 0.7, ZMAX = 1.5;
+    { const z = Number(load(ZKEY, 1)); if (fine && z >= ZMIN && z <= ZMAX) zoom = z; }
+    let stData = null;
+    const fmtN = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    // a figure: amounts, counts ($ 1,234.50 / 12% / (300) …); not the No
+    // column, nor ids / phones / dates (their key says so)
+    const NOT_NUM = /(^|_)(cif|ld|loanid|id|phone|tel|mobile|date|at|no|cycle|code|acc|account)$|date|phone|cif/i;
+    const numCol = c => { const k = cfg.colKey(c); return !!k && !NOT_NUM.test(k) && !(c === 0 && gutter()); };
+    function numOf(v) {
+      if (typeof v === "number") return isFinite(v) ? v : null;
+      let s = String(v ?? "").trim();
+      if (!s) return null;
+      const neg = /^\(.*\)$/.test(s);
+      s = s.replace(/^\(|\)$/g, "").replace(/[$,%\s]|USD|KHR|៛/gi, "");
+      if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+      const x = Number(s);
+      return neg ? -x : x;
+    }
+    function statValue(k, d) {
+      if (k === "count") return d.count;
+      if (k === "numCount") return d.nums;
+      if (!d.nums) return null;
+      return k === "sum" ? d.sum : k === "avg" ? d.sum / d.nums : k === "min" ? d.min : d.max;
+    }
+    function statusPaint(rs) {
+      if (!stEl) return;
+      if (rs) {
+        // one cell alone / nothing: no figures (Excel shows none)
+        const one = rs.length === 1 && rs[0].p0 === rs[0].p1 && rs[0].c0 === rs[0].c1;
+        if (!rs.length || one) stData = null;
+        else {
+          let count = 0, nums = 0, sum = 0, min = Infinity, max = -Infinity;
+          const seen = rs.length > 1 ? new Set() : null;
+          const rowSet = new Set(), colSet = new Set();
+          for (const R of rs) {
+            for (let c = R.c0; c <= R.c1; c++) if (visible(c)) colSet.add(c);
+            for (let p = R.p0; p <= R.p1; p++) {
+              rowSet.add(p);
+              const i = p < 0 ? H : Number(R.list[p].dataset.i);
+              for (let c = R.c0; c <= R.c1; c++) {
+                if (!visible(c)) continue;
+                if (seen) { const key = `${p}:${c}`; if (seen.has(key)) continue; seen.add(key); }
+                const v = p < 0 ? cfg.colLabel(c) : cfg.text(i, c);
+                if (String(v ?? "").trim() !== "") count++;
+                if (p < 0 || !numCol(c)) continue;
+                const x = numOf(v);
+                if (x === null) continue;
+                nums++; sum += x;
+                if (x < min) min = x;
+                if (x > max) max = x;
+              }
+            }
+          }
+          const R = rs.length === 1 ? rs[0] : null;
+          stData = { count, nums, sum, min, max, rows: R ? rowSet.size : 0, cols: R ? colSet.size : 0 };
+        }
+      }
+      const d = stData;
+      stEl.mode.innerHTML = `<span class="lg-st-ready">${esc(t("ready"))}</span>` + (d && d.rows ? `<span class="lg-st-size">${d.rows.toLocaleString("en-US")}R × ${d.cols}C</span>` : "");
+      stEl.stats.innerHTML = !d ? "" : STATS.filter(k => statsOn.has(k)).map(k => {
+        const v = statValue(k, d);
+        if (v === null) return "";
+        const cnt = k === "count" || k === "numCount";
+        const raw = cnt ? String(v) : String(Math.round(v * 100) / 100);
+        return `<button type="button" class="lg-st-stat" data-v="${raw}" title="${esc(t("copyStat"))}">${esc(t(k))}: <b>${cnt ? v.toLocaleString("en-US") : fmtN(v)}</b></button>`;
+      }).join("");
+      stEl.range.value = String(Math.round(zoom * 100));
+      stEl.pct.textContent = `${Math.round(zoom * 100)}%`;
+    }
+    function applyZoom() {
+      table.style.zoom = zoom === 1 ? "" : String(zoom);
+      win = ""; windowRows(); paintFreeze();
+    }
+    function setZoom(z) {
+      zoom = Math.round(Math.max(ZMIN, Math.min(ZMAX, z)) * 10) / 10;
+      store(ZKEY, zoom);
+      applyZoom();
+      statusPaint();
+    }
+    let stMenu = null;
+    function statusMenu(x, y) {
+      if (!stMenu) {
+        stMenu = document.createElement("div");
+        stMenu.className = "lg-st-menu";
+        stMenu.setAttribute("role", "menu");
+        document.body.appendChild(stMenu);
+        stMenu.addEventListener("click", e => {
+          const b = e.target.closest("[data-k]");
+          if (!b) return;
+          const k = b.dataset.k;
+          if (statsOn.has(k)) statsOn.delete(k); else statsOn.add(k);
+          store(SKEY, [...statsOn]);
+          b.setAttribute("aria-checked", String(statsOn.has(k)));
+          statusPaint();
+        });
+        document.addEventListener("pointerdown", e => { if (!stMenu.hidden && !(e.target.closest && e.target.closest(".lg-st-menu"))) stMenu.hidden = true; }, true);
+        document.addEventListener("keydown", e => { if (e.key === "Escape") stMenu.hidden = true; });
+        window.addEventListener("resize", () => { stMenu.hidden = true; });
+      }
+      const d = stData;
+      stMenu.innerHTML = `<div class="lg-st-menu-title">${esc(t("statusMenu"))}</div>` + STATS.map(k => {
+        const v = d ? statValue(k, d) : null;
+        const val = v === null ? "" : (k === "count" || k === "numCount" ? v.toLocaleString("en-US") : fmtN(v));
+        return `<button type="button" role="menuitemcheckbox" data-k="${k}" aria-checked="${statsOn.has(k)}"><span class="lg-st-tick">✓</span><span>${esc(t(k))}</span><span class="lg-st-val">${val}</span></button>`;
+      }).join("");
+      stMenu.hidden = false;
+      const r = stMenu.getBoundingClientRect();
+      stMenu.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
+      stMenu.style.top = `${Math.max(8, y - r.height - 6)}px`;
+    }
+    if (fine && cfg.statusEl) {
+      const host = cfg.statusEl;
+      host.classList.add("lg-status-host");
+      const mode = document.createElement("span");
+      mode.className = "lg-st-mode";
+      mode.setAttribute("aria-live", "polite");
+      host.insertBefore(mode, host.firstChild);
+      const right = document.createElement("span");
+      right.className = "lg-st-right";
+      right.innerHTML = `<span class="lg-st-stats"></span><span class="lg-st-zoom">` +
+        `<button type="button" class="lg-st-zbtn" data-z="-1" aria-label="Zoom out">−</button>` +
+        `<input type="range" class="lg-st-range" min="${ZMIN * 100}" max="${ZMAX * 100}" step="10" aria-label="Zoom">` +
+        `<button type="button" class="lg-st-zbtn" data-z="1" aria-label="Zoom in">+</button>` +
+        `<button type="button" class="lg-st-pct"></button></span>`;
+      host.appendChild(right);
+      stEl = { mode, stats: right.querySelector(".lg-st-stats"), range: right.querySelector(".lg-st-range"), pct: right.querySelector(".lg-st-pct") };
+      // its clicks stay here (Loan Completed's bar opens its details on a click)
+      ["click", "keydown", "pointerdown"].forEach(ev => right.addEventListener(ev, e => e.stopPropagation()));
+      mode.addEventListener("click", e => e.stopPropagation());
+      stEl.range.addEventListener("input", () => setZoom(Number(stEl.range.value) / 100));
+      right.querySelectorAll(".lg-st-zbtn").forEach(b => b.addEventListener("click", () => setZoom(zoom + 0.1 * Number(b.dataset.z))));
+      stEl.pct.addEventListener("click", () => setZoom(1));
+      right.addEventListener("click", e => {
+        const b = e.target.closest("[data-v]");
+        if (!b) return;
+        const text = b.dataset.v;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => cfg.toast(t("copiedValue", { v: text }), "success"), () => {});
+      });
+      host.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); statusMenu(e.clientX, e.clientY); });
+      window.addEventListener("cm-language-changed", () => statusPaint());
+      if (zoom !== 1) requestAnimationFrame(applyZoom);
+      statusPaint();
+    }
+
     return {
       // new rows / order / filters: the selection goes
-      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; win = ""; applyHiddenRows(); windowRows(); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
+      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; win = ""; applyHiddenRows(); windowRows(); statusPaint([]); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
       refresh: paint,
       rows: picked,
       layout,
