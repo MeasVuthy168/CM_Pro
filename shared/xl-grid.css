@@ -49,6 +49,7 @@
 }
 /* windowed rows (xl-grid.js): only the rows near the screen are laid out */
 @media screen { .lg-grid tbody tr.lg-far { display: none; } }
+.lg-grid tbody tr.lg-rowhide { display: none !important; }
 .lg-grid tbody.lg-spacer td { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
 @media print { .lg-grid tbody.lg-spacer { display: none; } }
 @media print { .lg-ctx { display: none !important; } .lg-grid tbody td.lg-in { background-image: none; } .lg-grid tbody td.lg-act { outline: none; } }

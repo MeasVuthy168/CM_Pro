@@ -73,7 +73,19 @@
     table.classList.add("lg-grid");
 
     // the rows shown (not filtered out by the ▾ column filters)
-    const rowsShown = () => [...body.rows].filter(tr => !tr.classList.contains("cr-colf-hide") && tr.dataset.i != null);
+    const rowsShown = () => [...body.rows].filter(tr => !tr.classList.contains("cr-colf-hide") && !tr.classList.contains("lg-rowhide") && tr.dataset.i != null);
+    // Hide rows (right-click, owner 16/12/2026), like Excel: kept by the
+    // row's key (cfg.rowKey(i), else its data-i) across sorts / filters
+    // until "Show hidden rows" or the page reloads. Nothing is deleted.
+    const hiddenRows = new Set();
+    const rowKeyOf = tr => String(cfg.rowKey ? cfg.rowKey(Number(tr.dataset.i)) : tr.dataset.i);
+    function applyHiddenRows() {
+      for (const tr of body.rows) {
+        if (tr.dataset.i == null) continue;
+        const h = hiddenRows.size > 0 && hiddenRows.has(rowKeyOf(tr));
+        if (tr.classList.contains("lg-rowhide") !== h) tr.classList.toggle("lg-rowhide", h);
+      }
+    }
     const posOf = (list, i) => list.findIndex(tr => Number(tr.dataset.i) === i);
     const visible = c => !cfg.colHidden(c);
     const firstCol = () => { for (let c = 0; c < cfg.colCount; c++) if (visible(c)) return c; return 0; };
@@ -409,6 +421,8 @@
       add("hide", t("hide", { n: hideable.length }), "◫", "", !hideable.length);
       if (cfg.hiddenCount()) add("showAll", t("showAll"), "▦");
       const n = picked().length;
+      add("hideRows", t("hideRows", { n: n.toLocaleString() }), "▭", "", !n);
+      if (hiddenRows.size) add("showRows", t("showRows", { n: hiddenRows.size.toLocaleString() }), "▤");
       sep();
       add("exportSel", t("exportSel", { n: n.toLocaleString() }), "⤓", "", !n);
       (cfg.items ? cfg.items(n) : []).forEach(it => add(it.id, it.label, it.ico, it.kbd || "", it.off));
@@ -459,6 +473,15 @@
       else if (id === "sortAsc" || id === "sortDesc") cfg.sort(cfg.colKey(Number(menu.dataset.col)), id === "sortAsc" ? 1 : -1);
       else if (id === "hide") { cfg.hide(hide); paint(); }
       else if (id === "showAll") { cfg.showAll(); paint(); }
+      else if (id === "hideRows" || id === "showRows") {
+        if (id === "hideRows") rows.forEach(i => { const tr = body.querySelector(`tr[data-i="${i}"]`); if (tr) hiddenRows.add(rowKeyOf(tr)); });
+        else hiddenRows.clear();
+        applyHiddenRows();
+        clear();
+        if (cfg.unpick) cfg.unpick();
+        win = ""; windowRows(); paintFreeze(); paint();
+        if (cfg.onRowsHidden) cfg.onRowsHidden(hiddenRows.size);
+      }
       else if (id === "exportSel") cfg.exportRows(rows);
       else if (id === "delete") cfg.deleteRows(rows);
       else if (id === "freeze") freezeHere();
@@ -757,7 +780,7 @@
     // (not the rows this file lays out or not: .lg-far)
     let lraf = 0;
     const colf = v => /(^|\s)cr-colf-hide(\s|$)/.test(v || "");
-    new MutationObserver(() => numberRows()).observe(body, { childList: true });
+    new MutationObserver(() => { numberRows(); if (hiddenRows.size) applyHiddenRows(); }).observe(body, { childList: true });
     new MutationObserver(ms => {
       if (!ms.some(m => m.target.tagName === "TR" && colf(m.oldValue) !== colf(m.target.className))) return;
       if (!lraf) lraf = requestAnimationFrame(() => { lraf = 0; win = ""; windowRows(); paintFreeze(); paint(); });
@@ -766,12 +789,14 @@
 
     return {
       // new rows / order / filters: the selection goes
-      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; win = ""; windowRows(); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
+      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; win = ""; applyHiddenRows(); windowRows(); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
       refresh: paint,
       rows: picked,
       layout,
       setHeadings,
       get headings() { return headings; },
+      get hiddenRows() { return hiddenRows.size; },
+      showRows() { hiddenRows.clear(); applyHiddenRows(); win = ""; windowRows(); paintFreeze(); paint(); },
       get frozen() { return !isDefaultFreeze(); },
       resetWidths,
       freezeHere,

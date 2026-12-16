@@ -600,6 +600,7 @@ CMI18n.register({
   "spotcheck.pageSubtitle": { km: "ត្រួតពិនិត្យហ្វាស៊ីលីធី", en: "Facilities Spot Check" },
   "spotcheck.addNewBtn": { km: "បញ្ចូលថ្មី", en: "Add New" },
   "spotcheck.grid.delete": { km: "លុបការត្រួតពិនិត្យដែលបានជ្រើស ({n})", en: "Delete selected checks ({n})" },
+  "spotcheck.grid.edit": { km: "កែសម្រួល ({n})", en: "Edit ({n})" },
   "spotcheck.grid.word": { km: "ទាញយកទម្រង់ Word ({n})", en: "Download Word forms ({n})" },
   "spotcheck.grid.word1": { km: "ទាញយកទម្រង់ Word", en: "Download Word form" },
   "spotcheck.tip.selectPc": { km: "ចុចលើក្រឡាដើម្បីជ្រើស ចុចពីរដងដើម្បីបើក ហើយចុចកណ្ដុរស្ដាំសម្រាប់ចម្លង នាំចេញ ឬលុប", en: "Click a cell to select it, double-click to open, right-click to copy, export or delete" },

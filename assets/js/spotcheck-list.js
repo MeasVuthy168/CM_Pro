@@ -591,6 +591,9 @@
         endSelect,
         afterRender, formOpened, formClosed, holdQueue, afterSave,
         selected: () => (sel ? selectedRows() : null),
+        // Edit (N) from the computer's right-click menu: the same one-by-one
+        // queue as the phone bar's Edit (Save opens the next one).
+        editQueue(cifs) { if (!cifs || !cifs.length) return; queue = cifs.slice(); qi = 0; endSelect(); openAt(0); },
         // A chunk of rows / cards was added: mark picks, header buttons.
         refresh() { decorate(); mark(); },
         isDirty: () => dirty()
