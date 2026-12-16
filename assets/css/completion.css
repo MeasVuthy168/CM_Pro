@@ -392,3 +392,29 @@ body:not(.cm-rb-on) .cp-rn-of { display: none; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-dbadge.is-soon { color: #FCD34D; }
 body.cm-rb-on .cp-dbadge { display: none; }
 
+
+/* ---- Quick chips (owner, 12/2026): phones, on the month chip's line; the
+   line scrolls sideways when they don't fit ---- */
+.cp-quick { display: none; }
+body:not(.cm-rb-on) .cp-chips { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+body:not(.cm-rb-on) .cp-chips::-webkit-scrollbar { display: none; }
+body:not(.cm-rb-on) .cp-chips > * { flex: none; }
+body:not(.cm-rb-on) .cp-chip-list { overflow: visible; }
+body:not(.cm-rb-on) .cp-quick:not([hidden]) { display: flex; gap: 6px; }
+.cp-qchip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+  border: 1px solid var(--cr-border); border-radius: 999px; background: rgba(26,46,87,.06); color: var(--cr-text);
+  font-family: 'KRASAR', sans-serif; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip { background: rgba(255,255,255,.06); }
+.cp-qchip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cp-qchip.is-passed b, .cp-qchip.is-wo b { color: #DC2626; }
+.cp-qchip.is-d7 b { color: #B45309; }
+.cp-qchip.is-renew b { color: #15803D; }
+.cp-qchip.is-on { background: #0E1B3C; border-color: #0E1B3C; color: #fff; }
+.cp-qchip.is-on b { color: #FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip.is-on { background: #FFD700; border-color: #FFD700; color: #0E1B3C; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip.is-on b { color: #0E1B3C; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip:not(.is-on).is-renew b { color: #4ADE80; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip:not(.is-on):is(.is-passed, .is-wo) b { color: #F87171; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip:not(.is-on).is-d7 b { color: #FCD34D; }
