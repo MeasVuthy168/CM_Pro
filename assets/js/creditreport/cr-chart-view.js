@@ -41,6 +41,7 @@
     }
 
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const parts = key => String(key || "").split("-").map(Number);
     function fmtDay(key) {
         const [, m, d] = parts(key);
@@ -271,7 +272,43 @@
     const K = window.CRChartKit;
     const { calendarOf, dayMs } = K;
 
-    function markersPlugin(primaryIndex, planIndex, f, colors) {
+    // Yearly bars: the value above each bar, the change on the year before
+    // above that (green better / red worse, per higherIsWorse).
+    function yearLabels(chart, f, worse, text) {
+        const { ctx, chartArea } = chart;
+        chart.data.datasets.forEach((ds, di) => {
+            const meta = chart.getDatasetMeta(di);
+            if (meta.type !== "bar" || meta.hidden) return;
+            let prev = null;
+            ds.data.forEach((v, i) => {
+                const bar = meta.data[i];
+                if (v == null || !bar) return;
+                const top = Math.max(bar.y, chartArea.top + 30);
+                ctx.textAlign = "center";
+                ctx.textBaseline = "bottom";
+                ctx.font = "700 11px system-ui, sans-serif";
+                ctx.fillStyle = text;
+                ctx.fillText(f.shortX(v, 1), bar.x, top - 4);
+                if (prev != null) {
+                    const d = v - prev, flat = Math.abs(d) < 1e-9;
+                    const good = !flat && (d > 0) !== worse;
+                    ctx.font = "600 10px system-ui, sans-serif";
+                    ctx.fillStyle = flat ? text : good ? "#16A34A" : "#DC2626";
+                    const isPct = f.unit === "%";
+                    const pct = !isPct && prev ? ` (${Math.abs(d / prev * 100).toFixed(1)}%)` : "";
+                    const amt = isPct ? f.delta(Math.abs(d)) : f.shortX(Math.abs(d), 0).replace(/\.0+(?=\D*$)/, "");
+                    ctx.fillText(flat ? "—" : `${d > 0 ? "▲ +" : "▼ −"}${amt}${pct}`, bar.x, top - 18);
+                }
+                prev = v;
+            });
+        });
+    }
+
+    // Canvas text in the page's Khmer font (system-ui breaks Khmer
+    // clusters: "ខ្ពស់បំផុត" drew as loose marks).
+    const FONT = "KRASAR, system-ui, sans-serif";
+
+    function markersPlugin(primaryIndex, planIndex, f, colors, worse) {
         return {
             id: "crvMarkers",
             afterDatasetsDraw(chart) {
@@ -283,7 +320,8 @@
                 const text = style.getPropertyValue("--cr-text").trim() || "#333";
                 const surface = style.getPropertyValue("--cr-chart-surface").trim() || "#fff";
                 ctx.save();
-                ctx.font = "600 11px system-ui, sans-serif";
+                if (meta.type === "bar") { yearLabels(chart, f, worse, text); ctx.restore(); return; }
+                ctx.font = `600 11px ${FONT}`;
                 ctx.textBaseline = "bottom";
                 let lastIdx = -1, peakIdx = -1;
                 ds.data.forEach((v, i) => {
@@ -291,12 +329,16 @@
                     lastIdx = i;
                     if (peakIdx < 0 || v > ds.data[peakIdx]) peakIdx = i;
                 });
-                if (peakIdx >= 0 && peakIdx !== lastIdx && ds.data.filter(v => v !== null).length > 2) {
+                // The peak label: inside the chart (measured), and left out
+                // when it would sit on the latest-value bubble.
+                const nearLast = (i, j) => meta.data[i] && meta.data[j] && Math.abs(meta.data[i].x - meta.data[j].x) < 70 && Math.abs(meta.data[i].y - meta.data[j].y) < 34;
+                if (peakIdx >= 0 && peakIdx !== lastIdx && ds.data.filter(v => v !== null).length > 2 && !nearLast(peakIdx, lastIdx)) {
                     const p = meta.data[peakIdx];
                     const label = `${tr("peak", null, "Peak")} ${f.shortX(ds.data[peakIdx], 1)}`;
                     ctx.fillStyle = text;
                     ctx.textAlign = "center";
-                    const x = Math.min(Math.max(p.x, chartArea.left + 30), chartArea.right - 30);
+                    const half = ctx.measureText(label).width / 2 + 2;
+                    const x = Math.min(Math.max(p.x, chartArea.left + half), chartArea.right - half);
                     ctx.fillText(label, x, p.y - 8);
                 }
                 if (lastIdx >= 0) {
@@ -594,7 +636,12 @@
             const n = data.filter(v => v !== null).length;
             // Straight lines between the points, a dot on each, a break
             // where a working day / month / year wasn't saved.
-            datasets.push({
+            // Yearly (owner, 16/12/2026): a bar a year, its value and the
+            // change on the year before printed on it (markersPlugin).
+            datasets.push(mode === "yearly" ? {
+                type: "bar", label: g.label, data, backgroundColor: color, borderColor: color,
+                borderRadius: 6, maxBarThickness: 64, categoryPercentage: groups.length > 1 ? 0.8 : 0.6, barPercentage: 0.9, order: 2
+            } : {
                 label: g.label, data, borderColor: color, backgroundColor: color,
                 pointRadius: n > 62 ? 1.5 : 2.5, pointHoverRadius: 5, pointBackgroundColor: color,
                 borderWidth: 2, tension: 0, spanGaps: true, segment: bridge
@@ -608,7 +655,7 @@
         });
         // Shading only where the line is on the wrong side of the plan /
         // ceiling; none without a plan (a plain line reads cleaner).
-        if (groups.length === 1) {
+        if (groups.length === 1 && mode !== "yearly") {
             datasets[0].fill = planIndex >= 0
                 ? { target: planIndex, above: worse ? badShade : "transparent", below: worse ? "transparent" : badShade }
                 : false;
@@ -717,7 +764,7 @@
                             title: items => {
                                 if (!items[0]) return "";
                                 const d = slotDate(items[0].dataIndex);
-                                return mode === "daily" ? fmtRange(d, d) : `${lab(d)} · ${fmtDay(d)}`;
+                                return mode === "daily" ? `${WD[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${fmtRange(d, d)}` : `${lab(d)} · ${fmtDay(d)}`;
                             },
                             label: c => (c.parsed.y == null ? null : `${c.dataset.label}: ${f.full(c.parsed.y)}`),
                             // The change since the point before.
@@ -747,18 +794,20 @@
                     y: {
                         suggestedMin: Math.max(0, min - pad),
                         suggestedMax: max + pad,
-                        ticks: { color: textMuted, maxTicksLimit: 5, callback: yTick, padding: 6 },
+                        // More values by the chart height (cr-chart-kit.js).
+                        afterBuildTicks: K.denseY,
+                        ticks: { color: textMuted, callback: yTick, padding: 6 },
                         ...K.dashGrid(grid)
                     },
                     // Daily: the finest of 1/8/15/22 … that fits the width;
                     // Monthly / Yearly: the months / years.
                     x: {
-                        ticks: K.dailyTicks(cal, { color: textMuted, padding: 6, everyDay: true }),
+                        ticks: K.periodTicks(cal, { color: textMuted, padding: 6 }),
                         ...K.dashGrid(grid)
                     }
                 }
             },
-            plugins: [markersPlugin(0, planIndex, f, colors), pin.plugin]
+            plugins: [markersPlugin(0, planIndex, f, colors, worse), pin.plugin, K.offDays(cal, grid)]
         });
     }
 
