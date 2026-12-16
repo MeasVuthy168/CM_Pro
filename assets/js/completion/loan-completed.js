@@ -71,7 +71,8 @@
     // No (owner, 12/2026): its own column, like Daily Arrear — the row
     // header (click / drag it: whole rows; phones: tap it to pick the row)
     ["_no", "int", "completion.lc.colNo", () => 0, (r, i) => String(i + 1)],
-    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", r => esc(r.name || r.nameEn || "—")],
+    // phones: a Renew dot before the name (green Yes, grey ring No; hidden on computers)
+    ["_name", "text", "completion.lc.colName", r => r.name || r.nameEn || "", r => (r.renew ? `<i class="cp-rn-dot ${r.renew.yes ? "is-yes" : "is-no"}" aria-hidden="true"></i>` : "") + esc(r.name || r.nameEn || "—")],
     ["key", "text", "completion.lc.colKey", r => r.key, r => esc(r.key)],
     ["co", "text", "completion.lc.co", r => r.coName || r.coId || "", r => esc(r.coName || r.coId || "—")],
     ["coResp", "text", "completion.lc.coResp", r => r.coRespName || "", r => esc(r.coRespName || "—")],
@@ -216,7 +217,8 @@
     el.wo.textContent = d.totals.writtenOff ? t("completion.lc.kpiWo", { n: d.totals.writtenOff.toLocaleString() }) : "";
     // Renew rate: renewed / paid off (Written off has no Renew).
     const po = d.totals.paidOff;
-    el.renew.textContent = po ? `${(d.totals.renewed || 0).toLocaleString()} / ${po.toLocaleString()} (${Math.round((d.totals.renewed || 0) / po * 100)}%)` : "—";
+    // (phones show only the % big: .cp-rn-of is hidden there)
+    el.renew.innerHTML = po ? `<span class="cp-rn-of">${(d.totals.renewed || 0).toLocaleString()} / ${po.toLocaleString()} (</span>${Math.round((d.totals.renewed || 0) / po * 100)}%<span class="cp-rn-of">)</span>` : "—";
     el.exp.disabled = !d.rows.length;
     $("btnExportPdf").disabled = $("btnPrint").disabled = !d.rows.length;
     // the status bar's details
@@ -576,6 +578,34 @@
   document.addEventListener("click", e => { if (!el.colsPop.hidden && !el.colsPop.contains(e.target)) toggleCols(false); });
   applyHiddenCols();
 
+  // ---- Phones (owner, 12/2026): a tap on a row opens a sheet with every
+  // field of the loan (no sideways scrolling) ----
+  function closeDetail() {
+    $("cpDetailDim")?.remove();
+    $("cpDetailSheet")?.remove();
+    if (el.sheet.hidden) document.body.classList.remove("cp-fsheet-open");
+  }
+  function openDetail(r) {
+    closeDetail();
+    const dim = document.createElement("div");
+    dim.className = "cp-fsheet-dim"; dim.id = "cpDetailDim";
+    const sh = document.createElement("div");
+    sh.className = "cp-fsheet cp-dsheet"; sh.id = "cpDetailSheet";
+    sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "cpDetailTitle");
+    const rows = COLS.filter(c => c[0] !== "_no" && c[0] !== "_name" && c[0] !== "key")
+      .map(([, , label, , html]) => `<div class="cp-drow"><span class="cp-dk">${esc(t(label))}</span><span class="cp-dv">${html(r, 0)}</span></div>`).join("");
+    sh.innerHTML = `<div class="cp-fsheet-grab" aria-hidden="true"></div>
+      <div class="cp-fsheet-head cp-dhead"><div class="cp-dtitle"><span id="cpDetailTitle">${esc(r.name || r.nameEn || "—")}</span><small>${esc(r.key || "")}</small></div>
+        <button type="button" class="cp-fsheet-x" aria-label="${esc(t("completion.lc.detailClose"))}">✕</button></div>
+      <div class="cp-fsheet-body cp-dbody">${rows}</div>`;
+    document.body.append(dim, sh);
+    document.body.classList.add("cp-fsheet-open");
+    dim.addEventListener("click", closeDetail);
+    sh.querySelector(".cp-fsheet-x").addEventListener("click", closeDetail);
+    sh.querySelector(".cp-fsheet-x").focus({ preventScroll: true });
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("cpDetailSheet")) closeDetail(); });
+
   // ---- The table like Excel (xl-grid.js): select, copy, right-click ----
   if (window.XLGrid) {
     const cellValue = (r, c) => {
@@ -605,6 +635,7 @@
       canDelete: isAdmin,
       deleteRows,
       onChange: paintAdmin,
+      tap: i => { if (shown[i]) openDetail(shown[i]); },   // phones: the row's details
       msgs: { delete: "completion.lc.grid.delete" },
       t, toast,
     });
