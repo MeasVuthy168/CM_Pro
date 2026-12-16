@@ -747,15 +747,14 @@
                     y: {
                         suggestedMin: Math.max(0, min - pad),
                         suggestedMax: max + pad,
-                        ticks: { color: textMuted, maxTicksLimit: 5, callback: yTick },
-                        grid: { color: grid },
-                        border: { display: false }
+                        ticks: { color: textMuted, maxTicksLimit: 5, callback: yTick, padding: 6 },
+                        ...K.dashGrid(grid)
                     },
                     // Daily: the finest of 1/8/15/22 … that fits the width;
                     // Monthly / Yearly: the months / years.
                     x: {
-                        ticks: K.dailyTicks(cal, { color: textMuted }),
-                        grid: { display: false }
+                        ticks: K.dailyTicks(cal, { color: textMuted, padding: 6 }),
+                        ...K.dashGrid(grid)
                     }
                 }
             },

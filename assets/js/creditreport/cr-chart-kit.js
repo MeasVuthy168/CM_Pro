@@ -209,5 +209,13 @@ window.CRChartKit = (() => {
         };
     }
 
-    return { MON, dayMs, keyOf, offDay, calendarOf, pickLevel, dailyTicks, gapSegment, compact, uniqueTicks, changeLabel, pin, tr };
+    // Dashed gridlines (both axes) for the Daily History charts: Chart.js
+    // draws a line per tick, and a tick whose label callback gives null
+    // (dailyTicks' skipped days) draws none — so vertical lines sit on
+    // the labelled days only.
+    function dashGrid(color) {
+        return { grid: { color, drawTicks: false }, border: { display: false, dash: [4, 4] } };
+    }
+
+    return { MON, dayMs, keyOf, offDay, calendarOf, pickLevel, dailyTicks, gapSegment, compact, uniqueTicks, changeLabel, pin, tr, dashGrid };
 })();
