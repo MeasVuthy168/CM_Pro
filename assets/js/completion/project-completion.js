@@ -111,35 +111,8 @@
     }).join("")}</tr>`;
   }
 
-  // ---- Quick chips on phones (owner, 12/2026): All · Matured · ≤7 days ·
-  // ≤30 days, one tap; computers ignore them (hidden there) ----
-  const QUICK = [
-    ["all", () => true],
-    ["passed", r => Number(r.daysLeft) <= 0],
-    ["d7", r => Number(r.daysLeft) > 0 && Number(r.daysLeft) <= 7],
-    ["d30", r => Number(r.daysLeft) > 0 && Number(r.daysLeft) <= 30]
-  ];
-  let quick = "all";
-  const quickOn = () => quick !== "all" && !document.body.classList.contains("cm-rb-on");
-  function paintQuick(rows) {
-    const box = $("cpQuick");
-    if (!box) return;
-    const n = k => rows.filter(QUICK.find(q => q[0] === k)[1]).length;
-    const label = { all: t("completion.lc.all"), passed: t("completion.pc.stPassed"), d7: t("completion.pc.quickN", { n: 7 }), d30: t("completion.pc.quickN", { n: 30 }) };
-    box.hidden = !rows.length;
-    box.innerHTML = QUICK.map(([k]) => `<button type="button" class="cp-qchip is-${k}${quick === k ? " is-on" : ""}" data-q="${k}" aria-pressed="${quick === k}">${esc(label[k])} <b>${n(k).toLocaleString()}</b></button>`).join("");
-  }
-  $("cpQuick")?.addEventListener("click", e => {
-    const b = e.target.closest("[data-q]");
-    if (!b || !last) return;
-    quick = quick === b.dataset.q ? "all" : b.dataset.q;
-    renderTable(last.rows);
-  });
-
   function renderTable(rows) {
     renderHead();
-    paintQuick(rows);
-    if (quickOn()) rows = rows.filter(QUICK.find(q => q[0] === quick)[1]);
     // every row (the ▾ column filters work on the rows in the table)
     shown = sortedRows(rows);
     el.body.innerHTML = shown.map((r, i) =>
@@ -709,7 +682,6 @@
     el.search.value = "";
     syncSearchX();
     if (window.CRColFilter) CRColFilter.clear();
-    quick = "all";
     load();
   });
   $("cpRbClearSort").addEventListener("click", () => { sortState = { ...DEFAULT_SORT }; if (last) renderTable(last.rows); });

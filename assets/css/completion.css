@@ -378,12 +378,12 @@ body:not(.cm-rb-on) .cp-status .cp-st-item:not([hidden]) {
 body:not(.cm-rb-on) .cp-status .cp-st-item + .cp-st-item { padding-left: 4px; }
 body:not(.cm-rb-on) .cp-status .cp-st-item[hidden] { display: none; }
 body:not(.cm-rb-on) .cp-status .cp-st-item b { font-size: 15px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-body:not(.cm-rb-on) .cp-status .cp-st-count { flex-direction: column-reverse; }
+body:not(.cm-rb-on) .cp-status .cp-st-count > span { order: -1; }   /* «កម្ចី» above the number, like the others */
 body:not(.cm-rb-on) .cp-status .cp-st-wo { display: none; }
 body:not(.cm-rb-on) .cp-rn-of { display: none; }
 
 /* ---- Project Completion on phones (owner, 12/2026): Days-left badge after
-   the name, quick chips over the table ---- */
+   the name ---- */
 .cp-dbadge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-style: normal; font-size: 11px; font-weight: 700; line-height: 17px; vertical-align: 1px; white-space: nowrap; }
 .cp-dbadge.is-due { background: rgba(220,38,38,.13); color: #B91C1C; }
 .cp-dbadge.is-soon { background: rgba(217,119,6,.15); color: #B45309; }
@@ -392,18 +392,3 @@ body:not(.cm-rb-on) .cp-rn-of { display: none; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-dbadge.is-soon { color: #FCD34D; }
 body.cm-rb-on .cp-dbadge { display: none; }
 
-.cp-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; padding: 1px 0; }
-.cp-quick::-webkit-scrollbar { display: none; }
-.cp-quick[hidden], body.cm-rb-on .cp-quick { display: none; }
-.cp-qchip {
-  flex: none; height: 32px; padding: 0 12px; border-radius: 16px; cursor: pointer; white-space: nowrap;
-  border: 1px solid var(--cr-border); background: var(--cr-card-bg, #fff); color: var(--cr-text);
-  font: inherit; font-size: 13px; font-weight: 600;
-}
-.cp-qchip b { margin-left: 2px; font-variant-numeric: tabular-nums; }
-.cp-qchip.is-passed b { color: #DC2626; }
-.cp-qchip.is-d7 b { color: #B45309; }
-.cp-qchip.is-on { background: #0E1B3C; border-color: #0E1B3C; color: #fff; }
-.cp-qchip.is-on b { color: #FFD700; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip.is-on { background: #FFD700; border-color: #FFD700; color: #0E1B3C; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip.is-on b { color: #0E1B3C; }
