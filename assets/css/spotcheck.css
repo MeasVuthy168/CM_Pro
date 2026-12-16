@@ -1668,3 +1668,28 @@ body.sc-full { padding-top: 0 !important; padding-bottom: 0 !important; }
 body.sc-full .sc-main { padding-top: 8px; padding-bottom: 40px; }
 body.sc-full .sc-head-card { margin-top: -8px; }
 @media print { .sc-status, .sc-fs-exit { display: none !important; } }
+
+/* Phones (owner, 12/2026): tap a row → detail sheet (scOpenDetail) */
+.sc-dsheet .sc-fsheet-head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-dclose {
+  flex: none; width: 36px; height: 36px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--sc-border); background: transparent; color: var(--sc-text); font-size: 16px;
+}
+.sc-dbody { padding-top: 2px; }
+.sc-drow { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--sc-border); font-size: 14px; line-height: 1.5; }
+.sc-drow:last-child { border-bottom: 0; }
+.sc-dk { color: var(--sc-text-muted); font-size: 13px; }
+.sc-dv { color: var(--sc-text); font-weight: 600; word-break: break-word; }
+.sc-dv.is-empty { color: var(--sc-text-muted); font-weight: 400; }
+.sc-dfoot { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.sc-dbtn {
+  height: 44px; border-radius: 12px; cursor: pointer; border: 1px solid var(--sc-gold);
+  background: transparent; color: var(--sc-text); font-family: var(--sc-font); font-size: 14px; font-weight: 700;
+}
+
+/* Phones (owner, 12/2026): the one-time long-press tip, compact */
+@media (max-width: 899px) {
+  body:not(.cm-rb-on) .sc-sel-tip { gap: 6px; margin: 0 0 6px; padding: 4px 4px 4px 8px; border-radius: 10px; font-size: 11.5px; line-height: 1.35; }
+  body:not(.cm-rb-on) .sc-sel-tip-ico { font-size: 13px; }
+  body:not(.cm-rb-on) .sc-sel-tip-x { min-height: 26px; padding: 0 8px; border-radius: 8px; font-size: 11.5px; }
+}

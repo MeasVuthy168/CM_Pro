@@ -620,6 +620,44 @@ function scGridPicked() {
   scCurrentRows.forEach((r, i) => { if (on.has(r.cif)) out.push(i); });
   return out;
 }
+// Phones (owner, 12/2026): a tap on a row opens a bottom sheet with every
+// field of the check (no sideways scrolling), with Edit and Word below.
+function scCloseDetail() {
+  document.getElementById("scDetailDim")?.remove();
+  document.getElementById("scDetailSheet")?.remove();
+  document.body.classList.remove("sc-fsheet-open");
+  document.removeEventListener("keydown", scDetailKey);
+}
+function scDetailKey(e) { if (e.key === "Escape") scCloseDetail(); }
+function scOpenDetail(rec) {
+  scCloseDetail();
+  const esc = scEscapeHtml;
+  const dim = document.createElement("div");
+  dim.className = "sc-fsheet-dim"; dim.id = "scDetailDim";
+  const sh = document.createElement("div");
+  sh.className = "sc-fsheet sc-dsheet"; sh.id = "scDetailSheet";
+  sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "scDetailTitle");
+  const rowsHtml = SC_COLS.filter((c) => c.key !== SC_FROZEN_COL).map((c) => {
+    const v = scColText(rec, c.key);
+    return `<div class="sc-drow"><span class="sc-dk">${esc(scT(c.label))}</span><span class="sc-dv${v ? "" : " is-empty"}">${esc(v || "–")}</span></div>`;
+  }).join("");
+  sh.innerHTML = `<div class="sc-fsheet-grab" aria-hidden="true"></div>
+    <div class="sc-fsheet-head"><span id="scDetailTitle">${esc(rec.customerName || rec.cif || "")}</span>
+      <button type="button" class="sc-dclose" aria-label="${esc(scT("spotcheck.detail.close"))}">✕</button></div>
+    <div class="sc-fsheet-body sc-dbody">${rowsHtml}</div>
+    <div class="sc-fsheet-foot sc-dfoot">
+      <button type="button" class="sc-dbtn sc-dword"><span>${esc(scT("spotcheck.grid.word1"))}</span></button>
+      <button type="button" class="sc-fsheet-apply sc-dedit">${esc(scT("spotcheck.detail.edit"))}</button>
+    </div>`;
+  document.body.append(dim, sh);
+  document.body.classList.add("sc-fsheet-open");
+  dim.addEventListener("click", scCloseDetail);
+  sh.querySelector(".sc-dclose").addEventListener("click", scCloseDetail);
+  sh.querySelector(".sc-dedit").addEventListener("click", () => { scCloseDetail(); scOpenForm(rec); });
+  sh.querySelector(".sc-dword").addEventListener("click", (e) => scExportForm(rec, e.currentTarget));
+  document.addEventListener("keydown", scDetailKey);
+  sh.querySelector(".sc-dedit").focus({ preventScroll: true });
+}
 function scEnsureTable() {
   if (scTblWrap) return scTblWrap;
   const wrap = document.createElement("div");
@@ -641,7 +679,7 @@ function scEnsureTable() {
     if (exp) { e.stopPropagation(); scExportForm(rec, exp); return; }
     if (e.target.closest("[data-stop]")) return;
     if (scGrid && (e.pointerType === "mouse" || (!e.pointerType && scFine()))) return;
-    scOpenForm(rec);
+    scOpenDetail(rec);   // phones: a sheet with every field first (owner, 12/2026)
   });
   if (window.XLGrid) {
     const table = wrap.querySelector("table");
