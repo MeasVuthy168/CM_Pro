@@ -393,14 +393,16 @@ body:not(.cm-rb-on) .cp-rn-of { display: none; }
 body.cm-rb-on .cp-dbadge { display: none; }
 
 
-/* ---- Quick chips (owner, 12/2026): phones, on the month chip's line; the
-   line scrolls sideways when they don't fit ---- */
+/* ---- Quick chips (owner, 12/2026): phones ---- */
 .cp-quick { display: none; }
-body:not(.cm-rb-on) .cp-chips { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-body:not(.cm-rb-on) .cp-chips::-webkit-scrollbar { display: none; }
-body:not(.cm-rb-on) .cp-chips > * { flex: none; }
-body:not(.cm-rb-on) .cp-chip-list { overflow: visible; }
-body:not(.cm-rb-on) .cp-quick:not([hidden]) { display: flex; gap: 6px; }
+/* (owner, 12/2026) their own line under the month chip; that line
+   scrolls sideways when the chips don't fit */
+body:not(.cm-rb-on) .cp-chips { flex-wrap: wrap; row-gap: 6px; }
+body:not(.cm-rb-on) .cp-quick:not([hidden]) {
+  display: flex; gap: 6px; order: 3; flex: 0 0 100%; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+body:not(.cm-rb-on) .cp-quick::-webkit-scrollbar { display: none; }
 .cp-qchip {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
   border: 1px solid var(--cr-border); border-radius: 999px; background: rgba(26,46,87,.06); color: var(--cr-text);
