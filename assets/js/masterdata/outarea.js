@@ -78,7 +78,10 @@ async function oaLoadInfo() {
             headers: { Authorization: `Bearer ${API.getToken()}` }
         });
         const data = await res.json();
-        document.getElementById("oaPhUpdated").textContent = data.ok ? oaFormatDateTime(data.lastUploadAt) : "-";
+        const v = data.ok ? oaFormatDateTime(data.lastUploadAt) : "-";
+        document.getElementById("oaPhUpdated").textContent = v;
+        const st = document.getElementById("oaStUpdated");   // computers: on the status bar
+        if (st) st.textContent = v;
     } catch (e) {
         document.getElementById("oaPhUpdated").textContent = "-";
     }
@@ -393,7 +396,8 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
         const st = $("oaStatus");
         const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
         document.documentElement.style.setProperty("--oa-bottom", `${Math.round(navH + stH)}px`);
-        if (!wrap || wrap.hidden || document.body.classList.contains("cm-rb-on")) { if (wrap) wrap.style.maxHeight = ""; return; }
+        // computers too (owner 16/12/2026, like Spot Check): the page does not scroll
+        if (!wrap || wrap.hidden) { if (wrap) wrap.style.maxHeight = ""; return; }
         const top = wrap.getBoundingClientRect().top + window.scrollY;
         wrap.style.maxHeight = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;
     }

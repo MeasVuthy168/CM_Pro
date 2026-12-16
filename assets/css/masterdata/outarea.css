@@ -359,3 +359,25 @@ body.oa-full #topbar-container, body.oa-full #bottomnav-container, body.oa-full 
 body.oa-full{ padding-top:0 !important; padding-bottom:0 !important; }
 body.oa-full .page-container{ padding-top:8px; }
 @media print{ .oa-status, .oa-menu-wrap, .oa-fs-exit{ display:none !important; } }
+
+/* Computers, like Daily Arrear / Spot Check / Loan Completed / Reason
+   Arrear (owner 16/12/2026): the ribbon and the table run nearly edge to
+   edge (no 1240px cap, no card, 8px margins); no summary line or count
+   line — To edit / Edited / Branches and the data date are on the status
+   bar (with Ready · the range · the figures · the zoom, xl-grid), its
+   tabs still switch the list. The table fills the screen down to it
+   (outarea.js oaFit); the page never scrolls: one scrollbar. */
+.oa-st-date{ display:none; }
+body.oa-area.cm-rb-on .oa-st-date{ display:inline; }
+body.oa-area.cm-rb-on .page-container{ padding:8px 8px 0; }
+body.oa-area.cm-rb-on #oaRibbon,
+body.oa-area.cm-rb-on .oa-page{ max-width:none; margin-left:0; margin-right:0; }
+body.oa-area.cm-rb-on #oaRibbon{ margin-bottom:8px; }
+body.oa-area.cm-rb-on .oa-page-hero,
+body.oa-area.cm-rb-on #outAreaListSubtitle{ display:none !important; }
+body.oa-area.cm-rb-on #outAreaCard{ background:none; border:0; border-radius:0; padding:0; margin:0; box-shadow:none; }
+@media (hover:hover) and (pointer:fine){
+    body.oa-area.cm-rb-on .oa-status.lg-status-host{ display:flex !important; }
+}
+html:has(body.oa-area.cm-rb-on), body.oa-area.cm-rb-on{ scrollbar-width:none; }
+html:has(body.oa-area.cm-rb-on)::-webkit-scrollbar, body.oa-area.cm-rb-on::-webkit-scrollbar{ display:none; width:0; height:0; }
