@@ -177,11 +177,6 @@ function mdRenderToolbar(shown) {
     countEl.hidden = !sheetCount;
     countEl.textContent = sheetCount;
     document.getElementById("mdFilterBtn").classList.toggle("on", sheetCount > 0);
-    const cs = mdColSort(mdState.sort);
-    const csCol = cs && MD_TABLE_COLS.find(c => c.key === cs.key);
-    document.getElementById("mdSortLabel").textContent = csCol
-        ? `${t(csCol.label)} ${cs.dir > 0 ? "▲" : "▼"}`
-        : t((MD_SORTS[mdState.sort] || MD_SORTS.name_asc).key);
 
     document.getElementById("mdChips").innerHTML = filters.map(f => `
         <button type="button" class="md-chip" data-field="${f.field}">
@@ -396,13 +391,6 @@ function mdApplyFilterSheet() {
     mdRenderList();
 }
 
-function mdOpenSortSheet() {
-    document.getElementById("mdSortList").innerHTML = Object.entries(MD_SORTS).map(([value, s]) => `
-        <button type="button" class="md-sort-opt${value === mdState.sort ? " on" : ""}" data-sort-value="${value}">
-            <span>${t(s.key)}</span><span class="md-sort-check" aria-hidden="true">${value === mdState.sort ? "✓" : ""}</span>
-        </button>`).join("");
-    mdOpenSheet("mdSortSheet");
-}
 
 function mdClearAll() {
     const sort = mdState.sort;
@@ -718,7 +706,6 @@ document.getElementById("mdChips").addEventListener("click", (e) => {
 document.getElementById("mdClearFilterBtn").addEventListener("click", mdClearAll);
 
 document.getElementById("mdFilterBtn").addEventListener("click", mdOpenFilterSheet);
-document.getElementById("mdSortBtn").addEventListener("click", mdOpenSortSheet);
 document.getElementById("mdFilterStatus").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-value]");
     if (b) mdSetSegStatus(b.dataset.value);
@@ -728,15 +715,7 @@ document.getElementById("mdFilterReset").addEventListener("click", () => {
     mdSetSegStatus("");
     ["mdFilterPosition", "mdFilterTeam", "mdFilterBranch"].forEach(id => { document.getElementById(id).value = ""; });
 });
-document.getElementById("mdSortList").addEventListener("click", (e) => {
-    const opt = e.target.closest("[data-sort-value]");
-    if (!opt) return;
-    mdState.sort = opt.dataset.sortValue;
-    mdSaveState();
-    mdCloseSheet("mdSortSheet");
-    mdRenderList();
-});
-["mdFilterSheet", "mdSortSheet"].forEach(id => {
+["mdFilterSheet"].forEach(id => {
     document.getElementById(id).addEventListener("click", (e) => {
         if (e.target.id === id || e.target.closest("[data-close]")) mdCloseSheet(id);
     });
@@ -744,7 +723,7 @@ document.getElementById("mdSortList").addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     mdCloseMenu();
-    ["mdFilterSheet", "mdSortSheet"].forEach(id => { if (!document.getElementById(id).hidden) mdCloseSheet(id); });
+    ["mdFilterSheet"].forEach(id => { if (!document.getElementById(id).hidden) mdCloseSheet(id); });
 });
 
 // ⋮ menu
@@ -993,7 +972,6 @@ const MD_XL = {
     btnMdAdd: '<rect x="2.5" y="3.5" width="12" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11.5h12M7 3.5v13" stroke="currentColor" opacity=".45"/><circle cx="14.5" cy="14.5" r="4" fill="#1E7B45"/><path d="M14.5 12.3v4.4M12.3 14.5h4.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
     mdRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
     mdFilterBtn: '<path d="M2.5 3.5h15l-5.8 7v5.2l-3.4 1.8v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/>',
-    mdSortBtn: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M12 3v13M9.5 13.5L12 16l2.5-2.5" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     mdRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
     mdRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
     mdRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
@@ -1016,7 +994,7 @@ if (window.CMRibbon) {
         tabs: [
             { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [document.getElementById("mdExportExcel"), document.getElementById("mdExportPdf")] }] },
             { id: "data", key: "ribbon.data", groups: [
-                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdFilterBtn"), document.getElementById("mdSortBtn"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
+                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdFilterBtn"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
             ] },
             { id: "admin", key: "ribbon.admin", show: () => mdIsAdmin, groups: [{ key: "masterdata.officer.gEdit", els: () => [document.getElementById("btnMdAdd")] }] },
             { id: "view", key: "ribbon.view", groups: [
@@ -1027,7 +1005,7 @@ if (window.CMRibbon) {
         search: () => document.querySelector(".md-search-wrap"),
         tips: {
             mdExportExcel: "masterdata.officer.exportExcel", mdExportPdf: "masterdata.officer.exportPdf",
-            mdRbFind: "ribbon.find", mdFilterBtn: "masterdata.officer.filter", mdSortBtn: "masterdata.officer.sortBy",
+            mdRbFind: "ribbon.find", mdFilterBtn: "masterdata.officer.filter",
             mdRbClearFilters: "ribbon.clearFilters", mdRbClearSort: "ribbon.clearSort", btnMdAdd: "masterdata.officer.addBtn",
             mdRbHeadings: "grid.headings", mdRbResetWidths: "grid.resetWidths", mdRbFreeze: "grid.freezeShort", mdRbUnfreeze: "grid.unfreezeShort",
         },
