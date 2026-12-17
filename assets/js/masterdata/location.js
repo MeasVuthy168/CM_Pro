@@ -109,11 +109,27 @@ function mdNormalize(text) {
     return String(text == null ? "" : text).toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function mdFilteredLocations() {
+// Computers: a column header / the right-click menu sorts by any column,
+// either way ("col:<key>:<1|-1>"); the sort sheet's choices stay as they are.
+function mdColSort(sort) {
+    const m = /^col:(\w+):(-?1)$/.exec(sort || "");
+    if (!m) return null;
+    const key = m[1], dir = Number(m[2]);
+    const fn = key === "family"
+        ? (a, b) => dir * (mdFamily(a) - mdFamily(b)) || mdByPlace(a, b)
+        : (a, b) => dir * mdCmp(key)(a, b) || mdByPlace(a, b);
+    return { key, dir, fn };
+}
+function mdSortFn() {
+    const c = mdColSort(mdState.sort);
+    return c ? c.fn : (MD_SORTS[mdState.sort] || MD_SORTS.district_asc).fn;
+}
+
+function mdFilteredLocations(skipPlace) {
     const words = mdNormalize(mdState.q).split(" ").filter(Boolean);
-    return mdLocations.filter(l => {
-        if (mdState.district && l.district !== mdState.district) return false;
-        if (mdState.commune && l.commune !== mdState.commune) return false;
+    const rows = mdLocations.filter(l => {
+        if (!skipPlace && mdState.district && l.district !== mdState.district) return false;
+        if (!skipPlace && mdState.commune && l.commune !== mdState.commune) return false;
         if (mdState.branch && l.branch !== mdState.branch) return false;
         if (mdState.officer && l.officer !== mdState.officer) return false;
         if (words.length) {
@@ -122,7 +138,8 @@ function mdFilteredLocations() {
             if (!words.every(w => hay.includes(w))) return false;
         }
         return true;
-    }).sort((MD_SORTS[mdState.sort] || MD_SORTS.district_asc).fn);
+    });
+    return skipPlace ? rows : rows.sort(mdSortFn());
 }
 
 function mdActiveFilters() {
@@ -140,7 +157,11 @@ function mdRenderToolbar(rows) {
     countEl.hidden = !filters.length;
     countEl.textContent = filters.length;
     document.getElementById("mdFilterBtn").classList.toggle("on", filters.length > 0);
-    document.getElementById("mdSortLabel").textContent = t((MD_SORTS[mdState.sort] || MD_SORTS.district_asc).key);
+    const cs = mdColSort(mdState.sort);
+    const csCol = cs && MD_TABLE_COLS.find(c => c.key === cs.key);
+    document.getElementById("mdSortLabel").textContent = csCol
+        ? `${t(csCol.label)} ${cs.dir > 0 ? "▲" : "▼"}`
+        : t((MD_SORTS[mdState.sort] || MD_SORTS.district_asc).key);
 
     document.getElementById("mdChips").innerHTML = filters.map(f => `
         <button type="button" class="md-chip" data-field="${f.field}">
@@ -152,6 +173,39 @@ function mdRenderToolbar(rows) {
         `${mdEscapeHtml(t("masterdata.location.resultCount", { shown: mdFmt(rows.length), total: mdFmt(mdLocations.length) }))} · ` +
         `<span class="md-result-family">${mdEscapeHtml(t("masterdata.location.familyCount", { n: mdFmt(families) }))}</span>`;
     document.getElementById("mdClearFilterBtn").hidden = !(filters.length || mdState.q);
+    mdRenderQuick();
+    mdRenderStatus(rows);
+}
+
+// Phones (owner 17/12/2026): one chip per district under the search,
+// with its villages counted under the search / branch / officer filters.
+function mdRenderQuick() {
+    const box = document.getElementById("mdQuick");
+    if (!box) return;
+    const counts = new Map();
+    for (const l of mdFilteredLocations(true)) {
+        const d = l.district || "";
+        if (d) counts.set(d, (counts.get(d) || 0) + 1);
+    }
+    const all = [...counts.values()].reduce((a, b) => a + b, 0);
+    const chip = (value, label, n) => `<button type="button" class="md-q-chip${mdState.district === value ? " on" : ""}" data-q-district="${mdEscapeHtml(value)}" aria-pressed="${mdState.district === value}">${mdEscapeHtml(label)} <b>${mdFmt(n)}</b></button>`;
+    box.hidden = counts.size < 2 && !mdState.district;
+    box.innerHTML = chip("", t("masterdata.location.quickAll"), all) +
+        [...counts.keys()].sort((a, b) => a.localeCompare(b)).map(d => chip(d, d, counts.get(d))).join("");
+    const on = box.querySelector(".md-q-chip.on");
+    if (on && on.scrollIntoView && box.scrollWidth > box.clientWidth) {
+        const r = on.offsetLeft - box.offsetLeft;
+        if (r < box.scrollLeft || r + on.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = Math.max(0, r - 8);
+    }
+}
+
+// Computers: the status bar — the figures of what is shown.
+function mdRenderStatus(rows) {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set("mdStTotal", mdFmt(rows.length));
+    set("mdStDistricts", mdFmt(new Set(rows.map(l => l.district).filter(Boolean)).size));
+    set("mdStCommunes", mdFmt(new Set(rows.map(l => `${l.district}|${l.commune}`).filter(k => k !== "|")).size));
+    set("mdStFamily", mdFmt(rows.reduce((sum, l) => sum + mdFamily(l), 0)));
 }
 
 // ========================================
@@ -163,6 +217,9 @@ function mdRenderList(keepPage) {
     const rows = mdFilteredLocations();
     mdRenderToolbar(rows);
 
+    const pc = mdIsPc();
+    document.getElementById("mdGridWrap").hidden = !pc || !rows.length;
+    list.hidden = pc && rows.length > 0;
     if (!rows.length) {
         list.innerHTML = `
             <div class="md-empty">
@@ -173,7 +230,10 @@ function mdRenderList(keepPage) {
         return;
     }
 
-    if (mdViewMode === "list") {
+    if (mdIsPc()) {
+        list.innerHTML = "";
+        mdRenderGrid(rows);
+    } else if (mdViewMode === "list") {
         mdRenderTable(list, rows);
     } else {
         mdRenderCards(list, rows);
@@ -418,13 +478,13 @@ function mdExportHeaders() {
         t("masterdata.location.colFamily"), t("masterdata.location.colBranch"), t("masterdata.location.colOfficer")];
 }
 
-function mdExportRows() {
-    return mdFilteredLocations().map((l, i) => [i + 1, l.village || "", l.commune || "", l.district || "", mdFamily(l), l.branch || "", l.officer || ""]);
+function mdExportRows(list) {
+    return (Array.isArray(list) ? list : mdFilteredLocations()).map((l, i) => [i + 1, l.village || "", l.commune || "", l.district || "", mdFamily(l), l.branch || "", l.officer || ""]);
 }
 
-async function mdExportExcel() {
+async function mdExportExcel(list) {
     mdCloseMenu();
-    const rows = mdExportRows();
+    const rows = mdExportRows(list);
     if (!rows.length) return notify(t("masterdata.location.nothingToExport"), "warning");
     try {
         if (typeof showAppLoading === "function") showAppLoading(t("masterdata.location.exporting"));
@@ -760,8 +820,224 @@ document.getElementById("mdList").addEventListener("click", (e) => {
         mdOpenDialog(location);
     } else if (e.target.closest(".md-delete-btn")) {
         mdOpenDeleteDialog(location);
+    } else if (!mdIsPc() && !e.target.closest("button, a")) {
+        mdOpenDetail(location);
     }
 });
+
+// ========================================
+// PHONES — a tap on a location opens its details (owner 17/12/2026),
+// with Edit / Delete for admins (the cards are smaller without them).
+// ========================================
+let mdDetailId = null;
+function mdOpenDetail(location) {
+    mdDetailId = location.id;
+    document.getElementById("mdDetailTitle").textContent = location.village || "-";
+    const row = (k, v, cls) => `<div class="md-drow"><span class="md-dk">${mdEscapeHtml(t(k))}</span><span class="md-dv${cls ? " " + cls : ""}">${mdEscapeHtml(v || "-")}</span></div>`;
+    document.getElementById("mdDetailBody").innerHTML =
+        row("masterdata.location.colVillage", location.village) +
+        row("masterdata.location.colCommune", location.commune) +
+        row("masterdata.location.colDistrict", location.district) +
+        row("masterdata.location.colFamily", mdFmt(mdFamily(location)), "md-dnum") +
+        row("masterdata.location.colBranch", location.branch) +
+        row("masterdata.location.colOfficer", location.officer);
+    document.getElementById("mdDetailBtns").hidden = !mdIsAdmin;
+    mdOpenSheet("mdDetailSheet");
+}
+function mdDetailLocation() { return mdLocations.find(l => l.id === mdDetailId); }
+document.getElementById("mdDetailSheet").addEventListener("click", (e) => {
+    if (e.target.id === "mdDetailSheet" || e.target.closest("[data-close]")) mdCloseSheet("mdDetailSheet");
+});
+document.getElementById("mdDetailEdit").addEventListener("click", () => {
+    const l = mdDetailLocation();
+    mdCloseSheet("mdDetailSheet");
+    if (l) mdOpenDialog(l);
+});
+document.getElementById("mdDetailDelete").addEventListener("click", () => {
+    const l = mdDetailLocation();
+    mdCloseSheet("mdDetailSheet");
+    if (l) mdOpenDeleteDialog(l);
+});
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.getElementById("mdDetailSheet").hidden) mdCloseSheet("mdDetailSheet");
+});
+document.getElementById("mdQuick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-q-district]");
+    if (!b) return;
+    const d = b.dataset.qDistrict;
+    if (mdState.district === d) return;
+    mdState.district = d;
+    mdState.commune = "";
+    mdSaveState();
+    mdRenderList();
+});
+
+// ========================================
+// COMPUTERS — like the other pages (owner 17/12/2026): the ribbon
+// (shared/ribbon.js), the table like Excel (shared/xl-grid.js) filling
+// the screen down to the status bar (the figures of what is shown).
+// ========================================
+function mdIsPc() { return document.body.classList.contains("cm-rb-on"); }
+
+const MD_GRID_COLS = [["_no", "number", "masterdata.location.colNo"]].concat(
+    MD_TABLE_COLS.map(c => [c.key, c.num ? "number" : "text", c.label]));
+let mdGrid = null;
+let mdGridRows = [];
+
+function mdGridText(l, key) {
+    if (key === "family") return mdFamily(l);
+    return l[key] || "";
+}
+
+function mdRenderGrid(rows) {
+    mdGridRows = rows;
+    const cs = mdColSort(mdState.sort);
+    document.getElementById("mdGridHead").innerHTML = `<tr>${MD_GRID_COLS.map(([key, type, label]) => {
+        if (key === "_no") return `<th class="cp-no">${mdEscapeHtml(t(label))}</th>`;
+        const on = cs && cs.key === key ? (cs.dir > 0 ? " md-sort-asc" : " md-sort-desc") : "";
+        return `<th data-sort-key="${key}" class="${(type === "number" ? "md-num" : "") + (key === "village" ? " md-name-col" : "") + on}">${mdEscapeHtml(t(label))}</th>`;
+    }).join("")}</tr>`;
+    document.getElementById("mdGridBody").innerHTML = rows.map((l, i) =>
+        `<tr data-i="${i}">${MD_GRID_COLS.map(([key, type]) => {
+            if (key === "_no") return `<td class="cp-no lg-rh">${i + 1}</td>`;
+            const v = mdGridText(l, key);
+            return `<td class="${type === "number" ? "md-num" : ""}${key === "village" ? " md-name-col" : ""}">${type === "number" ? mdFmt(v) : mdHighlight(v) || "-"}</td>`;
+        }).join("")}</tr>`).join("");
+    if (mdGrid) mdGrid.reset();
+    requestAnimationFrame(mdFitGrid);
+}
+
+function mdGridSort(key, dir) {
+    mdState.sort = `col:${key}:${dir > 0 ? 1 : -1}`;
+    mdSaveState();
+    mdRenderList();
+}
+document.getElementById("mdGridHead").addEventListener("click", (e) => {
+    const th = e.target.closest("th[data-sort-key]");
+    if (!th || e.offsetX > th.clientWidth - 8) return;   // the right edge = resize
+    const key = th.dataset.sortKey;
+    const cs = mdColSort(mdState.sort);
+    mdGridSort(key, cs && cs.key === key ? -cs.dir : (key === "family" ? -1 : 1));
+});
+
+if (window.XLGrid) {
+    mdGrid = XLGrid.create({
+        statusEl: document.getElementById("mdStatus"),
+        table: document.getElementById("mdGrid"),
+        body: document.getElementById("mdGridBody"),
+        head: document.getElementById("mdGridHead"),
+        colCount: MD_GRID_COLS.length,
+        colLabel: c => t(MD_GRID_COLS[c][2]),
+        colKey: c => (MD_GRID_COLS[c][0] === "_no" ? "" : MD_GRID_COLS[c][0]),
+        colHidden: () => false,
+        canHide: () => false,
+        text: (i, c) => { const key = MD_GRID_COLS[c][0]; const l = mdGridRows[i]; return !l ? "" : key === "_no" ? i + 1 : mdGridText(l, key); },
+        sort: mdGridSort,
+        hide: () => {},
+        hiddenCount: () => 0,
+        showAll: () => {},
+        wrap: document.getElementById("mdGridWrap"),
+        onLayout: mdPaintViewBtns,
+        exportRows: idx => mdExportExcel(idx.map(i => mdGridRows[i]).filter(Boolean)),
+        canDelete: false,
+        open: mdIsAdmin ? (i => { const l = mdGridRows[i]; if (l) mdOpenDialog(l); }) : undefined,
+        items: n => (mdIsAdmin && n === 1 ? [
+            { id: "mdEdit", label: t("masterdata.location.editBtn"), ico: "✎" },
+            { id: "mdDelete", label: t("masterdata.location.deleteBtn"), ico: "🗑" },
+        ] : []),
+        onItem: (id, rows) => {
+            const l = mdGridRows[rows[0]];
+            if (!l) return;
+            if (id === "mdEdit") mdOpenDialog(l);
+            if (id === "mdDelete") mdOpenDeleteDialog(l);
+        },
+        store: { headings: "md_grid_headings", widths: "md_grid_widths", freeze: "md_grid_freeze" },
+        freeze0: { cols: 2, rows: 0 },
+        bg: "var(--md-card-bg, #fff)", line: "var(--md-border, #e5e7eb)",
+        t, toast: notify,
+    });
+}
+
+function mdPaintViewBtns(st) {
+    const h = document.getElementById("mdRbHeadings"), u = document.getElementById("mdRbUnfreeze");
+    if (h) h.setAttribute("aria-pressed", String(!!(st ? st.headings : mdGrid && mdGrid.headings)));
+    if (u) u.hidden = !(st ? st.frozen : mdGrid && mdGrid.frozen);
+}
+if (mdGrid) {
+    mdPaintViewBtns();
+    document.getElementById("mdRbHeadings").addEventListener("click", () => mdGrid.setHeadings(!mdGrid.headings));
+    document.getElementById("mdRbResetWidths").addEventListener("click", () => mdGrid.resetWidths());
+    document.getElementById("mdRbFreeze").addEventListener("click", () => mdGrid.freezeHere());
+    document.getElementById("mdRbUnfreeze").addEventListener("click", () => mdGrid.unfreeze());
+}
+document.getElementById("mdRbFind").addEventListener("click", () => { mdSearchInput.focus(); mdSearchInput.select(); });
+document.getElementById("mdRbClearFilters").addEventListener("click", mdClearAll);
+document.getElementById("mdRbClearSort").addEventListener("click", () => { mdState.sort = MD_STATE_DEFAULT.sort; mdSaveState(); mdRenderList(); });
+
+// The status bar sits on the bottom nav; the table fills the screen down to it.
+function mdFitGrid() {
+    const nav = document.querySelector(".bottom-nav");
+    const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+    const st = document.getElementById("mdStatus");
+    const stH = mdIsPc() && st ? Math.round(st.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);
+    const wrap = document.getElementById("mdGridWrap");
+    if (!mdIsPc() || wrap.hidden) return;
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - 10)}px`;
+}
+window.addEventListener("resize", mdFitGrid);
+new MutationObserver(mdFitGrid).observe(document.getElementById("bottomnav-container"), { childList: true });
+if (window.ResizeObserver) new ResizeObserver(mdFitGrid).observe(document.querySelector(".md-toolbar"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(mdFitGrid);
+
+const MD_XL = {
+    mdExportExcel: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    mdExportPdf: '<path d="M4.5 2.5h7l4 4v11h-11z" fill="var(--rb-xl-bg)" stroke="currentColor" stroke-linejoin="round"/><path d="M11.5 2.5v4h4" fill="none" stroke="currentColor" stroke-linejoin="round"/><rect x="2" y="10" width="12" height="6" rx="1" fill="#D93025"/><text x="8" y="14.7" text-anchor="middle" font-size="4.6" font-weight="700" font-family="Arial,sans-serif" fill="#fff">PDF</text>',
+    btnMdAdd: '<rect x="2.5" y="3.5" width="12" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11.5h12M7 3.5v13" stroke="currentColor" opacity=".45"/><circle cx="14.5" cy="14.5" r="4" fill="#1E7B45"/><path d="M14.5 12.3v4.4M12.3 14.5h4.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    mdRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
+    mdFilterBtn: '<path d="M2.5 3.5h15l-5.8 7v5.2l-3.4 1.8v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/>',
+    mdSortBtn: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M12 3v13M9.5 13.5L12 16l2.5-2.5" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    mdRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    mdRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    mdRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    mdRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+    mdRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+if (window.CMRibbon) {
+    // the ribbon's copies: an icon (the menu's own picture stays on phones)
+    Object.entries(MD_XL).forEach(([id, svg]) => {
+        const b = document.getElementById(id);
+        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    CMRibbon.create({
+        id: "mdRibbon",
+        host: document.querySelector(".page-container"),
+        storageKey: "md_loc_ribbon",
+        qatKey: "md_loc_ribbon_qat",
+        qatDefaults: ["mdExportExcel", "mdRbFind"],
+        qatVersion: "1",
+        tabs: [
+            { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [document.getElementById("mdExportExcel"), document.getElementById("mdExportPdf")] }] },
+            { id: "data", key: "ribbon.data", groups: [
+                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdFilterBtn"), document.getElementById("mdSortBtn"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
+            ] },
+            { id: "admin", key: "ribbon.admin", show: () => mdIsAdmin, groups: [{ key: "masterdata.location.gEdit", els: () => [document.getElementById("btnMdAdd")] }] },
+            { id: "view", key: "ribbon.view", groups: [
+                { key: "ribbon.gShow", els: () => (mdGrid ? [document.getElementById("mdRbHeadings")] : []) },
+                { key: "grid.gGrid", els: () => (mdGrid ? [document.getElementById("mdRbResetWidths"), document.getElementById("mdRbFreeze"), document.getElementById("mdRbUnfreeze")] : []) },
+            ] },
+        ],
+        search: () => document.querySelector(".md-search-wrap"),
+        tips: {
+            mdExportExcel: "masterdata.location.exportExcel", mdExportPdf: "masterdata.location.exportPdf",
+            mdRbFind: "ribbon.find", mdFilterBtn: "masterdata.location.filter", mdSortBtn: "masterdata.location.sortBy",
+            mdRbClearFilters: "ribbon.clearFilters", mdRbClearSort: "ribbon.clearSort", btnMdAdd: "masterdata.location.addBtn",
+            mdRbHeadings: "grid.headings", mdRbResetWidths: "grid.resetWidths", mdRbFreeze: "grid.freezeShort", mdRbUnfreeze: "grid.unfreezeShort",
+        },
+        onPlace: () => { mdCloseMenu(); if (mdLocations.length) mdRenderList(true); requestAnimationFrame(mdFitGrid); },
+    });
+}
 
 // ========================================
 // COMPONENT LOADER (topbar + bottomnav)

@@ -389,6 +389,10 @@ CMI18n.register({
   // LIST LOCATION (pages/masterdata/location.html)
   // ==================================================================
   "masterdata.location.title": { km: "បញ្ជីទីតាំង", en: "List Location" },
+  "masterdata.location.colNo": { km: "ល.រ", en: "No" },
+  "masterdata.location.quickAll": { km: "ទាំងអស់", en: "All" },
+  "masterdata.location.detailClose": { km: "បិទ", en: "Close" },
+  "masterdata.location.gEdit": { km: "កែសម្រួល", en: "Edit" },
   "masterdata.location.searchPlaceholder": { km: "ស្វែងរកភូមិ ឃុំ ស្រុក មន្ត្រី...", en: "Search village, commune, district, officer..." },
   "masterdata.location.clearSearch": { km: "សម្អាតការស្វែងរក", en: "Clear search" },
   "masterdata.location.clearFilter": { km: "សម្អាតតម្រង", en: "Clear Filter" },
