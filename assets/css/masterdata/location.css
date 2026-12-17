@@ -639,25 +639,6 @@ body > .md-menu-wrap{ display:none; } /* until the topbar takes it */
 .md-dsheet .md-sheet-buttons .ui-ico{ vertical-align:-3px; }
 
 @media (max-width:768px){
-    body:not(.cm-rb-on) .md-list{ gap:6px; }
-    body:not(.cm-rb-on) .md-row-card{ padding:9px 10px; border-radius:12px; cursor:pointer; }
-    body:not(.cm-rb-on) .md-row-card:active{ transform:scale(.99); }
-    body:not(.cm-rb-on) .md-row-top{ gap:9px; align-items:center; }
-    body:not(.cm-rb-on) .md-loc-ico{ width:30px; height:30px; border-radius:9px; }
-    body:not(.cm-rb-on) .md-loc-ico svg{ width:17px; height:17px; }
-    body:not(.cm-rb-on) .md-row-name{ font-size:14.5px; }
-    body:not(.cm-rb-on) .md-crumb{ font-size:12px; margin-top:0; }
-    body:not(.cm-rb-on) .md-family-badge{ min-width:46px; padding:3px 6px; border-radius:9px; align-self:center; }
-    body:not(.cm-rb-on) .md-family-badge b{ font-size:14px; }
-    body:not(.cm-rb-on) .md-family-badge span{ font-size:9.5px; }
-    body:not(.cm-rb-on) .md-row-card .md-row-meta{ margin-top:6px; padding-top:6px; margin-left:39px; }
-    body:not(.cm-rb-on) .md-row-card .md-meta{ font-size:12px; }
-    body:not(.cm-rb-on) .md-row-card .md-meta svg{ width:13px; height:13px; }
-    body:not(.cm-rb-on) .md-row-card .md-row-actions{ display:none; }   /* in the details sheet */
-    body:not(.cm-rb-on) .md-group{
-        top:var(--topbar-h, 64px); margin:4px -4px 0; padding:7px 10px;
-        box-shadow:0 1px 0 var(--md-border);
-    }
     body:not(.cm-rb-on) .md-table tbody tr{ cursor:pointer; }
 }
 
@@ -680,7 +661,7 @@ body.cm-rb-on .md-chips:empty{ display:none; }
 body.cm-rb-on .md-search-wrap{ margin:0; }
 body.cm-rb-on .rb-search .md-search-input{ height:30px; font-size:13px; border-radius:6px; padding-left:32px; }
 body.cm-rb-on .rb-search .md-search-ico{ left:9px; width:15px; height:15px; }
-body.cm-rb-on .md-tool-btn .md-tool-count{ margin-left:4px; }
+body.cm-rb-on .md-filter-btn .md-tool-count{ margin-left:4px; }
 html:has(body.cm-rb-on .md-grid-wrap), body.cm-rb-on:has(.md-grid-wrap){ scrollbar-width:none; }
 
 .md-grid-wrap{
@@ -727,7 +708,26 @@ body:not(.cm-rb-on) .md-status.lg-status-host{ display:none !important; }
     --rb-text:var(--md-text, #1C2333); --rb-muted:var(--md-text-muted, #6B7280);
 }
 #mdRibbon #btnMdAdd .ui-ico,
-#mdRibbon .md-tool-btn > svg{ display:none; }
-#mdRibbon .md-tool-btn, #mdRibbon .md-add-btn{ height:auto; width:auto; margin:0; box-shadow:none; background:none; color:var(--rb-text); }
+#mdRibbon .md-filter-btn > svg{ display:none; }
+#mdRibbon .md-filter-btn, #mdRibbon .md-add-btn{ height:auto; width:auto; margin:0; box-shadow:none; background:none; color:var(--rb-text); }
 .cm-ribbon .rb-cmds > #mdRbHeadings[aria-pressed="true"]{ background:transparent; border-color:transparent; }
 .cm-ribbon .rb-cmds > #mdRbHeadings[aria-pressed="true"]:hover{ background:rgba(212,175,55,.18); border-color:var(--rb-border); }
+
+/* Search + Filter on one line (owner 17/12/2026), the Filter button like
+   the other pages (Daily Arrear / Loan Completed): navy, gold sliders. */
+.md-search-row{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.md-search-row .md-search-wrap{ flex:1 1 auto; min-width:0; margin-bottom:0; }
+body:not(.cm-rb-on) .md-search-row .md-search-input{ height:40px; border-radius:12px; }
+.md-filter-btn{
+    flex:0 0 auto; height:40px; padding:0 12px;
+    display:inline-flex; align-items:center; gap:6px;
+    border:none; border-radius:12px;
+    background:#0E1B3C; color:#fff;
+    font-family:'KRASAR', sans-serif; font-size:13.5px; font-weight:700; cursor:pointer;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-filter-btn{ background:#2A3F6E; }
+.md-filter-btn svg{ color:#FFD700; }
+.md-filter-btn:active{ transform:scale(.97); }
+.md-filter-btn .md-tool-count{ background:#FFD700; color:#0E1B3C; }
+body.cm-rb-on .md-search-row{ display:none; }
+#mdRibbon .md-filter-btn{ border:1px solid transparent; font:inherit; }

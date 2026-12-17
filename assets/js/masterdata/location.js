@@ -26,7 +26,6 @@ const mdIsAdmin = String(mdLoggedInUser.role || "").toLowerCase() === "admin";
 
 let mdLocations = [];     // full list from the server, unfiltered
 let mdEditingId = null;   // location id currently being edited, or null for "add"
-let mdViewMode = localStorage.getItem("md_location_view") === "list" ? "list" : "card";
 
 function mdEscapeHtml(text) {
     const div = document.createElement("div");
@@ -66,9 +65,10 @@ function mdSaveState() {
     try { sessionStorage.setItem(MD_STATE_KEY, JSON.stringify(mdState)); } catch (e) {}
 }
 
-// Cards render a page at a time — a whole province's villages at once
-// is slow to lay out on a phone.
-const MD_PAGE = 100;
+// Phones: the table renders a page at a time — a whole province's
+// villages at once is slow to lay out on a phone (no card view since
+// owner 17/12/2026: the table only).
+const MD_PAGE = 300;
 let mdShown = MD_PAGE;
 
 const mdFamily = l => parseInt(l.family, 10) || 0;
@@ -157,11 +157,6 @@ function mdRenderToolbar(rows) {
     countEl.hidden = !filters.length;
     countEl.textContent = filters.length;
     document.getElementById("mdFilterBtn").classList.toggle("on", filters.length > 0);
-    const cs = mdColSort(mdState.sort);
-    const csCol = cs && MD_TABLE_COLS.find(c => c.key === cs.key);
-    document.getElementById("mdSortLabel").textContent = csCol
-        ? `${t(csCol.label)} ${cs.dir > 0 ? "▲" : "▼"}`
-        : t((MD_SORTS[mdState.sort] || MD_SORTS.district_asc).key);
 
     document.getElementById("mdChips").innerHTML = filters.map(f => `
         <button type="button" class="md-chip" data-field="${f.field}">
@@ -233,10 +228,8 @@ function mdRenderList(keepPage) {
     if (mdIsPc()) {
         list.innerHTML = "";
         mdRenderGrid(rows);
-    } else if (mdViewMode === "list") {
-        mdRenderTable(list, rows);
     } else {
-        mdRenderCards(list, rows);
+        mdRenderTable(list, rows);
     }
 }
 
@@ -257,63 +250,6 @@ function mdActionButtons(cls) {
         </div>`;
 }
 
-const MD_PIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
-const MD_ICO_BRANCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg>`;
-const MD_ICO_OFFICER = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`;
-
-function mdCard(l) {
-    return `
-        <div class="md-row-card" data-id="${mdEscapeHtml(l.id)}">
-            <div class="md-row-top">
-                <div class="md-loc-ico">${MD_PIN}</div>
-                <div class="md-row-main">
-                    <div class="md-row-name">${mdHighlight(l.village) || "-"}</div>
-                    <div class="md-crumb">${t("masterdata.location.colCommune")} <b>${mdHighlight(l.commune) || "-"}</b> · ${t("masterdata.location.colDistrict")} <b>${mdHighlight(l.district) || "-"}</b></div>
-                </div>
-                <div class="md-family-badge"><b>${mdFmt(mdFamily(l))}</b><span>${t("masterdata.location.colFamily")}</span></div>
-            </div>
-            <div class="md-row-meta md-row-meta-actions">
-                <div class="md-meta-list">
-                    <span class="md-meta">${MD_ICO_BRANCH}<span class="md-meta-k">${t("masterdata.location.colBranch")}</span><span class="md-meta-v">${mdHighlight(l.branch) || "-"}</span></span>
-                    <span class="md-meta">${MD_ICO_OFFICER}<span class="md-meta-k">CO</span><span class="md-meta-v">${mdHighlight(l.officer) || "-"}</span></span>
-                </div>
-                ${mdActionButtons("md-row-actions")}
-            </div>
-        </div>`;
-}
-
-// Card view: a header above each district / commune with its village
-// and family count (counted over the whole result, not just this page).
-function mdRenderCards(list, rows) {
-    const group = (MD_SORTS[mdState.sort] || {}).group;
-    const totals = {};
-    if (group) {
-        for (const l of rows) {
-            const k = l[group] || "-";
-            totals[k] = totals[k] || { n: 0, fam: 0 };
-            totals[k].n++;
-            totals[k].fam += mdFamily(l);
-        }
-    }
-    let html = "";
-    let last = null;
-    for (const l of rows.slice(0, mdShown)) {
-        if (group && (l[group] || "-") !== last) {
-            last = l[group] || "-";
-            html += `
-                <div class="md-group">
-                    <span class="md-group-name">${t(group === "district" ? "masterdata.location.colDistrict" : "masterdata.location.colCommune")} ${mdHighlight(last)}</span>
-                    <span class="md-group-meta">${t("masterdata.location.groupMeta", { n: mdFmt(totals[last].n), fam: mdFmt(totals[last].fam) })}</span>
-                </div>`;
-        }
-        html += mdCard(l);
-    }
-    if (rows.length > mdShown) {
-        html += `<button type="button" class="md-more" data-more>${t("masterdata.location.showMore", { n: mdFmt(Math.min(MD_PAGE, rows.length - mdShown)), left: mdFmt(rows.length - mdShown) })}</button>`;
-    }
-    list.innerHTML = html;
-}
-
 const MD_TABLE_COLS = [
     { key: "village", label: "masterdata.location.colVillage", sort: "village" },
     { key: "commune", label: "masterdata.location.colCommune", sort: "commune" },
@@ -329,7 +265,7 @@ function mdRenderTable(list, rows) {
         if (mdState.sort === `${col.sort}_desc`) return " ▼";
         return "";
     };
-    const shown = rows.slice(0, Math.max(mdShown, 300));
+    const shown = rows.slice(0, mdShown);
     list.innerHTML = `
         <div class="md-table-wrap">
         <table class="md-table">
@@ -352,7 +288,7 @@ function mdRenderTable(list, rows) {
         </tbody>
         </table>
         </div>
-        ${rows.length > shown.length ? `<button type="button" class="md-more" data-more>${t("masterdata.location.showMore", { n: mdFmt(Math.min(300, rows.length - shown.length)), left: mdFmt(rows.length - shown.length) })}</button>` : ""}
+        ${rows.length > shown.length ? `<button type="button" class="md-more" data-more>${t("masterdata.location.showMore", { n: mdFmt(Math.min(MD_PAGE, rows.length - shown.length)), left: mdFmt(rows.length - shown.length) })}</button>` : ""}
     `;
 }
 
@@ -428,13 +364,6 @@ function mdApplyFilterSheet() {
     mdRenderList();
 }
 
-function mdOpenSortSheet() {
-    document.getElementById("mdSortList").innerHTML = Object.entries(MD_SORTS).map(([value, s]) => `
-        <button type="button" class="md-sort-opt${value === mdState.sort ? " on" : ""}" data-sort-value="${value}">
-            <span>${t(s.key)}</span><span class="md-sort-check" aria-hidden="true">${value === mdState.sort ? "✓" : ""}</span>
-        </button>`).join("");
-    mdOpenSheet("mdSortSheet");
-}
 
 function mdClearAll() {
     mdState = { ...MD_STATE_DEFAULT, sort: mdState.sort };
@@ -728,7 +657,6 @@ document.getElementById("mdChips").addEventListener("click", (e) => {
 document.getElementById("mdClearFilterBtn").addEventListener("click", mdClearAll);
 
 document.getElementById("mdFilterBtn").addEventListener("click", mdOpenFilterSheet);
-document.getElementById("mdSortBtn").addEventListener("click", mdOpenSortSheet);
 document.getElementById("mdFilterDistrict").addEventListener("change", () => mdFillCommunes(document.getElementById("mdFilterCommune").value));
 document.getElementById("mdFilterBranch").addEventListener("change", () => mdFillOfficers(document.getElementById("mdFilterOfficer").value));
 document.getElementById("mdFilterApply").addEventListener("click", mdApplyFilterSheet);
@@ -738,15 +666,7 @@ document.getElementById("mdFilterReset").addEventListener("click", () => {
     mdFillCommunes("");
     mdFillOfficers("");
 });
-document.getElementById("mdSortList").addEventListener("click", (e) => {
-    const opt = e.target.closest("[data-sort-value]");
-    if (!opt) return;
-    mdState.sort = opt.dataset.sortValue;
-    mdSaveState();
-    mdCloseSheet("mdSortSheet");
-    mdRenderList();
-});
-["mdFilterSheet", "mdSortSheet"].forEach(id => {
+["mdFilterSheet"].forEach(id => {
     document.getElementById(id).addEventListener("click", (e) => {
         if (e.target.id === id || e.target.closest("[data-close]")) mdCloseSheet(id);
     });
@@ -754,7 +674,7 @@ document.getElementById("mdSortList").addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     mdCloseMenu();
-    ["mdFilterSheet", "mdSortSheet"].forEach(id => { if (!document.getElementById(id).hidden) mdCloseSheet(id); });
+    ["mdFilterSheet"].forEach(id => { if (!document.getElementById(id).hidden) mdCloseSheet(id); });
 });
 
 // ⋮ menu
@@ -770,20 +690,6 @@ document.addEventListener("click", (e) => {
 });
 document.getElementById("mdExportExcel").addEventListener("click", mdExportExcel);
 document.getElementById("mdExportPdf").addEventListener("click", mdExportPdf);
-
-function mdApplyViewModeButtons() {
-    document.getElementById("mdViewCardBtn").classList.toggle("active", mdViewMode === "card");
-    document.getElementById("mdViewListBtn").classList.toggle("active", mdViewMode === "list");
-}
-function mdSetViewMode(mode) {
-    mdViewMode = mode;
-    localStorage.setItem("md_location_view", mode);
-    mdApplyViewModeButtons();
-    mdRenderList();
-}
-document.getElementById("mdViewCardBtn").addEventListener("click", () => mdSetViewMode("card"));
-document.getElementById("mdViewListBtn").addEventListener("click", () => mdSetViewMode("list"));
-mdApplyViewModeButtons();
 
 document.getElementById("btnMdAdd").addEventListener("click", () => mdOpenDialog(null));
 document.getElementById("btnMdSave").addEventListener("click", mdSaveLocation);
@@ -805,7 +711,7 @@ document.getElementById("mdDeleteDialog").addEventListener("click", (e) => {
 document.getElementById("mdList").addEventListener("click", (e) => {
     if (e.target.closest("[data-clear-all]")) return mdClearAll();
     if (e.target.closest("[data-more]")) {
-        mdShown += mdViewMode === "list" ? 300 : MD_PAGE;
+        mdShown += MD_PAGE;
         return mdRenderList(true);
     }
     const th = e.target.closest(".md-th-sort");
@@ -997,7 +903,6 @@ const MD_XL = {
     btnMdAdd: '<rect x="2.5" y="3.5" width="12" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11.5h12M7 3.5v13" stroke="currentColor" opacity=".45"/><circle cx="14.5" cy="14.5" r="4" fill="#1E7B45"/><path d="M14.5 12.3v4.4M12.3 14.5h4.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
     mdRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
     mdFilterBtn: '<path d="M2.5 3.5h15l-5.8 7v5.2l-3.4 1.8v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/>',
-    mdSortBtn: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M12 3v13M9.5 13.5L12 16l2.5-2.5" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     mdRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
     mdRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
     mdRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
@@ -1020,7 +925,7 @@ if (window.CMRibbon) {
         tabs: [
             { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [document.getElementById("mdExportExcel"), document.getElementById("mdExportPdf")] }] },
             { id: "data", key: "ribbon.data", groups: [
-                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdFilterBtn"), document.getElementById("mdSortBtn"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
+                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdFilterBtn"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
             ] },
             { id: "admin", key: "ribbon.admin", show: () => mdIsAdmin, groups: [{ key: "masterdata.location.gEdit", els: () => [document.getElementById("btnMdAdd")] }] },
             { id: "view", key: "ribbon.view", groups: [
@@ -1031,7 +936,7 @@ if (window.CMRibbon) {
         search: () => document.querySelector(".md-search-wrap"),
         tips: {
             mdExportExcel: "masterdata.location.exportExcel", mdExportPdf: "masterdata.location.exportPdf",
-            mdRbFind: "ribbon.find", mdFilterBtn: "masterdata.location.filter", mdSortBtn: "masterdata.location.sortBy",
+            mdRbFind: "ribbon.find", mdFilterBtn: "masterdata.location.filter",
             mdRbClearFilters: "ribbon.clearFilters", mdRbClearSort: "ribbon.clearSort", btnMdAdd: "masterdata.location.addBtn",
             mdRbHeadings: "grid.headings", mdRbResetWidths: "grid.resetWidths", mdRbFreeze: "grid.freezeShort", mdRbUnfreeze: "grid.unfreezeShort",
         },

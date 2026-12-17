@@ -83,34 +83,22 @@ No Internet Connection
 </div>
 
 <div class="md-toolbar">
+<!-- Search + Filter on one line, like the other pages (owner 17/12/2026) -->
+<div class="md-search-row">
 <div class="md-search-wrap">
 <svg class="md-search-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
 <input type="search" id="mdSearchInput" class="md-search-input" autocomplete="off" enterkeyhint="search" data-i18n-placeholder="masterdata.location.searchPlaceholder" placeholder="Search village, commune, district, officer...">
 <button type="button" id="mdSearchClear" class="md-search-clear" data-i18n-aria-label="masterdata.location.clearSearch" aria-label="Clear search" hidden>&times;</button>
 </div>
+<button type="button" class="md-filter-btn" id="mdFilterBtn" aria-haspopup="dialog" aria-controls="mdFilterSheet">
+<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+<span class="md-filter-lbl" data-i18n="masterdata.location.filter">Filter</span>
+<span class="md-tool-count" id="mdFilterCount" hidden>0</span>
+</button>
+</div>
 
 <!-- Phones: one tap per district (owner 17/12/2026) -->
 <div class="md-quick" id="mdQuick" role="group"></div>
-
-<div class="md-tool-row">
-<button type="button" class="md-tool-btn" id="mdFilterBtn">
-<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
-<span data-i18n="masterdata.location.filter">Filter</span>
-<span class="md-tool-count" id="mdFilterCount" hidden>0</span>
-</button>
-<button type="button" class="md-tool-btn" id="mdSortBtn">
-<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
-<span id="mdSortLabel">District (A-Z)</span>
-</button>
-<div class="md-view-toggle" id="mdViewToggle">
-<button type="button" class="md-view-btn" id="mdViewCardBtn" data-view="card" data-i18n-aria-label="masterdata.location.viewCard" aria-label="Card view">
-<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
-</button>
-<button type="button" class="md-view-btn" id="mdViewListBtn" data-view="list" data-i18n-aria-label="masterdata.location.viewList" aria-label="List view">
-<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-</button>
-</div>
-</div>
 
 <div class="md-chips" id="mdChips"></div>
 <div class="md-result-row">
@@ -208,17 +196,6 @@ No Internet Connection
 </div>
 </div>
 
-<!-- Sort sheet -->
-<div id="mdSortSheet" class="md-sheet-dim" hidden>
-<div class="md-sheet" role="dialog" aria-modal="true" aria-labelledby="mdSortTitle">
-<div class="md-sheet-grab"></div>
-<div class="md-sheet-head">
-<div class="md-sheet-title" id="mdSortTitle" data-i18n="masterdata.location.sortBy">Sort by</div>
-<button type="button" class="md-sheet-close" data-close aria-label="Close">&times;</button>
-</div>
-<div class="md-sort-list" id="mdSortList"></div>
-</div>
-</div>
 
 <!-- Add/Edit dialog -->
 <div id="mdLocationDialog" class="md-dialog">

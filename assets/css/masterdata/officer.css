@@ -550,3 +550,159 @@ body > .md-menu-wrap{ display:none; } /* until the topbar takes it */
     background:#C0392B;
     color:#fff;
 }
+
+/* =====================================================
+   Owner 17/12/2026 — phones: district chips under the search, smaller
+   cards, the district header stuck under the topbar, a tap = details.
+   Computers: the ribbon, the table like Excel, the status bar.
+   ===================================================== */
+.md-quick{
+    display:flex; gap:6px; overflow-x:auto; margin:-2px 0 10px; padding-bottom:2px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+}
+.md-quick::-webkit-scrollbar{ display:none; }
+.md-quick[hidden]{ display:none; }
+.md-q-chip{
+    flex:none; height:30px; padding:0 11px; border-radius:15px;
+    border:1px solid var(--md-border); background:var(--md-card-bg); color:var(--md-text);
+    font-family:'KRASAR', sans-serif; font-size:12.5px; white-space:nowrap; cursor:pointer;
+}
+.md-q-chip b{ font-weight:700; color:var(--md-text-muted); margin-left:2px; font-variant-numeric:tabular-nums; }
+.md-q-chip.on{ background:#0E1B3C; border-color:#0E1B3C; color:#fff; }
+.md-q-chip.on b{ color:#FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-q-chip.on{ background:#D4AF37; border-color:#D4AF37; color:#0E1B3C; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-q-chip.on b{ color:#0E1B3C; }
+
+/* details sheet */
+.md-dbody{ margin-top:4px; }
+.md-drow{ display:flex; justify-content:space-between; gap:14px; padding:10px 2px; border-bottom:1px solid var(--md-border); font-size:14px; }
+.md-drow:last-child{ border-bottom:0; }
+.md-dk{ color:var(--md-text-muted); flex:none; }
+.md-dv{ font-weight:700; text-align:right; overflow-wrap:anywhere; }
+.md-dv.md-dnum{ font-variant-numeric:tabular-nums; }
+.md-dsheet .md-sheet-buttons{ margin-top:14px; }
+.md-dsheet .md-sheet-buttons[hidden]{ display:none; }
+.md-dsheet .md-ddel{ color:#C62828; }
+.md-dsheet .md-sheet-buttons .ui-ico{ vertical-align:-3px; }
+
+@media (max-width:768px){
+    body:not(.cm-rb-on) .md-table tbody tr{ cursor:pointer; }
+}
+
+/* ---- Computers ---- */
+.md-grid-wrap[hidden], #mdRbHold[hidden]{ display:none !important; }
+.md-status{ display:none; }
+body.cm-rb-on .md-quick,
+body.cm-rb-on .md-summary-row,
+body.cm-rb-on .md-view-toggle,
+body.cm-rb-on .md-result-row,
+body.cm-rb-on .md-add-row,
+body.cm-rb-on .md-list[hidden],
+body.cm-rb-on #mdMenuWrap{ display:none !important; }
+body.cm-rb-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
+body.cm-rb-on #mdRibbon{ margin-bottom:8px; }
+body.cm-rb-on .md-toolbar{ padding:0; }
+body.cm-rb-on .md-tool-row:empty{ display:none; }
+body.cm-rb-on .md-chips{ margin:0 0 6px; }
+body.cm-rb-on .md-chips:empty{ display:none; }
+body.cm-rb-on .md-search-wrap{ margin:0; }
+body.cm-rb-on .rb-search .md-search-input{ height:30px; font-size:13px; border-radius:6px; padding-left:32px; }
+body.cm-rb-on .rb-search .md-search-ico{ left:9px; width:15px; height:15px; }
+body.cm-rb-on .md-filter-btn .md-tool-count{ margin-left:4px; }
+html:has(body.cm-rb-on .md-grid-wrap), body.cm-rb-on:has(.md-grid-wrap){ scrollbar-width:none; }
+
+.md-grid-wrap{
+    overflow:auto; border:1px solid var(--md-border); border-radius:4px;
+    background:var(--md-card-bg);
+}
+.md-grid{ border-collapse:separate; border-spacing:0; min-width:100%; font-family:'KRASAR', sans-serif; font-size:13px; color:var(--md-text); }
+.md-grid th, .md-grid td{
+    padding:5px 10px; white-space:nowrap; text-align:left;
+    border-right:1px solid var(--md-border); border-bottom:1px solid var(--md-border);
+    background:var(--md-card-bg);
+}
+.md-grid thead th{
+    position:sticky; top:0; z-index:3; cursor:pointer; user-select:none;
+    background:#F1F4F9; font-weight:700; font-size:12.5px; color:var(--md-navy-dark, #1A2E57);
+}
+.md-grid thead th.md-sort-asc::after{ content:" ▲"; font-size:9px; }
+.md-grid thead th.md-sort-desc::after{ content:" ▼"; font-size:9px; }
+.md-grid .md-num{ text-align:right; font-variant-numeric:tabular-nums; }
+.md-grid td.md-num{ font-weight:700; }
+.md-grid .md-name-col{ font-weight:700; min-width:160px; }
+.md-grid .cp-no{ text-align:center; color:var(--md-text-muted); width:44px; min-width:44px; }
+.md-grid tbody tr:hover td{ background-color:rgba(26,46,87,.035); }
+.md-grid mark{ background:#FFF3B0; color:inherit; border-radius:2px; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-grid thead th{ background:#1A2540; color:#FFD76A; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-grid mark{ background:rgba(250,204,21,.3); }
+
+body.cm-rb-on .md-status{
+    display:flex; position:fixed; left:0; right:0; bottom:var(--md-nav-h, 0px); z-index:46;
+    align-items:center; gap:0; box-sizing:border-box;
+    padding:0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    background:#F3F3F3; border-top:1px solid #D6D6D6; color:#3B3B3B;
+    font-family:'KRASAR', sans-serif; font-size:12px; white-space:nowrap; overflow:hidden;
+}
+.md-st-item{ padding:0 10px; font-variant-numeric:tabular-nums; }
+.md-st-item + .md-st-item{ border-left:1px solid #D6D6D6; }
+.md-st-item b{ font-weight:700; color:#0E1B3C; }
+:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .md-status{ background:#131C2E; border-top-color:#223055; color:#CBD5E1; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-st-item b{ color:#FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-st-item + .md-st-item{ border-left-color:#223055; }
+body:not(.cm-rb-on) .md-status.lg-status-host{ display:none !important; }
+#mdRibbon{
+    --rb-bg:var(--md-card-bg, #fff); --rb-page:var(--md-page-bg, #F5F7FA); --rb-border:var(--md-border, #E2E6ED);
+    --rb-text:var(--md-text, #1C2333); --rb-muted:var(--md-text-muted, #6B7280);
+}
+#mdRibbon #btnMdAdd .ui-ico,
+#mdRibbon .md-filter-btn > svg{ display:none; }
+#mdRibbon .md-filter-btn, #mdRibbon .md-add-btn{ height:auto; width:auto; margin:0; box-shadow:none; background:none; color:var(--rb-text); }
+.cm-ribbon .rb-cmds > #mdRbHeadings[aria-pressed="true"]{ background:transparent; border-color:transparent; }
+.cm-ribbon .rb-cmds > #mdRbHeadings[aria-pressed="true"]:hover{ background:rgba(212,175,55,.18); border-color:var(--rb-border); }
+
+/* officer-specific (owner 17/12/2026) */
+.md-q-chip.md-q-stop:not(.on){ color:#C62828; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-q-chip.md-q-stop:not(.on){ color:#FCA5A5; }
+.md-dphones{ display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.md-dphone{ display:flex; gap:8px; }
+.md-dcall{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:12px;
+    background:#1F9D55; color:#fff; font-weight:700; font-size:15px; text-decoration:none; font-variant-numeric:tabular-nums;
+}
+.md-dcall svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.md-dcopy{
+    flex:none; height:44px; padding:0 16px; border-radius:12px; cursor:pointer;
+    border:1.5px solid var(--md-border); background:var(--md-card-bg); color:var(--md-text);
+    font-family:'KRASAR', sans-serif; font-size:14px; font-weight:700;
+}
+.md-dv .md-pos-badge, .md-dv .md-stop-badge{ font-size:12px; }
+
+/* computers: Stop Disburse rows grey; the status bar's tiles are buttons */
+.md-grid tbody tr.md-stopped td{ background-color:#F1F2F4; color:#8A8F98; }
+.md-grid tbody tr.md-stopped td .md-pos-badge{ opacity:.6; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-grid tbody tr.md-stopped td{ background-color:#1A2030; color:#7D8696; }
+.md-grid .md-id-col{ font-variant-numeric:tabular-nums; }
+.md-grid .md-pos-badge{ font-size:11.5px; padding:1px 7px; }
+.md-grid .md-phone{ margin-right:6px; }
+button.md-st-item{ border:0; background:none; color:inherit; font:inherit; cursor:pointer; height:100%; border-radius:0; }
+button.md-st-item:hover{ background:rgba(212,175,55,.15); }
+.md-st-item.active{ box-shadow:inset 0 -2px 0 #D4AF37; }
+
+/* Search + Filter on one line (owner 17/12/2026), the Filter button like
+   the other pages (Daily Arrear / Loan Completed): navy, gold sliders. */
+.md-search-row{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.md-search-row .md-search-wrap{ flex:1 1 auto; min-width:0; margin-bottom:0; }
+body:not(.cm-rb-on) .md-search-row .md-search-input{ height:40px; border-radius:12px; }
+.md-filter-btn{
+    flex:0 0 auto; height:40px; padding:0 12px;
+    display:inline-flex; align-items:center; gap:6px;
+    border:none; border-radius:12px;
+    background:#0E1B3C; color:#fff;
+    font-family:'KRASAR', sans-serif; font-size:13.5px; font-weight:700; cursor:pointer;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-filter-btn{ background:#2A3F6E; }
+.md-filter-btn svg{ color:#FFD700; }
+.md-filter-btn:active{ transform:scale(.97); }
+.md-filter-btn .md-tool-count{ background:#FFD700; color:#0E1B3C; }
+body.cm-rb-on .md-search-row{ display:none; }
+#mdRibbon .md-filter-btn{ border:1px solid transparent; font:inherit; }
