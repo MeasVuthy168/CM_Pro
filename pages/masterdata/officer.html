@@ -103,6 +103,20 @@ No Internet Connection
 <span class="md-result-count" id="mdResultCount"></span>
 <button type="button" id="mdClearFilterBtn" class="md-link-btn" hidden data-i18n="masterdata.officer.clearAll">Clear all</button>
 </div>
+<!-- Several rows picked (tap the row numbers / long-press; computers: the mouse), admins:
+     edit them one after another, like Spot Check (owner 18/12/2026) -->
+<div class="md-bulkbar" id="mdBulkBar" hidden>
+<div class="md-bulk-top">
+<span class="md-bulk-n" id="mdBulkCount">-</span>
+<span class="md-bulk-tools">
+<button type="button" class="md-bulk-tool" data-bulk="all" id="mdBulkAll"></button>
+<button type="button" class="md-bulk-tool" data-bulk="cancel" data-i18n="masterdata.officer.cancel">Cancel</button>
+</span>
+</div>
+<div class="md-bulk-acts">
+<button type="button" class="md-bulk-btn md-bulk-main" data-bulk="edit"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span><span data-i18n="masterdata.officer.editBtn">Edit</span></button>
+</div>
+</div>
 </div>
 
 <div class="md-add-row" id="mdAddRow" style="display:none">
@@ -208,6 +222,7 @@ No Internet Connection
 <div id="mdOfficerDialog" class="md-dialog">
 <div class="md-dialog-box">
 <div class="md-dialog-title" id="mdDialogTitle" data-i18n="masterdata.officer.modalAddTitle">Add Officer</div>
+<div class="md-form-nav" id="mdFormNav" hidden><button type="button" class="md-form-nav-btn" data-nav="-1" aria-label="prev">&lsaquo;</button><span class="md-form-nav-n" id="mdFormNavN"></span><button type="button" class="md-form-nav-btn" data-nav="1" aria-label="next">&rsaquo;</button></div>
 
 <label class="md-field-label" data-i18n="masterdata.officer.fieldId">Officer ID</label>
 <input type="text" id="mdFieldId" class="md-field-input">

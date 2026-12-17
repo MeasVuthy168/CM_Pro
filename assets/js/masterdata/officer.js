@@ -515,6 +515,7 @@ function mdOpenDialog(officer) {
     mdSyncTeamField();
 
     document.getElementById("mdOfficerDialog").classList.add("show");
+    mdPaintFormNav(officer);
 }
 
 function mdSyncTeamField() {
@@ -526,6 +527,8 @@ function mdSyncTeamField() {
 function mdCloseDialog() {
     document.getElementById("mdOfficerDialog").classList.remove("show");
     mdEditingId = null;
+    mdQueue = null;
+    document.getElementById("mdFormNav").hidden = true;
 }
 
 async function mdSaveOfficer() {
@@ -547,13 +550,88 @@ async function mdSaveOfficer() {
             return;
         }
         notify(t("masterdata.officer.saveSuccess"), "success");
-        mdCloseDialog();
+        // editing the picked officers one after another: on to the next
+        const q = mdQueue, qi = q ? q.indexOf(officerId) : -1;
+        if (q && qi >= 0 && qi < q.length - 1) {
+            const saved = { officerId, name, nameKh, position, phone, team, branch };
+            const i = mdOfficers.findIndex(o => o.officerId === officerId);
+            if (i >= 0) mdOfficers[i] = { ...mdOfficers[i], ...saved };
+            mdQueueOpen(qi + 1);
+        } else {
+            mdCloseDialog();
+        }
         mdLoadOfficers();
     } catch (e) {
         console.error(e);
         notify(t("masterdata.officer.networkError"), "error");
     }
 }
+
+// ========================================
+// SEVERAL ROWS PICKED (owner 18/12/2026, like Spot Check): the rows cream
+// with a gold ✓ number; a bar to edit them one after another (‹ 1/3 ›).
+// ========================================
+let mdQueue = null, mdQueueI = 0, mdFormSnap = null;
+const mdFormState = () => ["mdFieldName", "mdFieldNameKh", "mdFieldPosition", "mdFieldPhone", "mdFieldTeam", "mdFieldBranch"]
+    .map(id => document.getElementById(id).value).join("\u0001");
+function mdPaintBulk(n) {
+    const bar = document.getElementById("mdBulkBar");
+    const on = mdIsAdmin && n > 0;
+    const was = !bar.hidden;
+    bar.hidden = !on;
+    if (on) {
+        document.getElementById("mdBulkCount").textContent = t("masterdata.officer.bulkPicked", { n });
+        const total = mdGridRows.length, all = n >= total;
+        const allBtn = document.getElementById("mdBulkAll");
+        allBtn.textContent = all ? t("masterdata.officer.bulkNone") : t("masterdata.officer.bulkAll", { n: total });
+        allBtn.classList.toggle("on", all);
+    }
+    if (on !== was) requestAnimationFrame(mdFitGrid);
+}
+function mdEditPicked(rows) {
+    const ids = rows.map(i => mdGridRows[i]).filter(Boolean).map(o => o.officerId);
+    if (!ids.length) return;
+    if (mdGrid) mdGrid.reset();
+    mdQueue = ids;
+    mdQueueOpen(0);
+}
+function mdQueueOpen(i) {
+    if (!mdQueue || i < 0 || i >= mdQueue.length) return;
+    const o = mdOfficers.find(x => x.officerId === mdQueue[i]);
+    if (!o) return;
+    mdQueueI = i;
+    const q = mdQueue;
+    mdOpenDialog(o);
+    mdQueue = q;
+    mdPaintFormNav(o);
+}
+function mdPaintFormNav(officer) {
+    const nav = document.getElementById("mdFormNav");
+    if (mdQueue && (!officer || mdQueue[mdQueueI] !== officer.officerId)) mdQueue = null;
+    nav.hidden = !mdQueue || mdQueue.length < 2;
+    mdFormSnap = mdFormState();
+    if (nav.hidden) return;
+    document.getElementById("mdFormNavN").textContent = `${mdQueueI + 1} / ${mdQueue.length}`;
+    nav.querySelector('[data-nav="-1"]').disabled = mdQueueI === 0;
+    nav.querySelector('[data-nav="1"]').disabled = mdQueueI >= mdQueue.length - 1;
+}
+document.getElementById("mdFormNav").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nav]");
+    if (!b || b.disabled) return;
+    if (mdFormSnap !== null && mdFormState() !== mdFormSnap && !window.confirm(t("masterdata.officer.unsaved"))) return;
+    mdQueueOpen(mdQueueI + Number(b.dataset.nav));
+});
+document.getElementById("mdBulkBar").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bulk]");
+    if (!b || !mdGrid) return;
+    if (b.dataset.bulk === "cancel") return mdGrid.reset();
+    if (b.dataset.bulk === "all") {
+        if (mdGrid.rows().length >= mdGridRows.length) mdGrid.reset();
+        else mdGrid.pickRows(mdGridRows.map((_, i) => i));
+        return;
+    }
+    if (b.dataset.bulk === "edit") mdEditPicked(mdGrid.rows());
+});
 
 // ========================================
 // DELETE DIALOG
@@ -841,12 +919,16 @@ if (window.XLGrid) {
         exportRows: idx => mdExportExcel(idx.map(i => mdGridRows[i]).filter(Boolean)),
         canDelete: false,
         tap: i => { const r = mdGridRows[i]; if (r) mdOpenDetail(r); },   // phones: the details sheet
+        onChange: mdPaintBulk,
         open: mdIsAdmin ? (i => { const l = mdGridRows[i]; if (l) mdOpenDialog(l); }) : undefined,
-        items: n => (mdIsAdmin && n === 1 ? [
+        items: n => (!mdIsAdmin || !n ? [] : n === 1 ? [
             { id: "mdEdit", label: t("masterdata.officer.editBtn"), ico: "✎" },
             { id: "mdDelete", label: t("masterdata.officer.deleteBtn"), ico: "🗑" },
-        ] : []),
+        ] : [
+            { id: "mdEditMany", label: t("masterdata.officer.bulkEdit", { n }), ico: "✎" },
+        ]),
         onItem: (id, rows) => {
+            if (id === "mdEditMany") return mdEditPicked(rows);
             const l = mdGridRows[rows[0]];
             if (!l) return;
             if (id === "mdEdit") mdOpenDialog(l);
@@ -898,10 +980,14 @@ function mdFitGrid() {
     const st = document.getElementById("mdStatus");
     const stH = st && !st.hidden ? Math.round(st.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);
+    document.documentElement.style.setProperty("--md-st-h", `${stH}px`);
+    // phones: the floating bar of the picked rows must not hide the last rows
+    const bb = document.getElementById("mdBulkBar");
+    const bbH = bb && !bb.hidden && !document.body.classList.contains("cm-rb-on") ? Math.round(bb.getBoundingClientRect().height) + 10 : 0;
     const wrap = document.getElementById("mdGridWrap");
     if (wrap.hidden) return;
     const top = wrap.getBoundingClientRect().top + window.scrollY;
-    wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - 10)}px`;
+    wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - bbH - 10)}px`;
 }
 window.addEventListener("resize", mdFitGrid);
 new MutationObserver(mdFitGrid).observe(document.getElementById("bottomnav-container"), { childList: true });

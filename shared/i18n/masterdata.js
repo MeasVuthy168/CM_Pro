@@ -361,6 +361,11 @@ CMI18n.register({
 
   "masterdata.officer.addBtn": { km: "បន្ថែមបុគ្គលិក", en: "Add Staff" },
   "masterdata.officer.editBtn": { km: "កែប្រែ", en: "Edit" },
+  "masterdata.officer.bulkPicked": { km: "បានជ្រើស {n} នាក់", en: "{n} picked" },
+  "masterdata.officer.bulkAll": { km: "ជ្រើសទាំងអស់ ({n})", en: "Select all ({n})" },
+  "masterdata.officer.bulkNone": { km: "ឈប់ជ្រើសទាំងអស់", en: "Unselect all" },
+  "masterdata.officer.bulkEdit": { km: "កែប្រែ ({n})", en: "Edit ({n})" },
+  "masterdata.officer.unsaved": { km: "ការកែប្រែមិនទាន់រក្សាទុកទេ — បោះបង់ការកែប្រែ ហើយទៅមន្ត្រីផ្សេង?", en: "Changes aren't saved — discard them and move on?" },
   "masterdata.officer.deleteBtn": { km: "លុប", en: "Delete" },
 
   "masterdata.officer.modalAddTitle": { km: "បន្ថែមបុគ្គលិក", en: "Add Staff" },
