@@ -47,6 +47,9 @@
   const usd2 = v => "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dmy = k => (/^\d{4}-\d{2}-\d{2}$/.test(k || "") ? `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)}` : (k || "—"));
   const monthLabel = m => (/^\d{4}-\d{2}$/.test(m || "") ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : m);
+  const dayLabel = d => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : d);
+  // the period shown: the months picked whole, then the single days
+  const periodList = () => (last ? (last.pickedMonths || []).map(monthLabel).concat((last.pickedDays || []).map(dayLabel)) : []);
 
   const statusText = r => t(r.status === "Written off" ? "completion.lc.writtenOff" : "completion.lc.paidOff");
   // Renew (owner, 08/12/2026): the same CIF has a new LD disbursed within
@@ -127,7 +130,7 @@
     if (!isAdmin) return;
     el.delCount.textContent = n ? ` (${n.toLocaleString()})` : "";
     el.delPicked.disabled = !n;
-    el.delMonth.disabled = !(last && last.rows.length);
+    el.delMonth.disabled = !(last && last.rows.length && (last.pickedMonths || []).length);
   }
 
   async function del(body, question) {
@@ -157,7 +160,8 @@
   // class filters or the search show. Asked twice.
   async function deleteMonths() {
     if (!last || !last.rows.length) return;
-    const months = last.pickedMonths || [last.month];
+    const months = last.pickedMonths || [];
+    if (!months.length) return;   // only single days picked: no whole month
     if (!window.confirm(t("completion.lc.confirmDelMonth", { month: months.map(monthLabel).join(", ") }))) return;
     for (const m of months) await del({ month: m }, t("completion.lc.confirmDelMonthAgain", { month: monthLabel(m) }));
     load();
@@ -180,6 +184,8 @@
     const qs = new URLSearchParams();
     [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls], ["product", el.product], ["renew", el.renewSel]]
       .forEach(([name, sel]) => picks(sel).forEach(v => qs.append(name, v)));
+    // the days picked of months not picked whole (the Month picker's tree)
+    if (MS && MS.kids) MS.kids(el.month).forEach(v => qs.append("day", v));
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
     el.wrap.classList.add("is-loading");
@@ -203,6 +209,15 @@
 
   function render(d) {
     fillSelect(el.month, d.months.map(m => ({ value: m, label: monthLabel(m) })), d.pickedMonths || (d.month ? [d.month] : []), "");
+    // Month -> its completion days, like Excel's date filter (owner 17/12/2026)
+    if (MS && MS.setTree && d.monthDays) {
+      const tree = {};
+      d.months.forEach(m => {
+        tree[m] = Object.entries(d.monthDays[m] || {}).sort(([a], [b]) => a.localeCompare(b))
+          .map(([day, n]) => ({ v: day, label: day.slice(8, 10), title: dayLabel(day), n }));
+      });
+      MS.setTree(el.month, tree, d.pickedDays || []);
+    }
     fillSelect(el.branch, d.branches.map(b => ({ value: b, label: b })), picks(el.branch), t("completion.lc.all"));
     fillSelect(el.co, d.cos.map(c => ({ value: c.id, label: c.name && c.name !== c.id ? `${c.name} (${c.id})` : c.id })), picks(el.co), t("completion.lc.all"));
     fillSelect(el.resp, (d.resps || []).map(n => ({ value: n, label: n })), picks(el.resp), t("completion.lc.all"));
@@ -278,7 +293,7 @@
       ws.columns = [6, 22, 12, 26, 26, 22, 10, 22, 14, 30, 16, 14, 7, 13, 13, 12, 12, 12, 13, 10, 22, 12, 14].map(width => ({ width }));
       ws.mergeCells(1, 1, 1, headers.length);
       const title = ws.getCell(1, 1);
-      title.value = t("completion.lc.exportTitle", { month: (last.pickedMonths || [last.month]).map(monthLabel).join(", "), n: rows.length.toLocaleString() });
+      title.value = t("completion.lc.exportTitle", { month: periodList().join(", "), n: rows.length.toLocaleString() });
       title.font = { bold: true, size: 13 };
       const thin = { style: "thin", color: { argb: "FFBFBFBF" } };
       const border = { top: thin, left: thin, bottom: thin, right: thin };
@@ -307,7 +322,7 @@
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-      a.download = `LoanCompleted_${(last.pickedMonths || [last.month]).map(m => String(m || "").replace("-", "")).join("_")}.xlsx`;
+      a.download = `LoanCompleted_${(last.pickedMonths || []).concat(last.pickedDays || []).map(m => String(m || "").replace(/-/g, "")).join("_")}.xlsx`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -363,7 +378,7 @@
     return shown.filter((r, i) => keep.has(i));
   }
   function pdfInfo(rows) {
-    const months = (last.pickedMonths || [last.month]).map(monthLabel).join(", ");
+    const months = periodList().join(", ");
     const picked = CHIP_FILTERS.map(([k, label]) => { const v = picks(el[k]).map(x => optText(el[k], x)); return v.length ? `${t(label)}: ${v.join(", ")}` : ""; }).filter(Boolean);
     if (el.search.value.trim()) picked.push(`${t("completion.lc.pdfSearch")}: ${el.search.value.trim()}`);
     const size = rows.reduce((s, r) => s + (r.loanSize || 0), 0);
@@ -389,12 +404,12 @@
     el.menu.classList.remove("show");
     const rows = pdfRows();
     if (!rows.length) { toast(t("completion.lc.empty"), "warning"); return; }
-    const months = (last.pickedMonths || [last.month]);
+    const months = (last.pickedMonths || []);
     if (typeof showAppLoading === "function") showAppLoading(t(print ? "completion.lc.makingPrint" : "completion.lc.makingPdf"), { progress: true, key: "completion:pdf" });
     try {
       await ArrExport.pdf({
-        filename: `LoanCompleted_${months.map(m => String(m || "").replace("-", "")).join("_")}.pdf`,
-        title: t("completion.lc.pdfTitle", { month: months.map(monthLabel).join(", ") }),
+        filename: `LoanCompleted_${months.concat(last.pickedDays || []).map(m => String(m || "").replace(/-/g, "")).join("_")}.pdf`,
+        title: t("completion.lc.pdfTitle", { month: periodList().join(", ") }),
         info: pdfInfo(rows),
         footer: pdfFooter(),
         cols: pdfCols(),
@@ -460,7 +475,9 @@
   }
   function paintChips() {
     let html = "";
-    const month = chipText(el.month);
+    // the month chip: the months picked whole, then the single days
+    const mvals = picks(el.month).map(v => optText(el.month, v)).concat(MS && MS.kids ? MS.kids(el.month).map(dayLabel) : []);
+    const month = mvals.length ? (mvals.length > 1 ? `${mvals[0]} +${mvals.length - 1}` : mvals[0]) : "";
     if (month) html += `<button type="button" class="cp-fchip is-month" data-open="1"><span class="cp-fchip-k">${esc(t("completion.lc.month"))}:</span> <span class="cp-fchip-v">${esc(month)}</span></button>`;
     let n = 0;
     CHIP_FILTERS.forEach(([k, label]) => {

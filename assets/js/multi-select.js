@@ -31,13 +31,21 @@
         sync(el);
     }
 
+    // Tree mode (setTree): the days picked of months not picked whole.
+    const kidsOf = el => [...(el._msKids || [])];
+    const kidLabel = (el, v) => {
+        for (const list of Object.values(el._msTree || {})) { const k = list.find(x => x.v === v); if (k) return k.title || k.label; }
+        return v;
+    };
+
     function label(el) {
-        const picked = [...el.options].filter(o => o.selected && !isAll(o));
+        const picked = [...el.options].filter(o => o.selected && !isAll(o)).map(o => o.textContent)
+            .concat(kidsOf(el).map(v => kidLabel(el, v)));
         if (!picked.length) {
             const all = [...el.options].find(isAll);
             return { text: all ? all.textContent : tr("ms.all"), more: "", n: 0 };
         }
-        return { text: picked[0].textContent, more: picked.length > 1 ? `+${picked.length - 1}` : "", n: picked.length };
+        return { text: picked[0], more: picked.length > 1 ? `+${picked.length - 1}` : "", n: picked.length };
     }
 
     function sync(el) {
@@ -47,13 +55,17 @@
         btn.querySelector(".ms-text").textContent = text;
         btn.querySelector(".ms-more").textContent = more;
         btn.classList.toggle("ms-on", n > 0);
-        btn.title = values(el).join(", ");
+        btn.title = values(el).concat(kidsOf(el)).join(", ");
     }
 
     // ---------- the sheet (one, shared) ----------
     let sheet = null;
     let current = null;     // the <select> being edited
     let picked = null;      // Set of values ticked in the sheet
+    let kids = new Set();   // tree mode: the days ticked (their month not whole)
+    let openRows = new Set(); // tree mode: the months shown expanded
+    const treeOf = () => (current && current._msTree) || null;
+    const kidsIn = m => ((treeOf() || {})[m] || []);
 
     function buildSheet() {
         sheet = document.createElement("div");
@@ -77,8 +89,32 @@
         document.body.appendChild(sheet);
         sheet.addEventListener("click", e => {
             if (e.target === sheet || e.target.closest("[data-ms-close]")) return close();
+            const exp = e.target.closest("[data-exp]");
+            if (exp) {
+                const m = exp.dataset.exp;
+                if (openRows.has(m)) openRows.delete(m); else openRows.add(m);
+                return paintList();
+            }
             const row = e.target.closest(".ms-item");
             if (row && row.classList.contains("ms-off")) return;
+            if (row && treeOf() && !current._msSingle) {
+                const all = m => kidsIn(m).map(k => k.v);
+                if (row.dataset.kid) {
+                    // a day: from a whole month, keep its other days
+                    const d = row.dataset.kid, m = row.dataset.p;
+                    if (picked.has(m)) { picked.delete(m); all(m).forEach(v => { if (v !== d) kids.add(v); }); }
+                    else if (kids.has(d)) kids.delete(d);
+                    else kids.add(d);
+                    // every day ticked = the whole month
+                    if (all(m).length && all(m).every(v => kids.has(v))) { all(m).forEach(v => kids.delete(v)); picked.add(m); }
+                } else {
+                    const m = row.dataset.v;
+                    const some = picked.has(m) || all(m).some(v => kids.has(v));
+                    all(m).forEach(v => kids.delete(v));
+                    if (some) picked.delete(m); else picked.add(m);
+                }
+                return paintList();
+            }
             if (row && current._msSingle) {
                 // one pick: tap = choose and close (the "All" row clears)
                 picked = row.dataset.v ? new Set([row.dataset.v]) : new Set();
@@ -93,8 +129,8 @@
                 return;
             }
             const act = e.target.closest("[data-ms]")?.dataset.ms;
-            if (act === "all") { visibleItems().filter(r => !r.classList.contains("ms-off")).forEach(r => picked.add(r.dataset.v)); paintList(); }
-            if (act === "none") { picked.clear(); paintList(); }
+            if (act === "all") { visibleItems().filter(r => !r.classList.contains("ms-off") && !r.dataset.kid).forEach(r => { picked.add(r.dataset.v); kidsIn(r.dataset.v).forEach(k => kids.delete(k.v)); }); paintList(); }
+            if (act === "none") { picked.clear(); kids.clear(); paintList(); }
             if (act === "ok") apply();
         });
         sheet.querySelector(".ms-q").addEventListener("input", paintList);
@@ -104,8 +140,9 @@
     const visibleItems = () => [...sheet.querySelectorAll(".ms-item")];
 
     function paintCount() {
-        sheet.querySelector(".ms-count").textContent = picked.size ? tr("ms.selectedN", { n: picked.size }) : tr("ms.noneMeansAll");
-        sheet.querySelector(".ms-ok").textContent = picked.size ? `${tr("ms.ok")} (${picked.size})` : tr("ms.ok");
+        const n = picked.size + kids.size;
+        sheet.querySelector(".ms-count").textContent = n ? tr("ms.selectedN", { n }) : tr("ms.noneMeansAll");
+        sheet.querySelector(".ms-ok").textContent = n ? `${tr("ms.ok")} (${n})` : tr("ms.ok");
     }
 
     function paintList() {
@@ -113,6 +150,25 @@
         const single = !!current._msSingle;
         // a single pick lists "All" too; a hidden (not disabled) <option> is not offered
         const opts = [...current.options].filter(o => !(o.hidden && !o.disabled) && (single || !isAll(o)) && (!q || o.textContent.toLowerCase().includes(q)));
+        const tree = !single && treeOf();
+        if (tree) {
+            const num = n => `<small class="ms-n">${Number(n || 0).toLocaleString()}</small>`;
+            sheet.querySelector(".ms-list").innerHTML = opts.length ? opts.map(o => {
+                const list = kidsIn(o.value);
+                const whole = picked.has(o.value);
+                const part = !whole && list.some(k => kids.has(k.v));
+                const isOpen = openRows.has(o.value);
+                const total = list.reduce((a, k) => a + (k.n || 0), 0);
+                const head = `<div class="ms-trow"><button type="button" class="ms-item${whole ? " on" : ""}${part ? " part" : ""}" role="option" aria-selected="${whole}" data-v="${esc(o.value)}"><span class="ms-box" aria-hidden="true"></span><span class="ms-lab">${esc(o.textContent)}</span>${list.length ? num(total) : ""}</button>` +
+                    (list.length ? `<button type="button" class="ms-exp${isOpen ? " open" : ""}" data-exp="${esc(o.value)}" aria-expanded="${isOpen}" aria-label="${esc(o.textContent)}"></button>` : "") + `</div>`;
+                const body = isOpen ? list.map(k => {
+                    const on = whole || kids.has(k.v);
+                    return `<button type="button" class="ms-item ms-kid${on ? " on" : ""}" role="option" aria-selected="${on}" data-kid="${esc(k.v)}" data-p="${esc(o.value)}"><span class="ms-box" aria-hidden="true"></span><span class="ms-lab">${esc(k.label)}</span>${num(k.n)}</button>`;
+                }).join("") : "";
+                return head + body;
+            }).join("") : `<div class="ms-empty">${esc(tr("ms.noMatch"))}</div>`;
+            return paintCount();
+        }
         sheet.querySelector(".ms-list").innerHTML = opts.length
             ? opts.map(o => {
                 const on = single && isAll(o) ? !picked.size : picked.has(o.value);
@@ -128,6 +184,9 @@
         if (!sheet) buildSheet();
         current = el;
         picked = new Set(values(el));
+        kids = new Set(kidsOf(el));
+        // the months with days picked open expanded
+        openRows = new Set(Object.entries(el._msTree || {}).filter(([, list]) => list.some(k => kids.has(k.v))).map(([m]) => m));
         sheet.querySelector("#msTitle").textContent = el._msLabel ? el._msLabel.textContent.trim() : "";
         const q = sheet.querySelector(".ms-q");
         q.value = "";
@@ -153,10 +212,12 @@
 
     function apply() {
         const el = current;
-        const before = values(el).join("\u0001");
+        const key = () => values(el).concat(kidsOf(el)).join("\u0001");
+        const before = key();
+        if (el._msTree) el._msKids = new Set(kids);
         setValues(el, [...picked]);
         close();
-        if (values(el).join("\u0001") !== before) el.dispatchEvent(new Event("change", { bubbles: true }));
+        if (key() !== before) el.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
     // opts.single: one value only (a tap picks it and closes the sheet).
@@ -191,5 +252,17 @@
         document.querySelectorAll("select.ms-native").forEach(sync);
     });
 
-    window.MultiSelect = { enhance, values, setValues, sync };
+    // Tree mode (owner 17/12/2026, like Excel's date filter): each option
+    // can expand to its children — tree = { optionValue: [{ v, label, title?, n? }] };
+    // picked = the children ticked of options not ticked whole.
+    // Read them with MultiSelect.kids(select).
+    function setTree(el, tree, picked) {
+        el._msTree = tree || {};
+        const known = new Set(Object.values(el._msTree).flat().map(k => k.v));
+        el._msKids = new Set((picked || []).filter(v => known.has(v)));
+        sync(el);
+    }
+    function setKids(el, vals) { el._msKids = new Set(vals || []); sync(el); }
+
+    window.MultiSelect = { enhance, values, setValues, sync, setTree, kids: kidsOf, setKids };
 })();
