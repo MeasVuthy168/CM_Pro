@@ -810,3 +810,9 @@ body:not(.cm-rb-on) .md-st-item{
 }
 body:not(.cm-rb-on) .md-st-item > span{ overflow:hidden; text-overflow:ellipsis; max-width:100%; opacity:.85; }
 body:not(.cm-rb-on) .md-st-item b{ font-size:15px; line-height:1.15; }
+
+/* Owner 17/12/2026: no «Showing X of Y» line (the status bar has the
+   figures); the row stays only for «Clear all» while a filter is on. */
+.md-result-count{ display:none; }
+.md-result-row:has(#mdClearFilterBtn[hidden]){ display:none; }
+.md-result-row{ justify-content:flex-end; }
