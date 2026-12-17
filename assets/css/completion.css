@@ -420,3 +420,7 @@ body:not(.cm-rb-on) .cp-quick::-webkit-scrollbar { display: none; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip:not(.is-on).is-renew b { color: #4ADE80; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip:not(.is-on):is(.is-passed, .is-wo) b { color: #F87171; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .cp-qchip:not(.is-on).is-d7 b { color: #FCD34D; }
+
+/* Phones (owner 17/12/2026): like Out-of-area / List Officer, the gold
+   underline marks the main figure — the loans shown. */
+body:not(.cm-rb-on) .cp-status .cp-st-count { box-shadow: inset 0 -2px 0 #D4AF37; border-radius: 0 0 6px 6px; }
