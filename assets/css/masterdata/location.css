@@ -811,8 +811,59 @@ body:not(.cm-rb-on) .md-st-item{
 body:not(.cm-rb-on) .md-st-item > span{ overflow:hidden; text-overflow:ellipsis; max-width:100%; opacity:.85; }
 body:not(.cm-rb-on) .md-st-item b{ font-size:15px; line-height:1.15; }
 
-/* Owner 17/12/2026: no «Showing X of Y» line (the status bar has the
-   figures); the row stays only for «Clear all» while a filter is on. */
-.md-result-count{ display:none; }
-.md-result-row:has(#mdClearFilterBtn[hidden]){ display:none; }
-.md-result-row{ justify-content:flex-end; }
+/* Owner 17/12/2026: «Clear all» like Loan Completed's: red, underlined,
+   at the end of the filter chips (and in the filter sheet's header). */
+.md-chips-line{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px; }
+.md-chips-line .md-chips{ margin:0; display:contents; }
+.md-chips-line:has(.md-chips:empty):has(#mdClearFilterBtn[hidden]){ display:none; }
+body.cm-rb-on .md-chips-line{ margin:0 0 6px; }
+.md-chip-clear{
+    border:none; background:none; padding:4px 2px; cursor:pointer;
+    color:#c0392b; font-family:'KRASAR', sans-serif; font-size:12.5px;
+    text-decoration:underline; white-space:nowrap;
+}
+.md-chip-clear[hidden]{ display:none; }
+.md-sheet-clear{ margin-left:auto; margin-right:12px; font-size:13px; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-chip-clear{ color:#ff8a7a; }
+
+/* several rows picked (admins): one bar of actions */
+.md-bulkbar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+    margin-top:8px; padding:6px 8px; border-radius:10px;
+    background:#1A2E57; color:#fff;
+}
+.md-bulkbar[hidden]{ display:none !important; }
+body.cm-rb-on .md-bulkbar{ margin:0 0 6px; padding:4px 8px; }
+.md-bulk-n{ font-size:12.5px; font-weight:700; color:#FFD700; margin-right:auto; }
+.md-bulk-btn{
+    height:30px; padding:0 10px; border-radius:8px; cursor:pointer;
+    border:1px solid rgba(255,215,0,.6); background:rgba(255,215,0,.14);
+    color:#fff; font-family:'KRASAR', sans-serif; font-size:12.5px; font-weight:600;
+}
+.md-bulk-del{ border-color:rgba(255,138,122,.7); background:rgba(192,57,43,.35); }
+.md-bulk-x{
+    width:30px; height:30px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(255,255,255,.14); color:#fff; font-size:18px; line-height:1;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-bulkbar{ background:#0E1B3C; border:1px solid #2f4670; }
+.md-bulk-sub{ font-size:13px; color:var(--md-text-muted); margin:-4px 0 12px; }
+
+/* Village: as wide as the name columns elsewhere (was 160px), long names cut */
+.md-grid .md-name-col{ min-width:96px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* phones: No + Village stay put while the table scrolls sideways
+   (computers already freeze them: Freeze Panes, 2 columns) */
+body:not(.cm-rb-on) .md-grid .cp-no{ position:sticky; left:0; z-index:1; }
+body:not(.cm-rb-on) .md-grid .md-name-col{ position:sticky; left:44px; z-index:1; box-shadow:1px 0 0 rgba(26,46,87,.18); }
+body:not(.cm-rb-on) .md-grid thead th.cp-no,
+body:not(.cm-rb-on) .md-grid thead th.md-name-col{ z-index:4; }
+body:not(.cm-rb-on) .md-grid tbody td.cp-no,
+body:not(.cm-rb-on) .md-grid tbody td.md-name-col{ background-color:#fff; }
+body:not(.cm-rb-on) .md-grid tbody tr:nth-child(even) td.cp-no,
+body:not(.cm-rb-on) .md-grid tbody tr:nth-child(even) td.md-name-col{ background-color:#f8f9fb; }
+body:not(.cm-rb-on) .md-grid tbody tr:hover td.cp-no,
+body:not(.cm-rb-on) .md-grid tbody tr:hover td.md-name-col{ background-color:#fdf6e0; }
+:is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody td.cp-no,
+:is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody td.md-name-col{ background-color:var(--md-card-bg, #16233f); }
+:is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody tr:nth-child(even) td.cp-no,
+:is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody tr:nth-child(even) td.md-name-col{ background-color:var(--md-card-bg, #16233f); background-image:linear-gradient(rgba(255,255,255,.03),rgba(255,255,255,.03)); }

@@ -98,10 +98,19 @@ No Internet Connection
 </div>
 
 
+<!-- the picked filters as chips, «Clear all» at their end, like Loan Completed (owner 17/12/2026) -->
+<div class="md-chips-line">
 <div class="md-chips" id="mdChips"></div>
-<div class="md-result-row">
-<span class="md-result-count" id="mdResultCount"></span>
-<button type="button" id="mdClearFilterBtn" class="md-link-btn" hidden data-i18n="masterdata.location.clearAll">Clear all</button>
+<button type="button" id="mdClearFilterBtn" class="md-chip-clear" hidden data-i18n="masterdata.location.clearAll">Clear all</button>
+</div>
+
+<!-- Several rows picked (tap the row numbers / long-press; computers: the mouse), admins -->
+<div class="md-bulkbar" id="mdBulkBar" hidden>
+<span class="md-bulk-n" id="mdBulkCount">-</span>
+<button type="button" class="md-bulk-btn" data-bulk="officer" data-i18n="masterdata.location.bulkOfficer">Change officer</button>
+<button type="button" class="md-bulk-btn" data-bulk="branch" data-i18n="masterdata.location.bulkBranch">Change branch</button>
+<button type="button" class="md-bulk-btn md-bulk-del" data-bulk="delete" data-i18n="masterdata.location.deleteBtn">Delete</button>
+<button type="button" class="md-bulk-x" data-bulk="cancel" data-i18n-aria-label="masterdata.location.cancel" aria-label="Cancel">&times;</button>
 </div>
 </div>
 
@@ -177,6 +186,7 @@ No Internet Connection
 <div class="md-sheet-grab"></div>
 <div class="md-sheet-head">
 <div class="md-sheet-title" id="mdFilterTitle" data-i18n="masterdata.location.filter">Filter</div>
+<button type="button" class="md-chip-clear md-sheet-clear" id="mdFilterClearAll" data-i18n="masterdata.location.clearAll">Clear all</button>
 <button type="button" class="md-sheet-close" data-close aria-label="Close">&times;</button>
 </div>
 <label class="md-sheet-label" for="mdFilterDistrict" data-i18n="masterdata.location.colDistrict">District</label>
@@ -225,7 +235,8 @@ No Internet Connection
 </select>
 
 <label class="md-field-label" data-i18n="masterdata.location.fieldOfficer">Credit Officer</label>
-<input type="text" id="mdFieldOfficer" class="md-field-input">
+<!-- picked from List Staff: the officers of the branch above (owner 17/12/2026) -->
+<select id="mdFieldOfficer" class="md-field-select"></select>
 
 <div class="md-dialog-buttons">
 <button type="button" class="md-btn-save" id="btnMdSave" data-i18n="masterdata.location.save">Save</button>
@@ -234,10 +245,24 @@ No Internet Connection
 </div>
 </div>
 
+<!-- Several locations: one branch / credit officer for all (owner 17/12/2026) -->
+<div id="mdBulkDialog" class="md-dialog">
+<div class="md-dialog-box">
+<div class="md-dialog-title" id="mdBulkTitle">-</div>
+<div class="md-bulk-sub" id="mdBulkSub">-</div>
+<label class="md-field-label" id="mdBulkLabel" for="mdBulkSelect">-</label>
+<select id="mdBulkSelect" class="md-field-select"></select>
+<div class="md-dialog-buttons">
+<button type="button" class="md-btn-save" id="btnMdBulkSave" data-i18n="masterdata.location.save">Save</button>
+<button type="button" class="md-btn-cancel" id="btnMdBulkCancel" data-i18n="masterdata.location.cancel">Cancel</button>
+</div>
+</div>
+</div>
+
 <!-- Delete confirm dialog -->
 <div id="mdDeleteDialog" class="md-dialog">
 <div class="md-dialog-box">
-<div class="md-dialog-title" data-i18n="masterdata.location.deleteConfirmTitle">Delete this location?</div>
+<div class="md-dialog-title" id="mdDeleteTitle" data-i18n="masterdata.location.deleteConfirmTitle">Delete this location?</div>
 <div class="md-dialog-body-text" id="mdDeleteBody"></div>
 <div class="md-dialog-buttons">
 <button type="button" class="md-btn-delete" id="btnMdConfirmDelete" data-i18n="masterdata.location.confirmDelete">Delete</button>

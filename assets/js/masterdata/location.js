@@ -157,10 +157,6 @@ function mdRenderToolbar(rows) {
             <span>${mdEscapeHtml(f.label)}</span><span class="md-chip-x" aria-hidden="true">&times;</span>
         </button>`).join("");
 
-    const families = rows.reduce((sum, l) => sum + mdFamily(l), 0);
-    document.getElementById("mdResultCount").innerHTML =
-        `${mdEscapeHtml(t("masterdata.location.resultCount", { shown: mdFmt(rows.length), total: mdFmt(mdLocations.length) }))} · ` +
-        `<span class="md-result-family">${mdEscapeHtml(t("masterdata.location.familyCount", { n: mdFmt(families) }))}</span>`;
     document.getElementById("mdClearFilterBtn").hidden = !(filters.length || mdState.q);
     mdRenderStatus(rows);
 }
@@ -441,9 +437,43 @@ function mdOpenDialog(location) {
     document.getElementById("mdFieldVillage").value = location ? location.village : "";
     document.getElementById("mdFieldFamily").value = location ? (location.family || "") : "";
     document.getElementById("mdFieldBranch").value = location ? (location.branch || "") : "";
-    document.getElementById("mdFieldOfficer").value = location ? (location.officer || "") : "";
+    mdFillOfficerField(location ? (location.officer || "") : "");
 
     document.getElementById("mdLocationDialog").classList.add("show");
+    // the officers come from List Staff (once); refill when they arrive
+    mdLoadOfficerList().then(() => mdFillOfficerField(document.getElementById("mdFieldOfficer").value));
+}
+
+// ---- Credit Officer: picked from List Staff, the officers of the branch
+// chosen above (owner 17/12/2026). A name not in the list (an older value)
+// stays as it is, first. ----
+let mdOfficerList = null, mdOfficerListP = null;
+function mdLoadOfficerList() {
+    if (!mdOfficerListP) {
+        mdOfficerListP = API.get("/api/creditofficer/list")
+            .then(d => { mdOfficerList = (d && d.ok && Array.isArray(d.items)) ? d.items : []; })
+            .catch(e => { console.error(e); mdOfficerList = []; mdOfficerListP = null; });
+    }
+    return mdOfficerListP;
+}
+const MD_STOP_BRANCH = /stop\s*disburse/i;
+function mdOfficersOf(branch) {
+    return (mdOfficerList || [])
+        .filter(o => o && o.name && !MD_STOP_BRANCH.test(o.branch || "") && (!branch || o.branch === branch))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+}
+function mdOfficerOptions(list, current, blankLabel) {
+    const opt = (v, label) => `<option value="${mdEscapeHtml(v)}">${mdEscapeHtml(label)}</option>`;
+    const names = new Set(list.map(o => o.name));
+    return opt("", blankLabel) +
+        (current && !names.has(current) ? opt(current, current) : "") +
+        list.map(o => opt(o.name, o.nameKh ? `${o.name} · ${o.nameKh}` : o.name)).join("");
+}
+function mdFillOfficerField(current) {
+    const sel = document.getElementById("mdFieldOfficer");
+    const branch = document.getElementById("mdFieldBranch").value;
+    sel.innerHTML = mdOfficerOptions(mdOfficersOf(branch), current, t("masterdata.location.officerPick"));
+    sel.value = current || "";
 }
 
 function mdCloseDialog() {
@@ -485,8 +515,11 @@ async function mdSaveLocation() {
 // DELETE DIALOG
 // ========================================
 let mdDeletingId = null;
+let mdDeletingIds = null;   // several (the picked rows)
 
 function mdOpenDeleteDialog(location) {
+    mdDeletingIds = null;
+    document.getElementById("mdDeleteTitle").textContent = t("masterdata.location.deleteConfirmTitle");
     mdDeletingId = location.id;
     document.getElementById("mdDeleteBody").textContent =
         t("masterdata.location.deleteConfirmBody", { name: location.village || location.district });
@@ -496,9 +529,11 @@ function mdOpenDeleteDialog(location) {
 function mdCloseDeleteDialog() {
     document.getElementById("mdDeleteDialog").classList.remove("show");
     mdDeletingId = null;
+    mdDeletingIds = null;
 }
 
 async function mdConfirmDelete() {
+    if (mdDeletingIds) return mdConfirmBulkDelete();
     if (!mdDeletingId) return;
     try {
         const res = await fetch(`${API.BASE_URL}/api/address/${encodeURIComponent(mdDeletingId)}`, {
@@ -518,6 +553,100 @@ async function mdConfirmDelete() {
         notify(t("masterdata.location.networkError"), "error");
     }
 }
+
+// ========================================
+// SEVERAL ROWS (owner 17/12/2026): the rows picked in the table (phones:
+// tap the row numbers or hold a row; computers: the mouse) get one
+// branch / credit officer, or are deleted. Admins only.
+// ========================================
+const mdPickedRows = () => (mdGrid ? mdGrid.rows() : []).map(i => mdGridRows[i]).filter(Boolean);
+function mdPaintBulk(n) {
+    const bar = document.getElementById("mdBulkBar");
+    bar.hidden = !(mdIsAdmin && n > 0);
+    document.getElementById("mdBulkCount").textContent = t("masterdata.location.bulkPicked", { n: mdFmt(n) });
+}
+let mdBulkMode = null, mdBulkIds = [];
+function mdOpenBulk(mode) {
+    const rows = mdPickedRows();
+    if (!rows.length) return;
+    if (mode === "delete") {
+        mdDeletingId = null;
+        mdDeletingIds = rows.map(l => l.id);
+        document.getElementById("mdDeleteTitle").textContent = t("masterdata.location.bulkDeleteTitle", { n: mdFmt(rows.length) });
+        document.getElementById("mdDeleteBody").textContent = t("masterdata.location.bulkDeleteBody", { n: mdFmt(rows.length) });
+        document.getElementById("mdDeleteDialog").classList.add("show");
+        return;
+    }
+    mdBulkMode = mode;
+    mdBulkIds = rows.map(l => l.id);
+    const isOfficer = mode === "officer";
+    document.getElementById("mdBulkTitle").textContent = t(isOfficer ? "masterdata.location.bulkOfficer" : "masterdata.location.bulkBranch");
+    document.getElementById("mdBulkSub").textContent = t("masterdata.location.bulkPicked", { n: mdFmt(rows.length) });
+    document.getElementById("mdBulkLabel").textContent = t(isOfficer ? "masterdata.location.fieldOfficer" : "masterdata.location.fieldBranch");
+    const sel = document.getElementById("mdBulkSelect");
+    const fill = () => {
+        if (isOfficer) {
+            // one branch picked: its officers; else every officer, by branch
+            const branches = [...new Set(rows.map(l => l.branch || ""))];
+            const one = branches.length === 1 && branches[0] ? branches[0] : "";
+            const list = mdOfficersOf(one);
+            if (one) { sel.innerHTML = mdOfficerOptions(list, "", t("masterdata.location.officerPick")); return; }
+            const by = new Map();
+            list.forEach(o => { const b = o.branch || "-"; if (!by.has(b)) by.set(b, []); by.get(b).push(o); });
+            sel.innerHTML = `<option value="">${mdEscapeHtml(t("masterdata.location.officerPick"))}</option>` +
+                [...by.keys()].sort().map(b => `<optgroup label="${mdEscapeHtml(b)}">${by.get(b).map(o => `<option value="${mdEscapeHtml(o.name)}">${mdEscapeHtml(o.nameKh ? `${o.name} · ${o.nameKh}` : o.name)}</option>`).join("")}</optgroup>`).join("");
+        } else {
+            sel.innerHTML = [...document.getElementById("mdFieldBranch").options].map(o =>
+                `<option value="${mdEscapeHtml(o.value)}">${mdEscapeHtml(o.value ? o.textContent : t("masterdata.location.branchPick"))}</option>`).join("");
+        }
+        sel.value = "";
+    };
+    fill();
+    if (isOfficer) mdLoadOfficerList().then(fill);
+    document.getElementById("mdBulkDialog").classList.add("show");
+}
+function mdCloseBulk() {
+    document.getElementById("mdBulkDialog").classList.remove("show");
+    mdBulkMode = null;
+    mdBulkIds = [];
+}
+async function mdSaveBulk() {
+    const value = document.getElementById("mdBulkSelect").value;
+    if (!value) return notify(t(mdBulkMode === "officer" ? "masterdata.location.officerPick" : "masterdata.location.branchPick"), "warning");
+    try {
+        const data = await API.post("/api/address/bulk-update", { ids: mdBulkIds, [mdBulkMode]: value });
+        if (!data.ok) return notify(data.message || t("masterdata.location.saveFailed"), "error");
+        notify(t("masterdata.location.bulkSaved", { n: mdFmt(data.matched || mdBulkIds.length) }), "success");
+        mdCloseBulk();
+        mdLoadLocations();
+    } catch (e) {
+        console.error(e);
+        notify(t("masterdata.location.networkError"), "error");
+    }
+}
+async function mdConfirmBulkDelete() {
+    const ids = mdDeletingIds || [];
+    try {
+        const data = await API.post("/api/address/bulk-delete", { ids });
+        if (!data.ok) return notify(data.message || t("masterdata.location.deleteFailed"), "error");
+        notify(t("masterdata.location.bulkDeleted", { n: mdFmt(data.deleted || 0) }), "success");
+        mdCloseDeleteDialog();
+        mdLoadLocations();
+    } catch (e) {
+        console.error(e);
+        notify(t("masterdata.location.networkError"), "error");
+    }
+}
+document.getElementById("mdBulkBar").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bulk]");
+    if (!b) return;
+    if (b.dataset.bulk === "cancel") { if (mdGrid) mdGrid.reset(); return; }
+    mdOpenBulk(b.dataset.bulk);
+});
+document.getElementById("btnMdBulkSave").addEventListener("click", mdSaveBulk);
+document.getElementById("btnMdBulkCancel").addEventListener("click", mdCloseBulk);
+document.getElementById("mdBulkDialog").addEventListener("click", (e) => { if (e.target.id === "mdBulkDialog") mdCloseBulk(); });
+document.getElementById("mdFieldBranch").addEventListener("change", () => mdFillOfficerField(document.getElementById("mdFieldOfficer").value));
 
 // ========================================
 // EVENTS
@@ -564,6 +693,8 @@ document.getElementById("mdChips").addEventListener("click", (e) => {
     mdRenderList();
 });
 document.getElementById("mdClearFilterBtn").addEventListener("click", mdClearAll);
+// the filter sheet's «Clear all», like Loan Completed's: every filter, then close
+document.getElementById("mdFilterClearAll").addEventListener("click", () => { mdClearAll(); mdCloseSheet("mdFilterSheet"); });
 
 document.getElementById("mdFilterBtn").addEventListener("click", mdOpenFilterSheet);
 document.getElementById("mdFilterDistrict").addEventListener("change", () => mdFillCommunes(document.getElementById("mdFilterCommune").value));
@@ -727,13 +858,21 @@ if (window.XLGrid) {
         onLayout: mdPaintViewBtns,
         exportRows: idx => mdExportExcel(idx.map(i => mdGridRows[i]).filter(Boolean)),
         canDelete: false,
+        onChange: mdPaintBulk,
         tap: i => { const r = mdGridRows[i]; if (r) mdOpenDetail(r); },   // phones: the details sheet
         open: mdIsAdmin ? (i => { const l = mdGridRows[i]; if (l) mdOpenDialog(l); }) : undefined,
-        items: n => (mdIsAdmin && n === 1 ? [
+        items: n => (!mdIsAdmin || !n ? [] : n === 1 ? [
             { id: "mdEdit", label: t("masterdata.location.editBtn"), ico: "✎" },
             { id: "mdDelete", label: t("masterdata.location.deleteBtn"), ico: "🗑" },
-        ] : []),
+        ] : [
+            { id: "mdBulkOfficer", label: t("masterdata.location.bulkOfficer"), ico: "👤" },
+            { id: "mdBulkBranch", label: t("masterdata.location.bulkBranch"), ico: "⌂" },
+            { id: "mdBulkDelete", label: `${t("masterdata.location.deleteBtn")} (${mdFmt(n)})`, ico: "🗑" },
+        ]),
         onItem: (id, rows) => {
+            if (id === "mdBulkOfficer") return mdOpenBulk("officer");
+            if (id === "mdBulkBranch") return mdOpenBulk("branch");
+            if (id === "mdBulkDelete") return mdOpenBulk("delete");
             const l = mdGridRows[rows[0]];
             if (!l) return;
             if (id === "mdEdit") mdOpenDialog(l);
