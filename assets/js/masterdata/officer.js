@@ -109,6 +109,10 @@ function mdRenderSummary() {
     document.getElementById("mdSummaryTotal").textContent = mdOfficers.filter(MD_QUICK.all).length;
     document.getElementById("mdSummaryCO").textContent = mdOfficers.filter(MD_QUICK.co).length;
     document.getElementById("mdSummaryFSRO").textContent = mdOfficers.filter(MD_QUICK.fsro).length;
+    document.getElementById("mdStTotal").textContent = mdOfficers.filter(MD_QUICK.all).length;
+    document.getElementById("mdStCO").textContent = mdOfficers.filter(MD_QUICK.co).length;
+    document.getElementById("mdStFSRO").textContent = mdOfficers.filter(MD_QUICK.fsro).length;
+    document.querySelectorAll(".md-st-item[data-quick]").forEach(b => b.classList.toggle("active", b.dataset.quick === mdState.quick));
     document.querySelectorAll(".md-summary-tile").forEach(tile => {
         tile.classList.toggle("active", tile.dataset.quick === mdState.quick);
         tile.setAttribute("aria-pressed", tile.dataset.quick === mdState.quick ? "true" : "false");
@@ -122,7 +126,19 @@ function mdNormalize(text) {
     return String(text == null ? "" : text).toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function mdFilteredOfficers() {
+// Computers: a column header / the right-click menu sorts by any column,
+// either way ("col:<key>:<1|-1>"); the sort sheet's choices stay as they are.
+function mdColSort(sort) {
+    const m = /^col:(\w+):(-?1)$/.exec(sort || "");
+    if (!m) return null;
+    const key = m[1], dir = Number(m[2]);
+    const fn = key === "officerId" ? (a, b) => dir * mdIdCompare(a, b)
+        : key === "position" ? (a, b) => dir * (mdPositionRank(a) - mdPositionRank(b)) || mdNameCompare(a, b)
+        : (a, b) => dir * String(a[key] || "").localeCompare(String(b[key] || "")) || mdNameCompare(a, b);
+    return { key, dir, fn };
+}
+
+function mdFilteredOfficers(skipBranch) {
     const words = mdNormalize(mdState.q).split(" ").filter(Boolean);
     const quick = MD_QUICK[mdState.quick];
     const list = mdOfficers.filter(o => {
@@ -131,7 +147,7 @@ function mdFilteredOfficers() {
         if (mdState.status === "stop" && !mdIsStopped(o)) return false;
         if (mdState.position === "__none__" ? (o.position || "") : (mdState.position && o.position !== mdState.position)) return false;
         if (mdState.team === "__blank__" ? (o.team || "") : (mdState.team && o.team !== mdState.team)) return false;
-        if (mdState.branch && o.branch !== mdState.branch) return false;
+        if (!skipBranch && mdState.branch && o.branch !== mdState.branch) return false;
         if (words.length) {
             // Every word must appear somewhere: "sok 9027" finds Sok Dara (9027).
             const hay = mdNormalize(`${o.officerId} ${o.name} ${o.nameKh || ""} ${o.position || ""} ${o.phone || ""} ${o.team || ""} ${o.branch || ""}`);
@@ -140,7 +156,9 @@ function mdFilteredOfficers() {
         }
         return true;
     });
-    return list.sort((MD_SORTS[mdState.sort] || MD_SORTS.name_asc).fn);
+    if (skipBranch) return list;
+    const cs = mdColSort(mdState.sort);
+    return list.sort(cs ? cs.fn : (MD_SORTS[mdState.sort] || MD_SORTS.name_asc).fn);
 }
 
 function mdActiveFilters() {
@@ -160,7 +178,11 @@ function mdRenderToolbar(shown) {
     countEl.hidden = !sheetCount;
     countEl.textContent = sheetCount;
     document.getElementById("mdFilterBtn").classList.toggle("on", sheetCount > 0);
-    document.getElementById("mdSortLabel").textContent = t((MD_SORTS[mdState.sort] || MD_SORTS.name_asc).key);
+    const cs = mdColSort(mdState.sort);
+    const csCol = cs && MD_TABLE_COLS.find(c => c.key === cs.key);
+    document.getElementById("mdSortLabel").textContent = csCol
+        ? `${t(csCol.label)} ${cs.dir > 0 ? "▲" : "▼"}`
+        : t((MD_SORTS[mdState.sort] || MD_SORTS.name_asc).key);
 
     document.getElementById("mdChips").innerHTML = filters.map(f => `
         <button type="button" class="md-chip" data-field="${f.field}">
@@ -170,6 +192,25 @@ function mdRenderToolbar(shown) {
     document.getElementById("mdResultCount").textContent =
         t("masterdata.officer.resultCount", { shown, total: mdOfficers.length });
     document.getElementById("mdClearFilterBtn").hidden = !(filters.length || mdState.q);
+    mdRenderQuick();
+}
+
+// Phones (owner 17/12/2026): one chip per branch under the search, with
+// its officers counted under the other filters; Stop Disburse last.
+const mdBranchOrder = (a, b) => (a.toLowerCase() === "stop disburse") - (b.toLowerCase() === "stop disburse") || a.localeCompare(b);
+function mdRenderQuick() {
+    const box = document.getElementById("mdQuick");
+    if (!box) return;
+    const counts = new Map();
+    for (const o of mdFilteredOfficers(true)) {
+        const b = (o.branch || "").trim();
+        if (b) counts.set(b, (counts.get(b) || 0) + 1);
+    }
+    const all = [...counts.values()].reduce((a, b) => a + b, 0);
+    const chip = (value, label, n) => `<button type="button" class="md-q-chip${mdState.branch === value ? " on" : ""}${value.toLowerCase() === "stop disburse" ? " md-q-stop" : ""}" data-q-branch="${mdEscapeHtml(value)}" aria-pressed="${mdState.branch === value}">${mdEscapeHtml(label)} <b>${n}</b></button>`;
+    box.hidden = counts.size < 2 && !mdState.branch;
+    box.innerHTML = chip("", t("masterdata.officer.quickAll"), all) +
+        [...counts.keys()].sort(mdBranchOrder).map(b => chip(b, b, counts.get(b))).join("");
 }
 
 // ========================================
@@ -180,6 +221,10 @@ function mdRenderList() {
     const rows = mdFilteredOfficers();
     mdRenderToolbar(rows.length);
     mdRenderSummary();
+    document.getElementById("mdStShown").textContent = `${rows.length} / ${mdOfficers.length}`;
+    const pc = mdIsPc();
+    document.getElementById("mdGridWrap").hidden = !pc || !rows.length;
+    list.hidden = pc && rows.length > 0;
 
     if (!rows.length) {
         list.innerHTML = `
@@ -191,7 +236,10 @@ function mdRenderList() {
         return;
     }
 
-    if (mdViewMode === "list") {
+    if (pc) {
+        list.innerHTML = "";
+        mdRenderGrid(rows);
+    } else if (mdViewMode === "list") {
         mdRenderTable(list, rows);
     } else {
         mdRenderCards(list, rows);
@@ -245,8 +293,26 @@ function mdActionButtons() {
         </div>`;
 }
 
+// Card view (owner 17/12/2026): grouped by branch (Stop Disburse last),
+// each with a header that stays under the topbar; the sort orders
+// the officers inside each branch.
 function mdRenderCards(list, rows) {
-    list.innerHTML = rows.map(o => {
+    const groups = new Map();
+    for (const o of rows) {
+        const b = (o.branch || "").trim() || "-";
+        if (!groups.has(b)) groups.set(b, []);
+        groups.get(b).push(o);
+    }
+    const keys = [...groups.keys()].sort((a, b) => (a === "-") - (b === "-") || mdBranchOrder(a, b));
+    list.innerHTML = keys.map(b => `
+        <div class="md-group${b.toLowerCase() === "stop disburse" ? " md-group-stop" : ""}">
+            <span class="md-group-name">${b === "-" ? "-" : mdHighlight(b)}</span>
+            <span class="md-group-meta">${t("masterdata.officer.groupMeta", { n: groups.get(b).length })}</span>
+        </div>` + mdCardsHtml(groups.get(b))).join("");
+}
+
+function mdCardsHtml(rows) {
+    return rows.map(o => {
         const stopped = mdIsStopped(o);
         const group = mdPositionGroup(o.position);
         return `
@@ -433,8 +499,8 @@ function mdExportStamp() {
     return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function mdExportRows() {
-    return mdFilteredOfficers().map((o, i) => ({
+function mdExportRows(list) {
+    return (Array.isArray(list) ? list : mdFilteredOfficers()).map((o, i) => ({
         no: i + 1,
         officerId: o.officerId || "",
         name: o.name || "",
@@ -451,9 +517,9 @@ function mdExportHeaders() {
         t("masterdata.officer.colPosition"), t("masterdata.officer.colPhone"), t("masterdata.officer.colTeam"), t("masterdata.officer.colBranch")];
 }
 
-async function mdExportExcel() {
+async function mdExportExcel(list) {
     mdCloseMenu();
-    const rows = mdExportRows();
+    const rows = mdExportRows(list);
     if (!rows.length) return notify(t("masterdata.officer.nothingToExport"), "warning");
     try {
         if (typeof showAppLoading === "function") showAppLoading(t("masterdata.officer.exporting"));
@@ -797,8 +863,248 @@ document.getElementById("mdList").addEventListener("click", (e) => {
         mdOpenDialog(officer);
     } else if (e.target.closest(".md-delete-btn")) {
         mdOpenDeleteDialog(officer);
+    } else if (!mdIsPc() && !e.target.closest("button, a")) {
+        mdOpenDetail(officer);
     }
 });
+
+// ========================================
+// PHONES — a tap on an officer opens the details (owner 17/12/2026):
+// call / copy the phone, Edit / Delete for admins (the cards are
+// smaller without them).
+// ========================================
+let mdDetailId = null;
+function mdOpenDetail(officer) {
+    mdDetailId = officer.officerId;
+    document.getElementById("mdDetailTitle").textContent = officer.name || "-";
+    const row = (k, v, raw) => `<div class="md-drow"><span class="md-dk">${mdEscapeHtml(t(k))}</span><span class="md-dv">${raw ? v : mdEscapeHtml(v || "-")}</span></div>`;
+    const phones = String(officer.phone || "").split(/[\/,;]+/).map(p => p.trim()).filter(p => p.replace(/[^\d]/g, "").length >= 6);
+    const phoneBtns = phones.map(p => {
+        const tel = p.replace(/[^\d+]/g, "");
+        return `<div class="md-dphone"><a class="md-dcall" href="tel:${tel}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg><span>${mdEscapeHtml(p)}</span></a><button type="button" class="md-dcopy" data-copy="${mdEscapeHtml(p)}">${mdEscapeHtml(t("masterdata.officer.copy"))}</button></div>`;
+    }).join("");
+    document.getElementById("mdDetailBody").innerHTML =
+        row("masterdata.officer.colId", officer.officerId) +
+        row("masterdata.officer.colName", officer.name) +
+        row("masterdata.officer.colNameKh", officer.nameKh) +
+        row("masterdata.officer.colPosition", officer.position ? `<span class="md-pos-badge md-pos-${mdPositionGroup(officer.position)}">${mdEscapeHtml(officer.position)}</span>` : "-", true) +
+        row("masterdata.officer.colTeam", mdIsManager(officer.position) ? "" : officer.team) +
+        row("masterdata.officer.colBranch", mdIsStopped(officer) ? `<span class="md-stop-badge">Stop Disburse</span>` : mdEscapeHtml(officer.branch || "-"), true) +
+        (phoneBtns ? `<div class="md-dphones">${phoneBtns}</div>` : row("masterdata.officer.colPhone", officer.phone));
+    document.getElementById("mdDetailBtns").hidden = !mdIsAdmin;
+    mdOpenSheet("mdDetailSheet");
+}
+function mdDetailOfficer() { return mdOfficers.find(o => o.officerId === mdDetailId); }
+document.getElementById("mdDetailSheet").addEventListener("click", async (e) => {
+    const copy = e.target.closest("[data-copy]");
+    if (copy) {
+        try { await navigator.clipboard.writeText(copy.dataset.copy); notify(t("masterdata.officer.copied"), "success"); }
+        catch (_) { notify(copy.dataset.copy, "info"); }
+        return;
+    }
+    if (e.target.id === "mdDetailSheet" || e.target.closest("[data-close]")) mdCloseSheet("mdDetailSheet");
+});
+document.getElementById("mdDetailEdit").addEventListener("click", () => {
+    const o = mdDetailOfficer();
+    mdCloseSheet("mdDetailSheet");
+    if (o) mdOpenDialog(o);
+});
+document.getElementById("mdDetailDelete").addEventListener("click", () => {
+    const o = mdDetailOfficer();
+    mdCloseSheet("mdDetailSheet");
+    if (o) mdOpenDeleteDialog(o);
+});
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.getElementById("mdDetailSheet").hidden) mdCloseSheet("mdDetailSheet");
+});
+document.getElementById("mdQuick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-q-branch]");
+    if (!b || mdState.branch === b.dataset.qBranch) return;
+    mdState.branch = b.dataset.qBranch;
+    mdSaveState();
+    mdRenderList();
+});
+// the status bar's Total / CO / FSRO: the same quick filters as the tiles
+document.getElementById("mdStatus").addEventListener("click", (e) => {
+    const b = e.target.closest(".md-st-item[data-quick]");
+    if (!b) return;
+    mdState.quick = mdState.quick === b.dataset.quick ? "" : b.dataset.quick;
+    mdSaveState();
+    mdRenderList();
+});
+
+// ========================================
+// COMPUTERS — like the other pages (owner 17/12/2026): the ribbon
+// (shared/ribbon.js), the table like Excel (shared/xl-grid.js) filling
+// the screen down to the status bar (the figures of what is shown).
+// ========================================
+function mdIsPc() { return document.body.classList.contains("cm-rb-on"); }
+
+const MD_GRID_COLS = [["_no", "number", "masterdata.officer.colNo"]].concat(
+    MD_TABLE_COLS.map(c => [c.key, "text", c.label]));
+let mdGrid = null;
+let mdGridRows = [];
+
+function mdGridText(o, key) {
+    if (key === "team" && mdIsManager(o.position)) return "";
+    return o[key] || "";
+}
+// a cell as shown (the position / Stop Disburse badges, phone links)
+function mdGridCell(o, key) {
+    if (key === "position") return o.position ? `<span class="md-pos-badge md-pos-${mdPositionGroup(o.position)}">${mdHighlight(o.position)}</span>` : "-";
+    if (key === "phone") return mdPhoneLinks(o.phone);
+    if (key === "branch" && mdIsStopped(o)) return `<span class="md-stop-badge">Stop Disburse</span>`;
+    return mdHighlight(mdGridText(o, key)) || "-";
+}
+
+function mdRenderGrid(rows) {
+    mdGridRows = rows;
+    const cs = mdColSort(mdState.sort);
+    document.getElementById("mdGridHead").innerHTML = `<tr>${MD_GRID_COLS.map(([key, type, label]) => {
+        if (key === "_no") return `<th class="cp-no">${mdEscapeHtml(t(label))}</th>`;
+        const on = cs && cs.key === key ? (cs.dir > 0 ? " md-sort-asc" : " md-sort-desc") : "";
+        return `<th data-sort-key="${key}" class="${(key === "name" ? "md-name-col" : "") + on}">${mdEscapeHtml(t(label))}</th>`;
+    }).join("")}</tr>`;
+    document.getElementById("mdGridBody").innerHTML = rows.map((o, i) =>
+        `<tr data-i="${i}"${mdIsStopped(o) ? ' class="md-stopped"' : ""}>${MD_GRID_COLS.map(([key]) => {
+            if (key === "_no") return `<td class="cp-no lg-rh">${i + 1}</td>`;
+            return `<td class="${key === "name" ? "md-name-col" : ""}${key === "officerId" ? " md-id-col" : ""}">${mdGridCell(o, key)}</td>`;
+        }).join("")}</tr>`).join("");
+    if (mdGrid) mdGrid.reset();
+    requestAnimationFrame(mdFitGrid);
+}
+
+function mdGridSort(key, dir) {
+    mdState.sort = `col:${key}:${dir > 0 ? 1 : -1}`;
+    mdSaveState();
+    mdRenderList();
+}
+document.getElementById("mdGridHead").addEventListener("click", (e) => {
+    const th = e.target.closest("th[data-sort-key]");
+    if (!th || e.offsetX > th.clientWidth - 8) return;   // the right edge = resize
+    const key = th.dataset.sortKey;
+    const cs = mdColSort(mdState.sort);
+    mdGridSort(key, cs && cs.key === key ? -cs.dir : 1);
+});
+
+if (window.XLGrid) {
+    mdGrid = XLGrid.create({
+        statusEl: document.getElementById("mdStatus"),
+        table: document.getElementById("mdGrid"),
+        body: document.getElementById("mdGridBody"),
+        head: document.getElementById("mdGridHead"),
+        colCount: MD_GRID_COLS.length,
+        colLabel: c => t(MD_GRID_COLS[c][2]),
+        colKey: c => (MD_GRID_COLS[c][0] === "_no" ? "" : MD_GRID_COLS[c][0]),
+        colHidden: () => false,
+        canHide: () => false,
+        text: (i, c) => { const key = MD_GRID_COLS[c][0]; const l = mdGridRows[i]; return !l ? "" : key === "_no" ? i + 1 : mdGridText(l, key); },
+        sort: mdGridSort,
+        hide: () => {},
+        hiddenCount: () => 0,
+        showAll: () => {},
+        wrap: document.getElementById("mdGridWrap"),
+        onLayout: mdPaintViewBtns,
+        exportRows: idx => mdExportExcel(idx.map(i => mdGridRows[i]).filter(Boolean)),
+        canDelete: false,
+        open: mdIsAdmin ? (i => { const l = mdGridRows[i]; if (l) mdOpenDialog(l); }) : undefined,
+        items: n => (mdIsAdmin && n === 1 ? [
+            { id: "mdEdit", label: t("masterdata.officer.editBtn"), ico: "✎" },
+            { id: "mdDelete", label: t("masterdata.officer.deleteBtn"), ico: "🗑" },
+        ] : []),
+        onItem: (id, rows) => {
+            const l = mdGridRows[rows[0]];
+            if (!l) return;
+            if (id === "mdEdit") mdOpenDialog(l);
+            if (id === "mdDelete") mdOpenDeleteDialog(l);
+        },
+        store: { headings: "mdo_grid_headings", widths: "mdo_grid_widths", freeze: "mdo_grid_freeze" },
+        freeze0: { cols: 2, rows: 0 },
+        bg: "var(--md-card-bg, #fff)", line: "var(--md-border, #e5e7eb)",
+        t, toast: notify,
+    });
+}
+
+function mdPaintViewBtns(st) {
+    const h = document.getElementById("mdRbHeadings"), u = document.getElementById("mdRbUnfreeze");
+    if (h) h.setAttribute("aria-pressed", String(!!(st ? st.headings : mdGrid && mdGrid.headings)));
+    if (u) u.hidden = !(st ? st.frozen : mdGrid && mdGrid.frozen);
+}
+if (mdGrid) {
+    mdPaintViewBtns();
+    document.getElementById("mdRbHeadings").addEventListener("click", () => mdGrid.setHeadings(!mdGrid.headings));
+    document.getElementById("mdRbResetWidths").addEventListener("click", () => mdGrid.resetWidths());
+    document.getElementById("mdRbFreeze").addEventListener("click", () => mdGrid.freezeHere());
+    document.getElementById("mdRbUnfreeze").addEventListener("click", () => mdGrid.unfreeze());
+}
+document.getElementById("mdRbFind").addEventListener("click", () => { mdSearchInput.focus(); mdSearchInput.select(); });
+document.getElementById("mdRbClearFilters").addEventListener("click", () => { mdState.quick = ""; mdClearAll(); });
+document.getElementById("mdRbClearSort").addEventListener("click", () => { mdState.sort = MD_STATE_DEFAULT.sort; mdSaveState(); mdRenderList(); });
+
+// The status bar sits on the bottom nav; the table fills the screen down to it.
+function mdFitGrid() {
+    const nav = document.querySelector(".bottom-nav");
+    const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+    const st = document.getElementById("mdStatus");
+    const stH = mdIsPc() && st ? Math.round(st.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);
+    const wrap = document.getElementById("mdGridWrap");
+    if (!mdIsPc() || wrap.hidden) return;
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - 10)}px`;
+}
+window.addEventListener("resize", mdFitGrid);
+new MutationObserver(mdFitGrid).observe(document.getElementById("bottomnav-container"), { childList: true });
+if (window.ResizeObserver) new ResizeObserver(mdFitGrid).observe(document.querySelector(".md-toolbar"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(mdFitGrid);
+
+const MD_XL = {
+    mdExportExcel: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    mdExportPdf: '<path d="M4.5 2.5h7l4 4v11h-11z" fill="var(--rb-xl-bg)" stroke="currentColor" stroke-linejoin="round"/><path d="M11.5 2.5v4h4" fill="none" stroke="currentColor" stroke-linejoin="round"/><rect x="2" y="10" width="12" height="6" rx="1" fill="#D93025"/><text x="8" y="14.7" text-anchor="middle" font-size="4.6" font-weight="700" font-family="Arial,sans-serif" fill="#fff">PDF</text>',
+    btnMdAdd: '<rect x="2.5" y="3.5" width="12" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11.5h12M7 3.5v13" stroke="currentColor" opacity=".45"/><circle cx="14.5" cy="14.5" r="4" fill="#1E7B45"/><path d="M14.5 12.3v4.4M12.3 14.5h4.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    mdRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
+    mdFilterBtn: '<path d="M2.5 3.5h15l-5.8 7v5.2l-3.4 1.8v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/>',
+    mdSortBtn: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M12 3v13M9.5 13.5L12 16l2.5-2.5" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    mdRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    mdRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    mdRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    mdRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+    mdRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+if (window.CMRibbon) {
+    // the ribbon's copies: an icon (the menu's own picture stays on phones)
+    Object.entries(MD_XL).forEach(([id, svg]) => {
+        const b = document.getElementById(id);
+        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    CMRibbon.create({
+        id: "mdRibbon",
+        host: document.querySelector(".page-container"),
+        storageKey: "md_off_ribbon",
+        qatKey: "md_off_ribbon_qat",
+        qatDefaults: ["mdExportExcel", "mdRbFind"],
+        qatVersion: "1",
+        tabs: [
+            { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [document.getElementById("mdExportExcel"), document.getElementById("mdExportPdf")] }] },
+            { id: "data", key: "ribbon.data", groups: [
+                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdFilterBtn"), document.getElementById("mdSortBtn"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
+            ] },
+            { id: "admin", key: "ribbon.admin", show: () => mdIsAdmin, groups: [{ key: "masterdata.officer.gEdit", els: () => [document.getElementById("btnMdAdd")] }] },
+            { id: "view", key: "ribbon.view", groups: [
+                { key: "ribbon.gShow", els: () => (mdGrid ? [document.getElementById("mdRbHeadings")] : []) },
+                { key: "grid.gGrid", els: () => (mdGrid ? [document.getElementById("mdRbResetWidths"), document.getElementById("mdRbFreeze"), document.getElementById("mdRbUnfreeze")] : []) },
+            ] },
+        ],
+        search: () => document.querySelector(".md-search-wrap"),
+        tips: {
+            mdExportExcel: "masterdata.officer.exportExcel", mdExportPdf: "masterdata.officer.exportPdf",
+            mdRbFind: "ribbon.find", mdFilterBtn: "masterdata.officer.filter", mdSortBtn: "masterdata.officer.sortBy",
+            mdRbClearFilters: "ribbon.clearFilters", mdRbClearSort: "ribbon.clearSort", btnMdAdd: "masterdata.officer.addBtn",
+            mdRbHeadings: "grid.headings", mdRbResetWidths: "grid.resetWidths", mdRbFreeze: "grid.freezeShort", mdRbUnfreeze: "grid.unfreezeShort",
+        },
+        onPlace: () => { mdCloseMenu(); if (mdOfficers.length) mdRenderList(); requestAnimationFrame(mdFitGrid); },
+    });
+}
 
 // ========================================
 // COMPONENT LOADER (topbar + bottomnav)

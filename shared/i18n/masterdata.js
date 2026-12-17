@@ -302,6 +302,14 @@ CMI18n.register({
   // LIST OFFICER (pages/masterdata/officer.html)
   // ==================================================================
   "masterdata.officer.title": { km: "បញ្ជីបុគ្គលិក", en: "List Staff" },
+  "masterdata.officer.colNo": { km: "ល.រ", en: "No" },
+  "masterdata.officer.quickAll": { km: "ទាំងអស់", en: "All" },
+  "masterdata.officer.detailClose": { km: "បិទ", en: "Close" },
+  "masterdata.officer.gEdit": { km: "កែសម្រួល", en: "Edit" },
+  "masterdata.officer.stShown": { km: "បង្ហាញ", en: "Shown" },
+  "masterdata.officer.groupMeta": { km: "{n} នាក់", en: "{n} staff" },
+  "masterdata.officer.copy": { km: "ចម្លង", en: "Copy" },
+  "masterdata.officer.copied": { km: "បានចម្លងលេខទូរស័ព្ទ", en: "Phone number copied" },
   "masterdata.officer.searchPlaceholder": { km: "ស្វែងរក ID, ឈ្មោះ, លេខទូរស័ព្ទ, តួនាទី...", en: "Search ID, name, phone, position..." },
   "masterdata.officer.clearSearch": { km: "សម្អាតការស្វែងរក", en: "Clear search" },
   "masterdata.officer.clearFilter": { km: "សម្អាតតម្រង", en: "Clear Filter" },

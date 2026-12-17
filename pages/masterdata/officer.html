@@ -34,6 +34,8 @@ href="../../assets/css/masterdata/masterdata.css">
 <link
 rel="stylesheet"
 href="../../assets/css/masterdata/officer.css">
+<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
+<link rel="stylesheet" href="../../assets/css/ribbon.css">
 
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 
@@ -84,6 +86,9 @@ No Internet Connection
 <button type="button" id="mdSearchClear" class="md-search-clear" data-i18n-aria-label="masterdata.officer.clearSearch" aria-label="Clear search" hidden>&times;</button>
 </div>
 
+<!-- Phones: one tap per branch (owner 17/12/2026) -->
+<div class="md-quick" id="mdQuick" role="group"></div>
+
 <div class="md-tool-row">
 <button type="button" class="md-tool-btn" id="mdFilterBtn">
 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
@@ -122,6 +127,49 @@ No Internet Connection
 <div class="md-empty" id="mdEmpty" data-i18n="common.loading">Loading...</div>
 </div>
 
+<!-- Computers: the table like Excel (xl-grid.js), filling the screen -->
+<div class="md-grid-wrap" id="mdGridWrap" hidden>
+<table id="mdGrid" class="md-grid">
+<thead id="mdGridHead"></thead>
+<tbody id="mdGridBody"></tbody>
+</table>
+</div>
+
+<!-- Ribbon-only commands (computers), moved into the ribbon by officer.js -->
+<div id="mdRbHold" hidden>
+<button type="button" id="mdRbFind"><span data-i18n="ribbon.find">Find</span></button>
+<button type="button" id="mdRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
+<button type="button" id="mdRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
+<button type="button" id="mdRbHeadings" aria-pressed="true"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="grid.headings">Headings</span></button>
+<button type="button" id="mdRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
+<button type="button" id="mdRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
+<button type="button" id="mdRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
+</div>
+
+</div>
+
+<!-- Status bar (computers): the summary (tap = quick filter, again = clear) + what is shown -->
+<div class="md-status" id="mdStatus">
+<button type="button" class="md-st-item" data-quick="all"><span data-i18n="masterdata.officer.summaryTotal">Total Officer</span> <b id="mdStTotal">-</b></button>
+<button type="button" class="md-st-item" data-quick="co"><span data-i18n="masterdata.officer.summaryCO">CO</span> <b id="mdStCO">-</b></button>
+<button type="button" class="md-st-item" data-quick="fsro"><span data-i18n="masterdata.officer.summaryFSRO">FSRO</span> <b id="mdStFSRO">-</b></button>
+<span class="md-st-item md-st-plain"><span data-i18n="masterdata.officer.stShown">Shown</span> <b id="mdStShown">-</b></span>
+</div>
+
+<!-- Phones: a tap on an officer = the details (call / copy, Edit / Delete for admins) -->
+<div id="mdDetailSheet" class="md-sheet-dim" hidden>
+<div class="md-sheet md-dsheet" role="dialog" aria-modal="true" aria-labelledby="mdDetailTitle">
+<div class="md-sheet-grab"></div>
+<div class="md-sheet-head">
+<div class="md-sheet-title" id="mdDetailTitle">-</div>
+<button type="button" class="md-sheet-close" data-close data-i18n-aria-label="masterdata.officer.detailClose" aria-label="Close">&times;</button>
+</div>
+<div class="md-dbody" id="mdDetailBody"></div>
+<div class="md-sheet-buttons" id="mdDetailBtns" hidden>
+<button type="button" class="md-btn-cancel md-ddel" id="mdDetailDelete"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span> <span data-i18n="masterdata.officer.deleteBtn">Delete</span></button>
+<button type="button" class="md-btn-save" id="mdDetailEdit"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span> <span data-i18n="masterdata.officer.editBtn">Edit</span></button>
+</div>
+</div>
 </div>
 
 <div id="bottomnav-container"></div>
@@ -271,11 +319,15 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/common.js"></script>
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/masterdata.js"></script>
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
+<script src="/CM_Pro/shared/i18n/grid.js"></script>
 <script src="/CM_Pro/shared/loading.js"></script>
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
 
+<script src="/CM_Pro/shared/ribbon.js"></script>
+<script src="/CM_Pro/shared/xl-grid.js"></script>
 <script src="../../assets/js/masterdata/officer.js"></script>
 
 </body>
