@@ -816,7 +816,7 @@ function mdFitGrid() {
     const nav = document.querySelector(".bottom-nav");
     const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
     const st = document.getElementById("mdStatus");
-    const stH = mdIsPc() && st ? Math.round(st.getBoundingClientRect().height) : 0;   // phones: no status bar
+    const stH = st && !st.hidden ? Math.round(st.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);
     const wrap = document.getElementById("mdGridWrap");
     if (wrap.hidden) return;

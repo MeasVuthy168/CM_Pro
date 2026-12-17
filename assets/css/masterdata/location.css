@@ -644,7 +644,7 @@ body > .md-menu-wrap{ display:none; } /* until the topbar takes it */
 
 /* ---- Computers ---- */
 .md-grid-wrap[hidden], #mdRbHold[hidden]{ display:none !important; }
-.md-status{ display:none; }
+.md-status[hidden]{ display:none !important; }
 body.cm-rb-on .md-quick,
 body.cm-rb-on .md-summary-row,
 body.cm-rb-on .md-view-toggle,
@@ -685,7 +685,7 @@ html:has(body.cm-rb-on .md-grid-wrap), body.cm-rb-on:has(.md-grid-wrap){ scrollb
 .md-grid mark{ background:#FFF3B0; color:inherit; border-radius:2px; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-grid mark{ background:rgba(250,204,21,.3); }
 
-body.cm-rb-on .md-status{
+.md-status{
     display:flex; position:fixed; left:0; right:0; bottom:var(--md-nav-h, 0px); z-index:46;
     align-items:center; gap:0; box-sizing:border-box;
     padding:0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
@@ -695,7 +695,7 @@ body.cm-rb-on .md-status{
 .md-st-item{ padding:0 10px; font-variant-numeric:tabular-nums; }
 .md-st-item + .md-st-item{ border-left:1px solid #D6D6D6; }
 .md-st-item b{ font-weight:700; color:#0E1B3C; }
-:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .md-status{ background:#131C2E; border-top-color:#223055; color:#CBD5E1; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-status{ background:#131C2E; border-top-color:#223055; color:#CBD5E1; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-st-item b{ color:#FFD700; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-st-item + .md-st-item{ border-left-color:#223055; }
 body:not(.cm-rb-on) .md-status.lg-status-host{ display:none !important; }
@@ -812,3 +812,12 @@ body:not(.cm-rb-on) .md-grid-wrap{ margin:0 0 8px; border-radius:10px; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .rb-search .md-filter-btn svg{ color:#6FB0F5; }
 .rb-search .md-filter-btn:hover{ background:rgba(212,175,55,.18); }
 .rb-search .md-filter-btn.on{ border-color:#D4AF37; }
+
+/* Phones (owner 17/12/2026): the summary cards move to a thin status bar
+   on the bottom nav, like Daily Arrear's (.ag-status-lite). */
+body:not(.cm-rb-on) .md-summary-row{ display:none !important; }
+body:not(.cm-rb-on) .md-status{
+    min-height:30px; flex-wrap:wrap; justify-content:center; row-gap:2px;
+    padding-top:3px; padding-bottom:3px; font-size:12px; white-space:normal;
+}
+body:not(.cm-rb-on) .md-st-item{ padding:2px 9px; white-space:nowrap; min-height:24px; display:inline-flex; align-items:center; gap:4px; }
