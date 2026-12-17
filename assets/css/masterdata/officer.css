@@ -586,28 +586,6 @@ body > .md-menu-wrap{ display:none; } /* until the topbar takes it */
 .md-dsheet .md-sheet-buttons .ui-ico{ vertical-align:-3px; }
 
 @media (max-width:768px){
-    body:not(.cm-rb-on) .md-list{ gap:6px; }
-    body:not(.cm-rb-on) .md-row-card{ padding:9px 10px; border-radius:12px; cursor:pointer; }
-    body:not(.cm-rb-on) .md-row-card:active{ transform:scale(.99); }
-    body:not(.cm-rb-on) .md-row-top{ gap:9px; align-items:center; }
-    body:not(.cm-rb-on) .md-avatar{ width:34px; height:34px; border-radius:10px; font-size:12px; }
-    body:not(.cm-rb-on) .md-row-top{ align-items:flex-start; }
-    body:not(.cm-rb-on) .md-row-kh{ font-size:12px; margin-top:0; }
-    body:not(.cm-rb-on) .md-row-badges{ margin-top:4px; gap:4px; }
-    body:not(.cm-rb-on) .md-id-badge, body:not(.cm-rb-on) .md-row-card .md-pos-badge{ font-size:10.5px; padding:2px 6px; }
-    body:not(.cm-rb-on) .md-row-name{ font-size:14.5px; }
-    body:not(.cm-rb-on) .md-crumb{ font-size:12px; margin-top:0; }
-    body:not(.cm-rb-on) .md-family-badge{ min-width:46px; padding:3px 6px; border-radius:9px; align-self:center; }
-    body:not(.cm-rb-on) .md-family-badge b{ font-size:14px; }
-    body:not(.cm-rb-on) .md-family-badge span{ font-size:9.5px; }
-    body:not(.cm-rb-on) .md-row-card .md-row-meta{ margin-top:6px; padding-top:6px; gap:4px 12px; }
-    body:not(.cm-rb-on) .md-row-card .md-meta{ font-size:12px; }
-    body:not(.cm-rb-on) .md-row-card .md-meta svg{ width:13px; height:13px; }
-    body:not(.cm-rb-on) .md-row-card .md-row-actions{ display:none; }   /* in the details sheet */
-    body:not(.cm-rb-on) .md-group{
-        top:var(--topbar-h, 64px); margin:4px -4px 0; padding:7px 10px;
-        box-shadow:0 1px 0 var(--md-border);
-    }
     body:not(.cm-rb-on) .md-table tbody tr{ cursor:pointer; }
 }
 
@@ -683,19 +661,6 @@ body:not(.cm-rb-on) .md-status.lg-status-host{ display:none !important; }
 .cm-ribbon .rb-cmds > #mdRbHeadings[aria-pressed="true"]:hover{ background:rgba(212,175,55,.18); border-color:var(--rb-border); }
 
 /* officer-specific (owner 17/12/2026) */
-.md-group{
-    position:sticky; top:0; z-index:2;
-    display:flex; align-items:baseline; justify-content:space-between; gap:10px;
-    margin:6px -16px 0; padding:8px 16px;
-    background:var(--md-page-bg);
-    border-bottom:1px solid var(--md-border);
-}
-.md-group:first-child{ margin-top:0; }
-.md-group-name{ font-size:14px; font-weight:800; color:var(--md-navy-dark); }
-[data-theme="dark"] .md-group-name{ color:var(--md-gold-light); }
-.md-group-meta{ font-size:12px; color:var(--md-text-muted); white-space:nowrap; }
-.md-group-stop .md-group-name{ color:#C62828; }
-[data-theme="dark"] .md-group-stop .md-group-name{ color:#FCA5A5; }
 .md-q-chip.md-q-stop:not(.on){ color:#C62828; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-q-chip.md-q-stop:not(.on){ color:#FCA5A5; }
 .md-dphones{ display:flex; flex-direction:column; gap:8px; margin-top:12px; }

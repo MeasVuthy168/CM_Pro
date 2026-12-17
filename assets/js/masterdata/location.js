@@ -26,7 +26,6 @@ const mdIsAdmin = String(mdLoggedInUser.role || "").toLowerCase() === "admin";
 
 let mdLocations = [];     // full list from the server, unfiltered
 let mdEditingId = null;   // location id currently being edited, or null for "add"
-let mdViewMode = localStorage.getItem("md_location_view") === "list" ? "list" : "card";
 
 function mdEscapeHtml(text) {
     const div = document.createElement("div");
@@ -66,9 +65,10 @@ function mdSaveState() {
     try { sessionStorage.setItem(MD_STATE_KEY, JSON.stringify(mdState)); } catch (e) {}
 }
 
-// Cards render a page at a time — a whole province's villages at once
-// is slow to lay out on a phone.
-const MD_PAGE = 100;
+// Phones: the table renders a page at a time — a whole province's
+// villages at once is slow to lay out on a phone (no card view since
+// owner 17/12/2026: the table only).
+const MD_PAGE = 300;
 let mdShown = MD_PAGE;
 
 const mdFamily = l => parseInt(l.family, 10) || 0;
@@ -233,10 +233,8 @@ function mdRenderList(keepPage) {
     if (mdIsPc()) {
         list.innerHTML = "";
         mdRenderGrid(rows);
-    } else if (mdViewMode === "list") {
-        mdRenderTable(list, rows);
     } else {
-        mdRenderCards(list, rows);
+        mdRenderTable(list, rows);
     }
 }
 
@@ -257,63 +255,6 @@ function mdActionButtons(cls) {
         </div>`;
 }
 
-const MD_PIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
-const MD_ICO_BRANCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg>`;
-const MD_ICO_OFFICER = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`;
-
-function mdCard(l) {
-    return `
-        <div class="md-row-card" data-id="${mdEscapeHtml(l.id)}">
-            <div class="md-row-top">
-                <div class="md-loc-ico">${MD_PIN}</div>
-                <div class="md-row-main">
-                    <div class="md-row-name">${mdHighlight(l.village) || "-"}</div>
-                    <div class="md-crumb">${t("masterdata.location.colCommune")} <b>${mdHighlight(l.commune) || "-"}</b> · ${t("masterdata.location.colDistrict")} <b>${mdHighlight(l.district) || "-"}</b></div>
-                </div>
-                <div class="md-family-badge"><b>${mdFmt(mdFamily(l))}</b><span>${t("masterdata.location.colFamily")}</span></div>
-            </div>
-            <div class="md-row-meta md-row-meta-actions">
-                <div class="md-meta-list">
-                    <span class="md-meta">${MD_ICO_BRANCH}<span class="md-meta-k">${t("masterdata.location.colBranch")}</span><span class="md-meta-v">${mdHighlight(l.branch) || "-"}</span></span>
-                    <span class="md-meta">${MD_ICO_OFFICER}<span class="md-meta-k">CO</span><span class="md-meta-v">${mdHighlight(l.officer) || "-"}</span></span>
-                </div>
-                ${mdActionButtons("md-row-actions")}
-            </div>
-        </div>`;
-}
-
-// Card view: a header above each district / commune with its village
-// and family count (counted over the whole result, not just this page).
-function mdRenderCards(list, rows) {
-    const group = (MD_SORTS[mdState.sort] || {}).group;
-    const totals = {};
-    if (group) {
-        for (const l of rows) {
-            const k = l[group] || "-";
-            totals[k] = totals[k] || { n: 0, fam: 0 };
-            totals[k].n++;
-            totals[k].fam += mdFamily(l);
-        }
-    }
-    let html = "";
-    let last = null;
-    for (const l of rows.slice(0, mdShown)) {
-        if (group && (l[group] || "-") !== last) {
-            last = l[group] || "-";
-            html += `
-                <div class="md-group">
-                    <span class="md-group-name">${t(group === "district" ? "masterdata.location.colDistrict" : "masterdata.location.colCommune")} ${mdHighlight(last)}</span>
-                    <span class="md-group-meta">${t("masterdata.location.groupMeta", { n: mdFmt(totals[last].n), fam: mdFmt(totals[last].fam) })}</span>
-                </div>`;
-        }
-        html += mdCard(l);
-    }
-    if (rows.length > mdShown) {
-        html += `<button type="button" class="md-more" data-more>${t("masterdata.location.showMore", { n: mdFmt(Math.min(MD_PAGE, rows.length - mdShown)), left: mdFmt(rows.length - mdShown) })}</button>`;
-    }
-    list.innerHTML = html;
-}
-
 const MD_TABLE_COLS = [
     { key: "village", label: "masterdata.location.colVillage", sort: "village" },
     { key: "commune", label: "masterdata.location.colCommune", sort: "commune" },
@@ -329,7 +270,7 @@ function mdRenderTable(list, rows) {
         if (mdState.sort === `${col.sort}_desc`) return " ▼";
         return "";
     };
-    const shown = rows.slice(0, Math.max(mdShown, 300));
+    const shown = rows.slice(0, mdShown);
     list.innerHTML = `
         <div class="md-table-wrap">
         <table class="md-table">
@@ -352,7 +293,7 @@ function mdRenderTable(list, rows) {
         </tbody>
         </table>
         </div>
-        ${rows.length > shown.length ? `<button type="button" class="md-more" data-more>${t("masterdata.location.showMore", { n: mdFmt(Math.min(300, rows.length - shown.length)), left: mdFmt(rows.length - shown.length) })}</button>` : ""}
+        ${rows.length > shown.length ? `<button type="button" class="md-more" data-more>${t("masterdata.location.showMore", { n: mdFmt(Math.min(MD_PAGE, rows.length - shown.length)), left: mdFmt(rows.length - shown.length) })}</button>` : ""}
     `;
 }
 
@@ -771,20 +712,6 @@ document.addEventListener("click", (e) => {
 document.getElementById("mdExportExcel").addEventListener("click", mdExportExcel);
 document.getElementById("mdExportPdf").addEventListener("click", mdExportPdf);
 
-function mdApplyViewModeButtons() {
-    document.getElementById("mdViewCardBtn").classList.toggle("active", mdViewMode === "card");
-    document.getElementById("mdViewListBtn").classList.toggle("active", mdViewMode === "list");
-}
-function mdSetViewMode(mode) {
-    mdViewMode = mode;
-    localStorage.setItem("md_location_view", mode);
-    mdApplyViewModeButtons();
-    mdRenderList();
-}
-document.getElementById("mdViewCardBtn").addEventListener("click", () => mdSetViewMode("card"));
-document.getElementById("mdViewListBtn").addEventListener("click", () => mdSetViewMode("list"));
-mdApplyViewModeButtons();
-
 document.getElementById("btnMdAdd").addEventListener("click", () => mdOpenDialog(null));
 document.getElementById("btnMdSave").addEventListener("click", mdSaveLocation);
 document.getElementById("btnMdCancel").addEventListener("click", mdCloseDialog);
@@ -805,7 +732,7 @@ document.getElementById("mdDeleteDialog").addEventListener("click", (e) => {
 document.getElementById("mdList").addEventListener("click", (e) => {
     if (e.target.closest("[data-clear-all]")) return mdClearAll();
     if (e.target.closest("[data-more]")) {
-        mdShown += mdViewMode === "list" ? 300 : MD_PAGE;
+        mdShown += MD_PAGE;
         return mdRenderList(true);
     }
     const th = e.target.closest(".md-th-sort");

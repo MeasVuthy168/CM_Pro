@@ -23,7 +23,6 @@ const mdIsAdmin = String(mdLoggedInUser.role || "").toLowerCase() === "admin";
 
 let mdOfficers = [];      // full list from the server, unfiltered
 let mdEditingId = null;   // officerId currently being edited, or null for "add"
-let mdViewMode = localStorage.getItem("md_officer_view") === "list" ? "list" : "card";
 
 function mdEscapeHtml(text) {
     const div = document.createElement("div");
@@ -239,10 +238,8 @@ function mdRenderList() {
     if (pc) {
         list.innerHTML = "";
         mdRenderGrid(rows);
-    } else if (mdViewMode === "list") {
-        mdRenderTable(list, rows);
     } else {
-        mdRenderCards(list, rows);
+        mdRenderTable(list, rows);
     }
 }
 
@@ -253,11 +250,6 @@ function mdHighlight(text) {
     if (!words.length || !safe) return safe;
     const rx = new RegExp(`(${words.map(w => mdEscapeHtml(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
     return safe.replace(rx, "<mark>$1</mark>");
-}
-
-function mdInitials(name) {
-    const parts = String(name || "?").trim().split(/\s+/);
-    return ((parts[0] || "?")[0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
 // A Manager position (Branch / Branch Credit / FSR Manager …) holds no
@@ -291,55 +283,6 @@ function mdActionButtons() {
             <button type="button" class="md-icon-btn md-edit-btn" aria-label="${t("masterdata.officer.editBtn")}"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span></button>
             <button type="button" class="md-icon-btn md-danger md-delete-btn" aria-label="${t("masterdata.officer.deleteBtn")}"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span></button>
         </div>`;
-}
-
-// Card view (owner 17/12/2026): grouped by branch (Stop Disburse last),
-// each with a header that stays under the topbar; the sort orders
-// the officers inside each branch.
-function mdRenderCards(list, rows) {
-    const groups = new Map();
-    for (const o of rows) {
-        const b = (o.branch || "").trim() || "-";
-        if (!groups.has(b)) groups.set(b, []);
-        groups.get(b).push(o);
-    }
-    const keys = [...groups.keys()].sort((a, b) => (a === "-") - (b === "-") || mdBranchOrder(a, b));
-    list.innerHTML = keys.map(b => `
-        <div class="md-group${b.toLowerCase() === "stop disburse" ? " md-group-stop" : ""}">
-            <span class="md-group-name">${b === "-" ? "-" : mdHighlight(b)}</span>
-            <span class="md-group-meta">${t("masterdata.officer.groupMeta", { n: groups.get(b).length })}</span>
-        </div>` + mdCardsHtml(groups.get(b))).join("");
-}
-
-function mdCardsHtml(rows) {
-    return rows.map(o => {
-        const stopped = mdIsStopped(o);
-        const group = mdPositionGroup(o.position);
-        return `
-        <div class="md-row-card${stopped ? " md-stopped" : ""}" data-id="${mdEscapeHtml(o.officerId)}">
-            <div class="md-row-top">
-                <div class="md-avatar md-pos-${group}" aria-hidden="true">${mdEscapeHtml(mdInitials(o.name))}</div>
-                <div class="md-row-main">
-                    <div class="md-row-name">${mdHighlight(o.name) || "-"}</div>
-                    ${o.nameKh ? `<div class="md-row-kh">${mdHighlight(o.nameKh)}</div>` : ""}
-                    <div class="md-row-badges">
-                        <span class="md-id-badge">ID ${mdHighlight(o.officerId) || "-"}</span>
-                        ${o.position
-                            ? `<span class="md-pos-badge md-pos-${group}">${mdHighlight(o.position)}</span>`
-                            : `<span class="md-pos-badge md-pos-none">${t("masterdata.officer.noPosition")}</span>`}
-                    </div>
-                </div>
-                ${mdActionButtons()}
-            </div>
-            <div class="md-row-meta">
-                <span class="md-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg><span class="md-meta-k">${t("masterdata.officer.colBranch")}</span><span class="md-meta-v">${stopped
-                    ? `<span class="md-stop-badge">Stop Disburse</span>`
-                    : (mdHighlight(o.branch) || "-")}</span></span>
-                <span class="md-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span class="md-meta-k">${t("masterdata.officer.colTeam")}</span><span class="md-meta-v">${mdIsManager(o.position) ? "-" : (mdHighlight(o.team) || "-")}</span></span>
-                <span class="md-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg><span class="md-meta-v">${mdPhoneLinks(o.phone)}</span></span>
-            </div>
-        </div>`;
-    }).join("");
 }
 
 const MD_TABLE_COLS = [
@@ -817,20 +760,6 @@ document.addEventListener("click", (e) => {
 });
 document.getElementById("mdExportExcel").addEventListener("click", mdExportExcel);
 document.getElementById("mdExportPdf").addEventListener("click", mdExportPdf);
-
-function mdApplyViewModeButtons() {
-    document.getElementById("mdViewCardBtn").classList.toggle("active", mdViewMode === "card");
-    document.getElementById("mdViewListBtn").classList.toggle("active", mdViewMode === "list");
-}
-function mdSetViewMode(mode) {
-    mdViewMode = mode;
-    localStorage.setItem("md_officer_view", mode);
-    mdApplyViewModeButtons();
-    mdRenderList();
-}
-document.getElementById("mdViewCardBtn").addEventListener("click", () => mdSetViewMode("card"));
-document.getElementById("mdViewListBtn").addEventListener("click", () => mdSetViewMode("list"));
-mdApplyViewModeButtons();
 
 document.getElementById("btnMdAdd").addEventListener("click", () => mdOpenDialog(null));
 document.getElementById("btnMdSave").addEventListener("click", mdSaveOfficer);

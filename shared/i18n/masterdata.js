@@ -307,7 +307,6 @@ CMI18n.register({
   "masterdata.officer.detailClose": { km: "បិទ", en: "Close" },
   "masterdata.officer.gEdit": { km: "កែសម្រួល", en: "Edit" },
   "masterdata.officer.stShown": { km: "បង្ហាញ", en: "Shown" },
-  "masterdata.officer.groupMeta": { km: "{n} នាក់", en: "{n} staff" },
   "masterdata.officer.copy": { km: "ចម្លង", en: "Copy" },
   "masterdata.officer.copied": { km: "បានចម្លងលេខទូរស័ព្ទ", en: "Phone number copied" },
   "masterdata.officer.searchPlaceholder": { km: "ស្វែងរក ID, ឈ្មោះ, លេខទូរស័ព្ទ, តួនាទី...", en: "Search ID, name, phone, position..." },
