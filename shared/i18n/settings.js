@@ -87,7 +87,12 @@ CMI18n.register({
   "settings.account.deletePin.point2": { km: "ការចូលដោយស្នាមម្រាមដៃ ឬផ្ទៃមុខ ក៏ត្រូវបិទលើគ្រប់ឧបករណ៍ដែរ", en: "Fingerprint / face login is also turned off on all devices" },
   "settings.account.deletePin.point2b": { km: "ការចាក់សោស្វ័យប្រវត្តិ ឈប់ដំណើរការ រហូតដល់បង្កើត PIN ថ្មី", en: "Auto-lock stops until you create a new PIN" },
   "settings.account.deletePin.point3": { km: "អាចបង្កើត PIN ថ្មីវិញនៅពេលណាក៏បាន", en: "You can create a new PIN any time" },
-  "settings.account.deletePin.passwordPh": { km: "បញ្ចូលពាក្យសម្ងាត់ ដើម្បីបញ្ជាក់", en: "Enter your password to confirm" },
+  "settings.account.deletePin.passwordPh": { km: "បញ្ចូលពាក្យសម្ងាត់ចូលគណនី (មិនមែន PIN)", en: "Your account password (not the PIN)" },
+  // Manage PIN (owner 17/12/2026): the server checks the account (login)
+  // password, not the old PIN — say so, and show its errors in Khmer.
+  "settings.account.pin.loginPassword": { km: "ពាក្យសម្ងាត់ចូលគណនី (មិនមែន PIN ចាស់)", en: "Account password (not your old PIN)" },
+  "settings.account.pin.wrongPassword": { km: "ពាក្យសម្ងាត់ចូលគណនីមិនត្រឹមត្រូវ — សូមវាយពាក្យសម្ងាត់ដែលប្រើចូលគណនី មិនមែន PIN ចាស់ទេ", en: "The account password is incorrect — type the password you sign in with, not your old PIN" },
+  "settings.account.pin.tooMany": { km: "ព្យាយាមច្រើនដងពេក — សូមរង់ចាំ ១៥ នាទី រួចព្យាយាមម្តងទៀត", en: "Too many attempts — please wait 15 minutes and try again" },
   "settings.account.deletePin.deleting": { km: "កំពុងលុប...", en: "Deleting..." },
   "settings.account.deletePin.success": { km: "បានលុបលេខកូដ PIN", en: "PIN deleted" },
   "settings.account.deletePin.failed": { km: "មិនអាចលុប PIN បានទេ", en: "Couldn't delete PIN" },

@@ -195,6 +195,13 @@ const pageParams = new URLSearchParams(location.search);
 const fromFingerprint = pageParams.get("reason") === "fingerprint";
 const nextPage = /^[a-z0-9-]+\.html$/.test(pageParams.get("next") || "") ? pageParams.get("next") : "index.html";
 
+// The server's English errors, in the page's language (owner 17/12/2026).
+function pinServerMsg(m) {
+    if (/password is incorrect/i.test(m || "")) return t("settings.account.pin.wrongPassword");
+    if (/too many attempts/i.test(m || "")) return t("settings.account.pin.tooMany");
+    return m;
+}
+
 const currentPasswordInput = document.getElementById("pinCurrentPassword");
 const newInput = document.getElementById("pinNew");
 const confirmInput = document.getElementById("pinConfirm");
@@ -285,7 +292,7 @@ submitBtn.addEventListener("click", async () => {
         const data = await res.json();
 
         if (!data.ok) {
-            throw new Error(data.message || t("settings.account.changePinFailed"));
+            throw new Error(pinServerMsg(data.message) || t("settings.account.changePinFailed"));
         }
 
         notify(
@@ -379,7 +386,7 @@ deleteConfirmBtn.addEventListener("click", async () => {
         const data = await res.json();
 
         if (!data.ok) {
-            throw new Error(data.message || t("settings.account.deletePin.failed"));
+            throw new Error(pinServerMsg(data.message) || t("settings.account.deletePin.failed"));
         }
 
         hasPin = false;
