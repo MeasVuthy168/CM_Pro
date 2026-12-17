@@ -162,30 +162,7 @@ function mdRenderToolbar(rows) {
         `${mdEscapeHtml(t("masterdata.location.resultCount", { shown: mdFmt(rows.length), total: mdFmt(mdLocations.length) }))} · ` +
         `<span class="md-result-family">${mdEscapeHtml(t("masterdata.location.familyCount", { n: mdFmt(families) }))}</span>`;
     document.getElementById("mdClearFilterBtn").hidden = !(filters.length || mdState.q);
-    mdRenderQuick();
     mdRenderStatus(rows);
-}
-
-// Phones (owner 17/12/2026): one chip per district under the search,
-// with its villages counted under the search / branch / officer filters.
-function mdRenderQuick() {
-    const box = document.getElementById("mdQuick");
-    if (!box) return;
-    const counts = new Map();
-    for (const l of mdFilteredLocations(true)) {
-        const d = l.district || "";
-        if (d) counts.set(d, (counts.get(d) || 0) + 1);
-    }
-    const all = [...counts.values()].reduce((a, b) => a + b, 0);
-    const chip = (value, label, n) => `<button type="button" class="md-q-chip${mdState.district === value ? " on" : ""}" data-q-district="${mdEscapeHtml(value)}" aria-pressed="${mdState.district === value}">${mdEscapeHtml(label)} <b>${mdFmt(n)}</b></button>`;
-    box.hidden = counts.size < 2 && !mdState.district;
-    box.innerHTML = chip("", t("masterdata.location.quickAll"), all) +
-        [...counts.keys()].sort((a, b) => a.localeCompare(b)).map(d => chip(d, d, counts.get(d))).join("");
-    const on = box.querySelector(".md-q-chip.on");
-    if (on && on.scrollIntoView && box.scrollWidth > box.clientWidth) {
-        const r = on.offsetLeft - box.offsetLeft;
-        if (r < box.scrollLeft || r + on.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = Math.max(0, r - 8);
-    }
 }
 
 // Computers: the status bar — the figures of what is shown.
@@ -679,16 +656,6 @@ document.getElementById("mdDetailDelete").addEventListener("click", () => {
 });
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !document.getElementById("mdDetailSheet").hidden) mdCloseSheet("mdDetailSheet");
-});
-document.getElementById("mdQuick").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-q-district]");
-    if (!b) return;
-    const d = b.dataset.qDistrict;
-    if (mdState.district === d) return;
-    mdState.district = d;
-    mdState.commune = "";
-    mdSaveState();
-    mdRenderList();
 });
 
 // ========================================

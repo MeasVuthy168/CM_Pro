@@ -605,26 +605,10 @@ body > .md-menu-wrap{ display:none; } /* until the topbar takes it */
 .md-row-meta-actions .md-icon-btn{ width:32px; height:32px; }
 
 /* =====================================================
-   Owner 17/12/2026 — phones: district chips under the search, smaller
+   Owner 17/12/2026 — phones: smaller
    cards, the district header stuck under the topbar, a tap = details.
    Computers: the ribbon, the table like Excel, the status bar.
    ===================================================== */
-.md-quick{
-    display:flex; gap:6px; overflow-x:auto; margin:-2px 0 10px; padding-bottom:2px;
-    scrollbar-width:none; -webkit-overflow-scrolling:touch;
-}
-.md-quick::-webkit-scrollbar{ display:none; }
-.md-quick[hidden]{ display:none; }
-.md-q-chip{
-    flex:none; height:30px; padding:0 11px; border-radius:15px;
-    border:1px solid var(--md-border); background:var(--md-card-bg); color:var(--md-text);
-    font-family:'KRASAR', sans-serif; font-size:12.5px; white-space:nowrap; cursor:pointer;
-}
-.md-q-chip b{ font-weight:700; color:var(--md-text-muted); margin-left:2px; font-variant-numeric:tabular-nums; }
-.md-q-chip.on{ background:#0E1B3C; border-color:#0E1B3C; color:#fff; }
-.md-q-chip.on b{ color:#FFD700; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .md-q-chip.on{ background:#D4AF37; border-color:#D4AF37; color:#0E1B3C; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .md-q-chip.on b{ color:#0E1B3C; }
 
 /* details sheet */
 .md-dbody{ margin-top:4px; }
@@ -645,7 +629,6 @@ body > .md-menu-wrap{ display:none; } /* until the topbar takes it */
 /* ---- Computers ---- */
 .md-grid-wrap[hidden], #mdRbHold[hidden]{ display:none !important; }
 .md-status[hidden]{ display:none !important; }
-body.cm-rb-on .md-quick,
 body.cm-rb-on .md-summary-row,
 body.cm-rb-on .md-view-toggle,
 body.cm-rb-on .md-result-row,
@@ -813,11 +796,17 @@ body:not(.cm-rb-on) .md-grid-wrap{ margin:0 0 8px; border-radius:10px; }
 .rb-search .md-filter-btn:hover{ background:rgba(212,175,55,.18); }
 .rb-search .md-filter-btn.on{ border-color:#D4AF37; }
 
-/* Phones (owner 17/12/2026): the summary cards move to a thin status bar
-   on the bottom nav, like Daily Arrear's (.ag-status-lite). */
+/* Phones (owner 17/12/2026): the summary cards are on a status bar on the
+   bottom nav, like Out-of-area's: equal columns, the label above a bigger
+   value, a divider between, gold underline on the active one. */
 body:not(.cm-rb-on) .md-summary-row{ display:none !important; }
 body:not(.cm-rb-on) .md-status{
-    min-height:30px; flex-wrap:wrap; justify-content:center; row-gap:2px;
-    padding-top:3px; padding-bottom:3px; font-size:12px; white-space:normal;
+    display:grid; grid-auto-flow:column; grid-auto-columns:1fr; align-items:stretch;
+    min-height:42px; padding-top:3px; padding-bottom:3px; white-space:nowrap;
 }
-body:not(.cm-rb-on) .md-st-item{ padding:2px 9px; white-space:nowrap; min-height:24px; display:inline-flex; align-items:center; gap:4px; }
+body:not(.cm-rb-on) .md-st-item{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    padding:2px 4px; font-size:10.5px; line-height:1.25; min-width:0; height:auto;
+}
+body:not(.cm-rb-on) .md-st-item > span{ overflow:hidden; text-overflow:ellipsis; max-width:100%; opacity:.85; }
+body:not(.cm-rb-on) .md-st-item b{ font-size:15px; line-height:1.15; }
