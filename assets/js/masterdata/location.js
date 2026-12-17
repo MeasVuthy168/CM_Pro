@@ -65,12 +65,6 @@ function mdSaveState() {
     try { sessionStorage.setItem(MD_STATE_KEY, JSON.stringify(mdState)); } catch (e) {}
 }
 
-// Phones: the table renders a page at a time — a whole province's
-// villages at once is slow to lay out on a phone (no card view since
-// owner 17/12/2026: the table only).
-const MD_PAGE = 300;
-let mdShown = MD_PAGE;
-
 const mdFamily = l => parseInt(l.family, 10) || 0;
 const mdCmp = (f) => (a, b) => (a[f] || "").localeCompare(b[f] || "");
 const mdByPlace = (a, b) => mdCmp("district")(a, b) || mdCmp("commune")(a, b) || mdCmp("village")(a, b);
@@ -206,15 +200,13 @@ function mdRenderStatus(rows) {
 // ========================================
 // RENDER LIST
 // ========================================
-function mdRenderList(keepPage) {
-    if (!keepPage) mdShown = MD_PAGE;
+function mdRenderList() {
     const list = document.getElementById("mdList");
     const rows = mdFilteredLocations();
     mdRenderToolbar(rows);
 
-    const pc = mdIsPc();
-    document.getElementById("mdGridWrap").hidden = !pc || !rows.length;
-    list.hidden = pc && rows.length > 0;
+    document.getElementById("mdGridWrap").hidden = !rows.length;
+    list.hidden = rows.length > 0;
     if (!rows.length) {
         list.innerHTML = `
             <div class="md-empty">
@@ -225,12 +217,8 @@ function mdRenderList(keepPage) {
         return;
     }
 
-    if (mdIsPc()) {
-        list.innerHTML = "";
-        mdRenderGrid(rows);
-    } else {
-        mdRenderTable(list, rows);
-    }
+    list.innerHTML = "";
+    mdRenderGrid(rows);
 }
 
 function mdHighlight(text) {
@@ -241,15 +229,6 @@ function mdHighlight(text) {
     return safe.replace(rx, "<mark>$1</mark>");
 }
 
-function mdActionButtons(cls) {
-    if (!mdIsAdmin) return "";
-    return `
-        <div class="${cls}">
-            <button type="button" class="md-icon-btn md-edit-btn" aria-label="${t("masterdata.location.editBtn")}"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span></button>
-            <button type="button" class="md-icon-btn md-danger md-delete-btn" aria-label="${t("masterdata.location.deleteBtn")}"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span></button>
-        </div>`;
-}
-
 const MD_TABLE_COLS = [
     { key: "village", label: "masterdata.location.colVillage", sort: "village" },
     { key: "commune", label: "masterdata.location.colCommune", sort: "commune" },
@@ -258,55 +237,6 @@ const MD_TABLE_COLS = [
     { key: "branch", label: "masterdata.location.colBranch", sort: "branch" },
     { key: "officer", label: "masterdata.location.colOfficer", sort: "officer" }
 ];
-
-function mdRenderTable(list, rows) {
-    const arrow = col => {
-        if (mdState.sort === `${col.sort}_asc` || mdState.sort === col.sort) return " ▲";
-        if (mdState.sort === `${col.sort}_desc`) return " ▼";
-        return "";
-    };
-    const shown = rows.slice(0, mdShown);
-    list.innerHTML = `
-        <div class="md-table-wrap">
-        <table class="md-table">
-        <thead>
-        <tr>
-            ${MD_TABLE_COLS.map(c => `<th${c.num ? ' style="text-align:right"' : ""}><button type="button" class="md-th-sort" data-sort="${c.sort}">${t(c.label)}${arrow(c)}</button></th>`).join("")}
-            ${mdIsAdmin ? `<th>${t("masterdata.location.colActions")}</th>` : ""}
-        </tr>
-        </thead>
-        <tbody>${shown.map(l => `
-            <tr data-id="${mdEscapeHtml(l.id)}">
-                <td class="md-td-strong">${mdHighlight(l.village) || "-"}</td>
-                <td>${mdHighlight(l.commune) || "-"}</td>
-                <td>${mdHighlight(l.district) || "-"}</td>
-                <td class="md-table-family">${mdFmt(mdFamily(l))}</td>
-                <td>${mdHighlight(l.branch) || "-"}</td>
-                <td>${mdHighlight(l.officer) || "-"}</td>
-                ${mdIsAdmin ? `<td>${mdActionButtons("md-table-actions")}</td>` : ""}
-            </tr>`).join("")}
-        </tbody>
-        </table>
-        </div>
-        ${rows.length > shown.length ? `<button type="button" class="md-more" data-more>${t("masterdata.location.showMore", { n: mdFmt(Math.min(MD_PAGE, rows.length - shown.length)), left: mdFmt(rows.length - shown.length) })}</button>` : ""}
-    `;
-}
-
-// Table header tap: village / district toggle A-Z ↔ Z-A, family
-// high ↔ low; the rest sort one way.
-function mdSortByColumn(col) {
-    if (col === "village" || col === "district") {
-        mdState.sort = mdState.sort === `${col}_asc` ? `${col}_desc` : `${col}_asc`;
-    } else if (col === "family") {
-        mdState.sort = mdState.sort === "family_desc" ? "family_asc" : "family_desc";
-    } else if (col === "commune") {
-        mdState.sort = "commune_asc";
-    } else {
-        mdState.sort = col;
-    }
-    mdSaveState();
-    mdRenderList();
-}
 
 // ========================================
 // FILTER / SORT SHEETS — district narrows communes, branch narrows
@@ -370,6 +300,7 @@ function mdClearAll() {
     document.getElementById("mdSearchInput").value = "";
     mdUpdateSearchClearVisibility();
     mdSaveState();
+    if (window.CRColFilter) CRColFilter.clear();
     mdRenderList();
 }
 
@@ -408,7 +339,8 @@ function mdExportHeaders() {
 }
 
 function mdExportRows(list) {
-    return (Array.isArray(list) ? list : mdFilteredLocations()).map((l, i) => [i + 1, l.village || "", l.commune || "", l.district || "", mdFamily(l), l.branch || "", l.officer || ""]);
+    const all = Array.isArray(list) ? list : (window.CRColFilter && CRColFilter.active().length ? mdVisibleRows() : mdFilteredLocations());
+    return all.map((l, i) => [i + 1, l.village || "", l.commune || "", l.district || "", mdFamily(l), l.branch || "", l.officer || ""]);
 }
 
 async function mdExportExcel(list) {
@@ -709,26 +641,7 @@ document.getElementById("mdDeleteDialog").addEventListener("click", (e) => {
 // per-row avoids rebinding listeners after every render). Matches
 // both the card view's .md-row-card divs and the table view's <tr>s.
 document.getElementById("mdList").addEventListener("click", (e) => {
-    if (e.target.closest("[data-clear-all]")) return mdClearAll();
-    if (e.target.closest("[data-more]")) {
-        mdShown += MD_PAGE;
-        return mdRenderList(true);
-    }
-    const th = e.target.closest(".md-th-sort");
-    if (th) return mdSortByColumn(th.dataset.sort);
-    const card = e.target.closest("[data-id]");
-    if (!card) return;
-    const id = card.dataset.id;
-    const location = mdLocations.find(l => l.id === id);
-    if (!location) return;
-
-    if (e.target.closest(".md-edit-btn")) {
-        mdOpenDialog(location);
-    } else if (e.target.closest(".md-delete-btn")) {
-        mdOpenDeleteDialog(location);
-    } else if (!mdIsPc() && !e.target.closest("button, a")) {
-        mdOpenDetail(location);
-    }
+    if (e.target.closest("[data-clear-all]")) mdClearAll();
 });
 
 // ========================================
@@ -798,12 +711,13 @@ function mdGridText(l, key) {
 function mdRenderGrid(rows) {
     mdGridRows = rows;
     const cs = mdColSort(mdState.sort);
-    document.getElementById("mdGridHead").innerHTML = `<tr>${MD_GRID_COLS.map(([key, type, label]) => {
+    document.getElementById("crThead").innerHTML = `<tr>${MD_GRID_COLS.map(([key, type, label]) => {
         if (key === "_no") return `<th class="cp-no">${mdEscapeHtml(t(label))}</th>`;
-        const on = cs && cs.key === key ? (cs.dir > 0 ? " md-sort-asc" : " md-sort-desc") : "";
-        return `<th data-sort-key="${key}" class="${(type === "number" ? "md-num" : "") + (key === "village" ? " md-name-col" : "") + on}">${mdEscapeHtml(t(label))}</th>`;
+        const on = cs && cs.key === key ? (cs.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
+        // the first column after No = the "name" column for cr-colfilter.js
+        return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(type === "number" ? "md-num" : "") + (key === "village" ? " md-name-col cr-branch-col" : "") + on}">${mdEscapeHtml(t(label))}</th>`;
     }).join("")}</tr>`;
-    document.getElementById("mdGridBody").innerHTML = rows.map((l, i) =>
+    document.getElementById("crTbody").innerHTML = rows.map((l, i) =>
         `<tr data-i="${i}">${MD_GRID_COLS.map(([key, type]) => {
             if (key === "_no") return `<td class="cp-no lg-rh">${i + 1}</td>`;
             const v = mdGridText(l, key);
@@ -818,9 +732,9 @@ function mdGridSort(key, dir) {
     mdSaveState();
     mdRenderList();
 }
-document.getElementById("mdGridHead").addEventListener("click", (e) => {
+document.getElementById("crThead").addEventListener("click", (e) => {
     const th = e.target.closest("th[data-sort-key]");
-    if (!th || e.offsetX > th.clientWidth - 8) return;   // the right edge = resize
+    if (!th || e.target.closest(".cr-colf-btn") || e.offsetX > th.clientWidth - 8) return;   // the right edge = resize
     const key = th.dataset.sortKey;
     const cs = mdColSort(mdState.sort);
     mdGridSort(key, cs && cs.key === key ? -cs.dir : (key === "family" ? -1 : 1));
@@ -830,8 +744,8 @@ if (window.XLGrid) {
     mdGrid = XLGrid.create({
         statusEl: document.getElementById("mdStatus"),
         table: document.getElementById("mdGrid"),
-        body: document.getElementById("mdGridBody"),
-        head: document.getElementById("mdGridHead"),
+        body: document.getElementById("crTbody"),
+        head: document.getElementById("crThead"),
         colCount: MD_GRID_COLS.length,
         colLabel: c => t(MD_GRID_COLS[c][2]),
         colKey: c => (MD_GRID_COLS[c][0] === "_no" ? "" : MD_GRID_COLS[c][0]),
@@ -846,6 +760,7 @@ if (window.XLGrid) {
         onLayout: mdPaintViewBtns,
         exportRows: idx => mdExportExcel(idx.map(i => mdGridRows[i]).filter(Boolean)),
         canDelete: false,
+        tap: i => { const r = mdGridRows[i]; if (r) mdOpenDetail(r); },   // phones: the details sheet
         open: mdIsAdmin ? (i => { const l = mdGridRows[i]; if (l) mdOpenDialog(l); }) : undefined,
         items: n => (mdIsAdmin && n === 1 ? [
             { id: "mdEdit", label: t("masterdata.location.editBtn"), ico: "✎" },
@@ -862,6 +777,22 @@ if (window.XLGrid) {
         bg: "var(--md-card-bg, #fff)", line: "var(--md-border, #e5e7eb)",
         t, toast: notify,
     });
+}
+
+// ▾ column filters on the header (cr-colfilter.js), like the other pages;
+// its sort A→Z / Z→A is the page's own. The status bar and the export
+// follow the rows they leave.
+function mdVisibleRows() {
+    const body = document.getElementById("crTbody");
+    return [...body.rows].filter(tr => tr.dataset.i != null && !tr.classList.contains("cr-colf-hide")).map(tr => mdGridRows[Number(tr.dataset.i)]).filter(Boolean);
+}
+if (window.CRColFilter) {
+    CRColFilter.init({ sort: (key, type, dir) => mdGridSort(key, dir), items: () => null });
+    let colfTimer = null;
+    new MutationObserver(() => {
+        clearTimeout(colfTimer);
+        colfTimer = setTimeout(() => { const rows = mdVisibleRows(); mdRenderStatus(rows); }, 30);
+    }).observe(document.getElementById("crTbody"), { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
 }
 
 function mdPaintViewBtns(st) {
@@ -885,10 +816,10 @@ function mdFitGrid() {
     const nav = document.querySelector(".bottom-nav");
     const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
     const st = document.getElementById("mdStatus");
-    const stH = mdIsPc() && st ? Math.round(st.getBoundingClientRect().height) : 0;
+    const stH = mdIsPc() && st ? Math.round(st.getBoundingClientRect().height) : 0;   // phones: no status bar
     document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);
     const wrap = document.getElementById("mdGridWrap");
-    if (!mdIsPc() || wrap.hidden) return;
+    if (wrap.hidden) return;
     const top = wrap.getBoundingClientRect().top + window.scrollY;
     wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - 10)}px`;
 }
@@ -925,7 +856,7 @@ if (window.CMRibbon) {
         tabs: [
             { id: "file", key: "ribbon.file", groups: [{ key: "ribbon.gExport", els: () => [document.getElementById("mdExportExcel"), document.getElementById("mdExportPdf")] }] },
             { id: "data", key: "ribbon.data", groups: [
-                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdFilterBtn"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
+                { key: "ribbon.gSortFilter", els: () => [document.getElementById("mdRbFind"), document.getElementById("mdRbClearFilters"), document.getElementById("mdRbClearSort")] },
             ] },
             { id: "admin", key: "ribbon.admin", show: () => mdIsAdmin, groups: [{ key: "masterdata.location.gEdit", els: () => [document.getElementById("btnMdAdd")] }] },
             { id: "view", key: "ribbon.view", groups: [
@@ -933,7 +864,7 @@ if (window.CMRibbon) {
                 { key: "grid.gGrid", els: () => (mdGrid ? [document.getElementById("mdRbResetWidths"), document.getElementById("mdRbFreeze"), document.getElementById("mdRbUnfreeze")] : []) },
             ] },
         ],
-        search: () => document.querySelector(".md-search-wrap"),
+        search: () => document.querySelector(".md-search-row"),
         tips: {
             mdExportExcel: "masterdata.location.exportExcel", mdExportPdf: "masterdata.location.exportPdf",
             mdRbFind: "ribbon.find", mdFilterBtn: "masterdata.location.filter",
