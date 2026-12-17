@@ -106,11 +106,18 @@ No Internet Connection
 
 <!-- Several rows picked (tap the row numbers / long-press; computers: the mouse), admins -->
 <div class="md-bulkbar" id="mdBulkBar" hidden>
+<div class="md-bulk-top">
 <span class="md-bulk-n" id="mdBulkCount">-</span>
-<button type="button" class="md-bulk-btn" data-bulk="officer" data-i18n="masterdata.location.bulkOfficer">Change officer</button>
-<button type="button" class="md-bulk-btn" data-bulk="branch" data-i18n="masterdata.location.bulkBranch">Change branch</button>
-<button type="button" class="md-bulk-btn md-bulk-del" data-bulk="delete" data-i18n="masterdata.location.deleteBtn">Delete</button>
-<button type="button" class="md-bulk-x" data-bulk="cancel" data-i18n-aria-label="masterdata.location.cancel" aria-label="Cancel">&times;</button>
+<span class="md-bulk-tools">
+<button type="button" class="md-bulk-tool" data-bulk="all" id="mdBulkAll"></button>
+<button type="button" class="md-bulk-tool" data-bulk="cancel" data-i18n="masterdata.location.cancel">Cancel</button>
+</span>
+</div>
+<div class="md-bulk-acts">
+<button type="button" class="md-bulk-btn md-bulk-main" data-bulk="officer"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span><span data-i18n="masterdata.location.bulkOfficerShort">Officer</span></button>
+<button type="button" class="md-bulk-btn" data-bulk="branch"><span class="ui-ico ui-ico-map" aria-hidden="true"></span><span data-i18n="masterdata.location.bulkBranch">Change branch</span></button>
+<button type="button" class="md-bulk-btn md-bulk-del" data-bulk="delete"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span><span data-i18n="masterdata.location.deleteBtn">Delete</span></button>
+</div>
 </div>
 </div>
 

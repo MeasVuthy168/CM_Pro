@@ -826,26 +826,46 @@ body.cm-rb-on .md-chips-line{ margin:0 0 6px; }
 .md-sheet-clear{ margin-left:auto; margin-right:12px; font-size:13px; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-chip-clear{ color:#ff8a7a; }
 
-/* several rows picked (admins): one bar of actions */
-.md-bulkbar{
-    display:flex; flex-wrap:wrap; align-items:center; gap:6px;
-    margin-top:8px; padding:6px 8px; border-radius:10px;
-    background:#1A2E57; color:#fff;
-}
+/* several rows picked (admins), like Spot Check's (owner 18/12/2026):
+   phones = a panel floating above the status bar; computers = one line */
+.md-bulkbar{ font-family:'KRASAR', sans-serif; color:var(--md-text); }
 .md-bulkbar[hidden]{ display:none !important; }
-body.cm-rb-on .md-bulkbar{ margin:0 0 6px; padding:4px 8px; }
-.md-bulk-n{ font-size:12.5px; font-weight:700; color:#FFD700; margin-right:auto; }
-.md-bulk-btn{
-    height:30px; padding:0 10px; border-radius:8px; cursor:pointer;
-    border:1px solid rgba(255,215,0,.6); background:rgba(255,215,0,.14);
-    color:#fff; font-family:'KRASAR', sans-serif; font-size:12.5px; font-weight:600;
+body:not(.cm-rb-on) .md-bulkbar{
+    position:fixed; left:12px; right:12px; z-index:60; max-width:620px; margin:0 auto; padding:10px;
+    bottom:calc(var(--md-nav-h, 0px) + var(--md-st-h, 0px) + 10px);
+    border-radius:18px; background:var(--md-card-bg); border:1px solid var(--md-border, rgba(26,46,87,.15));
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
 }
-.md-bulk-del{ border-color:rgba(255,138,122,.7); background:rgba(192,57,43,.35); }
-.md-bulk-x{
-    width:30px; height:30px; border-radius:50%; border:none; cursor:pointer;
-    background:rgba(255,255,255,.14); color:#fff; font-size:18px; line-height:1;
+.md-bulk-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.md-bulk-n{ font-weight:800; font-size:16px; color:#8A6D1D; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-bulk-n{ color:#FFD700; }
+.md-bulk-tools{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.md-bulk-acts{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.md-bulk-tool, .md-bulk-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:0;
+    border-radius:12px; border:1px solid var(--md-border, rgba(26,46,87,.2)); background:transparent;
+    color:var(--md-text); font-family:inherit; font-size:13px; cursor:pointer; white-space:nowrap;
 }
-:is([data-theme="dark"],[data-theme="darkgray"]) .md-bulkbar{ background:#0E1B3C; border:1px solid #2f4670; }
+.md-bulk-tool{ min-height:40px; padding:6px 12px; }
+.md-bulk-tool.on, #mdBulkAll{ border-color:#D4AF37; }
+.md-bulk-btn{ height:44px; padding:0 8px; font-size:14px; }
+.md-bulk-btn > span:last-child{ overflow:hidden; text-overflow:ellipsis; }
+.md-bulk-btn .ui-ico{ font-size:16px; flex:none; }
+.md-bulk-main{ background:#D4AF37; border-color:#D4AF37; color:#0E1B3C; font-weight:700; }
+.md-bulk-del{ color:#ef4444; border-color:color-mix(in srgb, #ef4444 55%, transparent); }
+/* computers: one line under the ribbon */
+body.cm-rb-on .md-bulkbar{ display:flex; align-items:center; gap:8px; margin:0 0 6px; padding:4px 8px; border-radius:10px; background:var(--md-card-bg); border:1px solid #D4AF37; }
+body.cm-rb-on .md-bulk-top{ margin:0; flex:1; }
+body.cm-rb-on .md-bulk-acts{ display:flex; order:-1; }
+body.cm-rb-on .md-bulk-tool, body.cm-rb-on .md-bulk-btn{ height:30px; min-height:30px; padding:0 10px; border-radius:8px; font-size:12.5px; }
+body.cm-rb-on .md-bulk-n{ font-size:13px; }
+body.cm-rb-on .md-bulk-top{ order:0; }
+/* the picked rows (phones): cream, the number gold with ✓ (solid, as the
+   frozen cells must hide what scrolls under them) */
+body:not(.cm-rb-on) .md-grid tbody td.lg-in{ background:#f3e6b8 !important; background-image:none !important; color:#222; }
+body:not(.cm-rb-on) .md-grid tbody td.cp-no.lg-rowhd{ background:#D4AF37 !important; background-image:none !important; color:#0E1B3C; font-weight:800; }
+body:not(.cm-rb-on) .md-grid tbody td.cp-no.lg-rowhd::before{ content:"✓ "; }
+body:not(.cm-rb-on) .md-grid tbody td.lg-in.lg-act{ outline:none; }
 .md-bulk-sub{ font-size:13px; color:var(--md-text-muted); margin:-4px 0 12px; }
 
 /* Village: as wide as the name columns elsewhere (was 160px), long names cut */

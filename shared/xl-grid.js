@@ -1027,6 +1027,8 @@
       reset() { act = anc = null; extra = []; tapped.clear(); painted = []; win = ""; applyHiddenRows(); windowRows(); statusPaint([]); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
       refresh: paint,
       rows: picked,
+      // pick these rows (data-i) as whole rows, like tapping their numbers; [] = none
+      pickRows(list) { tapped.clear(); act = anc = null; extra = []; (list || []).forEach(i => tapped.add(Number(i))); paint(); },
       layout,
       setHeadings,
       get headings() { return headings; },
