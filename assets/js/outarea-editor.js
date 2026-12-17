@@ -377,7 +377,12 @@
         const OA_COLS = {
             candidates: [
                 ["_no", "number", "arrears.colNo"],
-                ["_name", "text", "arrears.oaCol.name", e => e.customer || ""],
+                // Phones: a days-late badge after the name (hidden on computers, CSS).
+                ["_name", "text", "arrears.oaCol.name", e => e.customer || "", e => {
+                    const d = parseInt(e.row && e.row.day, 10);
+                    const badge = d > 0 ? ` <i class="oa-dbadge ${d >= 30 ? "is-due" : "is-soon"}">${escapeHtml(tf("arrears.oaDaysShort", { n: d }))}</i>` : "";
+                    return escapeHtml(e.customer || "") + badge;
+                }],
                 ["ld", "text", "arrears.oaCol.ld", ldOf],
                 ["cif", "text", "arrears.oaCol.cif", cifOf],
                 ["branch", "text", "arrears.oaCol.branch", e => e.thirdCol || ""],
@@ -1185,7 +1190,18 @@
                 }
                 if (!ok) throw lastErr || new Error("Save failed.");
 
-                if (ok < targets.length) {
+                // Phones, To edit tab, one record: straight on to the next customer
+                // in the list (the saved one leaves it) instead of back to the list.
+                const savedRow = outAreaSelectedRow;
+                const phoneNext = !oaQueue && ok === targets.length && outAreaViewMode === "candidates" && targets.length === 1
+                    && document.body.classList.contains("oa-area") && !document.body.classList.contains("rr-area")
+                    && !document.body.classList.contains("cm-rb-on");
+                const savedAt = phoneNext ? oaShown.findIndex(e => e.row === savedRow) : -1;
+                const nextEntry = savedAt >= 0 ? oaShown.slice(savedAt + 1)[0] : null;
+
+                if (nextEntry) {
+                    notify(tf("arrears.oaSavedNext", { name: nextEntry.customer || "" }), "success");
+                } else if (ok < targets.length) {
                     notify(tf("arrears.oaSavedPartial", { ok, n: targets.length, fail: targets.length - ok }), "warning");
                 } else {
                     notify(targets.length > 1 ? tf("arrears.oaSavedN", { n: ok }) : "បានរក្សាទុកដោយជោគជ័យ", "success");
@@ -1201,6 +1217,13 @@
                     return;
                 }
                 oaQueue = null;
+
+                if (nextEntry) {
+                    renderOutAreaList();
+                    if (host.onSaved) host.onSaved();
+                    const next = oaShown.find(e => e.row === nextEntry.row) || oaShown.slice(savedAt).find(e => e.row !== savedRow);
+                    if (next) { selectOutAreaCustomer(next.row); return; }
+                }
 
                 // Back to the list instead of closing — lets the admin pick the
                 // next customer without having to reopen the whole modal each time.
