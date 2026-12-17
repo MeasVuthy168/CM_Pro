@@ -381,3 +381,29 @@ body.oa-area.cm-rb-on #outAreaCard{ background:none; border:0; border-radius:0; 
 }
 html:has(body.oa-area.cm-rb-on), body.oa-area.cm-rb-on{ scrollbar-width:none; }
 html:has(body.oa-area.cm-rb-on)::-webkit-scrollbar, body.oa-area.cm-rb-on::-webkit-scrollbar{ display:none; width:0; height:0; }
+
+/* Phones (owner 17/12/2026): a readable status bar — label above a bigger
+   value, three equal columns (still tap to switch tab); a days-late badge
+   after the name; the table runs to the card edge. */
+body.oa-area:not(.rr-area):not(.cm-rb-on) .oa-status{
+    display:grid; grid-auto-flow:column; grid-auto-columns:1fr; align-items:stretch;
+    min-height:42px; padding-top:3px; padding-bottom:3px;
+}
+body.oa-area:not(.rr-area):not(.cm-rb-on) .oa-status .oa-st-item:not(.oa-st-date){
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    padding:2px 4px; font-size:10.5px; line-height:1.25; min-width:0;
+}
+body.oa-area:not(.rr-area):not(.cm-rb-on) .oa-status .oa-st-item > span{ overflow:hidden; text-overflow:ellipsis; max-width:100%; opacity:.85; }
+body.oa-area:not(.rr-area):not(.cm-rb-on) .oa-status .oa-st-item b{ font-size:15px; line-height:1.15; }
+body.oa-area:not(.rr-area):not(.cm-rb-on) #outAreaCard .oa-table-wrap{
+    margin-left:-10px; margin-right:-10px; border-left:0; border-right:0; border-radius:0;
+}
+.oa-dbadge{
+    display:inline-block; margin-left:4px; padding:0 5px; border-radius:8px; vertical-align:1px;
+    font-style:normal; font-size:10px; font-weight:700; line-height:15px; white-space:nowrap;
+}
+.oa-dbadge.is-due{ background:#FDE2E1; color:#B42318; }
+.oa-dbadge.is-soon{ background:#FEF3C7; color:#92400E; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-dbadge.is-due{ background:rgba(248,113,113,.18); color:#FCA5A5; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-dbadge.is-soon{ background:rgba(250,204,21,.16); color:#FDE68A; }
+body.cm-rb-on .oa-dbadge{ display:none; }

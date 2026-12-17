@@ -361,6 +361,8 @@ CMI18n.register({
   "arrears.oaQueuePrev": { km: "LD មុន", en: "Previous LD" },
   "arrears.oaQueueNext": { km: "LD បន្ទាប់", en: "Next LD" },
   "arrears.oaSavedStep": { km: "បានរក្សាទុក ({i}/{n})", en: "Saved ({i}/{n})" },
+  "arrears.oaSavedNext": { km: "បានរក្សាទុក — បន្ទាប់: {name}", en: "Saved — next: {name}" },
+  "arrears.oaDaysShort": { km: "{n}ថ្ងៃ", en: "{n}d" },
   "arrears.oaDeletePicked": { km: "លុប ({n})", en: "Delete ({n})" },
   "arrears.oaEditPicked": { km: "កែសម្រួល ({n})", en: "Edit ({n})" },
   "arrears.oaSelectedCount": { km: "បានជ្រើស {n}", en: "{n} selected" },
