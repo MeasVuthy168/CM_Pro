@@ -1024,7 +1024,8 @@
 
     return {
       // new rows / order / filters: the selection goes
-      reset() { act = anc = null; extra = []; tapped.clear(); painted = []; win = ""; applyHiddenRows(); windowRows(); statusPaint([]); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
+      // (clearPaint: the rows may still be on screen, e.g. «Cancel» of the picked rows)
+      reset() { act = anc = null; extra = []; tapped.clear(); clearPaint(); win = ""; applyHiddenRows(); windowRows(); statusPaint([]); if (cfg.onChange) cfg.onChange(0); requestAnimationFrame(layout); },
       refresh: paint,
       rows: picked,
       // pick these rows (data-i) as whole rows, like tapping their numbers; [] = none
