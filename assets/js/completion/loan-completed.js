@@ -111,35 +111,8 @@
     }).join("")}</tr>`;
   }
 
-  // ---- Quick chips on phones (owner, 12/2026), on the month chip's line;
-  // computers ignore them (hidden there). They filter the loaded rows only. ----
-  const QUICK = [
-    ["all", () => true],
-    ["renew", r => !!(r.renew && r.renew.yes)],
-    ["norenew", r => !!(r.renew && !r.renew.yes)],
-    ["wo", r => r.status === "Written off", true]   // only when there are some
-  ];
-  let quick = "all";
-  const quickOn = () => quick !== "all" && !document.body.classList.contains("cm-rb-on");
-  function paintQuick(rows) {
-    const box = $("cpQuick");
-    if (!box) return;
-    const n = k => rows.filter(QUICK.find(q => q[0] === k)[1]).length;
-    const label = { all: t("completion.lc.all"), renew: t("completion.lc.qRenew"), norenew: t("completion.lc.qNoRenew"), wo: t("completion.lc.writtenOff") };
-    box.hidden = !rows.length;
-    box.innerHTML = QUICK.filter(([k, , opt]) => !opt || n(k) || quick === k).map(([k]) => `<button type="button" class="cp-qchip is-${k}${quick === k ? " is-on" : ""}" data-q="${k}" aria-pressed="${quick === k}">${esc(label[k])} <b>${n(k).toLocaleString()}</b></button>`).join("");
-  }
-  $("cpQuick")?.addEventListener("click", e => {
-    const b = e.target.closest("[data-q]");
-    if (!b || !last) return;
-    quick = quick === b.dataset.q ? "all" : b.dataset.q;
-    renderTable(last.rows);
-  });
-
   function renderTable(rows) {
     renderHead();
-    paintQuick(rows);
-    if (quickOn()) rows = rows.filter(QUICK.find(q => q[0] === quick)[1]);
     // every row (the ▾ column filters work on the rows in the table)
     shown = sortedRows(rows);
     el.body.innerHTML = shown.map((r, i) =>
@@ -246,8 +219,8 @@
     el.wo.textContent = d.totals.writtenOff ? t("completion.lc.kpiWo", { n: d.totals.writtenOff.toLocaleString() }) : "";
     // Renew rate: renewed / paid off (Written off has no Renew).
     const po = d.totals.paidOff;
-    // (phones show only the % big: .cp-rn-of is hidden there)
-    el.renew.innerHTML = po ? `<span class="cp-rn-of">${(d.totals.renewed || 0).toLocaleString()} / ${po.toLocaleString()} (</span>${Math.round((d.totals.renewed || 0) / po * 100)}%<span class="cp-rn-of">)</span>` : "—";
+    // (phones show only the renewed count big — owner 17/12/2026: .cp-rn-of is hidden there)
+    el.renew.innerHTML = po ? `${(d.totals.renewed || 0).toLocaleString()}<span class="cp-rn-of"> / ${po.toLocaleString()} (${Math.round((d.totals.renewed || 0) / po * 100)}%)</span>` : "—";
     el.exp.disabled = !d.rows.length;
     $("btnExportPdf").disabled = $("btnPrint").disabled = !d.rows.length;
     // the status bar's details
@@ -775,7 +748,6 @@
     el.search.value = "";
     syncSearchX();
     if (window.CRColFilter) CRColFilter.clear();
-    quick = "all";
     load();
   });
   $("cpRbClearSort").addEventListener("click", () => { sortState = { ...DEFAULT_SORT }; if (last) renderTable(last.rows); });
