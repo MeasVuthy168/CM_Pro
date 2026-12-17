@@ -445,6 +445,8 @@ CMI18n.register({
   "masterdata.location.branchPick": { km: "— ជ្រើសសាខា —", en: "— Pick a branch —" },
   "masterdata.location.bulkPicked": { km: "បានជ្រើស {n} ទីតាំង", en: "{n} locations picked" },
   "masterdata.location.bulkOfficer": { km: "ប្តូរមន្ត្រីឥណទាន", en: "Change officer" },
+  "masterdata.location.bulkEdit": { km: "កែប្រែ ({n})", en: "Edit ({n})" },
+  "masterdata.location.unsaved": { km: "ការកែប្រែមិនទាន់រក្សាទុកទេ — បោះបង់ការកែប្រែ ហើយទៅទីតាំងផ្សេង?", en: "Changes aren't saved — discard them and move on?" },
   "masterdata.location.bulkOfficerShort": { km: "ប្តូរមន្ត្រី", en: "Officer" },
   "masterdata.location.bulkAll": { km: "ជ្រើសទាំងអស់ ({n})", en: "Select all ({n})" },
   "masterdata.location.bulkNone": { km: "ឈប់ជ្រើសទាំងអស់", en: "Unselect all" },
