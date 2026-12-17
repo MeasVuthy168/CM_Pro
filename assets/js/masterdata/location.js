@@ -560,10 +560,22 @@ async function mdConfirmDelete() {
 // branch / credit officer, or are deleted. Admins only.
 // ========================================
 const mdPickedRows = () => (mdGrid ? mdGrid.rows() : []).map(i => mdGridRows[i]).filter(Boolean);
+// Looks like Spot Check's (owner 18/12/2026): the picked rows cream with a
+// gold ✓ number; on phones the bar floats above the status bar.
 function mdPaintBulk(n) {
     const bar = document.getElementById("mdBulkBar");
-    bar.hidden = !(mdIsAdmin && n > 0);
-    document.getElementById("mdBulkCount").textContent = t("masterdata.location.bulkPicked", { n: mdFmt(n) });
+    const on = mdIsAdmin && n > 0;
+    const was = !bar.hidden;
+    bar.hidden = !on;
+    document.body.classList.toggle("md-selecting", on);
+    if (on) {
+        document.getElementById("mdBulkCount").textContent = t("masterdata.location.bulkPicked", { n: mdFmt(n) });
+        const total = mdGridRows.length, all = n >= total;
+        const allBtn = document.getElementById("mdBulkAll");
+        allBtn.textContent = all ? t("masterdata.location.bulkNone") : t("masterdata.location.bulkAll", { n: mdFmt(total) });
+        allBtn.classList.toggle("on", all);
+    }
+    if (on !== was) requestAnimationFrame(mdFitGrid);
 }
 let mdBulkMode = null, mdBulkIds = [];
 function mdOpenBulk(mode) {
@@ -641,6 +653,12 @@ document.getElementById("mdBulkBar").addEventListener("click", (e) => {
     const b = e.target.closest("[data-bulk]");
     if (!b) return;
     if (b.dataset.bulk === "cancel") { if (mdGrid) mdGrid.reset(); return; }
+    if (b.dataset.bulk === "all") {
+        if (!mdGrid) return;
+        if (mdGrid.rows().length >= mdGridRows.length) mdGrid.reset();
+        else mdGrid.pickRows(mdGridRows.map((_, i) => i));
+        return;
+    }
     mdOpenBulk(b.dataset.bulk);
 });
 document.getElementById("btnMdBulkSave").addEventListener("click", mdSaveBulk);
@@ -924,10 +942,14 @@ function mdFitGrid() {
     const st = document.getElementById("mdStatus");
     const stH = st && !st.hidden ? Math.round(st.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);
+    document.documentElement.style.setProperty("--md-st-h", `${stH}px`);
+    // phones: the floating bar of the picked rows must not hide the last rows
+    const bb = document.getElementById("mdBulkBar");
+    const bbH = bb && !bb.hidden && !document.body.classList.contains("cm-rb-on") ? Math.round(bb.getBoundingClientRect().height) + 10 : 0;
     const wrap = document.getElementById("mdGridWrap");
     if (wrap.hidden) return;
     const top = wrap.getBoundingClientRect().top + window.scrollY;
-    wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - 10)}px`;
+    wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - bbH - 10)}px`;
 }
 window.addEventListener("resize", mdFitGrid);
 new MutationObserver(mdFitGrid).observe(document.getElementById("bottomnav-container"), { childList: true });
