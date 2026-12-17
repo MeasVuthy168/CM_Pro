@@ -76,3 +76,16 @@ select.ms-native{ display:none !important; }
     background:transparent; color:inherit; font-size:12px; cursor:pointer;
 }
 .cr-chip-x:active{ background:rgba(0,0,0,.08); }
+
+/* Tree mode (setTree, owner 17/12/2026): a month expands to its days, like
+   Excel's date filter — ▸ opens it, a half-ticked box = some days. */
+.ms-trow{ display:flex; align-items:stretch; border-bottom:1px solid var(--arr-border, var(--cr-border, var(--ms-border))); }
+.ms-trow .ms-item{ flex:1; min-width:0; border-bottom:0; }
+.ms-lab{ flex:1; min-width:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ms-n{ flex:0 0 auto; font-size:12px; font-weight:600; color:var(--arr-text-muted, var(--cr-text-muted, var(--ms-muted))); font-variant-numeric:tabular-nums; }
+.ms-exp{ flex:0 0 44px; border:0; background:none; cursor:pointer; color:var(--arr-text-muted, var(--cr-text-muted, var(--ms-muted))); display:flex; align-items:center; justify-content:center; }
+.ms-exp::before{ content:""; width:8px; height:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .15s; }
+.ms-exp.open::before{ transform:rotate(45deg); }
+.ms-kid{ padding-left:40px; font-size:14px; }
+.ms-item.part .ms-box{ background:#D4AF37; border-color:#D4AF37; }
+.ms-item.part .ms-box::after{ content:""; width:10px; height:0; border-top:2.5px solid #0E1B3C; }
