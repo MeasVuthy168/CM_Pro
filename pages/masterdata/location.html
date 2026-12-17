@@ -114,7 +114,8 @@ No Internet Connection
 </span>
 </div>
 <div class="md-bulk-acts">
-<button type="button" class="md-bulk-btn md-bulk-main" data-bulk="officer"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span><span data-i18n="masterdata.location.bulkOfficerShort">Officer</span></button>
+<button type="button" class="md-bulk-btn md-bulk-main" data-bulk="edit"><span class="ui-ico ui-ico-edit" aria-hidden="true"></span><span data-i18n="masterdata.location.editBtn">Edit</span></button>
+<button type="button" class="md-bulk-btn" data-bulk="officer"><span class="ui-ico ui-ico-officer" aria-hidden="true"></span><span data-i18n="masterdata.location.bulkOfficerShort">Officer</span></button>
 <button type="button" class="md-bulk-btn" data-bulk="branch"><span class="ui-ico ui-ico-map" aria-hidden="true"></span><span data-i18n="masterdata.location.bulkBranch">Change branch</span></button>
 <button type="button" class="md-bulk-btn md-bulk-del" data-bulk="delete"><span class="ui-ico ui-ico-trash" aria-hidden="true"></span><span data-i18n="masterdata.location.deleteBtn">Delete</span></button>
 </div>
@@ -216,6 +217,7 @@ No Internet Connection
 <div id="mdLocationDialog" class="md-dialog">
 <div class="md-dialog-box">
 <div class="md-dialog-title" id="mdDialogTitle" data-i18n="masterdata.location.modalAddTitle">Add Location</div>
+<div class="md-form-nav" id="mdFormNav" hidden><button type="button" class="md-form-nav-btn" data-nav="-1" aria-label="prev">&lsaquo;</button><span class="md-form-nav-n" id="mdFormNavN"></span><button type="button" class="md-form-nav-btn" data-nav="1" aria-label="next">&rsaquo;</button></div>
 
 <label class="md-field-label" data-i18n="masterdata.location.fieldDistrict">District</label>
 <input type="text" id="mdFieldDistrict" class="md-field-input">

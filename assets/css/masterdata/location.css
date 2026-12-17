@@ -840,7 +840,8 @@ body:not(.cm-rb-on) .md-bulkbar{
 .md-bulk-n{ font-weight:800; font-size:16px; color:#8A6D1D; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-bulk-n{ color:#FFD700; }
 .md-bulk-tools{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-.md-bulk-acts{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.md-bulk-acts{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+@media (max-width:480px){ .md-bulk-acts{ grid-template-columns:1fr 1fr; } }
 .md-bulk-tool, .md-bulk-btn{
     display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:0;
     border-radius:12px; border:1px solid var(--md-border, rgba(26,46,87,.2)); background:transparent;
@@ -887,3 +888,14 @@ body:not(.cm-rb-on) .md-grid tbody tr:hover td.md-name-col{ background-color:#fd
 :is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody td.md-name-col{ background-color:var(--md-card-bg, #16233f); }
 :is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody tr:nth-child(even) td.cp-no,
 :is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody tr:nth-child(even) td.md-name-col{ background-color:var(--md-card-bg, #16233f); background-image:linear-gradient(rgba(255,255,255,.03),rgba(255,255,255,.03)); }
+
+/* the edit form: ‹ 1 / 3 › while editing the picked locations in turn */
+.md-form-nav{ display:flex; align-items:center; justify-content:center; gap:12px; margin:-4px 0 10px; }
+.md-form-nav[hidden]{ display:none; }
+.md-form-nav-n{ font-weight:800; color:#8A6D1D; min-width:56px; text-align:center; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .md-form-nav-n{ color:#FFD700; }
+.md-form-nav-btn{
+    width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:22px; line-height:1;
+    border:1px solid #D4AF37; background:transparent; color:var(--md-text);
+}
+.md-form-nav-btn:disabled{ opacity:.35; cursor:default; }
