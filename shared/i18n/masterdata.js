@@ -410,7 +410,6 @@ CMI18n.register({
   "creditreport.colf.sortZA": { km: "តម្រៀប អ → ក", en: "Sort Z → A" },
   "creditreport.colf.sortAsc": { km: "តម្រៀប តូច → ធំ", en: "Sort smallest → largest" },
   "creditreport.colf.sortDesc": { km: "តម្រៀប ធំ → តូច", en: "Sort largest → smallest" },
-  "masterdata.location.quickAll": { km: "ទាំងអស់", en: "All" },
   "masterdata.location.detailClose": { km: "បិទ", en: "Close" },
   "masterdata.location.gEdit": { km: "កែសម្រួល", en: "Edit" },
   "masterdata.location.searchPlaceholder": { km: "ស្វែងរកភូមិ ឃុំ ស្រុក មន្ត្រី...", en: "Search village, commune, district, officer..." },
