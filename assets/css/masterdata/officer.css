@@ -720,9 +720,9 @@ body:not(.cm-rb-on) .md-search-row .md-search-input{ height:40px; border-radius:
 .md-grid thead th.md-num{ text-align:right; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-grid thead th{ background:#1A2E57; color:#FFD700; border-color:#2f4670; }
 .md-grid tbody tr:nth-child(even) td{ background-color:rgba(26,46,87,.035); }
-.md-grid tbody tr:hover td{ background-color:#fdf6e0; }
+@media (hover:hover){ .md-grid tbody tr:hover td{ background-color:#fdf6e0; } }
 :is([data-theme="dark"],[data-theme="darkgray"]) .md-grid tbody tr:nth-child(even) td{ background-color:rgba(255,255,255,.03); }
-:is([data-theme="dark"],[data-theme="darkgray"]) .md-grid tbody tr:hover td{ background-color:rgba(212,175,55,.12); }
+@media (hover:hover){ :is([data-theme="dark"],[data-theme="darkgray"]) .md-grid tbody tr:hover td{ background-color:rgba(212,175,55,.12); } }
 body:not(.cm-rb-on) .md-grid td{ cursor:pointer; }
 /* phones: the table fills the screen under the toolbar */
 body:not(.cm-rb-on) .md-grid-wrap{ margin:0 0 8px; border-radius:10px; }
