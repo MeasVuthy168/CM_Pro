@@ -13,7 +13,7 @@
 
   const $ = id => document.getElementById(id);
   const el = {
-    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), product: $("cpProduct"), search: $("cpSearch"),
+    month: $("cpMonth"), branch: $("cpBranch"), co: $("cpCo"), resp: $("cpResp"), cls: $("cpClass"), product: $("cpProduct"), days: $("cpDays"), search: $("cpSearch"),
     list: $("cpList"), head: $("crThead"), body: $("crTbody"), wrap: $("cpTableWrap"), exp: $("btnExport"),
     menuBtn: $("btnArrearsMenu"), menu: $("arrearsMenuDropdown"),
     count: $("cpKpiCount"), size: $("cpKpiSize"), os: $("cpKpiOs"), passed: $("cpKpiPassed"), passedWrap: $("cpKpiPassedWrap"),
@@ -111,35 +111,8 @@
     }).join("")}</tr>`;
   }
 
-  // ---- Quick chips on phones (owner, 12/2026), on the month chip's line;
-  // computers ignore them (hidden there). They filter the loaded rows only. ----
-  const QUICK = [
-    ["all", () => true],
-    ["passed", r => Number(r.daysLeft) <= 0],
-    ["d7", r => Number(r.daysLeft) > 0 && Number(r.daysLeft) <= 7],
-    ["d30", r => Number(r.daysLeft) > 0 && Number(r.daysLeft) <= 30]
-  ];
-  let quick = "all";
-  const quickOn = () => quick !== "all" && !document.body.classList.contains("cm-rb-on");
-  function paintQuick(rows) {
-    const box = $("cpQuick");
-    if (!box) return;
-    const n = k => rows.filter(QUICK.find(q => q[0] === k)[1]).length;
-    const label = { all: t("completion.lc.all"), passed: t("completion.pc.stPassed"), d7: t("completion.pc.quickN", { n: 7 }), d30: t("completion.pc.quickN", { n: 30 }) };
-    box.hidden = !rows.length;
-    box.innerHTML = QUICK.filter(([k, , opt]) => !opt || n(k) || quick === k).map(([k]) => `<button type="button" class="cp-qchip is-${k}${quick === k ? " is-on" : ""}" data-q="${k}" aria-pressed="${quick === k}">${esc(label[k])} <b>${n(k).toLocaleString()}</b></button>`).join("");
-  }
-  $("cpQuick")?.addEventListener("click", e => {
-    const b = e.target.closest("[data-q]");
-    if (!b || !last) return;
-    quick = quick === b.dataset.q ? "all" : b.dataset.q;
-    renderTable(last.rows);
-  });
-
   function renderTable(rows) {
     renderHead();
-    paintQuick(rows);
-    if (quickOn()) rows = rows.filter(QUICK.find(q => q[0] === quick)[1]);
     // every row (the ▾ column filters work on the rows in the table)
     shown = sortedRows(rows);
     el.body.innerHTML = shown.map((r, i) =>
@@ -162,7 +135,7 @@
     const big = !!(opts && opts.overlay) && typeof showAppLoading === "function";
     if (big) showAppLoading(t("completion.pc.loadingData"), { progress: true, key: "completion:maturing" });
     const qs = new URLSearchParams();
-    [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls], ["product", el.product]]
+    [["month", el.month], ["branch", el.branch], ["co", el.co], ["resp", el.resp], ["cls", el.cls], ["product", el.product], ["days", el.days]]
       .forEach(([name, sel]) => picks(sel).forEach(v => qs.append(name, v)));
     if (el.search.value.trim()) qs.set("q", el.search.value.trim());
     el.list.classList.add("is-loading");
@@ -193,6 +166,13 @@
     fillSelect(el.cls, (d.classes || []).map(c => ({ value: c, label: c })), picks(el.cls), t("completion.lc.all"));
     // Product Type (OS!FM, owner 13/12/2026)
     fillSelect(el.product, (d.products || []).map(p => ({ value: p, label: p })), picks(el.product), t("completion.lc.all"));
+    // Days left (owner 17/12/2026; the server filters: days=passed|d7|d30|more)
+    fillSelect(el.days, [
+      { value: "passed", label: t("completion.pc.stPassed") },
+      { value: "d7", label: t("completion.pc.daysRange", { a: 1, b: 7 }) },
+      { value: "d30", label: t("completion.pc.daysRange", { a: 8, b: 30 }) },
+      { value: "more", label: t("completion.pc.daysOver", { n: 30 }) }
+    ], picks(el.days), t("completion.lc.all"));
     el.month.disabled = !d.months.length;
 
     el.count.textContent = d.totals.count.toLocaleString();
@@ -391,7 +371,7 @@
 
   let searchTimer = null;
   el.search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
-  [el.month, el.branch, el.co, el.resp, el.cls, el.product].forEach(sel => {
+  [el.month, el.branch, el.co, el.resp, el.cls, el.product, el.days].forEach(sel => {
     if (MS) MS.enhance(sel);
     sel.addEventListener("change", load);
   });
@@ -421,7 +401,7 @@
   // ---- Layout like Daily Arrear (owner, 12/2026) ----
   // Chips: the month always (tap: the filter sheet), then each other
   // filter picked, with x to clear it. The Filter button counts those.
-  const CHIP_FILTERS = [["branch", "completion.lc.branch"], ["co", "completion.lc.co"], ["resp", "completion.lc.coRespFilter"], ["cls", "completion.lc.class"], ["product", "completion.pc.productType"]];
+  const CHIP_FILTERS = [["branch", "completion.lc.branch"], ["co", "completion.lc.co"], ["resp", "completion.lc.coRespFilter"], ["cls", "completion.lc.class"], ["product", "completion.pc.productType"], ["days", "completion.pc.daysFilter"]];
   const optText = (sel, v) => { const o = [...sel.options].find(x => x.value === v); return o ? o.textContent : v; };
   function chipText(sel) {
     const vals = picks(sel);
@@ -715,7 +695,6 @@
     el.search.value = "";
     syncSearchX();
     if (window.CRColFilter) CRColFilter.clear();
-    quick = "all";
     load();
   });
   $("cpRbClearSort").addEventListener("click", () => { sortState = { ...DEFAULT_SORT }; if (last) renderTable(last.rows); });
