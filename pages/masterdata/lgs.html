@@ -33,6 +33,13 @@ href="../../assets/css/masterdata/masterdata.css">
 
 <link
 rel="stylesheet"
+href="../../assets/css/masterdata/location.css">
+
+<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
+<link rel="stylesheet" href="../../assets/css/ribbon.css">
+
+<link
+rel="stylesheet"
 href="../../assets/css/masterdata/lgs.css">
 
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
@@ -112,6 +119,57 @@ No Internet Connection
   <div id="lgBranches" class="lg-list"></div>
 </section>
 
+<!-- Computers: the branches on the left, the loans of the one picked on
+     the right as a table like Excel (xl-grid.js) -->
+<section class="lg-pc" id="lgPc" hidden>
+  <div class="lg-pc-side">
+    <table class="lg-br-table" id="lgBrTable">
+      <thead><tr>
+        <th data-i18n="masterdata.lgs.branch">សាខា</th>
+        <th class="md-num" data-i18n="masterdata.lgs.pc.colDisbursed">បញ្ចេញ</th>
+        <th class="md-num">LGs</th>
+        <th class="md-num" data-i18n="masterdata.lgs.chipRefin">បុនរួច</th>
+        <th class="md-num">%</th>
+      </tr></thead>
+      <tbody id="lgBrBody"></tbody>
+    </table>
+  </div>
+  <div class="lg-pc-main">
+    <div class="lg-pc-head">
+      <div class="lg-pc-tabs" role="tablist">
+        <button type="button" class="lg-pc-tab" data-tab="lgs" role="tab"><span data-i18n="masterdata.lgs.tabLgs">ក្នុងដែនកំណត់ LGs</span> <b id="lgPcNLgs"></b></button>
+        <button type="button" class="lg-pc-tab" data-tab="refinanced" role="tab"><span data-i18n="masterdata.lgs.tabRefin">បុនហិរញ្ញប្បទានរួច</span> <b id="lgPcNRefin"></b></button>
+      </div>
+      <span class="lg-pc-title" id="lgPcTitle">-</span>
+    </div>
+    <div class="md-grid-wrap lg-grid-wrap" id="lgGridWrap">
+      <table id="lgGrid" class="md-grid lg-grid">
+        <thead id="crThead"></thead>
+        <tbody id="crTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Ribbon-only commands (computers), moved into the ribbon by lgs.js -->
+<div id="lgRbHold" hidden>
+<button type="button" id="lgRbExcel"><span data-i18n="masterdata.lgs.pc.exportExcel">Excel</span></button>
+<button type="button" id="lgRbRefresh"><span data-i18n="common.refresh">Refresh</span></button>
+<button type="button" id="lgRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
+<button type="button" id="lgRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
+<button type="button" id="lgRbHeadings" aria-pressed="true"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="grid.headings">Headings</span></button>
+<button type="button" id="lgRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
+<button type="button" id="lgRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
+<button type="button" id="lgRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
+</div>
+
+<!-- Status bar (computers): the loans shown and their sums -->
+<div class="md-status lg-status" id="lgStatus">
+<span class="md-st-item"><span data-i18n="masterdata.lgs.pc.stLoans">កម្ចី</span> <b id="lgStLoans">-</b></span>
+<span class="md-st-item"><span data-i18n="masterdata.lgs.outstanding">សមតុល្យ</span> <b id="lgStOs">-</b></span>
+<span class="md-st-item"><span data-i18n="masterdata.lgs.loanSize">ទំហំកម្ចី</span> <b id="lgStSize">-</b></span>
+</div>
+
 </div>
 
 <!-- Loan list (tap a total or a branch) -->
@@ -146,11 +204,16 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/common.js"></script>
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/masterdata.js"></script>
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
+<script src="/CM_Pro/shared/i18n/grid.js"></script>
 <script src="/CM_Pro/shared/loading.js"></script>
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
 
+<script src="/CM_Pro/shared/ribbon.js"></script>
+<script src="/CM_Pro/shared/xl-grid.js"></script>
+<script src="../../assets/js/creditreport/cr-colfilter.js"></script>
 <script src="../../assets/js/masterdata/lgs.js"></script>
 
 </body>

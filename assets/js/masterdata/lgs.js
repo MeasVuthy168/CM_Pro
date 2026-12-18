@@ -130,6 +130,7 @@ function lgPaint(data) {
             attrs: `data-branch="${lgEsc(b.branch)}"`
         })).join("")
         : `<div class="lg-empty">${lgEsc(t("masterdata.lgs.empty"))}</div>`;
+    if (typeof lgPcPaint === "function") lgPcPaint();
 }
 
 function lgShowError() {
@@ -209,7 +210,10 @@ function lgCloseSheet() {
 }
 
 document.querySelectorAll(".lg-stat").forEach(b => {
-    b.addEventListener("click", () => lgOpenSheet({ branch: lgBranch, title: lgBranch || t("masterdata.lgs.allBranches") }, b.dataset.list));
+    b.addEventListener("click", () => {
+        if (typeof lgIsPc === "function" && lgIsPc()) { lgPcTab = b.dataset.list; lgPcBranches(); return lgPcLoad(); }
+        lgOpenSheet({ branch: lgBranch, title: lgBranch || t("masterdata.lgs.allBranches") }, b.dataset.list);
+    });
 });
 document.getElementById("lgBranches").addEventListener("click", e => {
     const row = e.target.closest(".lg-row[data-branch]");
@@ -230,6 +234,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.
         if (id === "lgFrom") toEl.value = fromEl.value; else fromEl.value = toEl.value;
     }
     lgPaintPeriod(fromEl.value, toEl.value);
+    if (typeof lgPcCache !== "undefined") lgPcCache.clear();
     lgLoad(lgPeriodParams());
 }));
 // Switching branch only re-reads the figures already loaded.
@@ -239,7 +244,324 @@ document.getElementById("lgBranchFilter").addEventListener("click", e => {
     lgBranch = chip.dataset.branch;
     lgPaint(lgData);
 });
-document.getElementById("btnLgRefresh").addEventListener("click", () => lgLoad(lgPeriodParams()));
+document.getElementById("btnLgRefresh").addEventListener("click", () => { if (typeof lgPcCache !== "undefined") lgPcCache.clear(); lgLoad(lgPeriodParams()); });
+
+// ========================================
+// COMPUTERS (owner 18/12/2026): the ribbon on top with the period, the
+// totals in one slim row, the branches on the left and the loans of the
+// one picked on the right as a table like Excel (xl-grid.js), with the
+// two lists as tabs; a status bar with the sums. Phones keep the cards
+// and the sheet.
+// ========================================
+function lgIsPc() { return document.body.classList.contains("cm-rb-on"); }
+
+let lgPcTab = "lgs";
+let lgItems = [];        // the loans in the table, in its order
+let lgItemsRaw = [];     // as the server sent them
+let lgSort = null;       // { key, dir }
+let lgGrid = null;
+let lgPcSeq = 0;
+const lgPcCache = new Map();
+
+// [key, type, label key (or the label itself)]
+const LG_COLS = [
+    ["_no", "number", "masterdata.ab.colNo"],
+    ["name", "text", "masterdata.lgs.pc.colName"],
+    ["cif", "text", "CIF"],
+    ["loanNumber", "text", "LD"],
+    ["branch", "text", "masterdata.lgs.branch"],
+    ["disburseDate", "date", "masterdata.lgs.pc.colDate"],
+    ["productType", "text", "masterdata.lgs.pc.colProduct"],
+    ["outstanding", "number", "masterdata.lgs.outstanding"],
+    ["loanSize", "number", "masterdata.lgs.loanSize"],
+    ["refinanced", "text", "masterdata.lgs.pc.colRefin"]
+];
+const lgColLabel = c => (LG_COLS[c][2].includes(".") ? t(LG_COLS[c][2]) : LG_COLS[c][2]);
+function lgCellText(r, key) {
+    if (key === "outstanding" || key === "loanSize") return Number(r[key]) || 0;
+    if (key === "disburseDate") return lgDate(r.disburseDate);
+    if (key === "refinanced") return r.refinanced ? t("masterdata.lgs.badgeRefin") : "";
+    return String(r[key] ?? "").trim();
+}
+function lgSortVal(r, key) {
+    if (key === "outstanding" || key === "loanSize") return Number(r[key]) || 0;
+    if (key === "disburseDate") return r.disburseDate || "";
+    if (key === "refinanced") return r.refinanced ? 1 : 0;
+    return lgCellText(r, key).toLowerCase();
+}
+function lgSetSort(key, dir) {
+    lgSort = key ? { key, dir: dir > 0 ? 1 : -1 } : null;
+    lgPcGrid();
+}
+
+// the branches on the left: All + each branch in scope
+function lgPcBranches() {
+    const list = lgData?.branches || [];
+    const all = lgData?.total || { disbursed: 0, lgs: 0, refinanced: 0 };
+    const rows = [...(list.length > 1 ? [{ branch: "", label: t("masterdata.lgs.allBranches"), ...all }] : []),
+        ...list.map(b => ({ ...b, label: b.branch }))];
+    document.getElementById("lgBrBody").innerHTML = rows.map(b => `<tr data-branch="${lgEsc(b.branch)}" class="${b.branch === lgBranch ? "on" : ""}${b.branch ? "" : " lg-br-all"}">
+        <td>${lgEsc(b.label)}</td>
+        <td class="md-num">${lgNum(b.disbursed)}</td>
+        <td class="md-num">${lgNum(b.lgs)}</td>
+        <td class="md-num">${lgNum(b.refinanced)}</td>
+        <td class="md-num">${lgPct(b.refinanced, b.lgs)}</td>
+    </tr>`).join("") || `<tr><td colspan="5" class="lg-br-empty">${lgEsc(t("masterdata.lgs.empty"))}</td></tr>`;
+    const cur = (lgBranch && list.find(b => b.branch === lgBranch)) || all;
+    document.getElementById("lgPcNLgs").textContent = lgNum(cur.lgs);
+    document.getElementById("lgPcNRefin").textContent = lgNum(cur.refinanced);
+    document.getElementById("lgPcTitle").textContent = lgBranch || t("masterdata.lgs.allBranches");
+    document.querySelectorAll(".lg-pc-tab").forEach(b => {
+        b.classList.toggle("on", b.dataset.tab === lgPcTab);
+        b.setAttribute("aria-selected", String(b.dataset.tab === lgPcTab));
+    });
+}
+
+// the loans of the branch picked (cached per period / branch / list)
+async function lgPcLoad() {
+    if (!lgIsPc() || !lgData) return;
+    const params = { ...lgPeriodParams(), list: lgPcTab, ...(lgBranch ? { branch: lgBranch } : {}) };
+    const key = JSON.stringify(params);
+    const seq = ++lgPcSeq;
+    const hit = lgPcCache.get(key);
+    if (Array.isArray(hit)) { lgItemsRaw = hit; return lgPcGrid(); }
+    document.getElementById("crTbody").innerHTML = `<tr class="lg-grid-empty"><td colspan="${LG_COLS.length}">${lgEsc(t("masterdata.lgs.loading"))}</td></tr>`;
+    try {
+        // one request per list, even when asked twice while it runs
+        const req = hit || lgGet(params).then(d => d.items || []);
+        lgPcCache.set(key, req);
+        const items = await req;
+        lgPcCache.set(key, items);
+        if (seq !== lgPcSeq) return;
+        lgItemsRaw = items;
+    } catch (err) {
+        console.error("[lgs] list failed:", err);
+        lgPcCache.delete(key);
+        if (seq !== lgPcSeq) return;
+        lgItemsRaw = [];
+        document.getElementById("crTbody").innerHTML = `<tr class="lg-grid-empty"><td colspan="${LG_COLS.length}">${lgEsc(t("masterdata.outArea.loadFailed"))}</td></tr>`;
+        return;
+    }
+    lgPcGrid();
+}
+
+function lgPcGrid() {
+    lgItems = lgItemsRaw.map((r, i) => ({ r, i }));
+    if (lgSort) {
+        const { key, dir } = lgSort;
+        lgItems.sort((a, b) => {
+            const x = lgSortVal(a.r, key), y = lgSortVal(b.r, key);
+            const d = typeof x === "number" ? x - y : String(x).localeCompare(String(y));
+            return d * dir || a.i - b.i;
+        });
+    }
+    document.getElementById("crThead").innerHTML = `<tr>${LG_COLS.map(([key, type], c) => {
+        if (key === "_no") return `<th class="cp-no">${lgEsc(lgColLabel(c))}</th>`;
+        const on = lgSort && lgSort.key === key ? (lgSort.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
+        // the customer = the "name" column for cr-colfilter.js
+        return `<th data-sort-key="${key}" data-sort-type="${type === "date" ? "text" : type}" class="${(type === "number" ? "md-num" : "") + (key === "name" ? " md-name-col cr-branch-col" : "") + on}">${lgEsc(lgColLabel(c))}</th>`;
+    }).join("")}</tr>`;
+    document.getElementById("crTbody").innerHTML = lgItems.map(({ r }, k) => `<tr data-i="${k}">${LG_COLS.map(([key, type]) => {
+        if (key === "_no") return `<td class="cp-no lg-rh">${k + 1}</td>`;
+        const v = lgCellText(r, key);
+        if (key === "refinanced") return `<td>${v ? `<span class="lg-badge">${lgEsc(v)}</span>` : ""}</td>`;
+        if (type === "number") return `<td class="md-num">${lgEsc(key === "loanSize" ? "$" + lgNum(v) : lgNum(v))}</td>`;
+        return `<td${key === "name" ? ' class="md-name-col"' : ""}>${lgEsc(v)}</td>`;
+    }).join("")}</tr>`).join("")
+        || `<tr class="lg-grid-empty"><td colspan="${LG_COLS.length}">${lgEsc(t("masterdata.lgs.empty"))}</td></tr>`;
+    if (lgGrid) lgGrid.reset();
+    lgPaintStatus();
+    requestAnimationFrame(lgFitGrid);
+}
+
+// the rows on screen (after the ▾ column filters)
+function lgVisible() {
+    return [...document.getElementById("crTbody").rows]
+        .filter(tr => tr.dataset.i != null && !tr.classList.contains("cr-colf-hide") && !tr.classList.contains("lg-rowhide"))
+        .map(tr => lgItems[Number(tr.dataset.i)]?.r).filter(Boolean);
+}
+function lgPaintStatus() {
+    const rows = lgVisible();
+    document.getElementById("lgStLoans").textContent = lgNum(rows.length);
+    document.getElementById("lgStOs").textContent = lgNum(rows.reduce((s, r) => s + (Number(r.outstanding) || 0), 0));
+    document.getElementById("lgStSize").textContent = "$" + lgNum(rows.reduce((s, r) => s + (Number(r.loanSize) || 0), 0));
+}
+
+function lgPcPaint() {
+    if (!lgIsPc()) return;
+    lgPcBranches();
+    lgPcLoad();
+}
+
+document.getElementById("lgBrBody").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-branch]");
+    if (!tr || !lgData || tr.dataset.branch === lgBranch) return;
+    lgBranch = tr.dataset.branch;
+    lgPaint(lgData);
+});
+document.querySelectorAll(".lg-pc-tab").forEach(b => b.addEventListener("click", () => {
+    if (lgPcTab === b.dataset.tab) return;
+    lgPcTab = b.dataset.tab;
+    lgPcBranches();
+    lgPcLoad();
+}));
+document.getElementById("crThead").addEventListener("click", e => {
+    const th = e.target.closest("th[data-sort-key]");
+    if (!th || e.target.closest(".cr-colf-btn") || e.offsetX > th.clientWidth - 8) return;   // the right edge = resize
+    const key = th.dataset.sortKey;
+    lgSetSort(key, lgSort && lgSort.key === key ? -lgSort.dir : (th.dataset.sortType === "number" ? -1 : 1));
+});
+
+async function lgExportExcel(list) {
+    const rows = (list || lgVisible()).map(r => LG_COLS.slice(1).map(([key]) => lgCellText(r, key)));
+    if (!rows.length) return lgNotify(t("masterdata.lgs.pc.nothingToExport"), "warning");
+    try {
+        if (typeof showAppLoading === "function") showAppLoading(t("common.loading"));
+        if (!window.XLSX) {
+            await new Promise((resolve, reject) => {
+                const sc = document.createElement("script");
+                sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+                sc.onload = resolve; sc.onerror = reject;
+                document.head.appendChild(sc);
+            });
+        }
+        const head = LG_COLS.slice(1).map((c, k) => lgColLabel(k + 1));
+        const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+        ws["!cols"] = LG_COLS.slice(1).map(([key]) => ({ wch: key === "name" ? 26 : key === "productType" ? 20 : 13 }));
+        ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: head.length - 1 } }) };
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, lgPcTab === "refinanced" ? "Refinanced" : "LGs");
+        const p = lgPeriodParams();
+        const stamp = [p.fromDate, p.toDate].filter(Boolean).map(d => d.replace(/-/g, "")).join("-");
+        XLSX.writeFile(wb, `LGs_${lgPcTab === "refinanced" ? "Refinanced_" : ""}${lgBranch ? lgBranch.replace(/\W+/g, "") + "_" : ""}${stamp}.xlsx`);
+    } catch (err) {
+        console.error("[lgs export]", err);
+        lgNotify(t("masterdata.lgs.pc.exportFailed"), "error");
+    } finally {
+        if (typeof hideAppLoading === "function") hideAppLoading();
+    }
+}
+function lgNotify(message, type = "info") {
+    if (typeof CMToast !== "undefined" && CMToast.show) CMToast.show({ type, title: message, message: "", duration: 3000 });
+    else alert(message);
+}
+
+if (window.XLGrid) {
+    lgGrid = XLGrid.create({
+        statusEl: document.getElementById("lgStatus"),
+        table: document.getElementById("lgGrid"),
+        body: document.getElementById("crTbody"),
+        head: document.getElementById("crThead"),
+        colCount: LG_COLS.length,
+        colLabel: lgColLabel,
+        colKey: c => (LG_COLS[c][0] === "_no" ? "" : LG_COLS[c][0]),
+        colHidden: () => false,
+        canHide: () => false,
+        text: (i, c) => { const it = lgItems[i]; const key = LG_COLS[c][0]; return !it ? "" : key === "_no" ? i + 1 : lgCellText(it.r, key); },
+        rowKey: i => (lgItems[i] ? lgItems[i].r.loanNumber || i : i),
+        sort: (key, dir) => lgSetSort(key, dir),
+        hide: () => {},
+        hiddenCount: () => 0,
+        showAll: () => {},
+        wrap: document.getElementById("lgGridWrap"),
+        onLayout: lgPaintViewBtns,
+        exportRows: idx => lgExportExcel(idx.map(i => lgItems[i]?.r).filter(Boolean)),
+        canDelete: false,
+        onChange: () => {},
+        store: { headings: "lg_grid_headings", widths: "lg_grid_widths", freeze: "lg_grid_freeze" },
+        freeze0: { cols: 2, rows: 0 },
+        bg: "var(--md-card-bg, #fff)", line: "var(--md-border, #e5e7eb)",
+        t, toast: lgNotify
+    });
+}
+if (window.CRColFilter) {
+    CRColFilter.init({ sort: (key, type, dir) => lgSetSort(key, dir), items: () => null });
+    let colfTimer = null;
+    new MutationObserver(() => {
+        clearTimeout(colfTimer);
+        colfTimer = setTimeout(() => { if (lgIsPc()) lgPaintStatus(); }, 30);
+    }).observe(document.getElementById("crTbody"), { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+}
+function lgPaintViewBtns(st) {
+    document.getElementById("lgRbHeadings").setAttribute("aria-pressed", String(!!(st ? st.headings : lgGrid && lgGrid.headings)));
+    document.getElementById("lgRbUnfreeze").hidden = !(st ? st.frozen : lgGrid && lgGrid.frozen);
+}
+if (lgGrid) {
+    lgPaintViewBtns();
+    document.getElementById("lgRbHeadings").addEventListener("click", () => lgGrid.setHeadings(!lgGrid.headings));
+    document.getElementById("lgRbResetWidths").addEventListener("click", () => lgGrid.resetWidths());
+    document.getElementById("lgRbFreeze").addEventListener("click", () => lgGrid.freezeHere());
+    document.getElementById("lgRbUnfreeze").addEventListener("click", () => lgGrid.unfreeze());
+}
+document.getElementById("lgRbExcel").addEventListener("click", () => lgExportExcel());
+document.getElementById("lgRbRefresh").addEventListener("click", () => { lgPcCache.clear(); lgLoad(lgPeriodParams()); });
+document.getElementById("lgRbClearFilters").addEventListener("click", () => { if (window.CRColFilter) CRColFilter.clear(); });
+document.getElementById("lgRbClearSort").addEventListener("click", () => lgSetSort(null));
+
+// the two sides fill the screen down to the status bar
+function lgFitGrid() {
+    const pc = lgIsPc();
+    const w = document.getElementById("lgGridWrap"), side = document.querySelector(".lg-pc-side");
+    if (!pc) { w.style.height = ""; side.style.maxHeight = ""; return; }
+    const st = document.getElementById("lgStatus");
+    const stH = st ? Math.round(st.getBoundingClientRect().height) : 0;
+    const fit = el => Math.max(200, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - stH - 8);
+    w.style.height = `${fit(w)}px`;
+    side.style.maxHeight = `${fit(side)}px`;
+}
+window.addEventListener("resize", lgFitGrid);
+if (window.ResizeObserver) new ResizeObserver(lgFitGrid).observe(document.querySelector(".lg-hero"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(lgFitGrid);
+
+const LG_XL = {
+    lgRbExcel: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    lgRbRefresh: '<path d="M16.5 10a6.5 6.5 0 1 1-2-4.7" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round"/><path d="M15 2.5v3.6h-3.6" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    lgRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    lgRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    lgRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    lgRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+    lgRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+if (window.CMRibbon) {
+    Object.entries(LG_XL).forEach(([id, svg]) => {
+        const b = document.getElementById(id);
+        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    const $lg = id => document.getElementById(id);
+    CMRibbon.create({
+        id: "lgRibbon",
+        host: document.querySelector(".page-container"),
+        storageKey: "lg_ribbon",
+        qatKey: "lg_ribbon_qat",
+        qatDefaults: ["lgRbRefresh", "lgRbExcel"],
+        qatVersion: "1",
+        tabs: [
+            { id: "file", key: "ribbon.file", groups: [
+                { key: "ribbon.gExport", els: () => [$lg("lgRbExcel")] },
+                { key: "ribbon.gUpdate", els: () => [$lg("lgRbRefresh")] }
+            ] },
+            { id: "data", key: "ribbon.data", groups: [
+                { key: "ribbon.gSortFilter", els: () => [$lg("lgRbClearFilters"), $lg("lgRbClearSort")] }
+            ] },
+            { id: "view", key: "ribbon.view", groups: [
+                { key: "ribbon.gShow", els: () => (lgGrid ? [$lg("lgRbHeadings")] : []) },
+                { key: "grid.gGrid", els: () => (lgGrid ? [$lg("lgRbResetWidths"), $lg("lgRbFreeze"), $lg("lgRbUnfreeze")] : []) }
+            ] }
+        ],
+        tools: () => document.querySelector(".lg-range"),
+        tips: {
+            lgRbExcel: "masterdata.lgs.pc.exportExcel", lgRbRefresh: "common.refresh",
+            lgRbClearFilters: "ribbon.clearFilters", lgRbClearSort: "ribbon.clearSort",
+            lgRbHeadings: "grid.headings", lgRbResetWidths: "grid.resetWidths", lgRbFreeze: "grid.freezeShort", lgRbUnfreeze: "grid.unfreezeShort"
+        },
+        onPlace: pc => {
+            document.getElementById("lgPc").hidden = !pc;
+            if (pc && lgSheetCtx) lgCloseSheet();
+            if (lgData) lgPaint(lgData);
+            requestAnimationFrame(lgFitGrid);
+        }
+    });
+}
 
 lgLoad();
 
