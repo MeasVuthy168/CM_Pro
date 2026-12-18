@@ -1,0 +1,69 @@
+/* =========================================================
+   ci-pc.css — computers (html.cm-shell, shared/pc-shell.js): the 10
+   Credit Intelligence dashboards (owner 12/2026).
+   - the filters (ci-filters.js) are a pane on the left, always open;
+   - the 5 module tabs are hidden (the left menu has them), a module's
+     own pages / views stay as small tabs;
+   - the cards fill the rest in 2 columns; a card with a table or the
+     trend charts, the summary and the plain sections take both.
+   Phones: nothing here applies.
+   ========================================================= */
+html.cm-shell .pi-page{
+    display:grid;
+    grid-template-columns:272px repeat(2, minmax(0, 1fr));
+    column-gap:12px;
+    row-gap:0;
+    grid-auto-flow:row dense;
+    align-items:start;
+    padding:10px 12px 20px;
+    min-height:0;
+}
+html.cm-shell .pi-page > *{
+    grid-column:2 / 4;
+    max-width:none;
+    min-width:0;
+    margin:0 0 12px;
+}
+html.cm-shell .pi-page > [hidden]{ display:none !important; }
+/* a dashboard without filters (PAR Forecast, Meeting Report): 2 columns only */
+html.cm-shell .pi-page:not(:has(> #ciFilters)){ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+html.cm-shell .pi-page:not(:has(> #ciFilters)) > *{ grid-column:1 / -1; }
+
+/* ---------- the filters pane ---------- */
+html.cm-shell .pi-page > #ciFilters{
+    grid-column:1;
+    grid-row:1 / span 99;
+    position:sticky;
+    top:8px;
+    max-height:calc(100vh - 110px);
+    overflow-y:auto;
+    scrollbar-width:thin;
+    border-radius:10px;
+    padding:12px;
+}
+html.cm-shell #ciFilters .ci-filter-sum,
+html.cm-shell #ciFilters .ci-chips{ display:none !important; }
+html.cm-shell #ciFilters #ciFilterBody{ display:block !important; }
+html.cm-shell #ciFilters .ci-data-line{ flex-direction:column; align-items:flex-start; gap:4px; margin-bottom:8px; }
+html.cm-shell #ciFilters .ci-filter-help{ display:none; }
+html.cm-shell #ciFilters .cr-select-row{ flex-direction:column; align-items:stretch; gap:3px; }
+html.cm-shell #ciFilters .cr-select-label{ flex:none; }
+html.cm-shell #ciFilters .cr-select,
+html.cm-shell #ciFilters .ms-wrap{ width:100%; max-width:none; }
+html.cm-shell #ciFilters .ci-quick{ flex-wrap:wrap; }
+html.cm-shell #ciFilters .ci-head-foot{ position:sticky; bottom:-12px; background:var(--cr-card-bg); padding:8px 0 0; }
+
+/* ---------- the module tabs ---------- */
+html.cm-shell #ciNav .ci-gnav-groups{ display:none; }
+html.cm-shell #ciNav:not(:has(.ci-gnav-pages, .ci-gnav-views)){ display:none; }
+html.cm-shell #ciNav{ margin-bottom:10px; }
+
+/* ---------- the cards: 2 columns ---------- */
+html.cm-shell .pi-page > .pi-card{ border-radius:10px; }
+html.cm-shell .pi-page > .pi-card:not(#ciFilters):not(.ci-summary):not(.ci-denied):not(:has(table, .pi-trend, .pi-table-wrap)),
+html.cm-shell .pi-page:not(:has(> #ciFilters)) > .pi-card:not(.ci-summary):not(.ci-denied):not(:has(table, .pi-trend, .pi-table-wrap)){
+    grid-column:auto / span 1;
+}
+
+/* Meeting Report is one report to read top to bottom: one column */
+html.cm-shell .pi-page:has(> #mrReport) > *{ grid-column:1 / -1 !important; }
