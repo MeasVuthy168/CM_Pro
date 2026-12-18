@@ -4,7 +4,8 @@
 // badges). Right: the customer picked — name, CIF, the records (one per
 // OS / Payroll / WO line, each with its own balance) and the contact
 // details. No balance total: the records carry no currency.
-// The Excel-like table is still there: Ribbon → View → Table.
+// A summary card above the list counts the customers and the records
+// per source. No ribbon, table or status bar (owner, 18/12/2026).
 // Phones are not touched (customers.js keeps the cards / list).
 // =========================================================
 (function () {
@@ -12,7 +13,6 @@
     const tr = (k, v) => (window.CMI18n ? CMI18n.t(k, v) : k);
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const $ = id => document.getElementById(id);
-    const KEY = "cst_pc_view";
     const pc = $("cstPc");
     if (!pc) return;
 
@@ -23,8 +23,6 @@
 
     let groups = [];
     let cur = null;   // the CIF shown
-    let view = "360";
-    try { if (localStorage.getItem(KEY) === "table") view = "table"; } catch (e) { /* ignore */ }
 
     const srcKey = s => String(s || "").toLowerCase();
     const srcCls = s => (typeof sourceClass === "function" ? sourceClass(s) : "");
@@ -63,7 +61,15 @@
 
     function paintList() {
         const list = $("c3List");
-        list.innerHTML = `<div class="c3-sum">${esc(tr("customers.pc360.found", { n: groups.length.toLocaleString(), r: groups.reduce((a, g) => a + g.rows.length, 0).toLocaleString() }))}</div>` +
+        const tot = k => groups.reduce((a, g) => a + g.count[k], 0).toLocaleString();
+        const recs = groups.reduce((a, g) => a + g.rows.length, 0).toLocaleString();
+        list.innerHTML = `<div class="c3-sum" role="presentation">
+                <div class="c3-sum-main"><b>${groups.length.toLocaleString()}</b><span>${esc(tr("customers.pc360.customers"))}</span></div>
+                <div class="c3-sum-it"><b>${recs}</b><span>${esc(tr("customers.pc360.recordsTitle"))}</span></div>
+                <div class="c3-sum-it"><b>${tot("os")}</b><span>OS</span></div>
+                <div class="c3-sum-it"><b>${tot("payroll")}</b><span>Payroll</span></div>
+                <div class="c3-sum-it c3-sum-wo"><b>${tot("wo")}</b><span>WO</span></div>
+            </div>` +
             groups.map((g, i) => {
                 const one = g.rows.length === 1;
                 const right = one ? `<b class="c3-bal">${esc(bal(g.rows[0].balance))}</b>` : `<span class="c3-n">${esc(tr("customers.pc360.records", { n: g.rows.length }))}</span>`;
@@ -132,25 +138,10 @@
         if (scroll) { const el = $("c3List").querySelector(".c3-li.on"); if (el) el.scrollIntoView({ block: "nearest" }); }
     }
 
-    function applyView() {
-        pc.classList.toggle("cst-v360", view === "360");
-        const a = $("cstRbV360"), b = $("cstRbVTable");
-        if (a) a.setAttribute("aria-pressed", String(view === "360"));
-        if (b) b.setAttribute("aria-pressed", String(view === "table"));
-        window.dispatchEvent(new Event("resize"));
-    }
-    function setView(v) {
-        view = v;
-        try { localStorage.setItem(KEY, v); } catch (e) { /* ignore */ }
-        applyView();
-    }
-
     function fit() {
-        if (!document.body.classList.contains("cm-rb-on")) { box.style.height = ""; return; }
-        const st = $("cstStatus");
-        const stH = st ? Math.round(st.getBoundingClientRect().height) : 0;
+        if (!document.body.classList.contains("cst-pc-on")) { box.style.height = ""; return; }
         const top = box.getBoundingClientRect().top + window.scrollY;
-        box.style.height = `${Math.max(260, window.innerHeight - top - stH - 8)}px`;
+        box.style.height = `${Math.max(260, window.innerHeight - top - 8)}px`;
     }
 
     // customers.js calls this each time the results are painted (computers)
@@ -159,7 +150,6 @@
         if (!groups.some(g => g.key === cur)) cur = groups.length ? groups[0].key : null;
         paintList();
         paintProf();
-        applyView();
         requestAnimationFrame(fit);
     }
 
@@ -205,13 +195,9 @@
             runCustomerSearch();
         }
     });
-    ["cstRbV360", "cstRbVTable"].forEach(id => {
-        const b = $(id);
-        if (b) b.addEventListener("click", () => setView(id === "cstRbV360" ? "360" : "table"));
-    });
     window.addEventListener("resize", fit);
     document.addEventListener("cm-language-changed", () => { if (groups.length) { paintList(); paintProf(); } });
 
-    applyView();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     window.CST360 = { render };
 })();
