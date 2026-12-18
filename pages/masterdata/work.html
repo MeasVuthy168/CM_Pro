@@ -41,12 +41,11 @@ href="../../assets/css/arrears.css">
 rel="stylesheet"
 href="../../assets/css/masterdata/outarea.css">
 
-<!-- Computers: the table like Excel + the ribbon (as List Location) -->
+<!-- Computers: the PC styles shared with List Location -->
 <link
 rel="stylesheet"
 href="../../assets/css/masterdata/location.css">
 
-<link rel="stylesheet" href="../../assets/css/ribbon.css">
 
 <link
 rel="stylesheet"
@@ -79,6 +78,18 @@ No Internet Connection
 <div id="topbar-container"></div>
 
 <div class="page-container">
+
+<!-- Computers: one toolbar row (work.js wkPlace moves the search,
+     Refresh and Copy report here; phones keep them in place) -->
+<div class="wk-pcbar" id="wkPcBar" hidden>
+  <div class="wk-pcbar-l"></div>
+  <div class="wk-pcbar-r">
+    <button type="button" id="wkPcExcel" class="wk-pcbtn">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="none" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span data-i18n="work.pc.exportExcel">នាំចេញ Excel</span>
+    </button>
+  </div>
+</div>
 
 <!-- Summary: the four counts are also the list's tabs (tap one), plus
      Copy report (for Telegram) and reload -->
@@ -236,12 +247,6 @@ No Internet Connection
 
 </div>
 
-<!-- Ribbon-only commands (computers), moved into the ribbon by work.js -->
-<div id="wkRbHold" hidden>
-<button type="button" id="wkRbExcel"><span data-i18n="work.pc.exportExcel">នាំចេញ Excel</span></button>
-<button type="button" id="wkRbFind"><span data-i18n="ribbon.find">Find</span></button>
-<button type="button" id="wkRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
-</div>
 
 
 <!-- Map picker (assets/js/reason-kit.js) -->
@@ -296,7 +301,6 @@ No Internet Connection
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="../../assets/js/reason-kit.js"></script>
-<script src="/CM_Pro/shared/ribbon.js"></script>
 <script src="../../assets/js/masterdata/work.js"></script>
 
 </body>
