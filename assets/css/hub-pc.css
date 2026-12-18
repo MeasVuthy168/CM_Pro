@@ -1,0 +1,66 @@
+/* =========================================================
+   hub-pc.css — computers (html.cm-shell): the hubs (Credit Report,
+   Master Data, Completion) as a list like Windows Explorer's Details
+   view (owner 12/2026): a Name | Description header, then one thin row
+   per page; each group under its own heading. hub-pc.js adds the
+   header rows. Phones: nothing here applies.
+   ========================================================= */
+.hx-head{ display:none; }
+
+html.cm-shell .hx-head{
+    display:grid; grid-template-columns:30px minmax(220px, 300px) minmax(0, 1fr) 20px; gap:10px;
+    padding:6px 12px; font-size:12px; color:var(--hx-muted, #6B7280);
+    border-bottom:1px solid var(--hx-line, #E2E6ED);
+}
+html.cm-shell .hx-head span:first-child{ grid-column:2; }
+
+/* the panel holding a group's rows */
+html.cm-shell :is(.md-hub-list, .cr-hub-grid){
+    display:block !important; padding:0 !important; gap:0;
+    background:var(--hx-bg, #fff); border:1px solid var(--hx-line, #E2E6ED); border-radius:8px;
+    overflow:hidden; max-width:none !important; margin:0 0 14px !important;
+}
+html.cm-shell .page-container:has(:is(.md-hub-list, .cr-hub-grid)){ padding:12px 16px 20px !important; }
+html.cm-shell .page-container > .cr-hub-meeting-card{ max-width:none !important; }
+html.cm-shell .page-container > :is(.cr-hub-section-title, .cr-hub-dates, .cr-hub-tools, .cr-hub-snapshot-results){
+    max-width:none !important; padding-left:0 !important; padding-right:0 !important;
+}
+
+/* one row */
+html.cm-shell :is(.md-hub-card, .cr-hub-tile, .cr-hub-meeting-card){
+    display:grid !important; grid-template-columns:30px minmax(220px, 300px) minmax(0, 1fr) 20px; gap:10px;
+    align-items:center; width:100%; box-sizing:border-box;
+    padding:7px 12px !important; margin:0; min-height:0;
+    background:transparent; border:0; border-bottom:1px solid var(--hx-line, #E2E6ED);
+    border-radius:0; box-shadow:none; text-align:left; font-family:inherit;
+}
+html.cm-shell :is(.md-hub-card, .cr-hub-tile):last-child{ border-bottom:0; }
+html.cm-shell :is(.md-hub-card, .cr-hub-tile, .cr-hub-meeting-card):hover{ background:var(--hx-hover, #E5F1FB); }
+html.cm-shell :is(.md-hub-card, .cr-hub-tile, .cr-hub-meeting-card):focus-visible{ outline:1px solid #2B79D0; outline-offset:-1px; background:var(--hx-hover, #E5F1FB); }
+html.cm-shell :is(.md-hub-icon, .cr-hub-icon){
+    width:30px !important; height:30px !important; flex:none; border-radius:7px !important; margin:0 !important; font-size:17px;
+}
+html.cm-shell .cr-hub-icon svg{ width:17px !important; height:17px !important; }
+/* the title + description sit in the two middle columns */
+html.cm-shell :is(.md-hub-text, .cr-hub-meeting-card .cr-hub-text){ display:contents; }
+html.cm-shell :is(.md-hub-card-title, .cr-hub-tile-title){ font-size:13px !important; font-weight:700; margin:0; line-height:1.35; }
+html.cm-shell .md-hub-card-sub, html.cm-shell .cr-hub-card-sub{
+    font-size:12px !important; margin:0 !important; line-height:1.35;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    display:block !important; -webkit-line-clamp:unset;
+}
+html.cm-shell :is(.md-hub-arrow, .cr-hub-arrow){ grid-column:4; font-size:16px; opacity:.5; }
+html.cm-shell .md-hub-card .md-hub-badge{ grid-column:4; }
+html.cm-shell .cr-hub-meeting-card{ border:1px solid var(--hx-line, #E2E6ED); border-radius:8px; background:var(--hx-bg, #fff); margin-bottom:14px; }
+
+/* group headings like Explorer's: a title and a thin line */
+html.cm-shell .cr-hub-section-title{
+    display:flex; align-items:center; gap:10px; margin:6px 0 6px !important;
+    font-size:12.5px; color:#1A5FB4;
+}
+html.cm-shell .cr-hub-section-title::after{ content:""; flex:1; height:1px; background:var(--hx-line, #E2E6ED); }
+
+/* colours per theme */
+html.cm-shell{ --hx-bg:#fff; --hx-line:#E2E6ED; --hx-hover:#E5F1FB; --hx-muted:#6B7280; }
+html.cm-shell:is([data-theme="dark"], [data-theme="darkgray"]){ --hx-bg:#131C2E; --hx-line:#223055; --hx-hover:#1B2A47; --hx-muted:#9AA8C6; }
+html.cm-shell:is([data-theme="dark"], [data-theme="darkgray"]) .cr-hub-section-title{ color:#7FB2F0; }

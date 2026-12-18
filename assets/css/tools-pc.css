@@ -1,0 +1,59 @@
+/* Tools – PC layout (owner, 18/12/2026): form on the left, results on
+   the right (Loan Calculator, Retirement). Phone layout is unchanged:
+   every rule is under html.cm-shell (shared/pc-shell.js). */
+
+.tl-empty{ display:none; }
+
+html.cm-shell .page-container:has(> .form-card){
+  display:grid;
+  grid-template-columns:400px minmax(0,1fr);
+  gap:20px 24px;
+  align-items:start;
+  align-content:start;
+  max-width:1280px;
+  margin:0;
+  padding:20px 28px 40px;
+}
+html.cm-shell .page-container:has(> .form-card) > *{ margin:0; min-width:0; }
+
+/* left: the form stays in view while the results scroll */
+html.cm-shell .page-container:has(> .form-card) > .form-card{
+  grid-column:1;
+  grid-row:1 / span 3;
+  position:sticky;
+  top:calc(var(--topbar-h, 0px) + 12px);
+}
+/* "Calculate" scrolls to the result: keep it clear of the fixed bars */
+html.cm-shell .page-container > #resultCard{ scroll-margin-top:calc(var(--topbar-h, 0px) + 12px); }
+
+/* Loan Calculator: result + schedule on the right */
+html.cm-shell .page-container > #resultCard,
+html.cm-shell .page-container > #scheduleCard,
+html.cm-shell .page-container > .tl-empty{ grid-column:2; }
+
+html.cm-shell .page-container:has(> #resultCard[hidden]) > .tl-empty{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:320px;
+  border:1.5px dashed var(--lc-border, #CBD5E1);
+  border-radius:16px;
+  color:var(--lc-text-muted, #6B7280);
+  font-size:14.5px;
+  text-align:center;
+  padding:24px;
+}
+html.cm-shell .tl-empty-ic{ font-size:34px; line-height:1; opacity:.7; }
+
+/* Retirement: the result card comes first in the page; put it right */
+html.cm-shell .page-container:has(> .form-card) > #resultCard[data-state]{
+  grid-column:2;
+  grid-row:1 / span 2;
+}
+html.cm-shell .page-container:has(> .form-card) > .foot-note{
+  grid-column:1;
+  grid-row:2;
+}
+html.cm-shell .page-container:has(> .foot-note) > .form-card{ grid-row:1; }

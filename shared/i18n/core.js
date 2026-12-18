@@ -45,6 +45,21 @@ CMI18n.register({
   // Topbar
   "topbar.action": { km: "សកម្មភាព", en: "Action" },
 
+  // Home page on computers (assets/js/home-pc.js)
+  "home.pc.morning": { km: "អរុណសួស្ដី", en: "Good morning" },
+  "home.pc.afternoon": { km: "ទិវាសួស្ដី", en: "Good afternoon" },
+  "home.pc.evening": { km: "សាយណ្ហសួស្ដី", en: "Good evening" },
+  "home.pc.pick": { km: "ជ្រើសម៉ូឌុលខាងក្រោម ឬសួរជំនួយការ។", en: "Pick a module below, or ask the assistant." },
+  "home.pc.latest": { km: "ការជូនដំណឹងចុងក្រោយ", en: "Latest notifications" },
+  "home.pc.seeAll": { km: "មើលទាំងអស់ ›", en: "See all ›" },
+  "home.pc.noNotif": { km: "គ្មានការជូនដំណឹងទេ។", en: "No notifications." },
+  "home.pc.notifFailed": { km: "មិនអាចផ្ទុកការជូនដំណឹងបានទេ។", en: "Could not load the notifications." },
+
+  // Hubs on computers (assets/js/hub-pc.js)
+  "hub.pc.name": { km: "ឈ្មោះ", en: "Name" },
+  "hub.pc.desc": { km: "ការពិពណ៌នា", en: "Description" },
+  "tools.pc.empty": { km: "បញ្ចូលព័ត៌មាន ហើយចុច «គណនា» ដើម្បីមើលលទ្ធផលនៅទីនេះ", en: "Fill in the form and press Calculate to see the result here" },
+
   // Dashboard cards
   "dashboard.customerSearch": { km: "ស្វែងរកអតិថិជន", en: "Customer Search" },
   "dashboard.dailyArrears": { km: "ឥណទានយឺតយ៉ាវប្រចាំ\u2060ថ្ងៃ", en: "Daily Arrears" },
