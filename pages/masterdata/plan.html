@@ -35,6 +35,8 @@ href="../../assets/css/masterdata/masterdata.css">
 rel="stylesheet"
 href="../../assets/css/masterdata/plan.css">
 
+<link rel="stylesheet" href="../../assets/css/ribbon.css">
+
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 
 <link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
@@ -110,12 +112,28 @@ No Internet Connection
   </ul>
 </section>
 
+<!-- Ribbon-only commands (computers), moved into the ribbon by plan.js -->
+<div id="mpRbHold" hidden>
+<button type="button" id="mpRbSave"><span data-i18n="common.save">រក្សាទុក</span></button>
+<button type="button" id="mpRbCancel"><span data-i18n="masterdata.plan.pc.undo">បោះបង់ការកែ</span></button>
+<button type="button" id="mpRbNotes" aria-pressed="false"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="masterdata.plan.pc.notes">កំណត់សម្គាល់</span></button>
+</div>
+
 <div class="mp-savebar" id="mpSaveBar" hidden>
   <span id="mpDirtyText" data-i18n="masterdata.plan.unsaved">មានការកែប្រែមិនទាន់រក្សាទុក</span>
   <button type="button" class="mp-btn" id="mpCancel" data-i18n="common.cancel">បោះបង់</button>
   <button type="button" class="mp-btn mp-btn-primary" id="mpSave" data-i18n="common.save">រក្សាទុក</button>
 </div>
 
+</div>
+
+<!-- Status bar (computers): rows, changes, and the column of the cell in use -->
+<div class="mp-status" id="mpStatus">
+<span class="mp-st-item"><span data-i18n="masterdata.plan.pc.stRows">ជួរ</span> <b id="mpStRows">-</b></span>
+<span class="mp-st-item"><span data-i18n="masterdata.plan.pc.stChanged">បានកែ</span> <b id="mpStChanged">0</b></span>
+<span class="mp-st-item mp-st-bad" id="mpStBadWrap" hidden><span data-i18n="masterdata.plan.pc.stBad">មិនត្រឹមត្រូវ</span> <b id="mpStBad">0</b></span>
+<span class="mp-st-item mp-st-col" id="mpStCol"></span>
+<span class="mp-st-hint" data-i18n="masterdata.plan.pc.keysHint">↑ ↓ ← → / Enter ផ្លាស់ទី · Ctrl+V បិទភ្ជាប់ពី Excel · Ctrl+S រក្សាទុក</span>
 </div>
 
 <div id="bottomnav-container"></div>
@@ -133,12 +151,14 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/features.js"></script>
 <script src="/CM_Pro/shared/i18n/masterdata.js"></script>
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
 <script src="/CM_Pro/shared/loading.js"></script>
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
 
 <script src="../../assets/js/arrears-export.js"></script>
+<script src="/CM_Pro/shared/ribbon.js"></script>
 <script src="../../assets/js/masterdata/plan.js"></script>
 
 </body>
