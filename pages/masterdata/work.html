@@ -84,6 +84,11 @@ No Internet Connection
 <div class="wk-pcbar" id="wkPcBar" hidden>
   <div class="wk-pcbar-l"></div>
   <div class="wk-pcbar-r">
+    <!-- every submitted reason (admin only, as the link on the phone) -->
+    <a id="wkPcRecords" class="wk-pcbtn" href="/CM_Pro/pages/masterdata/reasons.html" hidden>
+      <span class="ui-ico ui-ico-clipboard" aria-hidden="true"></span>
+      <span data-i18n="rr.goLink">បញ្ជី Reason Arrear ដែលបានបញ្ចូល</span>
+    </a>
     <button type="button" id="wkPcExcel" class="wk-pcbtn">
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="none" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
       <span data-i18n="work.pc.exportExcel">នាំចេញ Excel</span>
@@ -94,6 +99,12 @@ No Internet Connection
 <!-- Summary: the four counts are also the list's tabs (tap one), plus
      Copy report (for Telegram) and reload -->
 <section class="oa-page-hero">
+  <!-- computers: the total and the data date as a small card on top of the
+       left pane (owner 18/12/2026; the phone has them in .oa-ph-top) -->
+  <div class="wk-asof" aria-live="polite">
+    <b class="wk-asof-n" id="wkAsOfN">-</b>
+    <span class="wk-asof-t"><b data-i18n="work.ldTotal">LD សរុប</b><span><span class="ui-ico ui-ico-clock wk-asof-ico" aria-hidden="true"></span><span class="wk-asof-lbl" data-i18n="masterdata.outArea.dataAt">ទិន្នន័យចុងក្រោយ</span> <span id="wkAsOfAt">-</span></span></span>
+  </div>
   <div class="oa-ph-top">
     <span class="oa-ph-ico"><span class="ui-ico ui-ico-clipboard" aria-hidden="true"></span></span>
     <div class="oa-ph-text">

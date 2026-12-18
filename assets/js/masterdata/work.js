@@ -26,7 +26,7 @@ const wkRole = String(wkUser.role || "").toLowerCase();
 // Viewer_Staff only ever has their own loans — no branch / team filters.
 const wkShowFilters = wkRole !== "viewer_staff";
 // Reason Arrear records (reasons.html) is admin only.
-if (wkRole === "admin") document.getElementById("wkGoRecords")?.removeAttribute("hidden");
+if (wkRole === "admin") ["wkGoRecords", "wkPcRecords"].forEach(id => document.getElementById(id)?.removeAttribute("hidden"));
 
 const wkParams = new URLSearchParams(location.search);
 let wkRows = [];
@@ -403,6 +403,7 @@ async function wkLoad({ fresh = false } = {}) {
 
 function setUpdated(v) {
     $("wkUpdated").textContent = v;
+    $("wkAsOfAt").textContent = v;
 }
 
 async function wkLoadInfo() {
@@ -595,6 +596,7 @@ function renderStats(scoped) {
     // Total once, in the hero; each field tile: a bar of how much of it
     // is filled (red < 50%, yellow to 90%, green above).
     $("wkTotal").textContent = tf("work.totalLd", { n: c.total.toLocaleString() });
+    $("wkAsOfN").textContent = c.total.toLocaleString();
     Object.keys(UNFILLED_TABS).forEach(tab => {
         const pct = filledPct(c, tab);
         const bar = $(`wkBar-${tab}`);
@@ -691,9 +693,8 @@ function paintCards() {
     // officer groups: name, LD, % of the tile's field filled (its loans here)
     const n = new Map();
     wkShown.forEach(r => n.set(wkOgKey(r), (n.get(wkOgKey(r)) || 0) + 1));
-    // none of the groups here open (first view, another tile…): open the
-    // client's in the editor, else the first
-    if (!shown.some(r => wkOgOpen.has(wkOgKey(r)))) wkOgOpen.add(wkOgKey(wkRow && shown.includes(wkRow) ? wkRow : shown[0]));
+    // the groups stay closed until opened (owner 18/12/2026); only the
+    // client in the editor opens its own (paintCur)
     const part = UNFILLED_TABS[wkTab];
     const pctOf = k => {
         if (!part) return null;
@@ -1608,10 +1609,11 @@ function wkFitGrid() {
     const hero = document.querySelector(".oa-page-hero");
     if (!hero) return;
     hero.style.height = `${fit(hero)}px`;
-    hero.classList.remove("wk-br2", "wk-tight");
+    hero.classList.remove("wk-br2", "wk-tight", "wk-xs");
     const over = () => hero.scrollHeight > hero.clientHeight + 1;
     if (over()) hero.classList.add("wk-br2");
     if (over()) hero.classList.add("wk-tight");
+    if (over()) hero.classList.add("wk-xs");   // the total card on one line
 }
 window.addEventListener("resize", wkFitGrid);
 if (window.ResizeObserver) new ResizeObserver(wkFitGrid).observe(document.querySelector(".oa-page-hero"));
