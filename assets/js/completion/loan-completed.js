@@ -679,11 +679,11 @@
   // panes, Headings — on this device ("cp_views"), newest first.
   const DEFAULT_SORT_VIEW = { key: "completedOn", type: "date", dir: -1 };
   function applyView(v) {
-    v = v || { hidden: [], sort: null, grid: { headings: true, widths: {}, freeze: null } };   // the default layout
+    v = v || { hidden: [], sort: null, grid: { headings: false, widths: {}, freeze: null } };   // the default layout
     hiddenCols = new Set((v.hidden || []).filter(k => COLS.some(c => c[0] === k && k !== "_name" && k !== "_no")));
     applyHiddenCols();
     if (!el.colsPop.hidden) paintColsList();
-    if (grid) grid.restore(v.grid || { headings: true, widths: {}, freeze: null });
+    if (grid) grid.restore(v.grid || { headings: false, widths: {}, freeze: null });
     const col = v.sort && COLS.find(c => c[0] === v.sort.key);
     sortState = col ? { key: col[0], type: col[1], dir: v.sort.dir === 1 ? 1 : -1 } : { ...DEFAULT_SORT_VIEW };
     if (last) renderTable(last.rows);

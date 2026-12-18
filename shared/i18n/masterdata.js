@@ -306,6 +306,9 @@ CMI18n.register({
   "work.gpsFailed": { km: "មិនអាចកំណត់ទីតាំងបានទេ", en: "Couldn't get your location" },
   "work.gpsFromMap": { km: "បានជ្រើសទីតាំងពីផែនទី", en: "Location picked on the map" },
   // computers: the table + the editor on the right (owner 18/12/2026)
+  "work.pc.navTypes": { km: "ការងារ", en: "Work" },
+  "work.pc.navBranch": { km: "សាខា", en: "Branch" },
+  "work.pc.navTeam": { km: "ក្រុម", en: "Team" },
   "work.pc.pickHint": { km: "ជ្រើសអតិថិជនពីតារាង ដើម្បីបំពេញ Reason Arrear", en: "Pick a client in the table to fill the Reason Arrear" },
   "work.pc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
   "work.pc.gReport": { km: "របាយការណ៍", en: "Report" },

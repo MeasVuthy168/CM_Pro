@@ -731,7 +731,8 @@ function showScreen(detail) {
     // computers: the table on the left, the editor on the right (CSS)
     $("wkPickHint").hidden = !!wkRow || !wkIsPc();
     $("wkDetailScreen").classList.toggle("wk-none", !wkRow);
-    if (wkIsPc()) return;
+    // computers: the editor shows / hides beside the table: size it again
+    if (wkIsPc()) { requestAnimationFrame(wkFitGrid); return; }
     $("wkListScreen").style.display = detail ? "none" : "block";
     $("wkDetailScreen").style.display = detail ? "block" : "none";
     document.body.scrollTo?.(0, 0);
@@ -1396,6 +1397,22 @@ $("btnWkRefresh").addEventListener("click", () => {
 // ========================================
 function wkIsPc() { return document.body.classList.contains("cm-rb-on"); }
 
+// Computers (owner, 18/12/2026): Outlook-style panes. The branches and
+// CO / FSRO go into the hero, which is the left pane with the tiles
+// (work.css); back above the list on a phone. The elements move, so
+// their ids and handlers stay the same.
+function wkPanes() {
+    const tools = document.querySelector(".oa-sticky-tools");
+    const hero = document.querySelector(".oa-page-hero");
+    const list = $("wkListScreen");
+    if (!tools || !hero || !list) return;
+    if (wkIsPc()) { if (tools.parentElement !== hero) hero.appendChild(tools); }
+    else if (tools.parentElement !== list) list.prepend(tools);
+    const lbl = { ".wk-tiles": "work.pc.navTypes", "#wkBranchChips": "work.pc.navBranch", "#wkTeamChips": "work.pc.navTeam" };
+    Object.entries(lbl).forEach(([sel, key]) => { const el = document.querySelector(sel); if (el) el.dataset.navLabel = t(key); });
+}
+document.addEventListener("cm-language-changed", wkPanes);
+
 // ‹ › and "next client" walk the rows on screen (computers: the table
 // after its ▾ column filters)
 function navList() {
@@ -1718,6 +1735,7 @@ if (window.CMRibbon) {
             wkRbHeadings: "grid.headings", wkRbResetWidths: "grid.resetWidths", wkRbFreeze: "grid.freezeShort", wkRbUnfreeze: "grid.unfreezeShort"
         },
         onPlace: () => {
+            wkPanes();
             if (wkFocus) { if (wkIsPc()) renderGrid(); }
             else if (wkRows.length) renderList();
             showScreen(!!wkRow);
