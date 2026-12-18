@@ -9,6 +9,18 @@ CMI18n.register({
   "nav.home": { km: "ទំព័រដើម", en: "Home" },
   "nav.setting": { km: "ការកំណត់", en: "Settings" },
   "nav.notification": { km: "ការជូនដំណឹង", en: "Notifications" },
+  // the computer layout: header + left menu (shared/pc-shell.js)
+  "shell.tagline": { km: "ប្រព័ន្ធគ្រប់គ្រងឥណទាន", en: "Credit management system" },
+  "shell.secDaily": { km: "ការងារប្រចាំថ្ងៃ", en: "Daily work" },
+  "shell.secData": { km: "ទិន្នន័យ និងរបាយការណ៍", en: "Data and reports" },
+  "shell.secTools": { km: "ឧបករណ៍", en: "Tools" },
+  "shell.secSystem": { km: "ប្រព័ន្ធ", en: "System" },
+  "shell.findMenu": { km: "ស្វែងរកម៉ឺនុយ…", en: "Find a page…" },
+  "shell.fold": { km: "បង្រួមម៉ឺនុយ", en: "Collapse menu" },
+  "shell.account": { km: "គណនី", en: "Account" },
+  "shell.logout": { km: "ចាកចេញ", en: "Log out" },
+  "shell.admin": { km: "Admin", en: "Admin" },
+  "shell.reasons": { km: "Reason Arrear", en: "Reason Arrear" },
 
   // Topbar
   "topbar.action": { km: "សកម្មភាព", en: "Action" },

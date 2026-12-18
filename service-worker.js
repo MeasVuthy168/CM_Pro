@@ -6,7 +6,7 @@ console.log("🔥 SERVICE WORKER LOADED");
    CM_Pro – Production Service Worker
 ========================================================= */
 
-const SW_VERSION = "v1157";
+const SW_VERSION = "v1158";
 
 const CACHE_NAME = `cm-pro-cache-${SW_VERSION}`;
 
@@ -67,6 +67,8 @@ const STATIC_ASSETS = [
     "/CM_Pro/shared/loading.js",
     "/CM_Pro/shared/logout.js",
     "/CM_Pro/shared/topbar.js",
+    "/CM_Pro/shared/pc-shell.js",
+    "/CM_Pro/assets/css/pc-shell.css",
     "/CM_Pro/assets/js/dashboard.js",
     "/CM_Pro/assets/js/toast.js",
     "/CM_Pro/assets/js/global-splash.js",

@@ -1,0 +1,118 @@
+/* =========================================================
+   assets/css/pc-shell.css — the computer layout (owner 18/12/2026)
+   html.cm-shell: a header across the top and the menu on the left
+   (shared/pc-shell.js). The page's own topbar becomes its title bar
+   under the header; the bottom nav is for phones only.
+   ========================================================= */
+:root{ --cm-hd:0px; --cm-sl:0px; }
+.cm-sh-hd, .cm-sh-sb{ display:none; }
+html.cm-shell{ --cm-hd:52px; --cm-sl:240px; --cm-pt:46px; --topbar-h:calc(var(--cm-hd) + var(--cm-pt)); --bottomnav-h:0px; }
+html.cm-shell.cm-shell-fold{ --cm-sl:60px; }
+
+/* ---------- header ---------- */
+html.cm-shell .cm-sh-hd{
+    display:flex; align-items:center; gap:16px; position:fixed; top:0; left:0; right:0; height:var(--cm-hd); z-index:1200;
+    padding:0 14px 0 10px; color:#fff; font-family:'Krasar', sans-serif;
+    background:linear-gradient(90deg,#0E1B3C,#1A2E57); border-bottom:3px solid #D4AF37; box-sizing:border-box;
+}
+.cm-sh-hd[hidden], .cm-sh-sb[hidden]{ display:none !important; }
+.cm-sh-brand{ display:flex; align-items:center; gap:10px; color:inherit; text-decoration:none; min-width:0; }
+.cm-sh-brand img{ height:34px; width:auto; border-radius:6px; background:#fff; padding:2px 6px; box-sizing:border-box; }
+.cm-sh-app{ font-size:16px; font-weight:800; color:#FFD700; line-height:1.05; white-space:nowrap; }
+.cm-sh-app small{ display:block; font-size:11px; font-weight:400; color:#cfd8ea; margin-top:2px; }
+.cm-sh-date{ flex:1; text-align:center; font-size:13px; color:#e6ecf8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cm-sh-right{ display:flex; align-items:center; gap:12px; }
+.cm-sh-bell{ position:relative; display:grid; place-items:center; width:36px; height:36px; border-radius:50%; color:#FFD700; }
+.cm-sh-bell:hover{ background:rgba(255,255,255,.08); }
+.cm-sh-bell .cm-sh-ic{ width:22px; height:22px; }
+.cm-sh-hd .cm-sh-bd{ position:absolute; top:0; right:-4px; }
+.cm-sh-userwrap{ position:relative; }
+.cm-sh-user{ display:flex; align-items:center; gap:8px; height:36px; padding:0 8px 0 4px; border:none; border-radius:18px; background:transparent; color:#fff; font:inherit; font-size:13px; cursor:pointer; }
+.cm-sh-user:hover{ background:rgba(255,255,255,.08); }
+.cm-sh-av{ width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:#D4AF37; color:#0E1B3C; font-weight:800; font-size:13px; }
+.cm-sh-uname{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cm-sh-caret{ width:14px; height:14px; transform:rotate(90deg); fill:none; stroke:currentColor; stroke-width:2.2; }
+.cm-sh-umenu{
+    position:absolute; right:0; top:42px; min-width:190px; padding:6px; border-radius:12px; z-index:1300;
+    background:#fff; color:#1C2333; box-shadow:0 12px 32px rgba(15,23,42,.25); border:1px solid #E2E6ED;
+}
+.cm-sh-umenu[hidden]{ display:none; }
+.cm-sh-umenu a, .cm-sh-umenu button{ display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:none; background:none; border-radius:8px; color:inherit; font:inherit; font-size:13px; text-decoration:none; cursor:pointer; text-align:left; }
+.cm-sh-umenu a:hover, .cm-sh-umenu button:hover{ background:#EEF2F8; }
+.cm-sh-umenu .cm-sh-ic{ width:18px; height:18px; color:#1A2E57; }
+.cm-sh-lang{ display:flex; align-items:center; gap:6px; height:30px; padding:0 8px; border:1px solid rgba(255,255,255,.3); border-radius:8px; background:transparent; color:#fff; font:inherit; font-size:12px; cursor:pointer; }
+.cm-sh-lang img{ width:18px; height:12px; object-fit:cover; border-radius:2px; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-umenu{ background:#1f2636; color:#e5e7eb; border-color:#3a4358; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-umenu a:hover, :is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-umenu button:hover{ background:#2a3347; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-umenu .cm-sh-ic{ color:#FFD700; }
+
+/* ---------- the menu ---------- */
+html.cm-shell .cm-sh-sb{
+    display:flex; flex-direction:column; position:fixed; top:var(--cm-hd); left:0; bottom:0; width:var(--cm-sl); z-index:1150;
+    background:#13213f; color:#d9e1f2; font-family:'Krasar', sans-serif; font-size:13px;
+    transition:width .18s ease; overflow:hidden; box-sizing:border-box; border-right:1px solid #0b1530;
+}
+.cm-sh-find{ display:flex; align-items:center; gap:8px; margin:10px 10px 6px; padding:0 10px; height:34px; border-radius:8px; background:#0b1530; border:1px solid #2a3b63; color:#8ea0c4; flex:none; }
+.cm-sh-find .cm-sh-ic{ width:16px; height:16px; flex:none; }
+.cm-sh-q{ flex:1; min-width:0; border:none; outline:none; background:transparent; color:#fff; font:inherit; font-size:13px; }
+.cm-sh-q::placeholder{ color:#8ea0c4; }
+.cm-sh-menu{ flex:1; overflow-y:auto; overflow-x:hidden; padding:2px 0 8px; scrollbar-width:thin; scrollbar-color:#2a3b63 transparent; }
+.cm-sh-sec{ margin:12px 16px 4px; font-size:10.5px; letter-spacing:.04em; color:#7f90b5; white-space:nowrap; overflow:hidden; }
+.cm-sh-sec[hidden]{ display:none; }
+.cm-sh-it{
+    display:flex; align-items:center; gap:11px; width:100%; min-height:38px; padding:6px 14px 6px 16px; box-sizing:border-box;
+    border:none; border-left:3px solid transparent; background:none; color:inherit; font:inherit; font-size:13px;
+    text-decoration:none; text-align:left; cursor:pointer; white-space:nowrap;
+}
+.cm-sh-it[hidden], .cm-sh-grp[hidden]{ display:none; }
+.cm-sh-it:hover{ background:#1a2b52; color:#fff; }
+.cm-sh-it.on{ background:#1e3160; border-left-color:#FFD700; color:#fff; font-weight:700; }
+.cm-sh-ic{ width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.cm-sh-it > .cm-sh-ic{ color:#FFD700; }
+.cm-sh-tx{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.cm-sh-chev{ width:14px; height:14px; flex:none; fill:none; stroke:#7f90b5; stroke-width:2.2; transition:transform .15s; }
+.cm-sh-grp.open > .cm-sh-gbtn .cm-sh-chev{ transform:rotate(90deg); }
+.cm-sh-grp.in > .cm-sh-gbtn{ color:#fff; }
+.cm-sh-kids{ display:none; padding-bottom:4px; }
+.cm-sh-grp.open > .cm-sh-kids{ display:block; }
+.cm-sh-sub{ padding-left:46px; min-height:34px; font-size:12.5px; color:#c3cde4; }
+.cm-sh-sub.on{ background:#24396e; }
+.cm-sh-bd{ min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#e53935; color:#fff; font-size:10.5px; font-weight:700; display:inline-grid; place-items:center; box-sizing:border-box; font-style:normal; }
+.cm-sh-foldbtn{ flex:none; border-top:1px solid #22345c; color:#8ea0c4; min-height:42px; }
+.cm-sh-foldbtn .cm-sh-ic{ color:#8ea0c4; transition:transform .18s; }
+/* folded: the icons only (hover shows the name as a tip) */
+html.cm-shell-fold .cm-sh-sb .cm-sh-tx, html.cm-shell-fold .cm-sh-sb .cm-sh-chev, html.cm-shell-fold .cm-sh-sb .cm-sh-find,
+html.cm-shell-fold .cm-sh-sb .cm-sh-kids, html.cm-shell-fold .cm-sh-sb .cm-sh-sec span{ display:none; }
+html.cm-shell-fold .cm-sh-sb .cm-sh-sec{ height:1px; margin:8px 14px; background:#22345c; }
+html.cm-shell-fold .cm-sh-sb .cm-sh-it{ padding-left:17px; }
+html.cm-shell-fold .cm-sh-sb .cm-sh-it .cm-sh-bd{ position:absolute; left:32px; margin-top:-16px; }
+html.cm-shell-fold .cm-sh-sb .cm-sh-menu{ padding-top:8px; }
+html.cm-shell-fold .cm-sh-foldbtn .cm-sh-ic{ transform:rotate(180deg); }
+
+/* ---------- the page beside the menu ---------- */
+html.cm-shell body{ padding-left:var(--cm-sl) !important; box-sizing:border-box; transition:padding-left .18s ease; }
+html.cm-shell #bottomnav-container, html.cm-shell .bottom-nav{ display:none !important; }
+/* the page's own topbar = its title bar under the header */
+html.cm-shell .topbar{
+    top:var(--cm-hd) !important; left:var(--cm-sl) !important; right:0; width:auto !important;
+    min-height:var(--cm-pt) !important; height:var(--cm-pt); padding:0 12px !important;
+    background:var(--cm-pt-bg, #fff) !important; color:#1A2E57 !important;
+    border-bottom:1px solid #E2E6ED; box-shadow:none !important; transition:left .18s ease;
+}
+html.cm-shell .topbar .topbar-logo{ display:none !important; }
+html.cm-shell .topbar .topbar-title{ color:#1A2E57 !important; font-size:16px !important; font-weight:800; }
+html.cm-shell .topbar .topbar-back-btn{ width:32px !important; height:32px !important; min-width:32px; font-size:17px !important; background:#EEF2F8 !important; color:#1A2E57 !important; border:none !important; }
+html.cm-shell .topbar :is(button, .topbar-menu-btn){ color:#1A2E57; }
+html.cm-shell .topbar .topbar-right :is(button, a){ background:#EEF2F8 !important; color:#1A2E57 !important; border-color:transparent !important; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .topbar{ --cm-pt-bg:#131C2E; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .topbar{ color:#EAF0FF !important; border-bottom-color:#223055; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .topbar .topbar-title{ color:#FFD700 !important; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .topbar :is(.topbar-back-btn, .topbar-right button, .topbar-right a){ background:#1E2A45 !important; color:#EAF0FF !important; }
+/* full-screen table views hide the header and the menu too */
+html.cm-shell body:is(.arr-fullscreen, .cp-full, .sc-full){ padding-left:0 !important; }
+html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-hd,
+html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-sb{ display:none !important; }
+/* the bottom status bars (and the home page's voice tip) start beside the menu */
+html.cm-shell :is(#agStatus, #rrStatus, #oaStatus, #cpStatus, #scStatus, #mdStatus, #voiceSnackbar){ left:var(--cm-sl) !important; transition:left .18s ease; }
+/* the header shows the user: no photo / name in the title bar */
+html.cm-shell .topbar :is(.topbar-user-box, #topbarUserBox){ display:none !important; }
