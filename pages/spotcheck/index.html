@@ -181,26 +181,32 @@ No Internet Connection
   <div class="sc-fsheet-grab" aria-hidden="true"></div>
   <div class="sc-fsheet-head">
     <span id="scFilterTitle" data-i18n="spotcheck.filtersBtn">តម្រង</span>
-    <button type="button" id="btnClearFilterSheet" class="sc-chip-clear" data-i18n="spotcheck.clearAll">សម្អាតទាំងអស់</button>
+    <button type="button" id="btnClearFilterSheet" class="sc-chip-clear sc-fsheet-clear" data-i18n="spotcheck.clearAll">សម្អាតទាំងអស់</button>
+    <button type="button" id="btnScFilterClose" class="sc-fsheet-x" data-i18n-aria-label="common.close" aria-label="Close">✕</button>
   </div>
   <div class="sc-fsheet-body">
-  <div class="sc-filter-row">
+  <!-- like Loan Completed's (owner 18/12/2026): a name above each list -->
+  <div class="sc-ffields">
+    <label class="sc-ffield"><span data-i18n="spotcheck.f.month">ខែត្រួតពិនិត្យ</span>
     <select id="filterMonth" class="sc-select-filter">
-      <option value="" data-i18n="spotcheck.filterMonthAll">ខែត្រួតពិនិត្យ — ទាំងអស់</option>
-    </select>
+      <option value="" data-i18n="spotcheck.filterAll">ទាំងអស់</option>
+    </select></label>
+    <label class="sc-ffield"><span data-i18n="spotcheck.colBranch">សាខា</span>
     <select id="filterBranch" class="sc-select-filter">
-      <option value="" data-i18n="spotcheck.filterBranchAll">សាខា — ទាំងអស់</option>
-    </select>
-  </div>
-  <div class="sc-filter-row">
+      <option value="" data-i18n="spotcheck.filterAll">ទាំងអស់</option>
+    </select></label>
+    <label class="sc-ffield"><span data-i18n="spotcheck.f.officer">មន្ត្រីឥណទាន</span>
     <select id="filterOfficer" class="sc-select-filter">
-      <option value="" data-i18n="spotcheck.filterOfficerAll">មន្ត្រីឥណទាន — ទាំងអស់</option>
-    </select>
+      <option value="" data-i18n="spotcheck.filterAll">ទាំងអស់</option>
+    </select></label>
+    <label class="sc-ffield"><span data-i18n="spotcheck.f.product">ប្រភេទឥណទាន</span>
     <select id="filterProductType" class="sc-select-filter">
-      <option value="" data-i18n="spotcheck.filterProductAll">ប្រភេទឥណទាន — ទាំងអស់</option>
-    </select>
+      <option value="" data-i18n="spotcheck.filterAll">ទាំងអស់</option>
+    </select></label>
   </div>
-    <div class="sc-fgroup-title" data-i18n="spotcheck.sortLabel">តម្រៀប</div>
+  <!-- no «Sort» here any more (owner 18/12/2026): the table's headers sort.
+       The list stays (hidden) for the default order and the ribbon. -->
+  <div hidden>
     <select id="sortSelect" class="sc-select-filter sc-select-sort">
       <option value="name_asc" data-i18n="spotcheck.sortNameAsc">ឈ្មោះ (A-Z)</option>
       <option value="name_desc" data-i18n="spotcheck.sortNameDesc">ឈ្មោះ (Z-A)</option>
@@ -211,6 +217,7 @@ No Internet Connection
       <option value="bookdate_desc" data-i18n="spotcheck.sortBookDateDesc">ថ្ងៃបញ្ចេញកម្ចី (ថ្មី➝ចាស់)</option>
       <option value="bookdate_asc" data-i18n="spotcheck.sortBookDateAsc">ថ្ងៃបញ្ចេញកម្ចី (ចាស់➝ថ្មី)</option>
     </select>
+  </div>
   </div>
   <div class="sc-fsheet-foot">
     <button type="button" id="btnScFilterDone" class="sc-fsheet-apply">-</button>
