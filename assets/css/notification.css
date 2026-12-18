@@ -1458,3 +1458,64 @@ body.notif-view-reason .notify-tools{ padding-bottom:4px; }
 .rf-user .rf-card{ margin-top:8px; box-shadow:none; background:var(--notif-page-bg); padding:0 10px; }
 .rf-user .rf-row{ grid-template-columns:44px minmax(0,1fr) auto; min-height:44px; }
 .rf-user .rf-row.unread .rf-who b::after{ background:#FFD700; box-shadow:0 0 0 2px rgba(255,215,0,.25); }
+
+/* =========================
+   Computers (owner 18/12/2026): like Outlook. The ribbon on top (Read
+   all, Delete all, Refresh; search + sort on its tab line), the view /
+   status / type filters as a pane on the left, the list on the right.
+   (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
+========================= */
+.nt-side[hidden], #ntRbHold[hidden]{ display:none !important; }
+body.cm-rb-on .page-container{
+    display:grid; grid-template-columns:240px minmax(0, 1fr); column-gap:8px; align-items:start; align-content:start;
+    padding:8px 8px 0;
+}
+body.cm-rb-on .page-container > *{ grid-column:2; }
+body.cm-rb-on #ntRibbon{ grid-column:1 / -1; margin-bottom:8px; }
+body.cm-rb-on .nt-side{ grid-column:1; grid-row:2 / span 20; }
+body.cm-rb-on .pull-refresh-indicator{ display:none; }
+#ntRibbon{
+    --rb-bg:var(--notif-card-bg, #fff); --rb-page:var(--notif-page-bg, #F5F7FA); --rb-border:var(--notif-border, #E2E6ED);
+    --rb-text:var(--notif-text, #1C2333); --rb-muted:var(--notif-text-muted, #6B7280);
+}
+/* Read all / Delete all from the ⋮ menu, as ribbon commands */
+#ntRibbon .notification-menu-item{
+    width:auto; height:auto; padding:4px 8px; border:1px solid transparent; border-radius:6px; background:none;
+    color:var(--rb-text); font-size:12px; font-weight:500;
+}
+#ntRibbon .notification-menu-item > .nt-ico{ display:none; }
+/* search + sort on the tab line */
+.rb-search .notify-tools{ padding:0; width:420px; }
+.rb-search .notify-search input, .rb-search .notify-sort{ height:30px; border-radius:6px; font-size:12.5px; }
+body.cm-rb-on #topbarActionBtn{ visibility:hidden; }
+
+/* the pane on the left: one line per filter, its count on the right */
+.nt-side{
+    position:sticky; top:calc(var(--cm-hd, 0px) + var(--cm-tb, 0px) + var(--cm-pt, 0px) + 8px);
+    padding:8px 0; border:1px solid var(--notif-border); border-radius:8px; background:var(--notif-card-bg);
+}
+.nt-side-head{
+    margin:10px 12px 4px; padding-top:8px; border-top:1px solid var(--notif-border);
+    font-size:11px; font-weight:700; letter-spacing:.02em; color:var(--notif-text-muted);
+}
+.nt-side .notify-view-tabs, .nt-side .notify-filter-tabs, .nt-side .notify-chips{
+    display:flex; flex-direction:column; gap:1px; padding:0 6px; overflow:visible;
+}
+.nt-side .notify-filter-tab, .nt-side .notify-chip, .nt-side .notify-view-tab{
+    flex:none; width:100%; height:32px; justify-content:space-between; padding:0 8px 0 10px;
+    border:0; border-radius:6px; background:none; color:var(--notif-text); font-size:13px; font-weight:600; transform:none;
+}
+.nt-side .notify-view-tab{ height:36px; font-size:13.5px; font-weight:700; }
+.nt-side .notify-filter-tab:hover, .nt-side .notify-chip:hover{ background:var(--notif-tag-bg); }
+.nt-side .notify-filter-tab.active, .nt-side .notify-chip.active, .nt-side .notify-filter-tabs .notify-filter-tab.active{
+    background:rgba(212,175,55,.22); border:0; color:var(--notif-text); box-shadow:inset 3px 0 0 var(--notif-gold);
+}
+.nt-side .notify-filter-tab .tab-count, .nt-side .notify-chip .notify-chip-count{ background:none; color:var(--notif-text-muted); }
+.nt-side .notify-filter-tab.active .tab-count{ background:var(--notif-gold); color:#0E1B3C; }
+.nt-side .notify-chip.active .notify-chip-count{ background:none; color:var(--notif-text); }
+/* the reason view hides the status / type filters: their headings too */
+body.notif-view-reason .nt-side-head{ display:none; }
+
+/* the list: wider cards, no bottom-nav space */
+body.cm-rb-on .notify-list{ padding:0 0 16px; }
+body.cm-rb-on .reason-feed{ padding-left:0; padding-right:0; }

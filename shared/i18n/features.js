@@ -523,6 +523,11 @@ CMI18n.register({
   // NOTIFICATIONS (pages/notifications/index.html, assets/js/notification-loader.js)
   // =========================================================
   "notifications.readAll": { km: "អានទាំងអស់", en: "Read All" },
+  // computers (owner 18/12/2026)
+  "notifications.pc.home": { km: "ទំព័រដើម", en: "Home" },
+  "notifications.pc.gActions": { km: "សកម្មភាព", en: "Actions" },
+  "notifications.pc.status": { km: "ស្ថានភាព", en: "Status" },
+  "notifications.pc.types": { km: "ប្រភេទ", en: "Types" },
   "notifications.deleteAll": { km: "លុបទាំងអស់", en: "Delete All" },
   "notifications.all": { km: "ទាំងអស់", en: "All" },
   "notifications.unread": { km: "មិនទាន់អាន", en: "Unread" },

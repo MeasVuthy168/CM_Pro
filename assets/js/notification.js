@@ -1968,6 +1968,67 @@ loadNotifications();
 // list may have changed meanwhile (read there, new ones).
 window.addEventListener("pageshow",e=>{ if(e.persisted) loadNotifications(); });
 
+// =========================================================
+// COMPUTERS (owner 18/12/2026): like Outlook. The ribbon (Read all,
+// Delete all, Refresh; search + sort on its tab line) and the view /
+// status / type filters as a pane on the left of the list. A click on
+// a notification still opens it as before. Phones keep the page as is.
+// =========================================================
+(function(){
+    if(!window.CMRibbon) return;
+    const side=document.getElementById("ntSide");
+    const parts=["notifyViewTabs","notifyFilterTabs","notifyChips"].map(id=>document.getElementById(id)).filter(Boolean);
+    const homes=parts.map(el=>{ const m=document.createComment("nt-home"); el.before(m); return m; });
+    const heads={ notifyFilterTabs:"notifications.pc.status", notifyChips:"notifications.pc.types" };
+    function placeSide(pc){
+        side.hidden=!pc;
+        if(pc){
+            side.textContent="";
+            parts.forEach(el=>{
+                if(heads[el.id]){
+                    const h=document.createElement("div");
+                    h.className="nt-side-head";
+                    h.dataset.for=el.id;
+                    h.setAttribute("data-i18n",heads[el.id]);
+                    h.textContent=tr(heads[el.id]);
+                    side.appendChild(h);
+                }
+                side.appendChild(el);
+            });
+        }else{
+            parts.forEach((el,i)=>homes[i].after(el));
+            side.textContent="";
+        }
+    }
+    const NT_XL={
+        menuReadAll:'<rect x="2.5" y="4.5" width="15" height="11" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.8 5l7.2 5.5L17.2 5" fill="none" stroke="currentColor" opacity=".5"/><circle cx="14.5" cy="14.5" r="4" fill="#1E7B45"/><path d="M12.6 14.6l1.3 1.3 2.4-2.6" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+        menuDeleteAll:'<path d="M4.5 6h11l-1 11.5h-9z" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M3 6h14M8 3.5h4" stroke="#D93025" stroke-width="1.6" stroke-linecap="round"/><path d="M8.3 9v6M11.7 9v6" stroke="#D93025" stroke-width="1.3" stroke-linecap="round"/>',
+        ntRbRefresh:'<path d="M16.5 10a6.5 6.5 0 1 1-2-4.7" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round"/><path d="M15 2.5v3.6h-3.6" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+    };
+    Object.entries(NT_XL).forEach(([id,svg])=>{
+        const b=document.getElementById(id);
+        if(b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin",`<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    document.getElementById("ntRbRefresh").addEventListener("click",()=>loadNotifications());
+    CMRibbon.create({
+        id:"ntRibbon",
+        host:document.querySelector(".page-container"),
+        storageKey:"nt_ribbon",
+        qatKey:"nt_ribbon_qat",
+        qatDefaults:[],
+        qatVersion:"1",
+        tabs:[
+            { id:"home", key:"notifications.pc.home", groups:[
+                { key:"notifications.pc.gActions", els:()=>[document.getElementById("menuReadAll"),document.getElementById("menuDeleteAll")] },
+                { key:"ribbon.gUpdate", els:()=>[document.getElementById("ntRbRefresh")] }
+            ] }
+        ],
+        search:()=>document.querySelector(".notify-tools"),
+        tips:{ menuReadAll:"notifications.readAll", menuDeleteAll:"notifications.deleteAll", ntRbRefresh:"common.refresh" },
+        onPlace:pc=>placeSide(pc)
+    });
+})();
+
 function toggleNotificationMenu(){
 
     const menu =

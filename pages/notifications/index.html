@@ -41,6 +41,11 @@ href="../../assets/css/main.css"
 
 <link
 rel="stylesheet"
+href="../../assets/css/ribbon.css"
+>
+
+<link
+rel="stylesheet"
 href="../../assets/css/notification.css"
 >
 
@@ -101,6 +106,7 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/common.js"></script>
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/features.js"></script>
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
 
 <!-- SPLASH -->
 
@@ -142,6 +148,15 @@ No Internet Connection
 <!-- CONTENT -->
 
 <div class="page-container">
+
+    <!-- Computers (owner 18/12/2026): like Outlook, the view / status /
+         type filters as a pane on the left (moved here by notification.js) -->
+    <aside class="nt-side" id="ntSide" hidden></aside>
+
+    <!-- Ribbon-only command (computers) -->
+    <div id="ntRbHold" hidden>
+        <button type="button" id="ntRbRefresh"><span data-i18n="common.refresh">Refresh</span></button>
+    </div>
 
     <!-- HIDDEN READ ALL -->
 
@@ -355,6 +370,7 @@ No Internet Connection
 
 <!-- NOTIFICATION DATA/RENDER LOGIC -->
 
+<script src="/CM_Pro/shared/ribbon.js"></script>
 <script src="../../assets/js/notification.js"></script>
 
 <!-- PAGE LOADER (component loader, menu, offline, push, splash) -->
