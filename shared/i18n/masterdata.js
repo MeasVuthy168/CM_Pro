@@ -309,7 +309,7 @@ CMI18n.register({
   "work.pc.navTypes": { km: "ការងារ", en: "Work" },
   "work.pc.navBranch": { km: "សាខា", en: "Branch" },
   "work.pc.navTeam": { km: "ក្រុម", en: "Team" },
-  "work.pc.pickHint": { km: "ជ្រើសអតិថិជនពីតារាង ដើម្បីបំពេញ Reason Arrear", en: "Pick a client in the table to fill the Reason Arrear" },
+  "work.pc.pickHint": { km: "ជ្រើសអតិថិជនពីបញ្ជី ដើម្បីបំពេញ Reason Arrear", en: "Pick a client in the list to fill the Reason Arrear" },
   "work.pc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
   "work.pc.gReport": { km: "របាយការណ៍", en: "Report" },
   "work.pc.gSubmit": { km: "ដាក់ស្នើ", en: "Submit" },
