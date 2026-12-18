@@ -426,7 +426,6 @@ CMI18n.register({
   "customers.pc360.recordsTitle": { km: "កំណត់ត្រា", en: "Records" },
   "customers.pc360.contact": { km: "ព័ត៌មានទំនាក់ទំនង", en: "Contact" },
   "customers.pc360.pick": { km: "ជ្រើសអតិថិជនពីបញ្ជីខាងឆ្វេង", en: "Pick a customer on the left" },
-  "customers.pc360.call": { km: "ហៅ", en: "Call" },
   "customers.pc360.copy": { km: "ចម្លង", en: "Copy" },
   "customers.pc360.copyInfo": { km: "ចម្លងព័ត៌មាន", en: "Copy details" },
   "customers.pc360.copied": { km: "បានចម្លង", en: "Copied" },

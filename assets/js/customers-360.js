@@ -4,8 +4,9 @@
 // badges). Right: the customer picked — name, CIF, the records (one per
 // OS / Payroll / WO line, each with its own balance) and the contact
 // details. No balance total: the records carry no currency.
-// A summary card above the list counts the customers and the records
-// per source. No ribbon, table or status bar (owner, 18/12/2026).
+// One slim bar under both sides counts the results (left) and the
+// customer picked (right). No ribbon, table, status bar or Call button
+// (owner, 18/12/2026).
 // Phones are not touched (customers.js keeps the cards / list).
 // =========================================================
 (function () {
@@ -20,6 +21,10 @@
     box.className = "c3";
     box.innerHTML = '<div class="c3-list" id="c3List" role="listbox" tabindex="0"></div><div class="c3-prof" id="c3Prof"></div>';
     pc.prepend(box);
+    const bar = document.createElement("div");
+    bar.className = "c3-bar";
+    bar.id = "c3Bar";
+    box.after(bar);
 
     let groups = [];
     let cur = null;   // the CIF shown
@@ -61,15 +66,7 @@
 
     function paintList() {
         const list = $("c3List");
-        const tot = k => groups.reduce((a, g) => a + g.count[k], 0).toLocaleString();
-        const recs = groups.reduce((a, g) => a + g.rows.length, 0).toLocaleString();
-        list.innerHTML = `<div class="c3-sum" role="presentation">
-                <div class="c3-sum-main"><b>${groups.length.toLocaleString()}</b><span>${esc(tr("customers.pc360.customers"))}</span></div>
-                <div class="c3-sum-it"><b>${recs}</b><span>${esc(tr("customers.pc360.recordsTitle"))}</span></div>
-                <div class="c3-sum-it"><b>${tot("os")}</b><span>OS</span></div>
-                <div class="c3-sum-it"><b>${tot("payroll")}</b><span>Payroll</span></div>
-                <div class="c3-sum-it c3-sum-wo"><b>${tot("wo")}</b><span>WO</span></div>
-            </div>` +
+        list.innerHTML =
             groups.map((g, i) => {
                 const one = g.rows.length === 1;
                 const right = one ? `<b class="c3-bal">${esc(bal(g.rows[0].balance))}</b>` : `<span class="c3-n">${esc(tr("customers.pc360.records", { n: g.rows.length }))}</span>`;
@@ -93,8 +90,6 @@
             p.innerHTML = `<div class="c3-empty">${icon("users")}<span>${esc(tr("customers.pc360.pick"))}</span></div>`;
             return;
         }
-        const tel = g.telephone && typeof telLink === "function" ? telLink(g.telephone) : "";
-        const call = tel ? `<a class="c3-ib" href="${esc(tel)}" title="${esc(tr("customers.telephoneLabel"))}">${icon("phone")}</a>` : "";
         const copy = v => (v ? `<button type="button" class="c3-ib" data-copy="${esc(v)}" title="${esc(tr("customers.pc360.copy"))}">${icon("copy")}</button>` : "");
         const co = g.coBorrower ? `<button type="button" class="c3-ib" data-find="${esc(g.coBorrower)}" title="${esc(tr("customers.pc360.findCo"))}">${icon("search")}</button>` : "";
         p.innerHTML = `
@@ -103,15 +98,8 @@
                 <div class="c3-who"><div class="c3-name">${esc(g.khName || g.engName || "-")}</div>
                 <div class="c3-sub">${esc(g.khName ? g.engName : "")}${g.khName && g.engName ? " · " : ""}CIF ${esc(g.cif || "-")} ${copy(g.cif)}</div></div>
                 <div class="c3-acts">
-                    ${tel ? `<a class="c3-btn" href="${esc(tel)}">${icon("phone")}<span>${esc(tr("customers.pc360.call"))}</span></a>` : ""}
                     <button type="button" class="c3-btn" data-copyall="1">${icon("copy")}<span>${esc(tr("customers.pc360.copyInfo"))}</span></button>
                 </div>
-            </div>
-            <div class="c3-kpis">
-                <div class="c3-kpi"><span>${esc(tr("customers.pc360.recordsTitle"))}</span><b>${g.rows.length.toLocaleString()}</b></div>
-                <div class="c3-kpi"><span>OS</span><b>${g.count.os}</b></div>
-                <div class="c3-kpi"><span>Payroll</span><b>${g.count.payroll}</b></div>
-                <div class="c3-kpi${g.count.wo ? " c3-wo" : ""}"><span>Write-off</span><b>${g.count.wo}</b></div>
             </div>
             <div class="c3-two">
                 <section class="c3-card"><h3>${esc(tr("customers.pc360.recordsTitle"))}</h3>
@@ -120,7 +108,7 @@
                 </section>
                 <section class="c3-card"><h3>${esc(tr("customers.pc360.contact"))}</h3>
                     <div class="c3-kv">
-                        ${kv(tr("customers.telephoneLabel"), g.telephone, call)}
+                        ${kv(tr("customers.telephoneLabel"), g.telephone, "")}
                         ${kv(tr("customers.dobLabel"), g.dob, "")}
                         ${kv(tr("customers.legalIdLabel"), g.legalId, copy(g.legalId))}
                         ${kv(tr("customers.addressLabel"), g.address, "")}
@@ -130,18 +118,32 @@
             </div>`;
     }
 
+    // the slim bar: the results on the left, the customer picked on the right
+    function paintBar() {
+        const n = (v, cls) => `<b${cls ? ` class="${cls}"` : ""}>${Number(v).toLocaleString()}</b>`;
+        const tot = k => groups.reduce((a, g) => a + g.count[k], 0);
+        const recs = groups.reduce((a, g) => a + g.rows.length, 0);
+        const srcs = c => `<span>OS ${n(c.os)}</span><span>Payroll ${n(c.payroll)}</span><span class="c3-bar-wo">WO ${n(c.wo)}</span>`;
+        const g = groups.find(x => x.key === cur);
+        bar.innerHTML =
+            `<span class="c3-bar-grp"><span>${esc(tr("customers.resultLabel"))}: ${n(groups.length, "g")} ${esc(tr("customers.pc360.customers"))} · ${n(recs)} ${esc(tr("customers.pc360.recordsTitle"))}</span>${srcs({ os: tot("os"), payroll: tot("payroll"), wo: tot("wo") })}</span>` +
+            (g ? `<span class="c3-bar-grp c3-bar-cur"><span class="c3-bar-nm">${esc(g.khName || g.engName || "-")}: ${n(g.rows.length, "g")} ${esc(tr("customers.pc360.recordsTitle"))}</span>${srcs(g.count)}</span>` : "");
+    }
+
     function pick(key, scroll) {
         if (!groups.some(g => g.key === key)) return;
         cur = key;
         paintList();
         paintProf();
+        paintBar();
         if (scroll) { const el = $("c3List").querySelector(".c3-li.on"); if (el) el.scrollIntoView({ block: "nearest" }); }
     }
 
     function fit() {
         if (!document.body.classList.contains("cst-pc-on")) { box.style.height = ""; return; }
         const top = box.getBoundingClientRect().top + window.scrollY;
-        box.style.height = `${Math.max(260, window.innerHeight - top - 8)}px`;
+        const barH = bar.offsetHeight ? bar.offsetHeight + 8 : 0;   // the bar + its gap
+        box.style.height = `${Math.max(260, window.innerHeight - top - barH - 8)}px`;
     }
 
     // customers.js calls this each time the results are painted (computers)
@@ -150,6 +152,7 @@
         if (!groups.some(g => g.key === cur)) cur = groups.length ? groups[0].key : null;
         paintList();
         paintProf();
+        paintBar();
         requestAnimationFrame(fit);
     }
 
@@ -196,7 +199,7 @@
         }
     });
     window.addEventListener("resize", fit);
-    document.addEventListener("cm-language-changed", () => { if (groups.length) { paintList(); paintProf(); } });
+    document.addEventListener("cm-language-changed", () => { if (groups.length) { paintList(); paintProf(); paintBar(); } });
 
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     window.CST360 = { render };
