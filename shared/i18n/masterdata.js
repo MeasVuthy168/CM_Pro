@@ -672,4 +672,15 @@ CMI18n.register({
   "masterdata.lgs.loanSize": { km: "ទំហំកម្ចី", en: "Loan size" },
   "masterdata.lgs.empty": { km: "មិនមានកម្ចីក្នុងរយៈពេលនេះទេ", en: "No loans in this period" },
   "masterdata.lgs.loading": { km: "កំពុងផ្ទុកកម្ចី LGs...", en: "Loading LGs loans..." },
+  // computers (owner 18/12/2026)
+  "masterdata.lgs.pc.colDisbursed": { km: "បញ្ចេញ", en: "Disbursed" },
+  "masterdata.lgs.pc.colName": { km: "ឈ្មោះអតិថិជន", en: "Customer" },
+  "masterdata.lgs.pc.colDate": { km: "ថ្ងៃបញ្ចេញ", en: "Disbursed on" },
+  "masterdata.lgs.pc.colProduct": { km: "ប្រភេទផលិតផល", en: "Product" },
+  "masterdata.lgs.pc.colRefin": { km: "បុនរួច", en: "Refinanced" },
+  "masterdata.lgs.pc.exportExcel": { km: "នាំចេញ Excel", en: "Export to Excel" },
+  "masterdata.lgs.pc.stLoans": { km: "កម្ចី", en: "Loans" },
+  "masterdata.lgs.pc.gPeriod": { km: "រយៈពេល", en: "Period" },
+  "masterdata.lgs.pc.nothingToExport": { km: "មិនមានកម្ចីសម្រាប់នាំចេញទេ", en: "No loans to export" },
+  "masterdata.lgs.pc.exportFailed": { km: "នាំចេញមិនបានសម្រេច", en: "Export failed" },
 });
