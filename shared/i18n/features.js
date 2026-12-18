@@ -835,6 +835,11 @@ CMI18n.register({
   "turnover.avgShort": { km: "មធ្យម", en: "avg" },
   "turnover.monthlyDetail": { km: "លម្អិតប្រចាំខែ", en: "Monthly detail" },
   "turnover.noData": { km: "គ្មានទិន្នន័យ", en: "No Data" },
+  // computers (owner 18/12/2026)
+  "turnover.pc.chartPerMonth": { km: "តាមខែ", en: "per month" },
+  "turnover.pc.legendAvg": { km: "៣ ខែចុងក្រោយ (មធ្យម)", en: "Latest 3 months (average)" },
+  "turnover.pc.legendOther": { km: "ខែផ្សេងទៀត", en: "Other months" },
+  "turnover.pc.avgLine": { km: "មធ្យម {v}", en: "Average {v}" },
   "turnover.needCif": { km: "សូមបញ្ចូល CIF។", en: "Please input CIF." },
   "turnover.needDate": { km: "សូមជ្រើសរើសថ្ងៃកំណត់។", en: "Please select Prepared Date." },
   "turnover.loadFailed": { km: "មិនអាចទាញទិន្នន័យបានទេ។", en: "Unable to load data." },
