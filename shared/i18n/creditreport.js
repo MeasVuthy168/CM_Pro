@@ -530,7 +530,6 @@ CMI18n.register({
   "creditreport.productivity.overdueAsOf": { km: "បញ្ជីនេះ៖ NBC Overdue ថ្ងៃ {date}", en: "This list: NBC Overdue of {date}" },
   "creditreport.productivity.asOfMismatch": { km: "តួលេខលើ card ជាថ្ងៃ {card} តែបញ្ជីនេះជាថ្ងៃ {list} (ឯកសារ Overdue ត្រូវបាន upload ថ្មី)។", en: "The card figures are of {card}, this list is of {list} (the Overdue file was uploaded again)." },
   "creditreport.productivity.refreshFigures": { km: "ធ្វើបច្ចុប្បន្នភាពតួលេខ", en: "Update the figures" },
-  "creditreport.productivity.pc.closeAll": { km: "បិទកាតទាំងអស់", en: "Close all cards" },
   "creditreport.productivity.noClientsFound": { km: "រកមិនឃើញអតិថិជនសម្រាប់ប្រភេទនេះទេ។", en: "No clients found for this category." },
   "creditreport.productivity.clientListLoadFailed": { km: "មិនអាចផ្ទុកបញ្ជីអតិថិជនបានទេ។", en: "Could not load the client list." },
   "creditreport.productivity.clientListLoadFailedRetry": { km: "មិនអាចផ្ទុកបញ្ជីអតិថិជនបានទេ។ សូមព្យាយាមម្តងទៀត។", en: "Could not load the client list. Please try again." },
