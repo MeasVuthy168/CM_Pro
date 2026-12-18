@@ -543,3 +543,26 @@ body.cm-rb-on #wkDetailScreen .oa-detail-header{
 body.cm-rb-on #wkDetailScreen .oa-back-link{ font-size:12.5px; padding:4px 6px; border-radius:6px; }
 body.cm-rb-on #wkDetailScreen .oa-back-link:hover{ background:var(--wk-hover); }
 body.cm-rb-on .oa-page-hero .oa-sticky-tools:not(:has(.oa-branch-filter:not(:empty))){ display:none !important; }
+
+/* =========================================================
+   Computers (owner, 18/12/2026): Officers | Clients and All | CO | FSRO
+   on one line above the list; the left pane fills the height with
+   everything in view (work.js wkFitGrid: .wk-br2 = branches in two
+   columns, .wk-tight = tighter rows, only when needed).
+========================================================= */
+body.cm-rb-on .wk-pc-viewrow{ display:flex; align-items:center; gap:8px; margin:0 0 4px; }
+body.cm-rb-on .wk-pc-viewrow > #wkViewBar{ flex:1; min-width:0; margin:0; }
+body.cm-rb-on .wk-pc-viewrow > #wkViewBar[hidden]{ display:none; }
+body.cm-rb-on .wk-pc-viewrow > #wkTeamChips{ flex:none; margin:0; padding:0; overflow:visible; }
+body.cm-rb-on .wk-pc-viewrow > #wkTeamChips:empty{ display:none; }
+body.cm-rb-on .wk-pc-viewrow .wk-teamseg{ display:flex; width:auto; }
+body.cm-rb-on .wk-pc-viewrow .wk-teamseg button{ flex:none; padding:0 12px; }
+body.cm-rb-on .wk-pc-viewrow :is(.wk-viewseg, .wk-teamseg) button{ height:34px; }
+
+body.cm-rb-on .page-container > .oa-page-hero{ max-height:none; position:static; }
+body.cm-rb-on .oa-page-hero.wk-br2 #wkBranchChips{ display:grid; grid-template-columns:1fr 1fr; column-gap:2px; }
+body.cm-rb-on .oa-page-hero.wk-br2 #wkBranchChips::before{ grid-column:1 / -1; }
+body.cm-rb-on .oa-page-hero.wk-br2 #wkBranchChips .oa-filter-chip{ min-width:0; font-size:12px; padding:0 8px; }
+body.cm-rb-on .oa-page-hero.wk-tight .wk-tile{ padding-top:4px; padding-bottom:4px; row-gap:2px; }
+body.cm-rb-on .oa-page-hero.wk-tight [data-nav-label]::before{ padding-top:4px; padding-bottom:2px; }
+body.cm-rb-on .oa-page-hero.wk-tight #wkBranchChips .oa-filter-chip{ height:26px; }
