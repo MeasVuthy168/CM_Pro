@@ -335,3 +335,78 @@ body.ab-sheet-open{ overflow:hidden; }
 }
 .ab-amounts b{ font-size:17px; }
 .ab-amounts b .ab-cur{ font-size:11px; font-weight:700; color:var(--md-text-muted); margin-left:2px; }
+
+/* =========================================================
+   Computers (owner 18/12/2026), like List Location: the ribbon on top,
+   the counts and the add box each in one slim row, the list as a table
+   like Excel tinted by action like the sheet; the status bar at the foot.
+   (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
+========================================================= */
+.ab-grid-wrap[hidden], #abRbHold[hidden], .ab-list[hidden]{ display:none !important; }
+body:not(.cm-rb-on) .ab-status{ display:none !important; }
+
+body.cm-rb-on .ab-page{ padding:8px 8px 0 !important; }
+body.cm-rb-on .ab-page > *{ max-width:none; }
+body.cm-rb-on #abRibbon{ margin-bottom:8px; }
+#abRibbon{
+    --rb-bg:var(--md-card-bg, #fff); --rb-page:var(--md-page-bg, #F5F7FA); --rb-border:var(--md-border, #E2E6ED);
+    --rb-text:var(--md-text, #1C2333); --rb-muted:var(--md-text-muted, #6B7280);
+}
+/* the page's tool buttons, as ribbon commands */
+#abRibbon .ab-tool{
+    display:inline-flex; flex-direction:column; align-items:center; gap:3px; min-height:0; padding:4px 8px;
+    border:1px solid transparent; border-radius:6px; background:none; box-shadow:none;
+    color:var(--rb-text); font:inherit; font-size:12px; font-weight:500; width:auto; height:auto;
+}
+#abRibbon .ab-tool > .ui-ico{ display:none; }
+#abRibbon .ab-tool[hidden]{ display:none; }
+#abRibbon .ab-tool:disabled{ opacity:.45; }
+/* the day, at the right of the tab line */
+#abRibbon .ab-day{
+    padding:3px 10px; border-color:var(--rb-border); background:var(--rb-page); color:var(--rb-text); font-size:12px;
+}
+#abRibbon .ab-day .ui-ico{ color:var(--rb-xl-blue, #2B79D0); }
+
+/* the counts: one slim row (title, link: the ribbon / menu) */
+body.cm-rb-on .ab-hero{ padding:6px 8px; border-radius:8px; box-shadow:none; }
+body.cm-rb-on .ab-hero-top, body.cm-rb-on .ab-hero .md-go-arrears{ display:none !important; }
+body.cm-rb-on .ab-counts{ margin:0; }
+body.cm-rb-on .ab-count{ padding:3px 10px; }
+
+/* the add box: one row */
+body.cm-rb-on .ab-add:not([hidden]){
+    display:flex; align-items:center; gap:8px; margin-top:8px; padding:6px 8px; border-radius:8px; box-shadow:none;
+}
+body.cm-rb-on .ab-add-label{ margin:0; flex:none; }
+body.cm-rb-on .ab-add textarea{ flex:1; min-width:160px; min-height:32px; height:32px; padding:5px 10px; border-radius:6px; resize:none; font-size:13px; }
+body.cm-rb-on .ab-add .ab-actions{ display:flex; margin:0; flex:none; gap:4px; }
+body.cm-rb-on .ab-add .ab-act{ flex-direction:row; padding:5px 10px; border-radius:6px; }
+body.cm-rb-on .ab-add .ab-act small{ display:none; }
+body.cm-rb-on .ab-add .ab-primary{ flex:none; width:auto; height:32px; margin:0; padding:0 14px; border-radius:6px; font-size:13px; }
+body.cm-rb-on .ab-readonly{ margin:8px 0 0; }
+body.cm-rb-on .ab-tools{ display:none !important; }
+body.cm-rb-on .ab-final-note{ margin:8px 0 0; padding:5px 10px; border-radius:6px; }
+body.cm-rb-on .ab-grid-wrap{ margin:8px 0 0; }
+
+/* the table: rows tinted by action (opaque, for the frozen columns) */
+.ab-grid tbody tr td{ cursor:default; }
+.ab-grid tr.ab-tr-block td{ background:linear-gradient(var(--ab-block), var(--ab-block)), var(--md-card-bg, #fff); }
+.ab-grid tr.ab-tr-unblock td{ background:linear-gradient(var(--ab-unblock), var(--ab-unblock)), var(--md-card-bg, #fff); }
+.ab-grid tr.ab-tr-update td{ background:linear-gradient(var(--ab-update), var(--ab-update)), var(--md-card-bg, #fff); }
+.ab-grid tr.ab-tr-updunblock td{ background:linear-gradient(var(--ab-updunblock), var(--ab-updunblock)), var(--md-card-bg, #fff); }
+.ab-grid .ab-gbadge{ font-weight:700; white-space:nowrap; }
+.ab-grid tr.ab-tr-block .ab-gbadge{ color:var(--ab-block-ink); }
+.ab-grid tr.ab-tr-unblock .ab-gbadge{ color:var(--ab-unblock-ink); }
+.ab-grid tr.ab-tr-update .ab-gbadge{ color:var(--ab-update-ink); }
+.ab-grid tr.ab-tr-updunblock .ab-gbadge{ color:var(--ab-updunblock-ink); }
+.ab-grid td.ab-gtxt{ max-width:260px; overflow:hidden; text-overflow:ellipsis; }
+.ab-grid .ab-gwarn{
+    display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:4px;
+    border-radius:50%; background:#D93025; color:#fff; font-size:11px; font-weight:800; vertical-align:1px;
+}
+.ab-grid tr.ab-grid-empty td{ padding:40px 10px; text-align:center; color:var(--md-text-muted); white-space:normal; background:var(--md-card-bg, #fff); }
+/* the status bar's counts, coloured like the rows */
+.ab-status .ab-st-block b{ color:var(--ab-block-ink); }
+.ab-status .ab-st-unblock b{ color:var(--ab-unblock-ink); }
+.ab-status .ab-st-update b{ color:var(--ab-update-ink); }
+.ab-status .ab-st-updunblock b{ color:var(--ab-updunblock-ink); }

@@ -113,6 +113,7 @@ function abPaint(data) {
     note.hidden = !data.finalizedAt || !rows.length;
     note.textContent = data.finalizedAt ? t("masterdata.ab.finalDone") : "";
 
+    if (typeof abPaintGrid === "function") abPaintGrid(rows, canEdit);
     const list = document.getElementById("abList");
     if (!rows.length) {
         list.innerHTML = `<div class="ab-empty">${abEsc(t(canEdit ? "masterdata.ab.emptyEdit" : "masterdata.ab.empty"))}</div>`;
@@ -300,7 +301,14 @@ document.getElementById("abList").addEventListener("click", e => {
         abRowSelSet(next.size ? next : null);
         return;
     }
-    abEditRow = (abData.rows || []).find(r => r.cif === card.dataset.cif);
+    abOpenEdit(card.dataset.cif);
+});
+
+// The edit sheet for one row (phones: a tap on its card; computers: a
+// double-click / Enter on its table row, or right-click › Edit)
+function abOpenEdit(cif) {
+    if (!abData?.canEdit) return;
+    abEditRow = (abData.rows || []).find(r => r.cif === cif);
     if (!abEditRow) return;
     abEditAction = abEditRow.action;
     document.getElementById("abEditTitle").textContent = abEditRow.accountName || `CIF ${abEditRow.cif}`;
@@ -315,7 +323,7 @@ document.getElementById("abList").addEventListener("click", e => {
     abSyncToField();
     abFillAccounts(abEditRow);
     abOpen("abEdit");
-});
+}
 
 // ---------- account picker in the edit sheet ----------
 // Choices: the payroll account (the sheet's lookup), the CIF's other
@@ -470,7 +478,8 @@ function abFileStamp() {
 const AB_XL_FONT = "Krasar";
 const AB_XL_FILL = { block: "FFFFC7CE", unblock: "FFC6EFCE", update: "FFFFEB9C", updunblock: "FFDDEBF7" };
 
-async function abExportExcel() {
+// only: a Set of CIFs (computers: right-click › export the picked rows)
+async function abExportExcel(only) {
     await abLib("exceljs");
     const title = t("masterdata.ab.sheetTitle", { date: abDmy(abData.date) });
     const headers = abSheetHeaders();
@@ -500,10 +509,11 @@ async function abExportExcel() {
         c.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
     });
 
-    abSheetRows().forEach((r, i) => {
+    const picked = abSheetRows().map((r, i) => [r, abData.rows[i]]).filter(([, src]) => !only || only.has(src.cif));
+    picked.forEach(([r, src]) => {
         const vals = r.map((v, c) => ((c === 4 || c === 5) && v !== "" && v !== null ? Number(v) : v));
         const row = ws.addRow(vals);
-        const fill = { type: "pattern", pattern: "solid", fgColor: { argb: AB_XL_FILL[AB_CLASS[abData.rows[i].action]] || AB_XL_FILL.block } };
+        const fill = { type: "pattern", pattern: "solid", fgColor: { argb: AB_XL_FILL[AB_CLASS[src.action]] || AB_XL_FILL.block } };
         for (let c = 1; c <= headers.length; c++) {
             const cell = row.getCell(c);
             cell.font = { name: AB_XL_FONT, size: 11 };
@@ -954,6 +964,226 @@ document.getElementById("abDate").addEventListener("change", e => {
     abRowSel = null;
     if (e.target.value) abLoad(e.target.value);
 });
+
+// ========================================
+// COMPUTERS (owner 18/12/2026): the ribbon on top, the add box in one row,
+// the list as a table like Excel (xl-grid.js) tinted by action like the
+// sheet, and a status bar. Double-click / Enter = edit; right-click =
+// edit / delete (several rows: delete them). Phones keep the cards.
+// ========================================
+function abIsPc() { return document.body.classList.contains("cm-rb-on"); }
+
+// [key, type, label key (or the label itself)]
+const AB_COLS = [
+    ["_no", "number", "masterdata.ab.colNo"],
+    ["cif", "text", "CIF"],
+    ["accountNoMasked", "text", "masterdata.ab.colAccount"],
+    ["accountName", "text", "masterdata.ab.colName"],
+    ["action", "text", "masterdata.ab.pc.colAction"],
+    ["fromAmount", "number", "masterdata.ab.fromAmount"],
+    ["toAmount", "number", "masterdata.ab.toAmount"],
+    ["currency", "text", "CCY"],
+    ["reference", "text", "masterdata.ab.reference"],
+    ["description", "text", "masterdata.ab.description"]
+];
+const abColLabel = c => (AB_COLS[c][2].includes(".") ? t(AB_COLS[c][2]) : AB_COLS[c][2]);
+const abNum = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
+function abCellText(r, key) {
+    if (key === "fromAmount" || key === "toAmount") { const n = abNum(r[key]); return n == null ? "" : n; }
+    return String(r[key] ?? "").trim();
+}
+
+let abGridRows = [];     // the rows in the table, in its order
+let abGridSort = null;   // { key, dir } (null: the list's own order)
+let abGrid = null;
+
+function abSortVal(r, key) {
+    if (key === "fromAmount" || key === "toAmount") return abNum(r[key]) ?? -Infinity;
+    return abCellText(r, key).toLowerCase();
+}
+function abSetSort(key, dir) {
+    abGridSort = key ? { key, dir: dir > 0 ? 1 : -1 } : null;
+    if (abData) abPaintGrid(abData.rows || [], !!abData.canEdit);
+}
+
+function abPaintGrid(rows, canEdit) {
+    const pc = abIsPc();
+    document.getElementById("abList").hidden = pc;
+    document.getElementById("abGridWrap").hidden = !pc;
+    if (!pc) return;
+    abGridRows = rows.map((r, i) => ({ r, i }));
+    if (abGridSort) {
+        const { key, dir } = abGridSort;
+        abGridRows.sort((a, b) => {
+            const x = abSortVal(a.r, key), y = abSortVal(b.r, key);
+            const d = typeof x === "number" ? x - y : String(x).localeCompare(String(y));
+            return d * dir || a.i - b.i;
+        });
+    }
+    document.getElementById("crThead").innerHTML = `<tr>${AB_COLS.map(([key, type], c) => {
+        if (key === "_no") return `<th class="cp-no">${abEsc(abColLabel(c))}</th>`;
+        const on = abGridSort && abGridSort.key === key ? (abGridSort.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
+        // the account name = the "name" column for cr-colfilter.js
+        return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(type === "number" ? "md-num" : "") + (key === "accountName" ? " md-name-col cr-branch-col" : "") + on}">${abEsc(abColLabel(c))}</th>`;
+    }).join("")}</tr>`;
+    document.getElementById("crTbody").innerHTML = abGridRows.map(({ r, i }, k) => `<tr data-i="${k}" class="ab-tr-${AB_CLASS[r.action] || "block"}">${AB_COLS.map(([key, type]) => {
+        if (key === "_no") return `<td class="cp-no lg-rh">${i + 1}</td>`;
+        const v = abCellText(r, key);
+        if (key === "action") return `<td><span class="ab-gbadge">${abEsc(v)}</span></td>`;
+        if (key === "accountName") {
+            const tag = r.found === false ? ` <span class="ab-gwarn" title="${abEsc(t("masterdata.ab.notInPayroll"))}">!</span>` : "";
+            return `<td class="md-name-col">${abEsc(v || "-")}${tag}</td>`;
+        }
+        if (key === "accountNoMasked" && r.accountManual) return `<td>${abEsc(v)} <span class="ab-acc-tag">${abEsc(t("masterdata.ab.accountEdited"))}</span></td>`;
+        if (type === "number") return `<td class="md-num">${v === "" ? "" : abEsc(v.toLocaleString(undefined, { maximumFractionDigits: 2 }))}</td>`;
+        return `<td${key === "description" || key === "reference" ? ` class="ab-gtxt" title="${abEsc(v)}"` : ""}>${abEsc(v)}</td>`;
+    }).join("")}</tr>`).join("")
+        || `<tr class="ab-grid-empty"><td colspan="${AB_COLS.length}">${abEsc(t(canEdit ? "masterdata.ab.emptyEdit" : "masterdata.ab.empty"))}</td></tr>`;
+    if (abGrid) abGrid.reset();
+    abPaintStatus();
+    requestAnimationFrame(abFitGrid);
+}
+
+function abPaintStatus() {
+    const rows = abData?.rows || [];
+    const n = a => rows.filter(r => r.action === a).length.toLocaleString();
+    document.getElementById("abStRows").textContent = rows.length.toLocaleString();
+    document.getElementById("abStBlock").textContent = n("Block");
+    document.getElementById("abStUnblock").textContent = n("Unblock");
+    document.getElementById("abStUpdate").textContent = n("Update");
+    document.getElementById("abStUpdunblock").textContent = n("Update&Unblock");
+}
+
+async function abRemoveCifs(cifs) {
+    if (!cifs.length || !confirm(t("masterdata.ab.confirmRemoveN", { n: cifs.length }))) return;
+    if (await abChange("remove", { cifs })) abToast(t("masterdata.ab.removedN", { n: cifs.length }));
+}
+
+document.getElementById("crThead").addEventListener("click", e => {
+    const th = e.target.closest("th[data-sort-key]");
+    if (!th || e.target.closest(".cr-colf-btn") || e.offsetX > th.clientWidth - 8) return;   // the right edge = resize
+    const key = th.dataset.sortKey;
+    abSetSort(key, abGridSort && abGridSort.key === key ? -abGridSort.dir : (th.dataset.sortType === "number" ? -1 : 1));
+});
+
+if (window.XLGrid) {
+    const rowOf = i => (abGridRows[i] ? abGridRows[i].r : null);
+    abGrid = XLGrid.create({
+        statusEl: document.getElementById("abStatus"),
+        table: document.getElementById("abGrid"),
+        body: document.getElementById("crTbody"),
+        head: document.getElementById("crThead"),
+        colCount: AB_COLS.length,
+        colLabel: abColLabel,
+        colKey: c => (AB_COLS[c][0] === "_no" ? "" : AB_COLS[c][0]),
+        colHidden: () => false,
+        canHide: () => false,
+        text: (i, c) => { const it = abGridRows[i]; const key = AB_COLS[c][0]; return !it ? "" : key === "_no" ? it.i + 1 : abCellText(it.r, key); },
+        rowKey: i => (rowOf(i) ? rowOf(i).cif : i),
+        sort: (key, dir) => abSetSort(key, dir),
+        hide: () => {},
+        hiddenCount: () => 0,
+        showAll: () => {},
+        wrap: document.getElementById("abGridWrap"),
+        onLayout: abPaintViewBtns,
+        exportRows: idx => abExportExcel(new Set(idx.map(i => (abGridRows[i] ? abGridRows[i].r.cif : null)).filter(Boolean))),
+        canDelete: false,
+        onChange: () => {},
+        open: i => { const r = rowOf(i); if (r) abOpenEdit(r.cif); },
+        items: n => (!abData?.canEdit || !n ? [] : n === 1 ? [
+            { id: "abEdit", label: t("masterdata.ab.pc.edit"), ico: "✎" },
+            { id: "abDelete", label: t("masterdata.ab.pc.deleteN", { n: 1 }), ico: "🗑" }
+        ] : [
+            { id: "abDeleteMany", label: t("masterdata.ab.pc.deleteN", { n }), ico: "🗑" }
+        ]),
+        onItem: (id, idx) => {
+            const cifs = idx.map(rowOf).filter(Boolean).map(r => r.cif);
+            if (id === "abEdit") return cifs[0] && abOpenEdit(cifs[0]);
+            abRemoveCifs(cifs);
+        },
+        store: { headings: "ab_grid_headings", widths: "ab_grid_widths", freeze: "ab_grid_freeze" },
+        freeze0: { cols: 2, rows: 0 },
+        bg: "var(--md-card-bg, #fff)", line: "var(--md-border, #e5e7eb)",
+        t, toast: abToast
+    });
+}
+if (window.CRColFilter) CRColFilter.init({ sort: (key, type, dir) => abSetSort(key, dir), items: () => null });
+
+function abPaintViewBtns(st) {
+    document.getElementById("abRbHeadings").setAttribute("aria-pressed", String(!!(st ? st.headings : abGrid && abGrid.headings)));
+    document.getElementById("abRbUnfreeze").hidden = !(st ? st.frozen : abGrid && abGrid.frozen);
+}
+if (abGrid) {
+    abPaintViewBtns();
+    document.getElementById("abRbHeadings").addEventListener("click", () => abGrid.setHeadings(!abGrid.headings));
+    document.getElementById("abRbResetWidths").addEventListener("click", () => abGrid.resetWidths());
+    document.getElementById("abRbFreeze").addEventListener("click", () => abGrid.freezeHere());
+    document.getElementById("abRbUnfreeze").addEventListener("click", () => abGrid.unfreeze());
+}
+
+// the table fills the screen down to the status bar
+function abFitGrid() {
+    const w = document.getElementById("abGridWrap");
+    if (!abIsPc() || w.hidden) { w.style.height = ""; return; }
+    const st = document.getElementById("abStatus");
+    const stH = st ? Math.round(st.getBoundingClientRect().height) : 0;
+    const top = w.getBoundingClientRect().top + window.scrollY;
+    w.style.height = `${Math.max(240, window.innerHeight - top - stH - 8)}px`;
+}
+window.addEventListener("resize", abFitGrid);
+if (window.ResizeObserver) new ResizeObserver(abFitGrid).observe(document.querySelector(".ab-hero"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(abFitGrid);
+
+const AB_XL = {
+    btnAbExport: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    btnAbPrint: '<rect x="5.5" y="2.5" width="9" height="5" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="7.5" width="15" height="7" rx="1.5" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3"/><rect x="5.5" y="11.5" width="9" height="6" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M7.5 14h5M7.5 16h3" stroke="currentColor" opacity=".5"/>',
+    btnAbFinal: '<rect x="3.5" y="3.5" width="13" height="14" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="7" y="2" width="6" height="3" rx="1" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M6.5 11l2.5 2.5 4.5-5" fill="none" stroke="#1E7B45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    btnAbBlocked: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
+    btnAbClear: '<path d="M4.5 6h11l-1 11.5h-9z" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M3 6h14M8 3.5h4" stroke="#D93025" stroke-width="1.6" stroke-linecap="round"/><path d="M8.3 9v6M11.7 9v6" stroke="#D93025" stroke-width="1.3" stroke-linecap="round"/>',
+    abRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    abRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+    abRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+if (window.CMRibbon) {
+    Object.entries(AB_XL).forEach(([id, svg]) => {
+        const b = document.getElementById(id);
+        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    const $ab = id => document.getElementById(id);
+    CMRibbon.create({
+        id: "abRibbon",
+        host: document.querySelector(".page-container"),
+        storageKey: "ab_ribbon",
+        qatKey: "ab_ribbon_qat",
+        qatDefaults: ["btnAbExport"],
+        qatVersion: "1",
+        tabs: [
+            { id: "file", key: "ribbon.file", groups: [
+                { key: "ribbon.gExport", els: () => [$ab("btnAbExport"), $ab("btnAbPrint")] }
+            ] },
+            { id: "home", key: "masterdata.ab.pc.gList", groups: [
+                { key: "masterdata.ab.pc.gList", els: () => [$ab("btnAbFinal"), $ab("btnAbBlocked")] },
+                { key: "masterdata.ab.clear", els: () => [$ab("btnAbClear")] }
+            ] },
+            { id: "view", key: "ribbon.view", groups: [
+                { key: "ribbon.gShow", els: () => (abGrid ? [$ab("abRbHeadings")] : []) },
+                { key: "grid.gGrid", els: () => (abGrid ? [$ab("abRbResetWidths"), $ab("abRbFreeze"), $ab("abRbUnfreeze")] : []) }
+            ] }
+        ],
+        tools: () => document.querySelector(".ab-day"),
+        homes: () => [],
+        tips: {
+            btnAbExport: "masterdata.ab.export", btnAbPrint: "masterdata.ab.print", btnAbFinal: "masterdata.ab.final",
+            btnAbBlocked: "masterdata.ab.listBlock", btnAbClear: "masterdata.ab.clear",
+            abRbHeadings: "grid.headings", abRbResetWidths: "grid.resetWidths", abRbFreeze: "grid.freezeShort", abRbUnfreeze: "grid.unfreezeShort"
+        },
+        onPlace: () => {
+            if (abData) abPaint(abData);
+            else { document.getElementById("abList").hidden = abIsPc(); document.getElementById("abGridWrap").hidden = !abIsPc(); }
+            requestAnimationFrame(abFitGrid);
+        }
+    });
+}
 
 abLoad();
 

@@ -583,6 +583,12 @@ CMI18n.register({
   "masterdata.ab.accountEdited": { km: "បានកែ", en: "Edited" },
   "masterdata.ab.description": { km: "Description", en: "Description" },
   "masterdata.ab.colNo": { km: "ល.រ", en: "No" },
+  // computers (owner 18/12/2026)
+  "masterdata.ab.pc.stRows": { km: "ជួរ", en: "Rows" },
+  "masterdata.ab.pc.gList": { km: "បញ្ជី", en: "List" },
+  "masterdata.ab.pc.colAction": { km: "សកម្មភាព", en: "Action" },
+  "masterdata.ab.pc.edit": { km: "កែប្រែ", en: "Edit" },
+  "masterdata.ab.pc.deleteN": { km: "លុប ({n})", en: "Delete ({n})" },
   "masterdata.ab.colAccount": { km: "លេខគណនី", en: "Account No" },
   "masterdata.ab.colName": { km: "ឈ្មោះគណនី", en: "Account Name" },
   "masterdata.ab.colOther": { km: "ផ្សេងៗ", en: "Action" },
