@@ -333,15 +333,13 @@
 [data-theme="dark"] .wk-gps-comma, [data-theme="darkgray"] .wk-gps-comma{ background:rgba(255,255,255,.12); }
 
 /* =========================================================
-   Computers (owner 18/12/2026), like List Location: the ribbon on top,
-   the tiles in one row, the table like Excel on the left and the
-   Reason Arrear editor on the right; the status bar at the foot.
+   Computers (owner 18/12/2026): the ribbon on top, then 3 panes —
+   the work types, the loans as cards, the Reason Arrear editor.
    (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
 ========================================================= */
-.wk-grid-wrap[hidden], .wk-pick-hint[hidden]{ display:none !important; }
+.wk-pick-hint[hidden]{ display:none !important; }
 .wk-rb-lbl{ display:none; }
 #wkRbHold[hidden]{ display:none; }
-body:not(.cm-rb-on) .wk-status{ display:none !important; }
 
 body.cm-rb-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
 body.cm-rb-on #wkRibbon{ margin-bottom:8px; }
@@ -376,27 +374,9 @@ body.cm-rb-on #workCard{
 body.cm-rb-on #wkListScreen, body.cm-rb-on #wkDetailScreen{ display:block !important; min-width:0; }
 body.cm-rb-on .oa-page .oa-sticky-tools{ position:static; margin:0 0 6px; padding:0; border-radius:0; background:none; box-shadow:none; }
 body.cm-rb-on .oa-sticky-tools:not(:has(.oa-branch-filter:not(:empty))) { display:none; }
-body.cm-rb-on #wkViewBar, body.cm-rb-on #wkSubtitle, body.cm-rb-on #wkList{ display:none !important; }
+body.cm-rb-on #wkViewBar{ display:none !important; }
 body.cm-rb-on .wk-officer-bar{ margin:0 0 6px; }
 body.cm-rb-on .wk-pending{ margin:0 0 6px; padding:6px 10px; border-radius:8px; }
-body.cm-rb-on .wk-grid-wrap{ margin:0; }
-
-/* the table */
-.wk-grid td.wk-txt{ max-width:240px; overflow:hidden; text-overflow:ellipsis; }
-.wk-grid td.wk-blank{ color:#C62828; opacity:.55; text-align:center; }
-.wk-grid td.wk-late{ color:#B91C1C; font-weight:700; }
-.wk-grid .wk-st{ padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
-.wk-st-draft{ background:rgba(212,175,55,.22); color:#7A5D00; }
-.wk-st-expired{ background:rgba(220,38,38,.12); color:#B91C1C; }
-.wk-st-today{ background:rgba(43,121,208,.14); color:#1D5FA8; }
-.wk-grid tbody tr td{ cursor:pointer; }
-.wk-grid tbody tr.wk-cur td{ background-color:#FFF1C2 !important; }
-.wk-grid tbody tr.wk-cur td.cp-no{ box-shadow:inset 3px 0 0 #D4AF37; font-weight:800; color:#7A5D00; }
-.wk-grid tr.wk-grid-empty td{ padding:40px 10px; text-align:center; color:var(--md-text-muted); cursor:default; white-space:normal; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .wk-grid tbody tr.wk-cur td{ background-color:rgba(212,175,55,.22) !important; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .wk-st-draft{ color:#FFD700; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .wk-st-expired, :is([data-theme="dark"],[data-theme="darkgray"]) .wk-grid td.wk-late{ color:#FCA5A5; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .wk-st-today{ color:#93C5FD; }
 
 /* the editor on the right */
 body.cm-rb-on #wkDetailScreen{
@@ -486,13 +466,50 @@ body.cm-rb-on .oa-page-hero #wkTeamChips{ display:block; padding:0 6px 6px; over
 body.cm-rb-on .oa-page-hero .wk-teamseg{ display:flex; width:100%; }
 body.cm-rb-on .oa-page-hero .wk-teamseg button{ flex:1; padding:0 6px; }
 
-/* middle + right: the editor only while a loan is open */
-body.cm-rb-on #workCard{ grid-template-columns:minmax(0, 1fr) 380px; }
-body.cm-rb-on #workCard:has(#wkDetailScreen.wk-none){ grid-template-columns:minmax(0, 1fr); }
-body.cm-rb-on #workCard #wkDetailScreen.wk-none{ display:none !important; }
+/* =========================================================
+   Computers – Inbox (owner, 18/12/2026): middle = the loans as cards
+   (the phone's list), right = a wide editor, the field of the tile
+   picked first and marked (work.js paintCur → .wk-need).
+========================================================= */
+body.cm-rb-on #workCard{ grid-template-columns:400px minmax(0, 1fr); }
+body.cm-rb-on #wkListScreen{
+    display:flex !important; flex-direction:column; box-sizing:border-box; padding:6px;
+    border:1px solid var(--md-border, #E2E6ED); border-radius:8px; background:var(--md-card-bg, #fff);
+}
+body.cm-rb-on #wkSubtitle{ margin:0; padding:6px 8px 8px; font-size:12px; color:var(--md-text-muted, #6B7280); }
+body.cm-rb-on #wkList{ display:block; overflow:auto; margin:0; padding:0; outline:none; }
+body.cm-rb-on #wkList .oa-item{
+    position:relative; margin:0; padding:9px 12px; gap:10px; border:0; border-bottom:1px solid var(--md-border, #E2E6ED);
+    border-radius:8px; box-shadow:none; background:transparent; transform:none; cursor:pointer;
+}
+body.cm-rb-on #wkList .oa-item:hover{ background:var(--wk-hover); }
+body.cm-rb-on #wkList .oa-item.wk-on{ background:var(--wk-sel); border-color:transparent; }
+body.cm-rb-on #wkList .oa-item.wk-on::before{ content:""; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:3px; background:var(--wk-accent); }
+body.cm-rb-on #wkList .oa-item:focus-visible{ outline:2px solid var(--wk-accent); outline-offset:-2px; }
+body.cm-rb-on #wkList .oa-item-chevron, body.cm-rb-on #wkList .oa-item-addr{ display:none; }
+body.cm-rb-on #wkList .oa-item-name{ font-size:14px; }
+body.cm-rb-on #wkList .oa-item-sub, body.cm-rb-on #wkList .oa-item-meta{ font-size:12px; }
+body.cm-rb-on #wkList .oa-empty{ margin:30px 10px; }
+
+/* the editor: always there (a hint until a loan is picked), two columns */
+body.cm-rb-on #wkDetailScreen{
+    display:grid !important; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow:row dense; column-gap:16px; align-content:start;
+    padding:14px 18px 0;
+}
+body.cm-rb-on #wkDetailScreen > *{ grid-column:1 / -1; min-width:0; }
+body.cm-rb-on #wkDetailScreen > .reason-group:has(:is(#reasonOccLoan, #reasonOccNow, #reasonPurpose, #reasonAL)){ grid-column:auto; }
+body.cm-rb-on #wkDetailScreen > :is(.wk-pick-hint, .oa-detail-header, .oa-hero, .oa-info){ order:-3; }
+body.cm-rb-on #wkDetailScreen > .reason-group.wk-need{ order:-2; grid-column:1 / -1; }
+body.cm-rb-on #wkDetailScreen .oa-hero-name{ font-size:20px; }
+body.cm-rb-on #wkDetailScreen .oa-info{ grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); margin-bottom:12px; }
+body.cm-rb-on #wkDetailScreen .oa-actions{ margin:12px -18px 0; padding-left:18px; padding-right:18px; }
+body.cm-rb-on #wkDetailScreen.wk-none .wk-pick-hint{ padding-top:120px; }
+.reason-group.wk-need > label{ color:var(--wk-gold); font-weight:800; }
+.reason-group.wk-need > label::after{ content:" ★"; }
+.reason-group.wk-need > :is(input, textarea){ border-color:var(--wk-gold) !important; box-shadow:0 0 0 3px rgba(212,175,55,.18); }
 /* its header: the client's place in the list + close (back to the list) */
 body.cm-rb-on #wkDetailScreen .oa-detail-header{
-    display:flex; position:static; margin:-10px -12px 8px; padding:4px 8px;
+    display:flex; position:static; margin:-14px -18px 10px; padding:4px 10px;
     border-bottom:1px solid var(--md-border, #E2E6ED); background:none; box-shadow:none;
 }
 body.cm-rb-on #wkDetailScreen .oa-back-link{ font-size:12.5px; padding:4px 6px; border-radius:6px; }
