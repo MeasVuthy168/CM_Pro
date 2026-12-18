@@ -488,7 +488,7 @@ function renderViewBar() {
         return;
     }
     bar.hidden = false;
-    const seg = (v, icon, key) => `<button type="button" class="${wkView === v ? "on" : ""}" data-wk-view="${v}" title="${escapeHtml(t(key))}" aria-label="${escapeHtml(t(key))}"><span class="ui-ico ui-ico-${icon}" aria-hidden="true"></span></button>`;
+    const seg = (v, icon, key) => `<button type="button" class="${wkView === v ? "on" : ""}" data-wk-view="${v}" title="${escapeHtml(t(key))}" aria-label="${escapeHtml(t(key))}"><span class="ui-ico ui-ico-${icon}" aria-hidden="true"></span><span class="wk-vs-lbl">${escapeHtml(t(key))}</span></button>`;
     bar.innerHTML = `
         <div class="wk-viewseg" role="group" aria-label="${escapeHtml(t("work.viewAria"))}">
             ${seg("officer", "officer", "work.viewOfficer")}${seg("clients", "users", "work.viewClients")}
@@ -622,6 +622,16 @@ function renderList() {
         .filter(r => inTab(r, wkTab))
         .filter(r => !q || [r.customer, r.loanNumber, r.cif, r.concate, r.coResponse].some(v => String(v || "").toLowerCase().includes(q)))
         .sort((a, b) => (parseInt(b.day, 10) || 0) - (parseInt(a.day, 10) || 0));
+    wkScopedNow = scoped;
+    // computers, Officers view: officer by officer (most loans first)
+    if (wkGrouped()) {
+        const cnt = new Map();
+        wkShown.forEach(r => cnt.set(wkOgKey(r), (cnt.get(wkOgKey(r)) || 0) + 1));
+        wkShown.sort((a, b) => {
+            const ka = wkOgKey(a), kb = wkOgKey(b);
+            return ka === kb ? (parseInt(b.day, 10) || 0) - (parseInt(a.day, 10) || 0) : (cnt.get(kb) - cnt.get(ka) || ka.localeCompare(kb));
+        });
+    }
     // computers: the client in the editor left the list → the editor waits for a pick
     if (pc && wkRow && !wkShown.includes(wkRow) && !wkFocus && !isDirty()) { wkRow = null; showScreen(true); }
     paintCards();
@@ -650,7 +660,7 @@ function paintCards() {
     // How many LDs each customer (CIF) has in the work list — "1 LD", "2 LD"…
     const ldPerCif = new Map();
     wkRows.forEach(x => { if (x.cif) ldPerCif.set(x.cif, (ldPerCif.get(x.cif) || 0) + 1); });
-    list.innerHTML = shown.map((r, i) => {
+    const card = (r, i) => {
         const day = parseInt(r.day, 10);
         const nLd = ldPerCif.get(r.cif) || 1;
         const amt = amount(r.arreas);
@@ -674,10 +684,46 @@ function paintCards() {
                 <span class="oa-item-chevron" aria-hidden="true">›</span>
             </div>
         </div>`;
-    }).join("");
+    };
+    if (!wkGrouped()) { list.innerHTML = shown.map(card).join(""); return; }
+    // officer groups: name, LD, % of the tile's field filled (its loans here)
+    const n = new Map();
+    wkShown.forEach(r => n.set(wkOgKey(r), (n.get(wkOgKey(r)) || 0) + 1));
+    if (!wkOgInit) { wkOgInit = true; wkOgOpen.add(wkOgKey(wkRow || shown[0])); }
+    const part = UNFILLED_TABS[wkTab];
+    const pctOf = k => {
+        if (!part) return null;
+        const rs = wkScopedNow.filter(r => wkOgKey(r) === k);
+        return rs.length ? Math.floor(rs.filter(r => !isPartEmpty(r, part)).length / rs.length * 100) : null;
+    };
+    let html = "", last = null;
+    shown.forEach((r, i) => {
+        const k = wkOgKey(r);
+        if (k !== last) {
+            last = k;
+            const open = wkOgOpen.has(k), pct = pctOf(k);
+            const lvl = pct == null ? "" : pct < 50 ? " low" : pct <= 90 ? " mid" : " high";
+            html += `<button type="button" class="wk-og${open ? " open" : ""}" data-og="${escapeHtml(k)}" aria-expanded="${open}">
+                <span class="wk-og-car" aria-hidden="true">›</span><span class="ui-ico ui-ico-officer" aria-hidden="true"></span>
+                <span class="wk-og-nm">${escapeHtml(k)}</span><span class="wk-og-n">${(n.get(k) || 0).toLocaleString()} LD</span>
+                ${pct == null ? "" : `<span class="wk-og-pct">${escapeHtml(tf("work.pctFilled", { p: pct }))}</span><span class="wk-og-bar"><i class="${lvl.trim()}" style="width:${pct}%"></i></span>`}
+            </button>`;
+        }
+        if (wkOgOpen.has(k)) html += card(r, i);
+    });
+    list.innerHTML = html;
 }
 
 $("wkList").addEventListener("click", e => {
+    const og = e.target.closest("[data-og]");
+    if (og) {
+        const k = og.dataset.og;
+        if (wkOgOpen.has(k)) wkOgOpen.delete(k); else wkOgOpen.add(k);
+        const sc = $("wkList").scrollTop;
+        paintCards(); paintCur();
+        $("wkList").scrollTop = sc;
+        return;
+    }
     const off = e.target.closest("[data-officer]");
     if (off) return pickOfficer(off.dataset.officer);
     const item = e.target.closest("[data-i]");
@@ -1399,7 +1445,13 @@ $("btnWkRefresh").addEventListener("click", () => {
 // Save goes on to the next client. Phones keep the cards and the
 // editor as its own screen.
 // ========================================
-function wkIsPc() { return document.body.classList.contains("cm-rb-on"); }
+function wkIsPc() { return document.body.classList.contains("cm-rb-on"); }   // set by wkPlace()
+// computers, Officers view: the cards grouped under each officer
+const wkGrouped = () => wkIsPc() && wkView === "officer" && wkShowFilters && !wkFocus;
+const wkOgKey = r => String(r.coResponse || "").trim() || "-";
+const wkOgOpen = new Set();   // the officer groups opened
+let wkOgInit = false;
+let wkScopedNow = [];         // the rows the tiles count (for an officer's % filled)
 
 // Computers (owner, 18/12/2026): Outlook-style panes. The branches and
 // CO / FSRO go into the hero, which is the left pane with the tiles
@@ -1468,6 +1520,13 @@ function repaintGrid() {
 // the client in the editor, marked in the list
 function paintCur() {
     if (!wkIsPc()) return;
+    if (wkGrouped() && wkRow && wkShown.includes(wkRow) && !wkOgOpen.has(wkOgKey(wkRow))) {
+        const had = $("wkList").contains(document.activeElement);
+        wkOgOpen.add(wkOgKey(wkRow));
+        paintCards();
+        const el = $("wkList").querySelector(`.oa-item[data-i="${wkShown.indexOf(wkRow)}"]`);
+        if (had && el) el.focus({ preventScroll: true });
+    }
     let cur = null;
     $("wkList").querySelectorAll(".oa-item[data-i]").forEach(el => {
         const on = !!wkRow && wkShown[Number(el.dataset.i)] === wkRow;
@@ -1529,14 +1588,7 @@ async function wkExportExcel() {
     }
 }
 
-$("wkRbExcel").addEventListener("click", () => wkExportExcel());
-$("wkRbFind").addEventListener("click", () => { $("wkSearch").focus(); $("wkSearch").select(); });
-$("wkRbClearFilters").addEventListener("click", () => {
-    $("wkSearch").value = "";
-    wkBranch = ""; wkTeam = ""; wkOfficer = "";
-    renderChips();
-    renderList();
-});
+$("wkPcExcel").addEventListener("click", () => wkExportExcel());
 
 // the list and the editor fill the screen
 function wkFitGrid() {
@@ -1553,55 +1605,43 @@ window.addEventListener("resize", wkFitGrid);
 if (window.ResizeObserver) new ResizeObserver(wkFitGrid).observe(document.querySelector(".oa-page-hero"));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(wkFitGrid);
 
-const WK_XL = {
-    wkRbExcel: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
-    btnWkCopy: '<rect x="6.5" y="5.5" width="10" height="12" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M4 14.5V3.5a1 1 0 0 1 1-1h8" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4"/><path d="M9 9h5M9 12h5M9 15h3" stroke="currentColor" opacity=".5"/>',
-    btnWkRefresh: '<path d="M16.5 10a6.5 6.5 0 1 1-2-4.7" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round"/><path d="M15 2.5v3.6h-3.6" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
-    btnWkSubmitAll: '<path d="M2.5 9.5l15-6-4 14-3.5-5.5z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 12l7.5-8.5" stroke="var(--rb-xl-blue)" stroke-width="1.3"/>',
-    wkRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
-    wkRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
-};
-if (window.CMRibbon) {
-    // the icon-only header buttons get a name in the ribbon
-    [["btnWkCopy", "work.copyReport"], ["btnWkRefresh", "common.refresh"]].forEach(([id, key]) => {
-        const b = $(id);
-        if (b && !b.querySelector(".wk-rb-lbl")) b.insertAdjacentHTML("beforeend", `<span class="wk-rb-lbl" data-i18n="${key}">${escapeHtml(t(key))}</span>`);
-    });
-    Object.entries(WK_XL).forEach(([id, svg]) => {
-        const b = $(id);
-        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
-    });
-    CMRibbon.create({
-        id: "wkRibbon",
-        host: document.querySelector(".page-container"),
-        storageKey: "wk_ribbon",
-        qatKey: "wk_ribbon_qat",
-        qatDefaults: ["btnWkRefresh", "wkRbFind"],
-        qatVersion: "1",
-        tabs: [
-            { id: "file", key: "ribbon.file", groups: [
-                { key: "ribbon.gExport", els: () => [$("wkRbExcel")] },
-                { key: "work.pc.gReport", els: () => [$("btnWkCopy"), $("btnWkRefresh")] }
-            ] },
-            { id: "data", key: "ribbon.data", groups: [
-                { key: "ribbon.gSortFilter", els: () => [$("wkRbFind"), $("wkRbClearFilters")] }
-            ] }
-        ],
-        search: () => document.querySelector("#wkListScreen .oa-search"),
-        tips: {
-            wkRbExcel: "work.pc.exportExcel", btnWkCopy: "work.copyReport", btnWkRefresh: "common.refresh",
-            wkRbFind: "ribbon.find", wkRbClearFilters: "ribbon.clearFilters"
-        },
-        onPlace: () => {
-            wkPanes();
-            if (wkFocus) { if (wkIsPc()) paintCards(); }
-            else if (wkRows.length) renderList();
-            showScreen(!!wkRow);
-            if (wkRow) paintCur();
-            requestAnimationFrame(wkFitGrid);
-        }
-    });
+// Computers (owner, 18/12/2026): no ribbon — one toolbar row (#wkPcBar:
+// the search, Refresh, Copy report, Excel) above the 3 panes. The PC
+// styles hang on body.cm-rb-on (work.css, outarea.css), set here.
+const WK_PC_Q = "(hover:hover) and (pointer:fine) and (min-width:1024px)";
+const wkPcMq = window.matchMedia ? matchMedia(WK_PC_Q) : { matches: false };
+const wkHomes = new Map();   // element → its place on a phone
+const wkSearchBox = $("wkSearch").closest(".oa-search");
+// the icon-only header buttons get a name in the toolbar
+[["btnWkCopy", "work.copyReport"], ["btnWkRefresh", "common.refresh"]].forEach(([id, key]) => {
+    const b = $(id);
+    if (b && !b.querySelector(".wk-rb-lbl")) b.insertAdjacentHTML("beforeend", `<span class="wk-rb-lbl" data-i18n="${key}">${escapeHtml(t(key))}</span>`);
+});
+function wkPlace() {
+    const pc = !!wkPcMq.matches;
+    document.body.classList.toggle("cm-rb-on", pc);
+    const bar = $("wkPcBar");
+    const moves = [[wkSearchBox, bar.querySelector(".wk-pcbar-l")], [$("btnWkRefresh"), null], [$("btnWkCopy"), null], [$("wkViewBar"), null]];
+    if (pc) {
+        moves.forEach(([el]) => { if (el && !wkHomes.has(el)) { const c = document.createComment("wk-home"); el.before(c); wkHomes.set(el, c); } });
+        bar.querySelector(".wk-pcbar-l").appendChild(wkSearchBox);
+        const r = bar.querySelector(".wk-pcbar-r");
+        r.prepend($("btnWkRefresh"), $("btnWkCopy"));
+        // Officers | Clients: at the top of the list
+        $("wkListScreen").prepend($("wkViewBar"));
+    } else {
+        wkHomes.forEach((c, el) => c.after(el));
+    }
+    bar.hidden = !pc;
+    wkPanes();
+    if (wkFocus) { if (wkIsPc()) paintCards(); }
+    else if (wkRows.length) renderList();
+    showScreen(!!wkRow);
+    if (wkRow) paintCur();
+    requestAnimationFrame(wkFitGrid);
 }
+if (wkPcMq.addEventListener) wkPcMq.addEventListener("change", wkPlace);
+wkPlace();
 
 if (wkFocus) {
     openFocus();

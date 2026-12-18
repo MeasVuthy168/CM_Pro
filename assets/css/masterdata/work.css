@@ -335,25 +335,29 @@
 /* =========================================================
    Computers (owner 18/12/2026): the ribbon on top, then 3 panes —
    the work types, the loans as cards, the Reason Arrear editor.
-   (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
+   (body.cm-rb-on = set by work.js wkPlace() on computers; no ribbon.)
 ========================================================= */
 .wk-pick-hint[hidden]{ display:none !important; }
-.wk-rb-lbl{ display:none; }
-#wkRbHold[hidden]{ display:none; }
+.wk-rb-lbl, .wk-vs-lbl{ display:none; }
+#wkPcBar[hidden]{ display:none !important; }
 
-body.cm-rb-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
-body.cm-rb-on #wkRibbon{ margin-bottom:8px; }
-#wkRibbon{
-    --rb-bg:var(--md-card-bg, #fff); --rb-page:var(--md-page-bg, #F5F7FA); --rb-border:var(--md-border, #E2E6ED);
-    --rb-text:var(--md-text, #1C2333); --rb-muted:var(--md-text-muted, #6B7280);
+/* the toolbar row (no ribbon, owner 18/12/2026): search | Refresh, Copy report, Excel */
+body.cm-rb-on .wk-pcbar{
+    display:flex; align-items:center; gap:10px; margin:0 0 8px; padding:6px 8px;
+    border:1px solid var(--md-border, #E2E6ED); border-radius:8px; background:var(--md-card-bg, #fff);
 }
-/* the header's round icon buttons, as ribbon commands */
-#wkRibbon .oa-ph-refresh{ width:auto; height:auto; border:1px solid transparent; border-radius:6px; background:none; color:var(--rb-text); font-size:inherit; }
-#wkRibbon .oa-ph-refresh > .ui-ico{ display:none; }
-#wkRibbon .wk-rb-lbl{ display:inline; }
-#wkRibbon .wk-pending-btn .ui-ico{ display:none; }
-.rb-search .oa-search{ width:340px; min-width:200px; margin:0; }
-.rb-search .oa-search input{ height:30px; font-size:13px; border-radius:6px; }
+.wk-pcbar-l{ flex:0 1 440px; min-width:0; }
+.wk-pcbar-l .oa-search{ margin:0; }
+.wk-pcbar-l .oa-search input{ height:34px; font-size:13.5px; border-radius:8px; }
+.wk-pcbar-r{ display:flex; gap:6px; margin-left:auto; }
+.wk-pcbar-r :is(.oa-ph-refresh, .wk-pcbtn){
+    display:inline-flex; align-items:center; gap:6px; width:auto; height:34px; padding:0 12px;
+    border:1px solid var(--md-border, #E2E6ED); border-radius:8px; background:none;
+    color:var(--md-text, #1C2333); font:inherit; font-size:13px; cursor:pointer; box-shadow:none;
+}
+.wk-pcbar-r :is(.oa-ph-refresh, .wk-pcbtn):hover{ background:var(--wk-hover); }
+.wk-pcbar .wk-rb-lbl{ display:inline; }
+body.cm-rb-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
 
 /* the summary: one slim row of the tiles (title, links: the ribbon / menu) */
 body.cm-rb-on .oa-page-hero{ display:block !important; max-width:none; margin:0 0 8px; padding:6px; border-radius:8px; box-shadow:none; }
@@ -374,7 +378,31 @@ body.cm-rb-on #workCard{
 body.cm-rb-on #wkListScreen, body.cm-rb-on #wkDetailScreen{ display:block !important; min-width:0; }
 body.cm-rb-on .oa-page .oa-sticky-tools{ position:static; margin:0 0 6px; padding:0; border-radius:0; background:none; box-shadow:none; }
 body.cm-rb-on .oa-sticky-tools:not(:has(.oa-branch-filter:not(:empty))) { display:none; }
-body.cm-rb-on #wkViewBar{ display:none !important; }
+/* Officers | Clients, at the top of the list (work.js wkPlace) */
+body.cm-rb-on #wkListScreen > #wkViewBar{ display:block; margin:0 0 4px; }
+body.cm-rb-on #wkViewBar .wk-viewseg{ display:flex; width:100%; }
+body.cm-rb-on #wkViewBar .wk-viewseg button{ flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; width:auto; }
+body.cm-rb-on .wk-vs-lbl{ display:inline; font-size:13px; }
+/* Officers view: a header per officer (opens / closes its cards) */
+.wk-og{
+    display:grid; grid-template-columns:14px 18px minmax(0, 1fr) auto; grid-template-areas:"car ico nm n" ". . pct bar";
+    align-items:center; column-gap:8px; row-gap:3px; width:100%; margin:4px 0 0; padding:8px 10px;
+    border:0; border-radius:8px; background:var(--wk-soft, rgba(26,46,87,.05)); color:inherit; font:inherit; text-align:left; cursor:pointer;
+}
+.wk-og:hover{ background:var(--wk-hover); }
+.wk-og-car{ grid-area:car; transition:transform .15s; font-weight:800; opacity:.7; }
+.wk-og.open .wk-og-car{ transform:rotate(90deg); }
+.wk-og > .ui-ico{ grid-area:ico; opacity:.75; }
+.wk-og-nm{ grid-area:nm; font-weight:800; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wk-og-n{ grid-area:n; font-weight:800; color:var(--wk-gold); font-variant-numeric:tabular-nums; }
+.wk-og-pct{ grid-area:pct; font-size:11px; color:var(--md-text-muted, #6B7280); }
+.wk-og-bar{ grid-area:bar; width:90px; height:4px; border-radius:3px; background:rgba(26,46,87,.12); overflow:hidden; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .wk-og{ background:rgba(255,255,255,.04); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .wk-og-bar{ background:rgba(255,255,255,.12); }
+.wk-og-bar i{ display:block; height:100%; background:#D4AF37; }
+.wk-og-bar i.low{ background:#E05252; }
+.wk-og-bar i.high{ background:#22A06B; }
+body.cm-rb-on #wkList .wk-og + .oa-item, body.cm-rb-on #wkList .oa-item + .oa-item{ margin-top:0; }
 body.cm-rb-on .wk-officer-bar{ margin:0 0 6px; }
 body.cm-rb-on .wk-pending{ margin:0 0 6px; padding:6px 10px; border-radius:8px; }
 
