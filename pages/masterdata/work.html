@@ -41,6 +41,14 @@ href="../../assets/css/arrears.css">
 rel="stylesheet"
 href="../../assets/css/masterdata/outarea.css">
 
+<!-- Computers: the table like Excel + the ribbon (as List Location) -->
+<link
+rel="stylesheet"
+href="../../assets/css/masterdata/location.css">
+
+<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
+<link rel="stylesheet" href="../../assets/css/ribbon.css">
+
 <link
 rel="stylesheet"
 href="../../assets/css/masterdata/work.css">
@@ -141,10 +149,24 @@ No Internet Connection
 
     <div id="wkList" class="oa-list"></div>
 
+    <!-- Computers: every loan in a table like Excel (xl-grid.js); a click
+         opens it in the editor on the right -->
+    <div class="md-grid-wrap wk-grid-wrap" id="wkGridWrap" hidden>
+      <table id="wkGrid" class="md-grid wk-grid">
+        <thead id="crThead"></thead>
+        <tbody id="crTbody"></tbody>
+      </table>
+    </div>
+
   </div>
 
-  <!-- DETAIL SCREEN: fill one loan's reason -->
+  <!-- DETAIL SCREEN: fill one loan's reason (computers: the right side) -->
   <div id="wkDetailScreen" style="display:none;">
+
+    <div class="wk-pick-hint" id="wkPickHint" hidden>
+      <span class="ui-ico ui-ico-clipboard" aria-hidden="true"></span>
+      <span data-i18n="work.pc.pickHint">ជ្រើសអតិថិជនពីតារាង ដើម្បីបំពេញ Reason Arrear</span>
+    </div>
 
     <div class="outarea-sticky-header oa-detail-header">
       <button type="button" id="btnWkBack" class="oa-back-link"><span class="oa-back-arrow" aria-hidden="true">←</span> <span data-i18n="work.backToList">បញ្ជីការងារ</span> <span id="wkNavPos"></span></button>
@@ -223,6 +245,26 @@ No Internet Connection
 
 </div>
 
+<!-- Ribbon-only commands (computers), moved into the ribbon by work.js -->
+<div id="wkRbHold" hidden>
+<button type="button" id="wkRbExcel"><span data-i18n="work.pc.exportExcel">នាំចេញ Excel</span></button>
+<button type="button" id="wkRbFind"><span data-i18n="ribbon.find">Find</span></button>
+<button type="button" id="wkRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
+<button type="button" id="wkRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
+<button type="button" id="wkRbHeadings" aria-pressed="true"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="grid.headings">Headings</span></button>
+<button type="button" id="wkRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
+<button type="button" id="wkRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
+<button type="button" id="wkRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
+</div>
+
+<!-- Status bar (computers): the figures of what is shown -->
+<div class="md-status wk-status" id="wkStatus">
+<span class="md-st-item"><span data-i18n="work.pc.stTotal">LD សរុប</span> <b id="wkStTotal">-</b></span>
+<span class="md-st-item"><span data-i18n="work.pc.stShown">បង្ហាញ</span> <b id="wkStShown">-</b></span>
+<span class="md-st-item"><span data-i18n="work.notSubmitted">មិនទាន់ដាក់ស្នើ</span> <b id="wkStDrafts">-</b></span>
+<span class="md-st-item"><span data-i18n="masterdata.outArea.dataAt">ទិន្នន័យចុងក្រោយ</span> <b id="wkStUpdated">-</b></span>
+</div>
+
 <!-- Map picker (assets/js/reason-kit.js) -->
 <div id="mapBackdrop" class="map-backdrop">
 <div id="mapCard" class="map-card">
@@ -266,6 +308,8 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/features.js"></script>
 <script src="/CM_Pro/shared/i18n/masterdata.js"></script>
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
+<script src="/CM_Pro/shared/i18n/grid.js"></script>
 <script src="/CM_Pro/shared/loading.js"></script>
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
@@ -273,6 +317,9 @@ No Internet Connection
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="../../assets/js/reason-kit.js"></script>
+<script src="/CM_Pro/shared/ribbon.js"></script>
+<script src="/CM_Pro/shared/xl-grid.js"></script>
+<script src="../../assets/js/creditreport/cr-colfilter.js"></script>
 <script src="../../assets/js/masterdata/work.js"></script>
 
 </body>
