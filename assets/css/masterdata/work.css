@@ -350,6 +350,8 @@ body.cm-rb-on .wk-pcbar{
 .wk-pcbar-l .oa-search{ margin:0; }
 .wk-pcbar-l .oa-search input{ height:34px; font-size:13.5px; border-radius:8px; }
 .wk-pcbar-r{ display:flex; gap:6px; margin-left:auto; }
+.wk-pcbar-r a.wk-pcbtn{ text-decoration:none; }
+.wk-pcbar-r .wk-pcbtn[hidden]{ display:none; }
 .wk-pcbar-r :is(.oa-ph-refresh, .wk-pcbtn){
     display:inline-flex; align-items:center; gap:6px; width:auto; height:34px; padding:0 12px;
     border:1px solid var(--md-border, #E2E6ED); border-radius:8px; background:none;
@@ -362,6 +364,15 @@ body.cm-rb-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
 /* the summary: one slim row of the tiles (title, links: the ribbon / menu) */
 body.cm-rb-on .oa-page-hero{ display:block !important; max-width:none; margin:0 0 8px; padding:6px; border-radius:8px; box-shadow:none; }
 body.cm-rb-on .oa-ph-top, body.cm-rb-on .oa-page-hero .md-go-arrears{ display:none !important; }
+/* the total + data date card on top of the left pane (computers only) */
+.wk-asof{ display:none; }
+body.cm-rb-on .wk-asof{ display:flex; align-items:center; gap:10px; flex:none; margin:2px 2px 6px; padding:10px 12px; border-radius:8px; background:var(--wk-sel); }
+body.cm-rb-on #wkAsOfAt{ white-space:nowrap; }
+.wk-asof-ico{ display:none; }
+body.cm-rb-on .wk-asof-n{ white-space:nowrap; font-size:22px; font-weight:800; line-height:1; color:var(--wk-gold); font-variant-numeric:tabular-nums; }
+body.cm-rb-on .wk-asof-t{ display:flex; flex-direction:column; min-width:0; font-size:11px; color:var(--md-text-muted, #6B7280); }
+body.cm-rb-on .wk-asof-t > b{ font-size:12.5px; color:var(--md-text, #1C2333); }
+[data-theme="dark"] body.cm-rb-on .wk-asof-t > b{ color:#EAF0FF; }
 body.cm-rb-on .oa-ph-stats.wk-tiles{ grid-template-columns:repeat(7, minmax(0, 1fr)); margin:0; gap:6px; }
 body.cm-rb-on .wk-tile{ flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:6px; padding:5px 8px; border-radius:6px; cursor:pointer; }
 body.cm-rb-on .wk-tile b{ font-size:16px; }
@@ -566,3 +577,15 @@ body.cm-rb-on .oa-page-hero.wk-br2 #wkBranchChips .oa-filter-chip{ min-width:0; 
 body.cm-rb-on .oa-page-hero.wk-tight .wk-tile{ padding-top:4px; padding-bottom:4px; row-gap:2px; }
 body.cm-rb-on .oa-page-hero.wk-tight [data-nav-label]::before{ padding-top:4px; padding-bottom:2px; }
 body.cm-rb-on .oa-page-hero.wk-tight #wkBranchChips .oa-filter-chip{ height:26px; }
+/* last step of the fit (after .wk-tight): the total card on one line */
+body.cm-rb-on .oa-page-hero.wk-tight .wk-asof{ padding-top:6px; padding-bottom:6px; margin-bottom:4px; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof{ padding:4px 8px; margin-bottom:2px; gap:6px; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof-t{ font-size:10.5px; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof-n{ font-size:15px; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-tile{ padding-top:2px; padding-bottom:2px; }
+body.cm-rb-on .oa-page-hero.wk-xs #wkBranchChips .oa-filter-chip{ height:24px; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof-n::after{ content:" LD"; font-size:12px; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof-t > b{ display:none; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof-t > span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof-lbl{ display:none; }
+body.cm-rb-on .oa-page-hero.wk-xs .wk-asof-ico{ display:inline-block; width:12px; height:12px; margin-right:4px; vertical-align:-2px; }

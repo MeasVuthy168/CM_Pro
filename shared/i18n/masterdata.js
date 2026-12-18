@@ -175,6 +175,7 @@ CMI18n.register({
   "work.tabUnPurpose": { km: "មិនទាន់បំពេញ គោលបំណង", en: "Unfilled: loan purpose" },
   "work.tilePurpose": { km: "គោលបំណង", en: "Purpose" },
   "work.totalLd": { km: "សរុប {n} LD", en: "Total {n} LD" },
+  "work.ldTotal": { km: "LD សរុប", en: "Total LD" },
   "work.pctFilled": { km: "{p}% បានបំពេញ", en: "{p}% filled" },
   "work.rpUnfilledHead": { km: "មិនទាន់បំពេញ (% បានបំពេញ)", en: "Unfilled (% filled)" },
   "work.rpByOfficer": { km: "តាមមន្ត្រី (LD មិនទាន់បំពេញ)", en: "By officer (unfilled LD)" },
