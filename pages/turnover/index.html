@@ -31,6 +31,10 @@ href="../../assets/css/main.css">
 
 <link
 rel="stylesheet"
+href="../../assets/css/ribbon.css">
+
+<link
+rel="stylesheet"
 href="../../assets/css/turnover.css">
 
 <link
@@ -89,6 +93,8 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 
 <script src="/CM_Pro/shared/i18n/features.js"></script>
+
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
 
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 
@@ -213,6 +219,19 @@ autocomplete="off">
 
 </div>
 
+<!-- Computers: TURNOVER per month, oldest to newest (turnover.js) -->
+<div class="tvr-chart" id="tvrChart" hidden>
+<div class="tvr-chart-head">
+<span class="tvr-chart-title">TURNOVER <span data-i18n="turnover.pc.chartPerMonth">តាមខែ</span></span>
+<span class="tvr-chart-legend">
+<span><i class="tvr-sw tvr-sw-avg"></i><span data-i18n="turnover.pc.legendAvg">៣ ខែចុងក្រោយ (មធ្យម)</span></span>
+<span><i class="tvr-sw"></i><span data-i18n="turnover.pc.legendOther">ខែផ្សេងទៀត</span></span>
+</span>
+</div>
+<div class="tvr-chart-plot" id="tvrChartPlot"></div>
+<div class="tvr-chart-tip" id="tvrChartTip" hidden></div>
+</div>
+
 <div class="button-row">
 
 <button type="button" id="btnExcel" class="tvr-export tvr-export-xls" disabled>
@@ -331,6 +350,8 @@ style="display:none;">
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
 
 <!-- TURNOVER LOGIC -->
+
+<script src="/CM_Pro/shared/ribbon.js"></script>
 
 <script src="../../assets/js/turnover.js"></script>
 

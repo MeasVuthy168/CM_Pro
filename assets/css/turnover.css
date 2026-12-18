@@ -652,3 +652,73 @@ transform:rotate(360deg);
     .table-card td{ padding:8px; }
 
 }
+
+/* ==========================================
+   COMPUTERS (owner 18/12/2026): CIF, date and Search on the ribbon's
+   tab line (Excel / PDF under File); the summary with a chart of the 12
+   months on the left, the monthly table on the right.
+   (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
+   Chart colours checked with the dataviz validator (light and dark).
+========================================== */
+:root{ --tvr-bar:#2B79D0; --tvr-bar-avg:#B8901E; --tvr-bar-h:150px; --tvr-x-h:22px; }
+:is([data-theme="dark"],[data-theme="darkgray"]){ --tvr-bar:#3F88D8; --tvr-bar-avg:#BB9530; }
+body:not(.cm-rb-on) .tvr-chart{ display:none !important; }
+
+body.cm-rb-on .page-container{
+    max-width:none; padding:8px 8px 16px !important;
+    display:grid; grid-template-columns:minmax(360px, 38%) minmax(0, 1fr); gap:8px; align-items:start; align-content:start;
+}
+body.cm-rb-on #tvrRibbon, body.cm-rb-on #tvrEmpty{ grid-column:1 / -1; }
+body.cm-rb-on #tvrRibbon{ margin-bottom:0; }
+#tvrRibbon{
+    --rb-bg:var(--tvr-card-bg, #fff); --rb-page:var(--tvr-page-bg, #F5F7FA); --rb-border:var(--tvr-border, #E2E6ED);
+    --rb-text:var(--tvr-text, #1C2333); --rb-muted:var(--tvr-text-muted, #6B7280);
+}
+/* the search: one row on the tab line */
+.rb-search .form-card{ display:flex; align-items:center; gap:6px; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+.rb-search .form-grid{ display:flex; gap:6px; }
+.rb-search .form-group{ flex-direction:row; align-items:center; gap:6px; }
+.rb-search .form-group label{ margin:0; font-size:12px; white-space:nowrap; }
+.rb-search .tvr-input-wrap{ width:200px; }
+.rb-search .form-group input{ height:30px; min-height:0; padding-top:0; padding-bottom:0; border-radius:6px; font-size:13px; }
+.rb-search #preparedDate{ width:150px; }
+.rb-search .tvr-search-btn{ width:auto; height:30px; margin:0; padding:0 14px; border-radius:6px; font-size:12.5px; }
+/* Excel / PDF as ribbon commands */
+#tvrRibbon .tvr-export{ width:auto; height:auto; min-height:0; padding:4px 8px; border:1px solid transparent; border-radius:6px; background:none; box-shadow:none; color:var(--rb-text); font-size:12px; font-weight:500; }
+#tvrRibbon .tvr-export .tvr-file-badge{ display:none; }
+body.cm-rb-on .tvr-summary .button-row{ display:none; }
+
+body.cm-rb-on .tvr-summary, body.cm-rb-on .table-card{ margin:0; border-radius:8px; box-shadow:none; }
+body.cm-rb-on .table-card table{ font-size:13px; }
+
+/* the chart */
+.tvr-chart{ position:relative; margin-top:14px; padding-top:12px; border-top:1px solid var(--tvr-border); }
+.tvr-chart-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.tvr-chart-title{ font-size:13px; font-weight:800; color:var(--tvr-text); }
+.tvr-chart-legend{ display:flex; gap:12px; font-size:11.5px; color:var(--tvr-text-muted); }
+.tvr-chart-legend > span{ display:inline-flex; align-items:center; gap:5px; }
+.tvr-sw{ width:10px; height:10px; border-radius:3px; background:var(--tvr-bar); }
+.tvr-sw-avg{ background:var(--tvr-bar-avg); }
+.tvr-chart-plot{ position:relative; display:flex; align-items:stretch; gap:2px; }
+.tvr-chart-plot::before{   /* the baseline */
+    content:""; position:absolute; left:0; right:0; bottom:var(--tvr-x-h); height:1px; background:var(--tvr-border);
+}
+.tvr-col{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; cursor:default; }
+.tvr-bar-area{ position:relative; width:100%; height:var(--tvr-bar-h); display:flex; align-items:flex-end; justify-content:center; }
+.tvr-b{ display:block; width:min(70%, 26px); min-height:2px; border-radius:4px 4px 0 0; background:var(--tvr-bar); }
+.tvr-col-avg .tvr-b{ background:var(--tvr-bar-avg); }
+.tvr-col-nd .tvr-b{ height:14px; background:none; border:1.5px dashed var(--tvr-border); border-bottom:0; }
+.tvr-col.on .tvr-bar-area{ background:rgba(127,127,127,.08); border-radius:4px; }
+.tvr-x{ height:var(--tvr-x-h); line-height:var(--tvr-x-h); font-size:10.5px; color:var(--tvr-text-muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tvr-avg-line{ position:absolute; left:0; right:0; height:0; border-top:1.5px dashed var(--tvr-bar-avg); pointer-events:none; z-index:1; }
+.tvr-avg-line span{
+    position:absolute; right:0; bottom:2px; padding:0 4px; border-radius:3px;
+    background:var(--tvr-card-bg); color:var(--tvr-text); font-size:10.5px; font-weight:700; white-space:nowrap;
+}
+.tvr-chart-tip{
+    position:absolute; z-index:5; display:flex; flex-direction:column; gap:2px; padding:7px 10px; border-radius:6px;
+    background:var(--tvr-card-bg); border:1px solid var(--tvr-border); box-shadow:0 6px 16px rgba(0,0,0,.18);
+    color:var(--tvr-text-muted); font-size:11.5px; white-space:nowrap; pointer-events:none;
+}
+.tvr-chart-tip b{ color:var(--tvr-text); font-size:12px; }
+.tvr-chart-tip strong{ color:var(--tvr-text); font-variant-numeric:tabular-nums; }

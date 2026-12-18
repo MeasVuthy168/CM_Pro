@@ -710,6 +710,8 @@ function renderSummary(withData,total){
 
     document.getElementById("tvrEmpty").hidden=true;
 
+    if(typeof tvrPaintChart==="function") tvrPaintChart();
+
 }
 
 // ========================================
@@ -838,6 +840,8 @@ document.getElementById("tvrEmpty").hidden=false;
 document.getElementById("btnExcel").disabled=true;
 
 document.getElementById("btnPDF").disabled=true;
+
+document.getElementById("tvrChart").hidden=true;
 
 }
 
@@ -1418,6 +1422,92 @@ this.value=this.value.trim();
 }
 
 );
+
+// ========================================
+// COMPUTERS (owner 18/12/2026): CIF + date + Search in the ribbon (Excel
+// and PDF under File); the summary with a chart of the 12 months on the
+// left and the monthly table on the right. Phones keep the page as is.
+// ========================================
+function tvrIsPc(){ return document.body.classList.contains("cm-rb-on"); }
+
+// "31-01-26" / "31/01/2026" -> "01/26" (anything else as is)
+function tvrShortMonth(m){
+    const x=/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/.exec(String(m || "").trim());
+    return x ? `${x[2].padStart(2,"0")}/${x[3].slice(-2)}` : String(m || "");
+}
+
+// TURNOVER per month, oldest -> newest; the 3 months in the average gold,
+// a dashed line at that average, "No Data" months as a dashed stub.
+function tvrPaintChart(){
+    const box=document.getElementById("tvrChart");
+    const rows=(lastTurnoverData.rows || []).slice().reverse();
+    const withData=rows.filter(r=>!r.noData);
+    box.hidden=!withData.length;
+    if(!withData.length) return;
+    const avgSet=new Set((lastTurnoverData.rows || []).filter(r=>!r.noData).slice(0,3));
+    const avg=lastTurnoverData.avgTurnoverN;
+    const top=Math.max(...withData.map(r=>r.turnoverN || 0),avg || 0) || 1;
+    const pct=v=>Math.max(0,Math.min(100,(v || 0)/top*100));
+    const plot=document.getElementById("tvrChartPlot");
+    plot.innerHTML=`
+        ${avg!=null ? `<div class="tvr-avg-line" style="bottom:calc(var(--tvr-x-h) + var(--tvr-bar-h) * ${(pct(avg) / 100).toFixed(4)})"><span>${escapeHtml(tr_("turnover.pc.avgLine","Average {v}").replace("{v}",(avg*100).toFixed(2)+"%"))}</span></div>` : ""}
+        ${rows.map((r,i)=>{
+            const label=escapeHtml(tvrShortMonth(r.month));
+            if(r.noData) return `<div class="tvr-col tvr-col-nd" data-k="${i}"><div class="tvr-bar-area"><i class="tvr-b"></i></div><span class="tvr-x">${label}</span></div>`;
+            return `<div class="tvr-col${avgSet.has(r) ? " tvr-col-avg" : ""}" data-k="${i}"><div class="tvr-bar-area"><i class="tvr-b" style="height:${pct(r.turnoverN).toFixed(2)}%"></i></div><span class="tvr-x">${label}</span></div>`;
+        }).join("")}`;
+    plot._rows=rows;
+}
+
+// hover: the month, its TURNOVER and AMT_IN
+(function(){
+    const plot=document.getElementById("tvrChartPlot");
+    const tip=document.getElementById("tvrChartTip");
+    plot.addEventListener("pointermove",e=>{
+        const col=e.target.closest(".tvr-col");
+        const r=col && plot._rows && plot._rows[Number(col.dataset.k)];
+        plot.querySelectorAll(".tvr-col.on").forEach(c=>{ if(c!==col) c.classList.remove("on"); });
+        if(!r){ tip.hidden=true; return; }
+        col.classList.add("on");
+        tip.innerHTML=r.noData
+            ? `<b>${escapeHtml(r.month)}</b><span>${escapeHtml(tr_("turnover.noData","No Data"))}</span>`
+            : `<b>${escapeHtml(r.month)}</b><span>TURNOVER <strong>${escapeHtml(r.turnover)}</strong></span><span>AMT_IN <strong>${escapeHtml(r.debit)}</strong></span><span>CURRENT_OD <strong>${escapeHtml(r.currentOD)}</strong></span>`;
+        tip.hidden=false;
+        const host=document.getElementById("tvrChart").getBoundingClientRect();
+        const c=col.getBoundingClientRect();
+        const w=tip.offsetWidth;
+        tip.style.left=`${Math.max(4,Math.min(host.width-w-4,c.left-host.left+c.width/2-w/2))}px`;
+        tip.style.top=`${c.top-host.top-tip.offsetHeight-6}px`;
+    });
+    plot.addEventListener("pointerleave",()=>{ tip.hidden=true; plot.querySelectorAll(".tvr-col.on").forEach(c=>c.classList.remove("on")); });
+})();
+
+const TVR_XL={
+    btnExcel:'<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    btnPDF:'<path d="M4.5 2.5h8l3.5 3.5v11.5h-11.5z" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M12.5 2.5V6H16" fill="none" stroke="currentColor"/><rect x="2" y="9" width="11" height="6" rx="1" fill="#D93025"/><text x="7.5" y="13.6" text-anchor="middle" font-size="4.6" font-weight="700" font-family="Arial,sans-serif" fill="#fff">PDF</text>'
+};
+if(window.CMRibbon){
+    Object.entries(TVR_XL).forEach(([id,svg])=>{
+        const b=document.getElementById(id);
+        if(b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin",`<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    CMRibbon.create({
+        id:"tvrRibbon",
+        host:document.querySelector(".page-container"),
+        storageKey:"tvr_ribbon",
+        qatKey:"tvr_ribbon_qat",
+        qatDefaults:[],
+        qatVersion:"1",
+        tabs:[
+            { id:"file", key:"ribbon.file", groups:[
+                { key:"ribbon.gExport", els:()=>[document.getElementById("btnExcel"),document.getElementById("btnPDF")] }
+            ] }
+        ],
+        search:()=>document.querySelector(".form-card"),
+        tips:{ btnExcel:"turnover.excelBtn", btnPDF:"turnover.pdfBtn" },
+        onPlace:()=>{ tvrPaintChart(); }
+    });
+}
 
 // ========================================
 // PAGE READY
