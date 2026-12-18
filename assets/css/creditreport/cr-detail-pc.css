@@ -1,0 +1,73 @@
+/* =========================================================
+   cr-detail-pc.css — computers (ribbon on): the 4 Daily Monitoring
+   tables (cr-detail-pc.js). Phones are untouched: every rule here
+   sits under body.cm-rb-on.
+   ========================================================= */
+body.cm-rb-on .page-container{ padding:0 0 10px; min-height:0; }
+body.cm-rb-on #crMenuWrap{ display:none !important; }
+
+/* Latest & Compare / Daily History: a small switch at the right of the tab line */
+body.cm-rb-on .rb-tools .cr-mode-row{ margin:0; gap:0; flex-wrap:nowrap; }
+body.cm-rb-on .rb-tools .cr-mode-btn{
+    flex:0 0 auto; padding:3px 12px; font-size:12px; border-radius:0;
+    white-space:nowrap; line-height:1.4;
+}
+body.cm-rb-on .rb-tools .cr-mode-btn:first-child{ border-radius:6px 0 0 6px; }
+body.cm-rb-on .rb-tools .cr-mode-btn:last-child{ border-radius:0 6px 6px 0; border-left:0; }
+
+/* the report info + filters: compact lines over the table */
+body.cm-rb-on .filter-card{
+    border-radius:8px; padding:8px 12px; margin:8px 0; box-shadow:none;
+}
+body.cm-rb-on .cr-info-block{ flex-direction:row; flex-wrap:wrap; gap:2px 22px; }
+body.cm-rb-on .cr-info-row{ border:0; padding:0; gap:6px; font-size:12px; justify-content:flex-start; }
+body.cm-rb-on .cr-info-label{ flex:0 0 auto; align-items:center; }
+body.cm-rb-on .cr-info-label::after{ content:":"; }
+body.cm-rb-on .cr-info-value{ text-align:left; }
+
+body.cm-rb-on .cr-view-controls{
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px;
+    margin-top:8px; padding-top:8px;
+}
+body.cm-rb-on .cr-info-block[hidden] + .cr-view-controls{ margin-top:0; padding-top:0; border-top:0; }
+body.cm-rb-on .cr-view-controls > *{ margin:0 !important; }
+body.cm-rb-on .cr-section-row{ gap:6px; }
+body.cm-rb-on .cr-section-select{
+    flex:0 0 auto; width:auto; max-width:280px; padding:4px 8px;
+    border-radius:6px; font-size:12.5px;
+}
+/* ByCO / ByLocation: the same compact line (their rows use .cr-select-*) */
+body.cm-rb-on .cr-select-row{ gap:6px; margin:0; }
+body.cm-rb-on .cr-select-label,
+body.cm-rb-on .cr-geo-filter-col .cr-select-label,
+body.cm-rb-on .cr-section-label{ flex:0 0 auto; }
+body.cm-rb-on .cr-select{
+    flex:0 0 auto; width:auto; max-width:280px; padding:4px 8px;
+    border-radius:6px; font-size:12.5px;
+}
+body.cm-rb-on .cr-saved-row > label,
+body.cm-rb-on .cr-saved-date{ min-height:0; }
+body.cm-rb-on .cr-saved-date{ width:auto; padding:4px 8px; border-radius:6px; font-size:12.5px; }
+body.cm-rb-on .cr-geo-filter-grid{
+    display:flex; flex-wrap:wrap; gap:6px 16px; margin:0; padding:0; border:0;
+}
+body.cm-rb-on .cr-geo-filter-col{ flex-direction:row; flex-wrap:wrap; gap:6px 16px; }
+body.cm-rb-on .cr-search-wrap{ max-width:420px; }
+body.cm-rb-on .cr-view-controls .ms-wrap,
+body.cm-rb-on .cr-view-controls .cr-ms{ width:auto; min-width:150px; max-width:280px; }
+
+/* Daily History dates: one line */
+body.cm-rb-on .cr-date-panel{ border:0; padding:0; }
+body.cm-rb-on .cr-date-panel .filter-grid{ display:flex; gap:10px; }
+body.cm-rb-on .cr-date-panel .filter-group{ flex-direction:row; align-items:center; gap:6px; }
+body.cm-rb-on .cr-date-panel input[type="date"]{ width:auto; padding:4px 8px; border-radius:6px; font-size:12.5px; }
+
+body.cm-rb-on .cr-run-btn{
+    width:auto; padding:5px 16px; border-radius:6px; font-size:12.5px; gap:6px;
+}
+
+/* the table: full width, header + first column stay put (cr-table.css),
+   height set by cr-detail-pc.js down to the window's bottom edge */
+body.cm-rb-on .table-card{ border-radius:8px; padding:6px; box-shadow:none; }
+body.cm-rb-on .table-scroll{ border-radius:4px; }
+body.cm-rb-on .cr-tbl-head{ padding:2px 4px 6px; }
