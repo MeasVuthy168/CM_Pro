@@ -420,6 +420,13 @@ CMI18n.register({
   // CUSTOMERS (pages/customers/index.html, assets/js/customers-loader.js)
   // =========================================================
   "customers.keywordLabel": { km: "បញ្ចូលពាក្យគន្លឹះ", en: "Input Keyword" },
+  // computers (owner 18/12/2026)
+  "customers.pc.pickHint": { km: "ចុចលើអតិថិជនក្នុងតារាង ដើម្បីមើលព័ត៌មានលម្អិត", en: "Click a customer in the table to see the details" },
+  "customers.pc.exportExcel": { km: "នាំចេញ Excel", en: "Export to Excel" },
+  "customers.pc.copyAll": { km: "ចម្លងលទ្ធផល", en: "Copy results" },
+  "customers.pc.copied": { km: "បានចម្លង {n} ជួរ", en: "Copied {n} rows" },
+  "customers.pc.nothing": { km: "មិនមានលទ្ធផលទេ", en: "No results" },
+  "customers.pc.exportFailed": { km: "នាំចេញមិនបានសម្រេច", en: "Export failed" },
   "customers.keywordPlaceholder": { km: "CIF, ឈ្មោះ, លេខទូរស័ព្ទ...", en: "CIF, Name, Phone..." },
   "customers.resultLabel": { km: "លទ្ធផល", en: "Result" },
   "customers.infoTitle": { km: "ព័ត៌មានអតិថិជន", en: "Customer Information" },

@@ -31,6 +31,13 @@ href="../../assets/css/main.css">
 
 <link
 rel="stylesheet"
+href="../../assets/css/masterdata/location.css">
+
+<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
+<link rel="stylesheet" href="../../assets/css/ribbon.css">
+
+<link
+rel="stylesheet"
 href="../../assets/css/customers.css">
 
 <link
@@ -91,6 +98,8 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 
 <script src="/CM_Pro/shared/i18n/features.js"></script>
+<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
+<script src="/CM_Pro/shared/i18n/grid.js"></script>
 
 <script src="/CM_Pro/shared/loading.js"></script>
 
@@ -172,6 +181,36 @@ enterkeyhint="search"
 
 <div id="cstResults" class="cst-results"></div>
 
+<!-- Computers: the results as a table like Excel (xl-grid.js) on the
+     left and the customer picked on the right (the sheet below, moved
+     here by customers.js) -->
+<section class="cst-pc" id="cstPc" hidden>
+<div class="md-grid-wrap cst-grid-wrap" id="cstGridWrap">
+<table id="cstGrid" class="md-grid cst-grid">
+<thead id="crThead"></thead>
+<tbody id="crTbody"></tbody>
+</table>
+</div>
+<aside class="cst-side" id="cstSide">
+<div class="cst-pick-hint" id="cstPickHint">
+<span class="ui-ico ui-ico-users" aria-hidden="true"></span>
+<span data-i18n="customers.pc.pickHint">ចុចលើអតិថិជនក្នុងតារាង ដើម្បីមើលព័ត៌មានលម្អិត</span>
+</div>
+</aside>
+</section>
+
+<!-- Ribbon-only commands (computers), moved into the ribbon by customers.js -->
+<div id="cstRbHold" hidden>
+<button type="button" id="cstRbExcel"><span data-i18n="customers.pc.exportExcel">Excel</span></button>
+<button type="button" id="cstRbCopy"><span data-i18n="customers.pc.copyAll">Copy</span></button>
+<button type="button" id="cstRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
+<button type="button" id="cstRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
+<button type="button" id="cstRbHeadings" aria-pressed="true"><span data-i18n="grid.headings">Headings</span></button>
+<button type="button" id="cstRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
+<button type="button" id="cstRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
+<button type="button" id="cstRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
+</div>
+
 <!-- STATES -->
 
 <div id="cstStateStart" class="cst-state">
@@ -236,6 +275,15 @@ enterkeyhint="search"
 <!-- BOTTOM -->
 <!-- ========================= -->
 
+<!-- Status bar (computers): the results per source (no balance total:
+     the rows carry no currency) -->
+<div class="md-status cst-status" id="cstStatus">
+<span class="md-st-item"><span data-i18n="customers.resultLabel">លទ្ធផល</span> <b id="cstStRows">-</b></span>
+<span class="md-st-item">OS <b id="cstStOs">-</b></span>
+<span class="md-st-item">Payroll <b id="cstStPayroll">-</b></span>
+<span class="md-st-item">WO <b id="cstStWo">-</b></span>
+</div>
+
 <div id="bottomnav-container"></div>
 
 <!-- NOTIFICATION BADGE -->
@@ -244,6 +292,9 @@ enterkeyhint="search"
 
 <!-- CUSTOMER SEARCH LOGIC -->
 
+<script src="/CM_Pro/shared/ribbon.js"></script>
+<script src="/CM_Pro/shared/xl-grid.js"></script>
+<script src="../../assets/js/creditreport/cr-colfilter.js"></script>
 <script src="../../assets/js/customers.js"></script>
 
 <!-- PAGE LOADER (component loader, offline, notification badge) -->
