@@ -684,6 +684,8 @@ function cstPaintGrid(){
     if(cstGrid) cstGrid.reset();
     cstPaintStatus();
     requestAnimationFrame(cstFitGrid);
+    // Customer 360 (customers-360.js): the same results, one row per CIF
+    if(window.CST360) CST360.render(lastResults);
 }
 
 function cstVisible(){
@@ -837,6 +839,8 @@ window.addEventListener("resize",cstFitGrid);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(cstFitGrid);
 
 const CST_XL={
+    cstRbV360:'<rect x="2.5" y="3.5" width="6" height="13" rx="1" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><rect x="10.5" y="3.5" width="7" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><circle cx="14" cy="7.5" r="1.8" fill="var(--rb-xl-blue)"/><path d="M12 11.5h4M12 14h4" stroke="currentColor" opacity=".5"/>',
+    cstRbVTable:'<rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h15M2.5 11.5h15M7.5 3.5v13M12.5 3.5v13" stroke="var(--rb-xl-blue)" opacity=".8"/>',
     cstRbExcel:'<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
     cstRbCopy:'<rect x="6.5" y="5.5" width="10" height="12" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M4 14.5V3.5a1 1 0 0 1 1-1h8" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4"/><path d="M9 9h5M9 12h5M9 15h3" stroke="currentColor" opacity=".5"/>',
     cstRbClearFilters:'<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
@@ -866,12 +870,14 @@ if(window.CMRibbon){
                 { key:"ribbon.gSortFilter", els:()=>[$c("cstRbClearFilters"),$c("cstRbClearSort")] }
             ] },
             { id:"view", key:"ribbon.view", groups:[
+                { key:"customers.pc360.gView", els:()=>[$c("cstRbV360"),$c("cstRbVTable")] },
                 { key:"ribbon.gShow", els:()=>(cstGrid ? [$c("cstRbHeadings")] : []) },
                 { key:"grid.gGrid", els:()=>(cstGrid ? [$c("cstRbResetWidths"),$c("cstRbFreeze"),$c("cstRbUnfreeze")] : []) }
             ] }
         ],
         search:()=>document.querySelector(".cst-search-row"),
         tips:{
+            cstRbV360:"customers.pc360.view360", cstRbVTable:"customers.pc360.viewTable",
             cstRbExcel:"customers.pc.exportExcel", cstRbCopy:"customers.pc.copyAll",
             cstRbClearFilters:"ribbon.clearFilters", cstRbClearSort:"ribbon.clearSort",
             cstRbHeadings:"grid.headings", cstRbResetWidths:"grid.resetWidths", cstRbFreeze:"grid.freezeShort", cstRbUnfreeze:"grid.unfreezeShort"
