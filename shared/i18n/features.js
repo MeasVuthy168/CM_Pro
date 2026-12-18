@@ -421,10 +421,7 @@ CMI18n.register({
   // =========================================================
   "customers.keywordLabel": { km: "បញ្ចូលពាក្យគន្លឹះ", en: "Input Keyword" },
   // computers (owner 18/12/2026)
-  "customers.pc360.gView": { km: "បង្ហាញជា", en: "Show as" },
-  "customers.pc360.view360": { km: "អតិថិជន 360", en: "Customer 360" },
-  "customers.pc360.viewTable": { km: "តារាង", en: "Table" },
-  "customers.pc360.found": { km: "អតិថិជន {n} នាក់ · កំណត់ត្រា {r}", en: "{n} customers · {r} records" },
+  "customers.pc360.customers": { km: "អតិថិជន", en: "Customers" },
   "customers.pc360.records": { km: "{n} កំណត់ត្រា", en: "{n} records" },
   "customers.pc360.recordsTitle": { km: "កំណត់ត្រា", en: "Records" },
   "customers.pc360.contact": { km: "ព័ត៌មានទំនាក់ទំនង", en: "Contact" },

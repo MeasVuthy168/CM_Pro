@@ -33,8 +33,6 @@ href="../../assets/css/main.css">
 rel="stylesheet"
 href="../../assets/css/masterdata/location.css">
 
-<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
-<link rel="stylesheet" href="../../assets/css/ribbon.css">
 
 <link
 rel="stylesheet"
@@ -147,6 +145,17 @@ enterkeyhint="search"
 </div>
 
 <button type="button" id="btnSearch" class="cst-search-btn" data-i18n="common.search">Search</button>
+<!-- computers: export / copy every result -->
+<div class="cst-pc-acts" id="cstPcActs" hidden>
+<button type="button" id="cstPcExcel" class="cst-pc-act" data-i18n-title="customers.pc.exportExcel" title="Excel">
+<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="none" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
+<span data-i18n="customers.pc.exportExcel">Excel</span>
+</button>
+<button type="button" id="cstPcCopy" class="cst-pc-act" data-i18n-title="customers.pc.copyAll" title="Copy">
+<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="6.5" y="5.5" width="10" height="12" rx="1.5" fill="none" stroke="currentColor"/><path d="M4 14.5V3.5a1 1 0 0 1 1-1h8" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/></svg>
+<span data-i18n="customers.pc.copyAll">Copy</span>
+</button>
+</div>
 
 </div>
 
@@ -181,37 +190,10 @@ enterkeyhint="search"
 
 <div id="cstResults" class="cst-results"></div>
 
-<!-- Computers: the results as a table like Excel (xl-grid.js) on the
-     left and the customer picked on the right (the sheet below, moved
-     here by customers.js) -->
-<section class="cst-pc" id="cstPc" hidden>
-<div class="md-grid-wrap cst-grid-wrap" id="cstGridWrap">
-<table id="cstGrid" class="md-grid cst-grid">
-<thead id="crThead"></thead>
-<tbody id="crTbody"></tbody>
-</table>
-</div>
-<aside class="cst-side" id="cstSide">
-<div class="cst-pick-hint" id="cstPickHint">
-<span class="ui-ico ui-ico-users" aria-hidden="true"></span>
-<span data-i18n="customers.pc.pickHint">ចុចលើអតិថិជនក្នុងតារាង ដើម្បីមើលព័ត៌មានលម្អិត</span>
-</div>
-</aside>
-</section>
+<!-- Computers: Customer 360 (customers-360.js) — the customers found on
+     the left, the one picked on the right -->
+<section class="cst-pc" id="cstPc" hidden></section>
 
-<!-- Ribbon-only commands (computers), moved into the ribbon by customers.js -->
-<div id="cstRbHold" hidden>
-<button type="button" id="cstRbV360" aria-pressed="true"><span data-i18n="customers.pc360.view360">អតិថិជន 360</span></button>
-<button type="button" id="cstRbVTable" aria-pressed="false"><span data-i18n="customers.pc360.viewTable">តារាង</span></button>
-<button type="button" id="cstRbExcel"><span data-i18n="customers.pc.exportExcel">Excel</span></button>
-<button type="button" id="cstRbCopy"><span data-i18n="customers.pc.copyAll">Copy</span></button>
-<button type="button" id="cstRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
-<button type="button" id="cstRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
-<button type="button" id="cstRbHeadings" aria-pressed="true"><span data-i18n="grid.headings">Headings</span></button>
-<button type="button" id="cstRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
-<button type="button" id="cstRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
-<button type="button" id="cstRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
-</div>
 
 <!-- STATES -->
 
@@ -277,14 +259,6 @@ enterkeyhint="search"
 <!-- BOTTOM -->
 <!-- ========================= -->
 
-<!-- Status bar (computers): the results per source (no balance total:
-     the rows carry no currency) -->
-<div class="md-status cst-status" id="cstStatus">
-<span class="md-st-item"><span data-i18n="customers.resultLabel">លទ្ធផល</span> <b id="cstStRows">-</b></span>
-<span class="md-st-item">OS <b id="cstStOs">-</b></span>
-<span class="md-st-item">Payroll <b id="cstStPayroll">-</b></span>
-<span class="md-st-item">WO <b id="cstStWo">-</b></span>
-</div>
 
 <div id="bottomnav-container"></div>
 
@@ -294,9 +268,6 @@ enterkeyhint="search"
 
 <!-- CUSTOMER SEARCH LOGIC -->
 
-<script src="/CM_Pro/shared/ribbon.js"></script>
-<script src="/CM_Pro/shared/xl-grid.js"></script>
-<script src="../../assets/js/creditreport/cr-colfilter.js"></script>
 <script src="../../assets/js/customers.js"></script>
 <script src="../../assets/js/customers-360.js"></script>
 

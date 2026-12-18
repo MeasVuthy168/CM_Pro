@@ -643,81 +643,57 @@ min-height:100vh;
 }
 
 /* ==========================================
-   COMPUTERS (owner 18/12/2026): the search box in the ribbon, the
-   results as a table like Excel on the left and the customer picked on
-   the right (the sheet, moved beside the table); a status bar at the
-   foot. (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
+   COMPUTERS (owner 18/12/2026): no ribbon, table or status bar — one
+   search row (Excel / Copy on its right), Customer 360 below.
+   (body.cst-pc-on = customers.js, the computer media query.)
 ========================================== */
-:root{
-    --md-page-bg:var(--cst-page-bg); --md-card-bg:var(--cst-card-bg); --md-border:var(--cst-border);
-    --md-text:var(--cst-text); --md-text-muted:var(--cst-text-muted); --md-shadow:var(--cst-shadow);
-    --md-navy-dark:var(--cst-navy-dark); --md-gold:var(--cst-gold); --md-gold-light:var(--cst-gold-light);
+.cst-pc[hidden], .cst-pc-acts[hidden]{ display:none !important; }
+.cst-pc-acts{ display:none; }
+body.cst-pc-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
+body.cst-pc-on .cst-toolbar, body.cst-pc-on #cstResults{ display:none !important; }
+body.cst-pc-on .cst-search-card{ display:block; padding:8px 10px; margin:0 0 8px; border-radius:10px; }
+body.cst-pc-on .cst-search-label, body.cst-pc-on .cst-search-hint{ display:none; }
+body.cst-pc-on .cst-search-row{ display:flex; align-items:center; gap:8px; }
+body.cst-pc-on .cst-search-field{ flex:0 1 520px; min-width:0; }
+body.cst-pc-on .cst-search-field input{ height:36px; border-radius:8px; font-size:14px; }
+body.cst-pc-on .cst-search-btn{ height:36px; padding:0 18px; border-radius:8px; font-size:13.5px; }
+body.cst-pc-on .cst-pc-acts{ display:flex; gap:6px; margin-left:auto; }
+.cst-pc-act{
+    display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px;
+    border:1px solid var(--cst-border); border-radius:8px; background:none;
+    color:var(--cst-text); font:inherit; font-size:13px; cursor:pointer;
 }
-.cst-pc[hidden], #cstRbHold[hidden]{ display:none !important; }
-body:not(.cm-rb-on) .cst-status{ display:none !important; }
-
-body.cm-rb-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
-body.cm-rb-on #cstRibbon{ margin-bottom:8px; }
-#cstRibbon{
-    --rb-bg:var(--cst-card-bg, #fff); --rb-page:var(--cst-page-bg, #F5F7FA); --rb-border:var(--cst-border, #E2E6ED);
-    --rb-text:var(--cst-text, #1C2333); --rb-muted:var(--cst-text-muted, #6B7280);
-}
-/* the search box on the ribbon's tab line */
-.rb-search .cst-search-row{ display:flex; align-items:center; gap:6px; width:440px; margin:0; }
-.rb-search .cst-search-field{ flex:1; min-width:0; height:30px; border-radius:6px; }
-.rb-search .cst-search-field input{ height:28px; font-size:13px; }
-.rb-search .cst-search-btn{ height:30px; padding:0 14px; border-radius:6px; font-size:12.5px; }
-body.cm-rb-on .cst-search-card, body.cm-rb-on .cst-toolbar, body.cm-rb-on #cstResults{ display:none !important; }
-body.cm-rb-on .cst-state{ margin-top:40px; }
-
-/* the two sides */
-body.cm-rb-on .cst-pc{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(340px, 28%); gap:8px; align-items:start; }
-body.cm-rb-on .cst-grid-wrap{ margin:0; }
-.cst-grid td.cst-gtxt{ max-width:280px; overflow:hidden; text-overflow:ellipsis; }
-.cst-grid tbody tr td{ cursor:pointer; }
-.cst-grid tbody tr.cst-cur td{ background-color:#FFF1C2 !important; }
-.cst-grid tbody tr.cst-cur td.cp-no{ box-shadow:inset 3px 0 0 #D4AF37; font-weight:800; color:#7A5D00; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cst-grid tbody tr.cst-cur td{ background-color:rgba(212,175,55,.22) !important; }
-.cst-grid .cst-source{ font-size:11px; }
-
-.cst-side{
-    overflow:auto; box-sizing:border-box; min-height:220px;
-    border:1px solid var(--cst-border); border-radius:8px; background:var(--cst-card-bg);
-}
-.cst-pick-hint{ display:none; }
-body.cm-rb-on .cst-side:not(:has(.cst-sheet.show)) .cst-pick-hint{
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
-    min-height:220px; padding:30px 20px; text-align:center; color:var(--cst-text-muted); font-size:13px;
-}
-.cst-pick-hint .ui-ico{ font-size:28px; opacity:.6; }
-/* the sheet as the right side */
-body.cm-rb-on .cst-side .cst-sheet{ position:static; inset:auto; z-index:auto; }
-body.cm-rb-on .cst-side .cst-sheet:not(.show){ display:none; }
-body.cm-rb-on .cst-side .cst-sheet-backdrop, body.cm-rb-on .cst-side .cst-sheet-handle{ display:none; }
-body.cm-rb-on .cst-side .cst-sheet-panel{
-    position:static; left:auto; right:auto; width:auto; margin:0; max-height:none; overflow:visible;
-    border-radius:0; padding:12px 14px 14px; box-shadow:none; transform:none; transition:none; background:none;
-}
+.cst-pc-act:hover{ background:rgba(26,46,87,.06); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cst-pc-act:hover{ background:rgba(255,255,255,.06); }
+body.cst-pc-on .cst-state{ margin-top:40px; }
 
 /* =========================================================
    Customer 360 (owner, 18/12/2026; assets/js/customers-360.js):
-   the customers found (one per CIF) on the left, the one picked on the
-   right. Ribbon → View → Table brings back the Excel-like table.
+   the customers found (one per CIF) on the left with a summary card on
+   top, the one picked on the right.
 ========================================================= */
 .c3{ display:none; }
-body.cm-rb-on .cst-pc.cst-v360{ display:block; }
-body.cm-rb-on .cst-pc.cst-v360 > :not(.c3){ display:none !important; }
-body.cm-rb-on .cst-pc.cst-v360 > .c3{
+body.cst-pc-on .cst-pc{ display:block; }
+body.cst-pc-on .cst-pc > .c3{
     --c3-hover:rgba(26,46,87,.05); --c3-sel:rgba(212,175,55,.16); --c3-soft:#F3F5F9; --c3-gold:#A86F00;
     display:grid; grid-template-columns:380px minmax(0, 1fr); gap:8px; min-height:260px;
 }
-:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .cst-pc.cst-v360 > .c3{
+:is([data-theme="dark"],[data-theme="darkgray"]) body.cst-pc-on .cst-pc > .c3{
     --c3-hover:rgba(255,255,255,.05); --c3-sel:rgba(212,175,55,.16); --c3-soft:#18233A; --c3-gold:#FFD700;
 }
 .c3-list, .c3-prof{ overflow:auto; box-sizing:border-box; border:1px solid var(--cst-border); border-radius:10px; background:var(--cst-card-bg); color:var(--cst-text); }
 .c3-list{ padding:6px; outline:none; }
 .c3-list:focus-visible{ box-shadow:0 0 0 2px rgba(43,121,208,.5); }
-.c3-sum{ padding:6px 10px 8px; font-size:12px; color:var(--cst-text-muted); }
+.c3-sum{
+    display:grid; grid-template-columns:1.3fr repeat(4, minmax(0, 1fr)); gap:2px; align-items:end;
+    margin:2px 2px 8px; padding:10px 12px; border-radius:10px; background:var(--c3-soft);
+}
+.c3-sum > div{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.c3-sum b{ font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.2; }
+.c3-sum span{ font-size:11px; color:var(--cst-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.c3-sum .c3-sum-main b{ font-size:24px; color:var(--c3-gold); }
+.c3-sum .c3-sum-wo b{ color:#DC2626; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .c3-sum .c3-sum-wo b{ color:#FCA5A5; }
 .c3-li{ position:relative; display:grid; grid-template-columns:38px minmax(0, 1fr) auto; gap:10px; align-items:center; padding:9px 10px; border-radius:8px; cursor:pointer; }
 .c3-li:hover{ background:var(--c3-hover); }
 .c3-li.on{ background:var(--c3-sel); }
