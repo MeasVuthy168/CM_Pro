@@ -4,9 +4,9 @@
    (shared/pc-shell.js). The page's own topbar becomes its title bar
    under the header; the bottom nav is for phones only.
    ========================================================= */
-:root{ --cm-hd:0px; --cm-sl:0px; }
-.cm-sh-hd, .cm-sh-sb{ display:none; }
-html.cm-shell{ --cm-hd:52px; --cm-sl:240px; --cm-pt:46px; --topbar-h:calc(var(--cm-hd) + var(--cm-pt)); --bottomnav-h:0px; }
+:root{ --cm-hd:0px; --cm-sl:0px; --cm-tb:0px; }
+.cm-sh-hd, .cm-sh-sb, .cm-sh-tabs{ display:none; }
+html.cm-shell{ --cm-hd:52px; --cm-sl:240px; --cm-tb:36px; --cm-pt:46px; --topbar-h:calc(var(--cm-hd) + var(--cm-tb) + var(--cm-pt)); --bottomnav-h:0px; }
 html.cm-shell.cm-shell-fold{ --cm-sl:60px; }
 
 /* ---------- header ---------- */
@@ -15,7 +15,7 @@ html.cm-shell .cm-sh-hd{
     padding:0 14px 0 10px; color:#fff; font-family:'Krasar', sans-serif;
     background:linear-gradient(90deg,#0E1B3C,#1A2E57); border-bottom:3px solid #D4AF37; box-sizing:border-box;
 }
-.cm-sh-hd[hidden], .cm-sh-sb[hidden]{ display:none !important; }
+.cm-sh-hd[hidden], .cm-sh-sb[hidden], .cm-sh-tabs[hidden]{ display:none !important; }
 .cm-sh-brand{ display:flex; align-items:center; gap:10px; color:inherit; text-decoration:none; min-width:0; }
 .cm-sh-brand img{ height:34px; width:auto; border-radius:6px; background:#fff; padding:2px 6px; box-sizing:border-box; }
 .cm-sh-app{ font-size:16px; font-weight:800; color:#FFD700; line-height:1.05; white-space:nowrap; }
@@ -89,12 +89,37 @@ html.cm-shell-fold .cm-sh-sb .cm-sh-it .cm-sh-bd{ position:absolute; left:32px; 
 html.cm-shell-fold .cm-sh-sb .cm-sh-menu{ padding-top:8px; }
 html.cm-shell-fold .cm-sh-foldbtn .cm-sh-ic{ transform:rotate(180deg); }
 
+/* ---------- the tabs: the pages opened lately (one shown at a time) ---------- */
+html.cm-shell .cm-sh-tabs{
+    display:flex; align-items:flex-end; gap:2px; position:fixed; top:var(--cm-hd); left:var(--cm-sl); right:0; height:var(--cm-tb); z-index:1140;
+    padding:0 8px; box-sizing:border-box; background:#E4E9F1; border-bottom:1px solid #C9D2E0;
+    font-family:'Krasar', sans-serif; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; transition:left .18s ease;
+}
+.cm-sh-tabs::-webkit-scrollbar{ display:none; }
+.cm-sh-tab{
+    position:relative; display:flex; align-items:center; gap:7px; flex:none; max-width:220px; height:30px; padding:0 8px 0 11px;
+    border:1px solid transparent; border-bottom:none; border-radius:7px 7px 0 0; box-sizing:border-box;
+    color:#4A5876; font-size:12.5px; text-decoration:none; white-space:nowrap; cursor:pointer;
+}
+.cm-sh-tab:hover{ background:#F1F4F9; color:#1A2E57; }
+.cm-sh-tab.on{ background:#fff; color:#1A2E57; font-weight:700; border-color:#C9D2E0; border-top:3px solid #1A5FB4; height:32px; margin-bottom:-1px; }
+.cm-sh-tab .cm-sh-ic{ width:15px; height:15px; color:#1A5FB4; }
+.cm-sh-tab .cm-sh-tx{ overflow:hidden; text-overflow:ellipsis; }
+.cm-sh-tabx{ display:grid; place-items:center; width:18px; height:18px; flex:none; border:none; border-radius:50%; background:none; color:#8592AC; font-size:13px; line-height:1; cursor:pointer; padding:0; }
+.cm-sh-tabx:hover{ background:#D5DCE8; color:#C62828; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tabs{ background:#0F1626; border-bottom-color:#223055; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab{ color:#9AA8C6; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab:hover{ background:#18223A; color:#EAF0FF; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab.on{ background:#131C2E; color:#FFD700; border-color:#223055; border-top-color:#FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab .cm-sh-ic{ color:#FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tabx:hover{ background:#24304C; }
+
 /* ---------- the page beside the menu ---------- */
 html.cm-shell body{ padding-left:var(--cm-sl) !important; box-sizing:border-box; transition:padding-left .18s ease; }
 html.cm-shell #bottomnav-container, html.cm-shell .bottom-nav{ display:none !important; }
 /* the page's own topbar = its title bar under the header */
 html.cm-shell .topbar{
-    top:var(--cm-hd) !important; left:var(--cm-sl) !important; right:0; width:auto !important;
+    top:calc(var(--cm-hd) + var(--cm-tb)) !important; left:var(--cm-sl) !important; right:0; width:auto !important;
     min-height:var(--cm-pt) !important; height:var(--cm-pt); padding:0 12px !important;
     background:var(--cm-pt-bg, #fff) !important; color:#1A2E57 !important;
     border-bottom:1px solid #E2E6ED; box-shadow:none !important; transition:left .18s ease;
@@ -111,7 +136,8 @@ html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .topbar :is(.topba
 /* full-screen table views hide the header and the menu too */
 html.cm-shell body:is(.arr-fullscreen, .cp-full, .sc-full){ padding-left:0 !important; }
 html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-hd,
-html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-sb{ display:none !important; }
+html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-sb,
+html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-tabs{ display:none !important; }
 /* the bottom status bars (and the home page's voice tip) start beside the menu */
 html.cm-shell :is(#agStatus, #rrStatus, #oaStatus, #cpStatus, #scStatus, #mdStatus, #voiceSnackbar){ left:var(--cm-sl) !important; transition:left .18s ease; }
 /* the header shows the user: no photo / name in the title bar */

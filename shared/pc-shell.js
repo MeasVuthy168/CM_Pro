@@ -4,7 +4,9 @@
 // notifications bell, the user, the language) and a menu on the left
 // with every page, opened one at a time. The menu folds to its icons
 // («, remembered). Phones and narrow windows keep the app as it is
-// (topbar + bottom nav). Loaded by shared/topbar.js on every page.
+// (topbar + bottom nav). Above each page: tabs of the pages opened
+// lately (owner 18/12/2026) — a click opens that page, ✕ drops it.
+// Loaded by shared/topbar.js on every page.
 // Styles: assets/css/pc-shell.css. Strings: shared/i18n/core.js (shell.*).
 // =========================================================
 (function () {
@@ -12,6 +14,8 @@
     const WIDE = "(hover:hover) and (pointer:fine) and (min-width:1024px)";
     const FOLD_KEY = "cm_shell_fold";
     const OPEN_KEY = "cm_shell_open";
+    const TABS_KEY = "cm_shell_tabs";
+    const TABS_MAX = 8; // + the home tab, which stays
     const P = "/CM_Pro/";
     const tr = (k, fb) => {
         try { const v = window.CMI18n ? CMI18n.t(k) : k; return v && v !== k ? v : (fb || k); } catch (e) { return fb || k; }
@@ -65,29 +69,29 @@
             { href: "pages/spotcheck/index.html", key: "dashboard.spotCheck", ico: "check" },
             { sec: "shell.secData", fb: "ទិន្នន័យ និងរបាយការណ៍" },
             { id: "md", key: "dashboard.masterData", ico: "db", hub: "pages/masterdata/index.html", kids: [
-                { href: "pages/masterdata/officer.html", key: "masterdata.hub.listOfficer" },
-                { href: "pages/masterdata/location.html", key: "masterdata.hub.listLocation" },
-                { href: "pages/masterdata/lgs.html", key: "masterdata.hub.lgs" },
-                { href: "pages/masterdata/accblocking.html", key: "masterdata.hub.accBlocking" },
-                { href: "pages/masterdata/work.html", key: "masterdata.hub.work" },
-                u.role === "admin" && { href: "pages/masterdata/plan.html", key: "masterdata.hub.plan" },
-                up && { href: "pages/masterdata/outarea.html", key: "masterdata.hub.outArea" },
+                { href: "pages/masterdata/officer.html", key: "shell.m.listOfficer" },
+                { href: "pages/masterdata/location.html", key: "shell.m.listLocation" },
+                { href: "pages/masterdata/lgs.html", key: "shell.m.lgs" },
+                { href: "pages/masterdata/accblocking.html", key: "shell.m.accBlocking" },
+                { href: "pages/masterdata/work.html", key: "shell.m.work" },
+                u.role === "admin" && { href: "pages/masterdata/plan.html", key: "shell.m.plan" },
+                up && { href: "pages/masterdata/outarea.html", key: "shell.m.outArea" },
                 { href: "pages/masterdata/reasons.html", key: "shell.reasons", fb: "Reason Arrear", hidden: true }
             ] },
             { id: "cp", key: "dashboard.completion", ico: "flag", hub: "pages/completion/index.html", kids: [
-                { href: "pages/completion/LoanCompleted.html", key: "completion.hub.loanCompleted" },
-                { href: "pages/completion/ProjectCompletion.html", key: "completion.hub.projectCompletion" }
+                { href: "pages/completion/LoanCompleted.html", key: "shell.m.loanCompleted" },
+                { href: "pages/completion/ProjectCompletion.html", key: "shell.m.projectCompletion" }
             ] },
             { id: "cr", key: "dashboard.creditReport", ico: "chart", hub: "pages/creditreport/index.html", kids: [
-                { href: "pages/creditreport/RepDetailbyBranch.html", key: "creditreport.hub.tileBranch" },
-                { href: "pages/creditreport/RepDetailbyCO.html", key: "creditreport.hub.tileOfficer" },
-                { href: "pages/creditreport/RepDetailbyProduct.html", key: "creditreport.hub.tileProduct" },
-                { href: "pages/creditreport/RepDetailbyLocation.html", key: "creditreport.hub.tileLocation" },
-                up && { href: "pages/creditreport/PortfolioIntelligence.html", key: "creditreport.hub.gOverview" },
-                up && { href: "pages/creditreport/NplIntelligence.html", key: "creditreport.hub.gRisk" },
-                up && { href: "pages/creditreport/RootCause.html", key: "creditreport.hub.gAction" },
-                up && { href: "pages/creditreport/ParForecast.html", key: "creditreport.hub.gForecast" },
-                up && { href: "pages/creditreport/MeetingReport.html", key: "creditreport.hub.meeting" }
+                { href: "pages/creditreport/RepDetailbyBranch.html", key: "shell.m.tileBranch" },
+                { href: "pages/creditreport/RepDetailbyCO.html", key: "shell.m.tileOfficer" },
+                { href: "pages/creditreport/RepDetailbyProduct.html", key: "shell.m.tileProduct" },
+                { href: "pages/creditreport/RepDetailbyLocation.html", key: "shell.m.tileLocation" },
+                up && { href: "pages/creditreport/PortfolioIntelligence.html", key: "shell.m.gOverview" },
+                up && { href: "pages/creditreport/NplIntelligence.html", key: "shell.m.gRisk" },
+                up && { href: "pages/creditreport/RootCause.html", key: "shell.m.gAction" },
+                up && { href: "pages/creditreport/ParForecast.html", key: "shell.m.gForecast" },
+                up && { href: "pages/creditreport/MeetingReport.html", key: "shell.m.meeting" }
             ] },
             { sec: "shell.secTools", fb: "ឧបករណ៍" },
             { href: "pages/loanCalculate/index.html", key: "dashboard.loanCalculator", ico: "calc" },
@@ -119,7 +123,66 @@
         return `ថ្ងៃ${KD[d.getDay()]} ទី${kn(d.getDate())} ខែ${KM[d.getMonth()]} ឆ្នាំ${kn(d.getFullYear())}`;
     }
 
-    let hd = null, sb = null, openSet = null;
+    // ---- the tabs: the pages opened lately; a click opens that page ----
+    function readTabs() { try { const a = JSON.parse(localStorage.getItem(TABS_KEY) || "[]"); return Array.isArray(a) ? a.filter(t => t && t.p) : []; } catch (e) { return []; } }
+    function saveTabs(a) { try { localStorage.setItem(TABS_KEY, JSON.stringify(a)); } catch (e) { /* ignore */ } }
+    // a page's menu entry (and the icon of its group) — or null
+    function entryOf(path, u) {
+        for (const it of menu(u)) {
+            if (it.sec) continue;
+            if (!it.kids) { if (it.href === path || (it.match && it.match.includes(path))) return { it, ico: it.ico }; continue; }
+            const k = it.kids.find(x => x.href === path);
+            if (k) return { it: k, ico: it.ico };
+            if (path === it.hub) return { it: { key: it.key }, ico: it.ico };
+        }
+        for (const it of menu(u)) if (it.prefix && path.startsWith(it.prefix)) return { it: null, ico: it.ico };
+        for (const it of menu(u)) if (it.hub && path.startsWith(it.hub.replace(/index\.html$/, ""))) return { it: null, ico: it.ico };
+        return null;
+    }
+    const pageTitle = () => {
+        const el = document.querySelector(".topbar .topbar-title");
+        return ((el && el.textContent) || document.title || "").replace(/\s+/g, " ").trim();
+    };
+    function noteThisPage() {
+        if (here === "index.html" || here === "") return;
+        const a = readTabs();
+        let t = a.find(x => x.p === here);
+        if (!t) {
+            t = { p: here };
+            a.push(t);
+            while (a.length > TABS_MAX) { const i = a.findIndex(x => x.p !== here); if (i < 0) break; a.splice(i, 1); }
+        }
+        t.q = location.search || "";
+        const tt = pageTitle();
+        if (tt) t.t = tt;
+        saveTabs(a);
+    }
+    function renderTabs() {
+        if (!tb) return;
+        const u = user();
+        const homeOn = here === "index.html" || here === "";
+        const label = t => { const e = entryOf(t.p, u); return (e && e.it && tr(e.it.key, e.it.fb || t.t)) || (t.p === here && pageTitle()) || t.t || t.p.split("/").pop(); };
+        const ico = t => { const e = entryOf(t.p, u); return (e && e.ico) || "chart"; };
+        tb.innerHTML = `<a class="cm-sh-tab${homeOn ? " on" : ""}" href="${P}index.html" title="${esc(tr("nav.home"))}">${svg("home")}<span class="cm-sh-tx">${esc(tr("nav.home"))}</span></a>` +
+            readTabs().map(t => {
+                const on = t.p === here, l = label(t);
+                return `<a class="cm-sh-tab${on ? " on" : ""}" href="${P}${esc(t.p)}${esc(t.q || "")}" data-p="${esc(t.p)}" title="${esc(l)}"${on ? ' aria-current="page"' : ""}>${svg(ico(t))}<span class="cm-sh-tx">${esc(l)}</span><button type="button" class="cm-sh-tabx" aria-label="${esc(tr("shell.closeTab", "បិទ"))}">✕</button></a>`;
+            }).join("");
+        const cur = tb.querySelector(".cm-sh-tab.on");
+        if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    function closeTab(p) {
+        const a = readTabs(), i = a.findIndex(x => x.p === p);
+        if (i < 0) return;
+        a.splice(i, 1);
+        saveTabs(a);
+        if (p !== here) { renderTabs(); return; }
+        // closing the page shown: open its neighbour (or the home page)
+        const n = a[i] || a[i - 1];
+        location.href = n ? P + n.p + (n.q || "") : P + "index.html";
+    }
+
+    let hd = null, sb = null, tb = null, openSet = null;
     function readOpen() { try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || "[]")); } catch (e) { return new Set(); } }
     function saveOpen() { try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openSet])); } catch (e) { /* ignore */ } }
 
@@ -191,8 +254,24 @@
             <div class="cm-sh-find">${svg("search")}<input class="cm-sh-q" type="search" autocomplete="off"></div>
             <div class="cm-sh-menu"></div>
             <button type="button" class="cm-sh-it cm-sh-foldbtn">${svg("fold")}<span class="cm-sh-tx"></span></button>`;
+        tb = document.createElement("div");
+        tb.className = "cm-sh-tabs";
+        tb.setAttribute("role", "tablist");
+        document.body.prepend(tb);
         document.body.prepend(sb);
         document.body.prepend(hd);
+        tb.addEventListener("click", e => {
+            const x = e.target.closest(".cm-sh-tabx");
+            if (x) { e.preventDefault(); e.stopPropagation(); closeTab(x.closest(".cm-sh-tab").dataset.p); }
+        });
+        // middle click closes a tab, as in a browser
+        tb.addEventListener("auxclick", e => {
+            const t = e.target.closest(".cm-sh-tab[data-p]");
+            if (t && e.button === 1) { e.preventDefault(); closeTab(t.dataset.p); }
+        });
+        // the page title is often filled in by the page after it loads
+        window.addEventListener("load", () => setTimeout(() => { noteThisPage(); renderTabs(); }, 300));
+        window.addEventListener("storage", e => { if (e.key === TABS_KEY) renderTabs(); });
 
         sb.addEventListener("click", e => {
             const g = e.target.closest(".cm-sh-gbtn");
@@ -223,7 +302,7 @@
             if (!hd || e.target.closest(".cm-sh-userwrap")) return;
             const um = hd.querySelector(".cm-sh-umenu"); if (um && !um.hidden) { um.hidden = true; hd.querySelector(".cm-sh-user").setAttribute("aria-expanded", "false"); }
         });
-        const paintText = () => { hd.querySelectorAll("[data-sh-t]").forEach(el => { el.textContent = tr(el.dataset.shT, el.textContent); }); renderHead(); renderSide(); };
+        const paintText = () => { hd.querySelectorAll("[data-sh-t]").forEach(el => { el.textContent = tr(el.dataset.shT, el.textContent); }); renderHead(); renderSide(); noteThisPage(); renderTabs(); };
         window.addEventListener("cm-language-changed", () => setTimeout(paintText, 0));
         // the notifications count (kept on the device by page-transition.js)
         window.addEventListener("storage", e => { if (e.key && e.key.startsWith("cm_unread_count:")) { renderHead(); renderSide(); } });
@@ -251,7 +330,7 @@
         let fold = false;
         try { fold = localStorage.getItem(FOLD_KEY) === "1"; } catch (e) { /* ignore */ }
         root.classList.toggle("cm-shell-fold", pc && fold);
-        if (hd) { hd.hidden = !pc; sb.hidden = !pc; }
+        if (hd) { hd.hidden = !pc; sb.hidden = !pc; tb.hidden = !pc; }
     }
 
     function start() {

@@ -315,8 +315,9 @@ if(
     if(spacerEl && topbarEl){
 
         const syncSpacerHeight = ()=>{
-            // computers: the header above the topbar (pc-shell.css) counts too
-            const hd = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cm-hd")) || 0;
+            // computers: the header + the tabs above the topbar (pc-shell.css) count too
+            const cs = getComputedStyle(document.documentElement);
+            const hd = (parseFloat(cs.getPropertyValue("--cm-hd")) || 0) + (parseFloat(cs.getPropertyValue("--cm-tb")) || 0);
             const h = topbarEl.offsetHeight + hd;
             spacerEl.style.minHeight = h + "px";
             document.documentElement.style.setProperty(
