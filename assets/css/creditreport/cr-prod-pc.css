@@ -1,0 +1,65 @@
+/* =========================================================
+   cr-prod-pc.css — computers (ribbon on): Branch / Officer Productivity
+   like Outlook (cr-prod-pc.js): the sections as a list on the left, the
+   chosen one open on the right. Phones are untouched: the list is
+   hidden and the wrapper adds no box.
+   ========================================================= */
+.cpp-split{ display:contents; }
+.cpp-nav{ display:none; }
+
+body.cm-rb-on.cpp-page .page-container{ padding:0 0 16px; min-height:0; }
+
+/* header (name + dates) on the left, the Comparison switch on the right */
+body.cm-rb-on.cpp-page .cp-sticky{
+    position:static; display:flex; align-items:stretch; gap:10px;
+    margin:8px 0 10px; padding:0; background:transparent;
+}
+body.cm-rb-on.cpp-page .cp-sticky .op-header-card{
+    flex:1 1 auto; min-width:0; margin:0; padding:10px 14px; border-radius:10px; box-shadow:none;
+}
+body.cm-rb-on.cpp-page .cp-sticky .cp-compare{
+    flex:0 0 420px; margin:0; padding:8px; border-radius:10px; box-shadow:none;
+    display:flex; flex-direction:column; justify-content:center;
+}
+body.cm-rb-on.cpp-page .cp-sticky .cp-compare[style*="none"],
+body.cm-rb-on.cpp-page .cp-sticky .op-header-card[style*="none"]{ display:none !important; }
+body.cm-rb-on.cpp-page .op-avatar{ width:40px; height:40px; }
+body.cm-rb-on.cpp-page .op-search-wrap{ max-width:480px; margin-bottom:10px; }
+body.cm-rb-on.cpp-page .cp-kpi{ border-radius:10px; box-shadow:none; }
+
+/* ---------- list | reading pane ---------- */
+body.cm-rb-on.cpp-page .cpp-split{
+    display:grid; grid-template-columns:290px minmax(0, 1fr); gap:10px; align-items:start;
+}
+body.cm-rb-on.cpp-page .cpp-nav:not([hidden]){
+    display:flex; flex-direction:column;
+    position:sticky; top:8px;
+    background:var(--cr-card-bg); border:1px solid var(--cr-border); border-radius:10px;
+    overflow:hidden;
+}
+.cpp-item{
+    display:flex; align-items:flex-start; gap:10px; width:100%;
+    padding:10px 12px; border:0; border-left:3px solid transparent;
+    border-bottom:1px solid var(--cr-border);
+    background:transparent; color:var(--cr-text); text-align:left; cursor:pointer;
+    font-family:'KRASAR', sans-serif;
+}
+.cpp-item:last-child{ border-bottom:0; }
+.cpp-item:hover{ background:var(--cr-row-alt, rgba(0,0,0,.03)); }
+.cpp-item.on{ background:var(--cr-chip-bg); border-left-color:var(--cr-gold, #D4AF37); }
+.cpp-item:focus-visible{ outline:2px solid var(--cr-gold, #D4AF37); outline-offset:-2px; }
+.cpp-item .cpp-ico{ width:32px; height:32px; border-radius:8px; font-size:15px; color:#fff; }
+.cpp-item[data-key="outstanding"] .cpp-ico{ background:#1F3A5F; }
+.cpp-item[data-key="disburse"] .cpp-ico{ background:#8A5A12; }
+.cpp-item[data-key="nbcOverdue"] .cpp-ico{ background:#8C2F39; }
+.cpp-item[data-key="writeOff"] .cpp-ico{ background:#5B3A8C; }
+.cpp-txt{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 auto; }
+.cpp-lbl{ font-size:12.5px; font-weight:700; line-height:1.35; }
+.cpp-figs{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; font-size:12px; }
+
+/* the reading pane: only the chosen section, open */
+body.cm-rb-on.cpp-page .op-cards:not([style*="none"]){ display:block !important; margin:0; }
+body.cm-rb-on.cpp-page .op-card:not(.cpp-sel){ display:none; }
+body.cm-rb-on.cpp-page .op-card{ border-radius:10px; box-shadow:none; }
+body.cm-rb-on.cpp-page .op-card-head{ cursor:default; padding:10px 14px; }
+body.cm-rb-on.cpp-page .op-card-caret{ display:none; }
