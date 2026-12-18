@@ -6,7 +6,7 @@
    ========================================================= */
 :root{ --cm-hd:0px; --cm-sl:0px; --cm-tb:0px; }
 .cm-sh-hd, .cm-sh-sb, .cm-sh-tabs{ display:none; }
-html.cm-shell{ --cm-hd:52px; --cm-sl:240px; --cm-tb:36px; --cm-pt:46px; --topbar-h:calc(var(--cm-hd) + var(--cm-tb) + var(--cm-pt)); --bottomnav-h:0px; }
+html.cm-shell{ --cm-hd:52px; --cm-sl:240px; --cm-tb:36px; --cm-pt:0px; --topbar-h:calc(var(--cm-hd) + var(--cm-tb) + var(--cm-pt)); --bottomnav-h:0px; }
 html.cm-shell.cm-shell-fold{ --cm-sl:60px; }
 
 /* ---------- header ---------- */
@@ -89,35 +89,63 @@ html.cm-shell-fold .cm-sh-sb .cm-sh-it .cm-sh-bd{ position:absolute; left:32px; 
 html.cm-shell-fold .cm-sh-sb .cm-sh-menu{ padding-top:8px; }
 html.cm-shell-fold .cm-sh-foldbtn .cm-sh-ic{ transform:rotate(180deg); }
 
-/* ---------- the tabs: the pages opened lately (one shown at a time) ---------- */
+/* ---------- the tabs: the pages opened lately (one shown at a time) ----------
+   Edge/Chrome style (owner, 18/12/2026): the strip is the header's navy,
+   the open tab has the page's colour and joins the page below it. */
+html.cm-shell{ --cm-tab-on:#F5F7FA; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]){ --cm-tab-on:#0B1220; }
 html.cm-shell .cm-sh-tabs{
-    display:flex; align-items:flex-end; gap:2px; position:fixed; top:var(--cm-hd); left:var(--cm-sl); right:0; height:var(--cm-tb); z-index:1140;
-    padding:0 8px; box-sizing:border-box; background:#E4E9F1; border-bottom:1px solid #C9D2E0;
+    display:flex; align-items:flex-end; gap:0; position:fixed; top:var(--cm-hd); left:var(--cm-sl); right:0; height:var(--cm-tb); z-index:1140;
+    padding:0 8px; box-sizing:border-box; background:#1A2E57;
     font-family:'Krasar', sans-serif; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; transition:left .18s ease;
 }
+html.cm-shell .cm-sh-tabs:has(+ .cm-sh-tbact .topbar-right){ padding-right:48px; }
 .cm-sh-tabs::-webkit-scrollbar{ display:none; }
 .cm-sh-tab{
-    position:relative; display:flex; align-items:center; gap:7px; flex:none; max-width:220px; height:30px; padding:0 8px 0 11px;
-    border:1px solid transparent; border-bottom:none; border-radius:7px 7px 0 0; box-sizing:border-box;
-    color:#4A5876; font-size:12.5px; text-decoration:none; white-space:nowrap; cursor:pointer;
+    position:relative; display:flex; align-items:center; gap:7px; flex:none; max-width:220px; height:30px; padding:0 8px 0 12px;
+    border-radius:8px 8px 0 0; box-sizing:border-box;
+    color:#D5DEEF; font-size:12.5px; text-decoration:none; white-space:nowrap; cursor:pointer;
 }
-.cm-sh-tab:hover{ background:#F1F4F9; color:#1A2E57; }
-.cm-sh-tab.on{ background:#fff; color:#1A2E57; font-weight:700; border-color:#C9D2E0; border-top:3px solid #1A5FB4; height:32px; margin-bottom:-1px; }
-.cm-sh-tab .cm-sh-ic{ width:15px; height:15px; color:#1A5FB4; }
+/* a thin line between two tabs that are not open (as in Edge) */
+.cm-sh-tab + .cm-sh-tab:not(.on)::before{ content:""; position:absolute; left:0; top:8px; bottom:6px; width:1px; background:rgba(255,255,255,.22); }
+.cm-sh-tab.on + .cm-sh-tab::before, .cm-sh-tab:hover::before, .cm-sh-tab:hover + .cm-sh-tab::before{ display:none; }
+.cm-sh-tab:hover{ background:rgba(255,255,255,.10); color:#fff; }
+.cm-sh-tab.on{ background:var(--cm-tab-on); color:#1A2E57; font-weight:700; height:32px; box-shadow:0 -1px 0 rgba(0,0,0,.04); }
+.cm-sh-tab .cm-sh-ic{ width:15px; height:15px; color:#F2C94C; }
+.cm-sh-tab.on .cm-sh-ic{ color:#1A5FB4; }
 .cm-sh-tab .cm-sh-tx{ overflow:hidden; text-overflow:ellipsis; }
-.cm-sh-tabx{ display:grid; place-items:center; width:18px; height:18px; flex:none; border:none; border-radius:50%; background:none; color:#8592AC; font-size:13px; line-height:1; cursor:pointer; padding:0; }
-.cm-sh-tabx:hover{ background:#D5DCE8; color:#C62828; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tabs{ background:#0F1626; border-bottom-color:#223055; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab{ color:#9AA8C6; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab:hover{ background:#18223A; color:#EAF0FF; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab.on{ background:#131C2E; color:#FFD700; border-color:#223055; border-top-color:#FFD700; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab .cm-sh-ic{ color:#FFD700; }
-:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tabx:hover{ background:#24304C; }
+.cm-sh-tabx{ display:grid; place-items:center; width:18px; height:18px; flex:none; border:none; border-radius:50%; background:none; color:#AFBCD6; font-size:13px; line-height:1; cursor:pointer; padding:0; }
+.cm-sh-tab.on .cm-sh-tabx{ color:#5B6884; }
+.cm-sh-tabx:hover{ background:rgba(255,255,255,.18); color:#fff; }
+.cm-sh-tab.on .cm-sh-tabx:hover{ background:#DCE3EE; color:#C62828; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab.on{ color:#FFD700; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab.on .cm-sh-ic{ color:#FFD700; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab.on .cm-sh-tabx{ color:#9AA8C6; }
+html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .cm-sh-tab.on .cm-sh-tabx:hover{ background:#24304C; color:#FF8A80; }
+
+/* the page's own action buttons (e.g. ⋮), moved out of the hidden title
+   bar to the right end of the tab strip (pc-shell.js) */
+.cm-sh-tbact{ display:none; }
+html.cm-shell .cm-sh-tbact{
+    display:flex; align-items:center; justify-content:flex-end; gap:6px; position:fixed; top:var(--cm-hd); right:8px; height:var(--cm-tb); z-index:1141;
+    transition:none;
+}
+html.cm-shell .cm-sh-tbact:empty{ display:none; }
+html.cm-shell .cm-sh-tbact .topbar-right{ min-width:0; gap:6px; }
+html.cm-shell .cm-sh-tbact .topbar-right :is(button, a){
+    width:28px !important; height:28px !important; min-width:28px !important; padding:0 !important;
+    background:rgba(255,255,255,.12) !important; color:#fff !important; border:none !important; border-radius:6px !important; box-shadow:none !important;
+}
+html.cm-shell .cm-sh-tbact .topbar-right :is(button, a):hover{ background:rgba(255,255,255,.24) !important; }
+html.cm-shell .cm-sh-tbact :is(.topbar-user-box, #topbarUserBox){ display:none !important; }
 
 /* ---------- the page beside the menu ---------- */
 html.cm-shell body{ padding-left:var(--cm-sl) !important; box-sizing:border-box; transition:padding-left .18s ease; }
 html.cm-shell #bottomnav-container, html.cm-shell .bottom-nav{ display:none !important; }
-/* the page's own topbar = its title bar under the header */
+/* the page's own topbar (← + title) is hidden on computers (owner,
+   18/12/2026): the tab shows the title, the page's buttons move to the
+   tab strip (.cm-sh-tbact). The rules below stay for the layout it had. */
+html.cm-shell .topbar{ display:none !important; }
 html.cm-shell .topbar{
     top:calc(var(--cm-hd) + var(--cm-tb)) !important; left:var(--cm-sl) !important; right:0; width:auto !important;
     min-height:var(--cm-pt) !important; height:var(--cm-pt); padding:0 12px !important;
@@ -137,7 +165,7 @@ html.cm-shell:is([data-theme="dark"],[data-theme="darkgray"]) .topbar :is(.topba
 html.cm-shell body:is(.arr-fullscreen, .cp-full, .sc-full){ padding-left:0 !important; }
 html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-hd,
 html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-sb,
-html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) .cm-sh-tabs{ display:none !important; }
+html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) :is(.cm-sh-tabs, .cm-sh-tbact){ display:none !important; }
 /* the bottom status bars (and the home page's voice tip) start beside the menu */
 html.cm-shell :is(#agStatus, #rrStatus, #oaStatus, #cpStatus, #scStatus, #mdStatus, #wkStatus, #abStatus, #lgStatus, #cstStatus, #voiceSnackbar){ left:var(--cm-sl) !important; transition:left .18s ease; }
 /* the header shows the user: no photo / name in the title bar */

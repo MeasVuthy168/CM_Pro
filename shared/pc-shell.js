@@ -96,9 +96,12 @@
             { sec: "shell.secTools", fb: "ឧបករណ៍" },
             { href: "pages/loanCalculate/index.html", key: "dashboard.loanCalculator", ico: "calc" },
             { href: "pages/retirement/index.html", key: "dashboard.retirementLeft", ico: "clock" },
-            { sec: "shell.secSystem", fb: "ប្រព័ន្ធ" },
-            { href: "pages/notifications/index.html", key: "nav.notification", ico: "bell", badge: true, prefix: "pages/notifications/" },
-            { href: "pages/settings/index.html", key: "nav.setting", ico: "gear", prefix: "pages/settings/" },
+            // Notifications and Settings are in the header (the bell, the
+            // user menu): not in this menu (owner, 18/12/2026). They stay
+            // here, unseen, so their tabs keep their names and icons.
+            u.role === "admin" && { sec: "shell.secSystem", fb: "ប្រព័ន្ធ" },
+            { href: "pages/notifications/index.html", key: "nav.notification", ico: "bell", badge: true, prefix: "pages/notifications/", nomenu: true },
+            { href: "pages/settings/index.html", key: "nav.setting", ico: "gear", prefix: "pages/settings/", nomenu: true },
             u.role === "admin" && { href: "pages/admin/index.html", key: "shell.admin", fb: "Admin", ico: "shield", prefix: "pages/admin/" }
         ].filter(Boolean).map(it => (it.kids ? { ...it, kids: it.kids.filter(Boolean) } : it));
     }
@@ -182,7 +185,7 @@
         location.href = n ? P + n.p + (n.q || "") : P + "index.html";
     }
 
-    let hd = null, sb = null, tb = null, openSet = null;
+    let hd = null, sb = null, tb = null, ta = null, openSet = null;
     function readOpen() { try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || "[]")); } catch (e) { return new Set(); } }
     function saveOpen() { try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openSet])); } catch (e) { /* ignore */ } }
 
@@ -191,6 +194,7 @@
         const n = unread(u);
         const link = (it, sub) => `<a class="cm-sh-it${sub ? " cm-sh-sub" : ""}${isOn(it) ? " on" : ""}" href="${P}${it.href}" title="${esc(tr(it.key, it.fb))}"${isOn(it) ? ' aria-current="page"' : ""}>${sub ? "" : svg(it.ico)}<span class="cm-sh-tx">${esc(tr(it.key, it.fb))}</span>${it.badge && n ? `<b class="cm-sh-bd">${n > 99 ? "99+" : n}</b>` : ""}</a>`;
         const html = menu(u).map(it => {
+            if (it.nomenu) return "";
             if (it.sec) return `<div class="cm-sh-sec"><span>${esc(tr(it.sec, it.fb))}</span></div>`;
             if (!it.kids) return link(it);
             const inGroup = groupOf(it);
@@ -257,6 +261,9 @@
         tb = document.createElement("div");
         tb.className = "cm-sh-tabs";
         tb.setAttribute("role", "tablist");
+        ta = document.createElement("div");
+        ta.className = "cm-sh-tbact";
+        document.body.prepend(ta);
         document.body.prepend(tb);
         document.body.prepend(sb);
         document.body.prepend(hd);
@@ -331,6 +338,32 @@
         try { fold = localStorage.getItem(FOLD_KEY) === "1"; } catch (e) { /* ignore */ }
         root.classList.toggle("cm-shell-fold", pc && fold);
         if (hd) { hd.hidden = !pc; sb.hidden = !pc; tb.hidden = !pc; }
+        moveActs(pc);
+    }
+
+    // The page's title bar is hidden on computers (pc-shell.css): its
+    // right side (the page's ⋮ / action button) goes to the end of the
+    // tab strip, and back into the title bar on a phone-size window. The
+    // element itself moves, so its id, class and handlers stay the same.
+    let actsWatch = null;
+    function moveActs(pc) {
+        const right = document.querySelector(".topbar-right");
+        if (!right) {
+            if (!actsWatch && window.MutationObserver) {
+                actsWatch = new MutationObserver(() => {
+                    if (!document.querySelector(".topbar-right")) return;
+                    actsWatch.disconnect();
+                    moveActs(!!wide.matches);
+                });
+                actsWatch.observe(document.body, { childList: true, subtree: true });
+            }
+            return;
+        }
+        if (pc && ta && right.parentElement !== ta) ta.appendChild(right);
+        else if (!pc && right.parentElement === ta) {
+            const bar = document.querySelector(".topbar");
+            if (bar) bar.appendChild(right);
+        }
     }
 
     function start() {

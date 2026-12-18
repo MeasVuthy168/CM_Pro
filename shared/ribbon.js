@@ -4,7 +4,7 @@
 // groups of commands, Search + Filter on the tab line, the Quick Access
 // shortcut bar (drag a command in, drag out / right-click to remove),
 // ^ display options (always show / auto-hide), double-click a tab or
-// Ctrl+F1 to fold, short windows start folded until the person chooses,
+// Ctrl+F1 to fold, it starts folded (auto-hide) until the person chooses,
 // ScreenTips. The page's own buttons are moved into the ribbon (their
 // handlers stay the same) and go back home on phones / narrow windows.
 // Styles: assets/css/ribbon.css. Strings: shared/i18n/ribbon.js.
@@ -29,7 +29,6 @@
 (function () {
     const tr = (k, v) => (window.CMI18n ? CMI18n.t(k, v) : k);
     const WIDE = "(hover:hover) and (pointer:fine) and (min-width:1024px)";
-    const SHORT_H = 700;
 
     function create(cfg) {
         const $ = id => document.getElementById(id);
@@ -56,7 +55,9 @@
         st.min = st.min === true;
         st.user = st.user === true;
         const save = () => { try { localStorage.setItem(cfg.storageKey, JSON.stringify({ tab: st.tab, min: st.min, user: st.user })); } catch (_) {} };
-        const autoMin = () => { if (!st.user) st.min = window.innerHeight < SHORT_H; };
+        // Auto-hide is the default (owner, 18/12/2026); a person who chose
+        // "always show" (or auto-hide) keeps that choice.
+        const autoMin = () => { if (!st.user) st.min = true; };
         let open = false;   // folded: a tab's commands shown over the page
         let ribbon = null, minBtn = null, searchSlot = null, qatEl = null, tabsEl = null, bodyEl = null, toolSlot = null;
         let slots = [];
