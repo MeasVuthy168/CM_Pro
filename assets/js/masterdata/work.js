@@ -58,14 +58,16 @@ let wkTeam = "";          // "" | "Credit Officer" | "FSRO"
 // "officer": the list is the officers (CO / FSRO), tap one for their
 // clients; "clients": every client. Managers start by officer; the
 // choice is remembered on this device.
-const WK_VIEW_KEY = "cm_work_view";
+// Officers is the default (owner, 18/12/2026; a new key, so everyone
+// starts there once).
+const WK_VIEW_KEY = "cm_work_view_v2";
 let wkView = (() => {
     if (!wkShowFilters) return "clients";
     try {
         const v = localStorage.getItem(WK_VIEW_KEY);
         if (v === "officer" || v === "clients") return v;
     } catch (e) {}
-    return /^viewer_manager_/.test(wkRole) ? "officer" : "clients";
+    return "officer";
 })();
 // ?officer=<CO Response name> (from a reminder's officer card): open on
 // that officer's loans, in the officer view (not remembered).
@@ -689,7 +691,9 @@ function paintCards() {
     // officer groups: name, LD, % of the tile's field filled (its loans here)
     const n = new Map();
     wkShown.forEach(r => n.set(wkOgKey(r), (n.get(wkOgKey(r)) || 0) + 1));
-    if (!wkOgInit) { wkOgInit = true; wkOgOpen.add(wkOgKey(wkRow || shown[0])); }
+    // none of the groups here open (first view, another tile…): open the
+    // client's in the editor, else the first
+    if (!shown.some(r => wkOgOpen.has(wkOgKey(r)))) wkOgOpen.add(wkOgKey(wkRow && shown.includes(wkRow) ? wkRow : shown[0]));
     const part = UNFILLED_TABS[wkTab];
     const pctOf = k => {
         if (!part) return null;
@@ -1450,7 +1454,6 @@ function wkIsPc() { return document.body.classList.contains("cm-rb-on"); }   // 
 const wkGrouped = () => wkIsPc() && wkView === "officer" && wkShowFilters && !wkFocus;
 const wkOgKey = r => String(r.coResponse || "").trim() || "-";
 const wkOgOpen = new Set();   // the officer groups opened
-let wkOgInit = false;
 let wkScopedNow = [];         // the rows the tiles count (for an officer's % filled)
 
 // Computers (owner, 18/12/2026): Outlook-style panes. The branches and
@@ -1600,6 +1603,15 @@ function wkFitGrid() {
     list.style.height = `${fit(list)}px`;
     d.style.maxHeight = "";
     d.style.height = `${fit(d)}px`;
+    // the left pane: the whole height, everything in view (owner 18/12/2026) —
+    // too tall: the branches in two columns, then tighter rows
+    const hero = document.querySelector(".oa-page-hero");
+    if (!hero) return;
+    hero.style.height = `${fit(hero)}px`;
+    hero.classList.remove("wk-br2", "wk-tight");
+    const over = () => hero.scrollHeight > hero.clientHeight + 1;
+    if (over()) hero.classList.add("wk-br2");
+    if (over()) hero.classList.add("wk-tight");
 }
 window.addEventListener("resize", wkFitGrid);
 if (window.ResizeObserver) new ResizeObserver(wkFitGrid).observe(document.querySelector(".oa-page-hero"));
@@ -1621,16 +1633,23 @@ function wkPlace() {
     const pc = !!wkPcMq.matches;
     document.body.classList.toggle("cm-rb-on", pc);
     const bar = $("wkPcBar");
-    const moves = [[wkSearchBox, bar.querySelector(".wk-pcbar-l")], [$("btnWkRefresh"), null], [$("btnWkCopy"), null], [$("wkViewBar"), null]];
+    const moves = [[wkSearchBox], [$("btnWkRefresh")], [$("btnWkCopy")], [$("wkViewBar")], [$("wkTeamChips")]];
     if (pc) {
         moves.forEach(([el]) => { if (el && !wkHomes.has(el)) { const c = document.createComment("wk-home"); el.before(c); wkHomes.set(el, c); } });
         bar.querySelector(".wk-pcbar-l").appendChild(wkSearchBox);
         const r = bar.querySelector(".wk-pcbar-r");
         r.prepend($("btnWkRefresh"), $("btnWkCopy"));
-        // Officers | Clients: at the top of the list
-        $("wkListScreen").prepend($("wkViewBar"));
+        // Officers | Clients and All | CO | FSRO: one line at the top of the list
+        let row = $("wkPcViewRow");
+        if (!row) {
+            row = document.createElement("div"); row.id = "wkPcViewRow"; row.className = "wk-pc-viewrow";
+            if (window.ResizeObserver) new ResizeObserver(wkFitGrid).observe(row);
+        }
+        $("wkListScreen").prepend(row);
+        row.append($("wkViewBar"), $("wkTeamChips"));
     } else {
         wkHomes.forEach((c, el) => c.after(el));
+        if ($("wkPcViewRow")) $("wkPcViewRow").remove();
     }
     bar.hidden = !pc;
     wkPanes();
@@ -1641,6 +1660,9 @@ function wkPlace() {
     requestAnimationFrame(wkFitGrid);
 }
 if (wkPcMq.addEventListener) wkPcMq.addEventListener("change", wkPlace);
+// the panes are sized from where they start: again when the toolbar settles
+if (window.ResizeObserver) new ResizeObserver(wkFitGrid).observe($("wkPcBar"));
+window.addEventListener("load", wkFitGrid);
 wkPlace();
 
 if (wkFocus) {
