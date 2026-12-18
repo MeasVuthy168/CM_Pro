@@ -1,3 +1,16 @@
+// Computers: the header + left menu layout (shared/pc-shell.js, owner 18/12/2026)
+(function(){
+    if(window.__cmShellLoad) return;
+    window.__cmShellLoad = true;
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "/CM_Pro/assets/css/pc-shell.css";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "/CM_Pro/shared/pc-shell.js";
+    document.head.appendChild(js);
+})();
+
 window.initTopbar = function(config={}){
 
     const {
@@ -302,7 +315,10 @@ if(
     if(spacerEl && topbarEl){
 
         const syncSpacerHeight = ()=>{
-            const h = topbarEl.offsetHeight;
+            // computers: the header + the tabs above the topbar (pc-shell.css) count too
+            const cs = getComputedStyle(document.documentElement);
+            const hd = (parseFloat(cs.getPropertyValue("--cm-hd")) || 0) + (parseFloat(cs.getPropertyValue("--cm-tb")) || 0);
+            const h = topbarEl.offsetHeight + hd;
             spacerEl.style.minHeight = h + "px";
             document.documentElement.style.setProperty(
                 "--topbar-h",
