@@ -52,9 +52,9 @@ const tr = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
 const fine = !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
 const busy = () => document.body.classList.contains("arx-selecting");
 const HKEY = "arr_grid_headings";
-// Headings are on unless turned off on this computer (default on, 12/2026).
 let headingsOn = false;
-try { headingsOn = fine && localStorage.getItem(HKEY) !== "0"; } catch (_) { headingsOn = fine; }
+// off unless the person turned them on (owner, 18/12/2026)
+try { headingsOn = fine && localStorage.getItem(HKEY) === "1"; } catch (_) { headingsOn = false; }
 const grids = [];
 const ZKEY = "arr_grid_zoom", ZOOM_MIN = 0.7, ZOOM_MAX = 1.5;
 let zoom = 1, zoomTimer = 0;
@@ -1800,8 +1800,10 @@ statusBuild();   // computers and phones (lite)
         storageKey: "arr_ribbon",
         defaultTab: "home",
         qatKey: "arr_ribbon_qat",
-        qatDefaults: ["arrGroupSwitch", "btnRefresh", "btnFullscreen"],
-        qatVersion: "2",
+        // Account blocking + Work are shortcuts by default (owner, 18/12/2026);
+        // a new version adds them once, the person can still drag them out.
+        qatDefaults: ["btnArrBlocking", "btnNoReasonSummary", "arrGroupSwitch", "btnRefresh", "btnFullscreen"],
+        qatVersion: "3",
         tabs,
         search: () => search,
         tools: () => tools,

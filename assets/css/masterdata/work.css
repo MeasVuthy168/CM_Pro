@@ -416,3 +416,85 @@ body.cm-rb-on .wk-filter-row{ margin:0; }
 body.cm-rb-on .wk-teamseg{ width:auto; }
 body.cm-rb-on .wk-teamseg button{ padding:0 14px; }
 body.cm-rb-on .wk-filter-row #wkTeamChips, body.cm-rb-on .wk-teamseg, body.cm-rb-on .wk-teamseg button{ flex:none; }
+
+/* =========================================================
+   Computers – Outlook 3 panes (owner, 18/12/2026): left = the work
+   types (the tiles), the branches and CO / FSRO; middle = the table;
+   right = the Reason Arrear editor, only while a loan is open
+   (work.js wkPanes() moves the filters into the hero on computers).
+========================================================= */
+body.cm-rb-on{
+    --wk-hover:rgba(26,46,87,.06); --wk-sel:rgba(43,121,208,.12); --wk-accent:#1A5FB4;
+    --wk-gold:#A86F00; --wk-red:#C62828; --wk-blue:#1D5FA8;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on{
+    --wk-hover:rgba(255,255,255,.06); --wk-sel:rgba(212,175,55,.16); --wk-accent:#FFD700;
+    --wk-gold:#FFD700; --wk-red:#FCA5A5; --wk-blue:#93C5FD;
+}
+body.cm-rb-on .page-container{ display:grid; grid-template-columns:260px minmax(0, 1fr); column-gap:8px; align-items:start; align-content:start; }
+body.cm-rb-on .page-container > *{ grid-column:1 / -1; }
+body.cm-rb-on .page-container > .oa-page-hero{ grid-column:1; }
+body.cm-rb-on .page-container > #workCard{ grid-column:2; }
+
+/* left pane */
+body.cm-rb-on .page-container > .oa-page-hero{
+    position:sticky; top:calc(var(--topbar-h, 0px) + 8px);
+    max-height:calc(100vh - var(--topbar-h, 0px) - 44px); overflow:auto; box-sizing:border-box;
+    margin:0; padding:6px; border:1px solid var(--md-border, #E2E6ED); border-radius:8px;
+    background:var(--md-card-bg, #fff); color:var(--md-text, #1C2333); box-shadow:none;
+}
+body.cm-rb-on .oa-page-hero [data-nav-label]::before{
+    content:attr(data-nav-label); display:block; padding:8px 10px 4px;
+    font-size:11px; font-weight:700; letter-spacing:.03em; color:var(--md-text-muted, #6B7280);
+}
+body.cm-rb-on .oa-ph-stats.wk-tiles{ display:flex !important; flex-direction:column; gap:1px; margin:0; }
+body.cm-rb-on .oa-page-hero .wk-tile{
+    position:relative; display:grid; grid-template-columns:18px minmax(0, 1fr) auto; grid-template-areas:"ico lbl cnt" ". prog prog";
+    align-items:center; column-gap:8px; row-gap:4px; padding:7px 10px; border:0; border-radius:6px;
+    background:transparent; color:inherit; text-align:left; transform:none;
+}
+body.cm-rb-on .oa-page-hero .wk-tile:hover{ background:var(--wk-hover); }
+body.cm-rb-on .oa-page-hero .wk-tile.active{ background:var(--wk-sel); }
+body.cm-rb-on .oa-page-hero .wk-tile.active::before{ content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--wk-accent); }
+body.cm-rb-on .wk-tile > .wk-tile-ico{ grid-area:ico; }
+body.cm-rb-on .wk-tile > b{ grid-area:cnt; font-size:14px; font-variant-numeric:tabular-nums; }
+body.cm-rb-on .wk-tile > span:not(.wk-tile-ico):not(.wk-tile-prog){ grid-area:lbl; font-size:13px !important; line-height:1.35; }
+body.cm-rb-on .wk-tile.active > span:not(.wk-tile-ico):not(.wk-tile-prog){ font-weight:700; }
+body.cm-rb-on .wk-tile .wk-tile-pre{ font-size:10.5px; font-weight:600; color:var(--md-text-muted, #6B7280); opacity:1; }
+body.cm-rb-on .wk-tile .wk-tile-prog{ grid-area:prog; display:flex; flex-direction:row; align-items:center; gap:6px; padding:0; }
+body.cm-rb-on .oa-page-hero .wk-tile .wk-tile-bar{ height:4px; background:rgba(26,46,87,.10); }
+:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .oa-page-hero .wk-tile .wk-tile-bar{ background:rgba(255,255,255,.12); }
+body.cm-rb-on .wk-tile .wk-tile-pct{ font-size:10.5px; color:var(--md-text-muted, #6B7280); opacity:1; }
+body.cm-rb-on .oa-page-hero .wk-tile-unfilled :is(.wk-tile-ico, b){ color:var(--wk-gold); }
+body.cm-rb-on .oa-page-hero .wk-tile-expired :is(.wk-tile-ico, b){ color:var(--wk-red); }
+body.cm-rb-on .oa-page-hero .wk-tile-today :is(.wk-tile-ico, b){ color:var(--wk-blue); }
+
+/* the branches and CO / FSRO, as lists under the tiles */
+body.cm-rb-on .oa-page-hero .oa-sticky-tools{ display:block !important; position:static; margin:4px 0 0; padding:4px 0 0; border-top:1px solid var(--md-border, #E2E6ED); background:none; box-shadow:none; }
+body.cm-rb-on .oa-page-hero #wkBranchChips{ display:flex; flex-direction:column; gap:1px; margin:0; padding:0; overflow:visible; }
+body.cm-rb-on .oa-page-hero #wkBranchChips:empty{ display:none; }
+body.cm-rb-on .oa-page-hero #wkBranchChips .oa-filter-chip{
+    position:relative; display:flex; justify-content:space-between; align-items:center; width:100%; height:32px; padding:0 10px;
+    border:0; border-radius:6px; background:transparent; color:inherit; font-size:13px; text-align:left;
+}
+body.cm-rb-on .oa-page-hero #wkBranchChips .oa-filter-chip:hover{ background:var(--wk-hover); }
+body.cm-rb-on .oa-page-hero #wkBranchChips .oa-filter-chip.active{ background:var(--wk-sel); color:inherit; font-weight:700; }
+body.cm-rb-on .oa-page-hero #wkBranchChips .oa-filter-chip.active::before{ content:""; position:absolute; left:0; top:7px; bottom:7px; width:3px; border-radius:3px; background:var(--wk-accent); }
+body.cm-rb-on .oa-page-hero #wkBranchChips .oa-filter-chip span{ opacity:.65; }
+body.cm-rb-on .oa-page-hero .wk-filter-row{ display:block; margin:0; }
+body.cm-rb-on .oa-page-hero #wkTeamChips{ display:block; padding:0 6px 6px; overflow:visible; }
+body.cm-rb-on .oa-page-hero .wk-teamseg{ display:flex; width:100%; }
+body.cm-rb-on .oa-page-hero .wk-teamseg button{ flex:1; padding:0 6px; }
+
+/* middle + right: the editor only while a loan is open */
+body.cm-rb-on #workCard{ grid-template-columns:minmax(0, 1fr) 380px; }
+body.cm-rb-on #workCard:has(#wkDetailScreen.wk-none){ grid-template-columns:minmax(0, 1fr); }
+body.cm-rb-on #workCard #wkDetailScreen.wk-none{ display:none !important; }
+/* its header: the client's place in the list + close (back to the list) */
+body.cm-rb-on #wkDetailScreen .oa-detail-header{
+    display:flex; position:static; margin:-10px -12px 8px; padding:4px 8px;
+    border-bottom:1px solid var(--md-border, #E2E6ED); background:none; box-shadow:none;
+}
+body.cm-rb-on #wkDetailScreen .oa-back-link{ font-size:12.5px; padding:4px 6px; border-radius:6px; }
+body.cm-rb-on #wkDetailScreen .oa-back-link:hover{ background:var(--wk-hover); }
+body.cm-rb-on .oa-page-hero .oa-sticky-tools:not(:has(.oa-branch-filter:not(:empty))){ display:none !important; }

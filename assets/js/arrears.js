@@ -3798,7 +3798,7 @@ document.getElementById("viewsList")?.addEventListener("click", e => {
 });
 document.getElementById("btnViewDefault")?.addEventListener("click", () => {
     closeViews();
-    applyView({ hidden: [], ldSort: null, cifSort: null, grid: { headings: true, ld: null, cif: null } });
+    applyView({ hidden: [], ldSort: null, cifSort: null, grid: { headings: false, ld: null, cif: null } });
     notify(t("arrears.views.applied", { name: t("arrears.views.default") }), "success");
 });
 

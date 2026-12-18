@@ -34,7 +34,7 @@
 //     store: { headings, widths, freeze }   localStorage keys (cp_grid_*)
 //     freeze0: { cols, rows }     the page's own frozen part (No + Name)
 //     ownFreeze                   that part stays the page's CSS (none here)
-//     headingsDefault             Headings on at first (true)
+//     headingsDefault             Headings on at first (false — off by default, owner 18/12/2026)
 //     bg, line                    the frozen cells' background / edge colours
 //     msgs: { id: i18nKey }       the page's own words (else grid.<id>)
 //     tap(i)                      phones: a plain tap on row i (not the No cell)
@@ -544,7 +544,7 @@
     const BG = cfg.bg || "var(--cr-card-bg, #fff)", LINE = cfg.line || "var(--cr-border)";
     const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
     const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-    let headings = fine && load(HKEY, cfg.headingsDefault !== false) !== false;
+    let headings = fine && load(HKEY, cfg.headingsDefault === true) !== false;
     let widths = load(WKEY, {});
     if (!widths || typeof widths !== "object") widths = {};
     let freeze = load(FKEY, { ...FREEZE0, v: 2 });
@@ -1045,7 +1045,7 @@
       snapshot: () => ({ headings, widths: { ...widths }, freeze: { ...freeze, v: 2 } }),
       restore(v) {
         if (!v) return;
-        headings = fine && (v.headings == null ? cfg.headingsDefault !== false : v.headings !== false);
+        headings = fine && (v.headings == null ? cfg.headingsDefault === true : v.headings !== false);
         store(HKEY, headings);
         widths = v.widths && typeof v.widths === "object" ? { ...v.widths } : {};
         store(WKEY, widths);
