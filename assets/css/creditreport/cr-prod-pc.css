@@ -1,0 +1,39 @@
+/* =========================================================
+   cr-prod-pc.css — computers (ribbon on): Branch / Officer Productivity
+   as a 2-column dashboard (cr-prod-pc.js). Phones are untouched: every
+   rule here sits under body.cm-rb-on.
+   ========================================================= */
+body.cm-rb-on.cpp-page .page-container{ padding:0 0 16px; min-height:0; }
+
+/* header (name + dates) on the left, the Comparison switch on the right */
+body.cm-rb-on.cpp-page .cp-sticky{
+    position:static; display:flex; align-items:stretch; gap:10px;
+    margin:8px 0 10px; padding:0; background:transparent;
+}
+body.cm-rb-on.cpp-page .cp-sticky .op-header-card{
+    flex:1 1 auto; min-width:0; margin:0; padding:10px 14px; border-radius:10px; box-shadow:none;
+}
+body.cm-rb-on.cpp-page .cp-sticky .cp-compare{
+    flex:0 0 420px; margin:0; padding:8px; border-radius:10px; box-shadow:none;
+    display:flex; flex-direction:column; justify-content:center;
+}
+body.cm-rb-on.cpp-page .cp-sticky .cp-compare[style*="none"]{ display:none !important; }
+body.cm-rb-on.cpp-page .cp-sticky .op-header-card[style*="none"]{ display:none !important; }
+body.cm-rb-on.cpp-page .op-avatar{ width:40px; height:40px; }
+
+/* Officer search: a narrower box */
+body.cm-rb-on.cpp-page .op-search-wrap{ max-width:480px; margin-bottom:10px; }
+
+/* the 3 figures */
+body.cm-rb-on.cpp-page .cp-kpi{ border-radius:10px; box-shadow:none; }
+
+/* the 5 cards: 2 columns; the open card takes the whole width */
+body.cm-rb-on.cpp-page .op-cards:not([style*="none"]){
+    display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-flow:row dense; gap:10px; align-items:start;
+}
+body.cm-rb-on.cpp-page .op-card{ border-radius:10px; box-shadow:none; }
+body.cm-rb-on.cpp-page .op-card.open{ grid-column:1 / -1; }
+body.cm-rb-on.cpp-page .op-card-head{ padding:10px 14px; }
+
+/* the loading placeholders follow the same grid */
+body.cm-rb-on.cpp-page .op-page-skel:not([style*="none"]){ display:grid !important; grid-template-columns:repeat(2, 1fr); gap:10px; }
