@@ -1693,3 +1693,13 @@ body.sc-full .sc-head-card { margin-top: -8px; }
   body:not(.cm-rb-on) .sc-sel-tip-ico { font-size: 13px; }
   body:not(.cm-rb-on) .sc-sel-tip-x { min-height: 26px; padding: 0 8px; border-radius: 8px; font-size: 11.5px; }
 }
+
+/* Filter sheet like Loan Completed's (owner 18/12/2026): a name above each
+   list, «Clear all» then ✕ in the header */
+.sc-ffields{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.sc-ffield{ display:flex; flex-direction:column; gap:4px; min-width:0; font-size:12px; color:var(--sc-text-muted); }
+.sc-ffield .sc-select-filter{ flex:none; width:100%; height:40px; font-size:14px; }
+.sc-fsheet-head > span:first-child{ flex:1; }
+.sc-fsheet-clear{ margin-right:12px; font-size:13px; }
+.sc-fsheet-x{ width:34px; height:34px; flex:none; border:none; border-radius:50%; background:rgba(26,46,87,.08); color:var(--sc-text); font-size:14px; cursor:pointer; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-fsheet-x{ background:rgba(255,255,255,.1); }

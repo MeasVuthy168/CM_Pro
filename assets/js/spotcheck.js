@@ -2432,6 +2432,7 @@ function scBindEvents() {
   });
 
   document.getElementById("filterMonth").addEventListener("change", scRenderList);
+  document.getElementById("btnScFilterClose").addEventListener("click", () => scSetFilterSheetOpen(false));
   document.getElementById("filterBranch").addEventListener("change", () => {
     scPopulateOfficerOptions(); // re-scope the Officer list to the newly picked Branch
     scRenderList();
