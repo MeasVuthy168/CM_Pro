@@ -214,11 +214,12 @@ const PART_LABEL = {
 // CIF" ticked, the CIF's other LDs got it too, so they are skipped: the
 // next one is the next CIF (19/11/2026).
 function nextRow() {
-    const i = wkShown.indexOf(wkRow);
+    const nav = navList();
+    const i = nav.indexOf(wkRow);
     if (i < 0) return null;
     const allLd = $("reasonApplyAll").checked && !$("reasonApplyAllWrap").hidden;
-    for (let j = i + 1; j < wkShown.length; j++) {
-        if (!allLd || !wkRow.cif || wkShown[j].cif !== wkRow.cif) return wkShown[j];
+    for (let j = i + 1; j < nav.length; j++) {
+        if (!allLd || !wkRow.cif || nav[j].cif !== wkRow.cif) return nav[j];
     }
     return null;
 }
@@ -376,7 +377,7 @@ async function wkLoad({ fresh = false } = {}) {
     const snap = fresh ? null : takeSnapshot();
     if (snap) {
         useRows(snap.rows);
-        if (snap.lastUploadAt) $("wkUpdated").textContent = fmtDateTime(snap.lastUploadAt);
+        if (snap.lastUploadAt) setUpdated(fmtDateTime(snap.lastUploadAt));
         return;
     }
     if (typeof showAppLoading === "function") {
@@ -398,15 +399,20 @@ async function wkLoad({ fresh = false } = {}) {
     }
 }
 
+function setUpdated(v) {
+    $("wkUpdated").textContent = v;
+    $("wkStUpdated").textContent = v;
+}
+
 async function wkLoadInfo() {
     try {
         const res = await fetch(`${API.BASE_URL}/api/arreast24byco/info`, {
             headers: { Authorization: `Bearer ${API.getToken()}` }
         });
         const data = await res.json();
-        $("wkUpdated").textContent = data.ok ? fmtDateTime(data.lastUploadAt) || "-" : "-";
+        setUpdated(data.ok ? fmtDateTime(data.lastUploadAt) || "-" : "-");
     } catch (e) {
-        $("wkUpdated").textContent = "-";
+        setUpdated("-");
     }
 }
 
@@ -439,6 +445,7 @@ function openFocus() {
     applyPending(wkRows);
     const byConcate = new Map(wkRows.map(r => [r.concate, r]));
     wkShown = wkFocus.nav.map(c => byConcate.get(c)).filter(Boolean);
+    if (wkIsPc()) renderGrid();
     openDetail(byConcate.get(wkFocus.concate) || wkShown[0]);
 }
 
@@ -598,6 +605,7 @@ function renderStats(scoped) {
 
 function renderPendingBar() {
     const n = ReasonKit.pendingCount();
+    $("wkStDrafts").textContent = n.toLocaleString();
     $("wkPending").hidden = n === 0;
     $("wkPendingText").textContent = tf("work.pendingCount", { n: n.toLocaleString() });
 }
@@ -610,11 +618,15 @@ function renderList() {
     renderViewBar();
 
     const q = $("wkSearch").value.trim().toLowerCase();
-    if (wkView === "officer" && !wkOfficer && wkShowFilters) return renderOfficers($("wkList"), scoped, q);
+    const pc = wkIsPc();
+    $("wkList").hidden = pc;
+    $("wkGridWrap").hidden = !pc;
+    if (!pc && wkView === "officer" && !wkOfficer && wkShowFilters) return renderOfficers($("wkList"), scoped, q);
     wkShown = scoped
         .filter(r => inTab(r, wkTab))
         .filter(r => !q || [r.customer, r.loanNumber, r.cif, r.concate, r.coResponse].some(v => String(v || "").toLowerCase().includes(q)))
-        .sort((a, b) => (parseInt(b.day, 10) || 0) - (parseInt(a.day, 10) || 0));
+        .sort(pc && wkSort ? wkSortCmp : (a, b) => (parseInt(b.day, 10) || 0) - (parseInt(a.day, 10) || 0));
+    if (pc) return renderGrid(scoped);
 
     const shown = wkShown.slice(0, 300);
     $("wkSubtitle").textContent = tf(wkShown.length > 300 ? "work.subtitleCapped" : "work.subtitle", {
@@ -716,6 +728,10 @@ $("wkSearch").addEventListener("input", () => {
 
 // ---------- detail ----------
 function showScreen(detail) {
+    // computers: the table on the left, the editor on the right (CSS)
+    $("wkPickHint").hidden = !!wkRow || !wkIsPc();
+    $("wkDetailScreen").classList.toggle("wk-none", !wkRow);
+    if (wkIsPc()) return;
     $("wkListScreen").style.display = detail ? "none" : "block";
     $("wkDetailScreen").style.display = detail ? "block" : "none";
     document.body.scrollTo?.(0, 0);
@@ -786,10 +802,11 @@ function syncDateClear() {
 }
 
 function updateNav() {
-    const i = wkShown.indexOf(wkRow);
-    $("wkNavPos").textContent = i >= 0 ? `· ${i + 1} / ${wkShown.length}` : "";
+    const nav = navList();
+    const i = nav.indexOf(wkRow);
+    $("wkNavPos").textContent = i >= 0 ? `· ${i + 1} / ${nav.length}` : "";
     $("btnWkPrev").disabled = i <= 0;
-    $("btnWkNext").disabled = i < 0 || i >= wkShown.length - 1;
+    $("btnWkNext").disabled = i < 0 || i >= nav.length - 1;
 }
 
 function infoRow(icon, label, value, wide) {
@@ -858,6 +875,7 @@ async function openDetail(row) {
     if (!row) return;
     wkRow = row;
     showScreen(true);
+    paintCur();
 
     paintSummary(row);
     if (wkFrom === "records") loadRecordDetail(row);
@@ -1042,6 +1060,12 @@ $("btnWkSave").addEventListener("click", () => {
     if (!n) return;
     const message = n > 1 ? t("arrears.savedAllLd").replace("{n}", n.toLocaleString()) : t("work.savedToast");
     notify(message, "success");
+    if (wkIsPc()) {
+        // computers: the table shows it, and the editor moves on (owner 18/12/2026)
+        repaintGrid();
+        const next = nextRow();
+        if (next) return openDetail(next);
+    }
     paintPendingNote(ReasonKit.getPending()[wkRow.concate]);
     updateNav();
     refreshActions();
@@ -1056,25 +1080,27 @@ $("btnWkSubmit").addEventListener("click", async () => {
         if (target && (await okToLeave())) openDetail(target);
         return;
     }
-    if (btn.dataset.mode === "done") return $("btnWkBack").click();
+    if (btn.dataset.mode === "done") return wkIsPc() ? undefined : $("btnWkBack").click();
     if (requiredMissing(currentValues()).length) return refreshActions();
     if ((isDirty() || wkAutoFill) && !saveDraft()) return;
     wkBusy = true; refreshActions();
     let ok = false;
     try { ok = await submitAll(); } finally { wkBusy = false; }
     if (!ok) return refreshActions();
+    if (wkIsPc()) { repaintGrid(); renderStats(scopedRows()); }
     // Show what the server now holds (and who saved it).
     openDetail(wkRow);
 });
 
 $("btnWkSubmitAll").addEventListener("click", async () => {
-    if (await submitAll()) renderList();
+    if (await submitAll()) { renderList(); if (wkRow && wkIsPc()) openDetail(wkRow); }
 });
 
 // ‹ › — the list as filtered; unsaved edits are asked about, not dropped.
 async function step(delta) {
-    const i = wkShown.indexOf(wkRow);
-    const target = wkShown[i + delta];
+    const nav = navList();
+    const i = nav.indexOf(wkRow);
+    const target = nav[i + delta];
     if (!target) return;
     if (!(await okToLeave())) return;
     openDetail(target);
@@ -1360,6 +1386,347 @@ $("btnWkRefresh").addEventListener("click", () => {
     wkLoadInfo();
 });
 
+// ========================================
+// COMPUTERS (owner 18/12/2026) — like List Location: the ribbon
+// (shared/ribbon.js), every loan of the tab in a table like Excel
+// (shared/xl-grid.js, ▾ column filters by cr-colfilter.js), and the
+// Reason Arrear editor on the right: a click on a row opens it there,
+// Save goes on to the next client. Phones keep the cards and the
+// editor as its own screen.
+// ========================================
+function wkIsPc() { return document.body.classList.contains("cm-rb-on"); }
+
+// ‹ › and "next client" walk the rows on screen (computers: the table
+// after its ▾ column filters)
+function navList() {
+    if (!wkIsPc() || wkFocus) return wkShown;
+    const body = $("crTbody");
+    return [...body.rows].filter(tr => tr.dataset.i != null && !tr.classList.contains("cr-colf-hide") && !tr.classList.contains("lg-rowhide"))
+        .map(tr => wkShown[Number(tr.dataset.i)]).filter(Boolean);
+}
+
+// [key, type, label key (or the label itself)]
+const WK_COLS = [
+    ["_no", "number", "masterdata.location.colNo"],
+    ["customer", "text", "work.pc.colCustomer"],
+    ["loanNumber", "text", "LD"],
+    ["cif", "text", "CIF"],
+    ["coResponse", "text", "work.officer"],
+    ["branch", "text", "work.pc.colBranch"],
+    ["day", "number", "work.pc.colDay"],
+    ["arreas", "number", "Arrears"],
+    ["ccy", "text", "CCY"],
+    ["al", "text", "arrears.reasonPromiseDateLabel"],
+    ["occupationLoan", "text", "arrears.reasonOccLoanLabel"],
+    ["occupationNow", "text", "arrears.reasonOccNowLabel"],
+    ["purpose", "text", "work.tilePurpose"],
+    ["reason", "text", "arrears.reasonReasonLabel"],
+    ["solution", "text", "arrears.reasonSolutionOnlyLabel"],
+    ["_st", "text", "work.pc.colStatus"]
+];
+const wkColLabel = c => (WK_COLS[c][2].includes(".") ? t(WK_COLS[c][2]) : WK_COLS[c][2]);
+const WK_PARTS_SET = new Set(["occupationLoan", "occupationNow", "purpose", "reason", "solution"]);
+
+function wkStatusOf(r) {
+    if (r.__pending) return { cls: "draft", text: t("work.notSubmitted") };
+    if (isExpired(r)) return { cls: "expired", text: t("work.tabExpired") };
+    if (r.al && r.al === todayKey()) return { cls: "today", text: t("work.tabToday") };
+    return { cls: "", text: "" };
+}
+// a cell as text (copy, the column filters, Excel)
+function wkCellText(r, key) {
+    if (key === "day") { const d = parseInt(r.day, 10); return Number.isFinite(d) ? d : ""; }
+    if (key === "arreas") return amount(r.arreas);
+    if (key === "al") return isoToDMY(r.al);
+    if (key === "_st") return wkStatusOf(r).text;
+    return String(r[key] ?? "").trim();
+}
+// sorting by a column (null: the most days late first)
+let wkSort = (() => { try { const v = JSON.parse(localStorage.getItem("wk_pc_sort") || "null"); return v && v.key ? v : null; } catch (e) { return null; } })();
+function wkSortVal(r, key) {
+    if (key === "day") return parseInt(r.day, 10) || 0;
+    if (key === "arreas") return parseFloat(String(r.arreas ?? "").replace(/,/g, "")) || 0;
+    if (key === "al") return r.al || "";
+    return wkCellText(r, key).toLowerCase();
+}
+function wkSortCmp(a, b) {
+    const x = wkSortVal(a, wkSort.key), y = wkSortVal(b, wkSort.key);
+    const d = typeof x === "number" ? x - y : String(x).localeCompare(String(y));
+    return d * wkSort.dir || (parseInt(b.day, 10) || 0) - (parseInt(a.day, 10) || 0);
+}
+function wkSetSort(key, dir) {
+    wkSort = key ? { key, dir: dir > 0 ? 1 : -1 } : null;
+    try { localStorage.setItem("wk_pc_sort", JSON.stringify(wkSort)); } catch (e) {}
+    renderList();
+}
+
+function wkRowCells(r, i) {
+    return WK_COLS.map(([key, type]) => {
+        if (key === "_no") return `<td class="cp-no lg-rh">${i + 1}</td>`;
+        if (key === "_st") { const st = wkStatusOf(r); return `<td>${st.text ? `<span class="wk-st wk-st-${st.cls}">${escapeHtml(st.text)}</span>` : ""}</td>`; }
+        const v = wkCellText(r, key);
+        if (WK_PARTS_SET.has(key)) {
+            return v ? `<td class="wk-txt" title="${escapeHtml(v)}">${escapeHtml(v)}</td>` : `<td class="wk-blank">—</td>`;
+        }
+        const cls = [type === "number" ? "md-num" : "", key === "customer" ? "md-name-col" : "", key === "al" && isExpired(r) ? "wk-late" : ""].filter(Boolean).join(" ");
+        return `<td${cls ? ` class="${cls}"` : ""}>${escapeHtml(v === "" ? "" : typeof v === "number" ? v.toLocaleString() : v)}</td>`;
+    }).join("");
+}
+function wkRowClass(r) {
+    return [r === wkRow ? "wk-cur" : "", r.__pending ? "wk-row-draft" : ""].filter(Boolean).join(" ");
+}
+
+let wkGrid = null;
+let wkScoped = [];
+function renderGrid(scoped) {
+    if (scoped) wkScoped = scoped;
+    $("crThead").innerHTML = `<tr>${WK_COLS.map(([key, type], c) => {
+        if (key === "_no") return `<th class="cp-no">${escapeHtml(wkColLabel(c))}</th>`;
+        const on = wkSort && wkSort.key === key ? (wkSort.dir > 0 ? " cp-sort-asc" : " cp-sort-desc") : "";
+        // the first column after No = the "name" column for cr-colfilter.js
+        return `<th data-sort-key="${key}" data-sort-type="${type}" class="${(type === "number" ? "md-num" : "") + (key === "customer" ? " md-name-col cr-branch-col" : "") + on}">${escapeHtml(wkColLabel(c))}</th>`;
+    }).join("")}</tr>`;
+    $("crTbody").innerHTML = wkShown.map((r, i) => `<tr data-i="${i}" class="${wkRowClass(r)}">${wkRowCells(r, i)}</tr>`).join("")
+        || `<tr class="wk-grid-empty"><td colspan="${WK_COLS.length}">${escapeHtml(t((isUnfilledTab(wkTab) || wkTab === "expired") && !$("wkSearch").value.trim() ? "work.emptyDone" : "arrears.oaEmpty"))}</td></tr>`;
+    if (wkGrid) wkGrid.reset();
+    // the client in the editor left the list: the editor waits for a pick
+    if (wkRow && !wkShown.includes(wkRow) && !wkFocus && !isDirty()) { wkRow = null; showScreen(true); }
+    wkPaintStatus();
+    requestAnimationFrame(wkFitGrid);
+}
+// after a save / submit: the same rows, their new values
+function repaintGrid() {
+    if (!wkIsPc()) return;
+    for (const tr of $("crTbody").rows) {
+        const r = wkShown[Number(tr.dataset.i)];
+        if (!r) continue;
+        // cell by cell: the grid's own marks (the row number, the
+        // selection) stay on the cells
+        const tmp = document.createElement("tbody");
+        tmp.innerHTML = `<tr>${wkRowCells(r, Number(tr.dataset.i))}</tr>`;
+        [...tmp.rows[0].cells].forEach((src, c) => {
+            const td = tr.cells[c];
+            if (!td || c === 0) return;
+            if (td.innerHTML !== src.innerHTML) td.innerHTML = src.innerHTML;
+            ["wk-txt", "wk-blank", "wk-late"].forEach(k => td.classList.toggle(k, src.classList.contains(k)));
+            if (src.title) td.title = src.title; else td.removeAttribute("title");
+        });
+        tr.classList.toggle("wk-cur", r === wkRow);
+        tr.classList.toggle("wk-row-draft", !!r.__pending);
+    }
+    wkPaintStatus();
+}
+// the client in the editor, marked in the table
+function paintCur() {
+    if (!wkIsPc()) return;
+    let cur = null;
+    for (const tr of $("crTbody").rows) {
+        const on = wkShown[Number(tr.dataset.i)] === wkRow && !!wkRow;
+        if (tr.classList.contains("wk-cur") !== on) tr.classList.toggle("wk-cur", on);
+        if (on) cur = tr;
+    }
+    if (cur) {
+        const w = $("wkGridWrap"), rt = cur.getBoundingClientRect(), wt = w.getBoundingClientRect();
+        const headH = $("crThead").getBoundingClientRect().height;
+        if (rt.top < wt.top + headH || rt.bottom > wt.bottom) w.scrollTop += rt.top - wt.top - headH - 40;
+    }
+}
+function wkPaintStatus() {
+    $("wkStTotal").textContent = wkScoped.length.toLocaleString();
+    $("wkStShown").textContent = navList().length.toLocaleString();
+    $("wkStDrafts").textContent = ReasonKit.pendingCount().toLocaleString();
+}
+
+// a click on a row = that client in the editor (unsaved changes asked about)
+async function wkPick(row) {
+    if (!row || row === wkRow) return;
+    if (!(await okToLeave())) return paintCur();
+    openDetail(row);
+}
+$("crTbody").addEventListener("click", e => {
+    if (!wkIsPc() || e.shiftKey || e.ctrlKey || e.metaKey || e.button !== 0) return;
+    if (e.target.closest(".lg-rh")) return;   // the row number picks rows (Excel)
+    const tr = e.target.closest("tr[data-i]");
+    if (tr) wkPick(wkShown[Number(tr.dataset.i)]);
+});
+$("crThead").addEventListener("click", e => {
+    const th = e.target.closest("th[data-sort-key]");
+    if (!th || e.target.closest(".cr-colf-btn") || e.offsetX > th.clientWidth - 8) return;   // the right edge = resize
+    const key = th.dataset.sortKey;
+    wkSetSort(key, wkSort && wkSort.key === key ? -wkSort.dir : (th.dataset.sortType === "number" ? -1 : 1));
+});
+
+async function wkExportExcel(list) {
+    const rows = (list || navList()).map(r => WK_COLS.slice(1).map(([key]) => {
+        const v = key === "arreas" ? (parseFloat(String(r.arreas ?? "").replace(/,/g, "")) || "") : wkCellText(r, key);
+        return v;
+    }));
+    if (!rows.length) return notify(t("work.pc.nothingToExport"), "warning");
+    try {
+        if (typeof showAppLoading === "function") showAppLoading(t("common.loading"));
+        if (!window.XLSX) {
+            await new Promise((resolve, reject) => {
+                const sc = document.createElement("script");
+                sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+                sc.onload = resolve; sc.onerror = reject;
+                document.head.appendChild(sc);
+            });
+        }
+        const head = WK_COLS.slice(1).map((c, k) => wkColLabel(k + 1));
+        const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+        ws["!cols"] = WK_COLS.slice(1).map(([key]) => ({ wch: WK_PARTS_SET.has(key) ? 30 : key === "customer" ? 24 : 12 }));
+        ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: head.length - 1 } }) };
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Work");
+        const d = todayKey().replace(/-/g, "");
+        XLSX.writeFile(wb, `ReasonArrear_Work_${d}.xlsx`);
+    } catch (err) {
+        console.error("[work export]", err);
+        notify(t("work.pc.exportFailed"), "error");
+    } finally {
+        if (typeof hideAppLoading === "function") hideAppLoading();
+    }
+}
+
+if (window.XLGrid) {
+    wkGrid = XLGrid.create({
+        statusEl: $("wkStatus"),
+        table: $("wkGrid"),
+        body: $("crTbody"),
+        head: $("crThead"),
+        colCount: WK_COLS.length,
+        colLabel: wkColLabel,
+        colKey: c => (WK_COLS[c][0] === "_no" ? "" : WK_COLS[c][0]),
+        colHidden: () => false,
+        canHide: () => false,
+        text: (i, c) => { const r = wkShown[i]; const key = WK_COLS[c][0]; return !r ? "" : key === "_no" ? i + 1 : wkCellText(r, key); },
+        rowKey: i => (wkShown[i] ? wkShown[i].concate : i),
+        sort: (key, dir) => wkSetSort(key, dir),
+        hide: () => {},
+        hiddenCount: () => 0,
+        showAll: () => {},
+        wrap: $("wkGridWrap"),
+        onLayout: wkPaintViewBtns,
+        exportRows: idx => wkExportExcel(idx.map(i => wkShown[i]).filter(Boolean)),
+        canDelete: false,
+        onChange: () => {},
+        open: i => wkPick(wkShown[i]),
+        store: { headings: "wk_grid_headings", widths: "wk_grid_widths", freeze: "wk_grid_freeze" },
+        freeze0: { cols: 2, rows: 0 },
+        bg: "var(--md-card-bg, #fff)", line: "var(--md-border, #e5e7eb)",
+        t, toast: notify
+    });
+}
+if (window.CRColFilter) {
+    CRColFilter.init({ sort: (key, type, dir) => wkSetSort(key, dir), items: () => null });
+    let colfTimer = null;
+    new MutationObserver(() => {
+        clearTimeout(colfTimer);
+        colfTimer = setTimeout(() => { if (wkIsPc()) { wkPaintStatus(); if (wkRow) updateNav(); } }, 30);
+    }).observe($("crTbody"), { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+}
+
+function wkPaintViewBtns(st) {
+    $("wkRbHeadings").setAttribute("aria-pressed", String(!!(st ? st.headings : wkGrid && wkGrid.headings)));
+    $("wkRbUnfreeze").hidden = !(st ? st.frozen : wkGrid && wkGrid.frozen);
+}
+if (wkGrid) {
+    wkPaintViewBtns();
+    $("wkRbHeadings").addEventListener("click", () => wkGrid.setHeadings(!wkGrid.headings));
+    $("wkRbResetWidths").addEventListener("click", () => wkGrid.resetWidths());
+    $("wkRbFreeze").addEventListener("click", () => wkGrid.freezeHere());
+    $("wkRbUnfreeze").addEventListener("click", () => wkGrid.unfreeze());
+}
+$("wkRbExcel").addEventListener("click", () => wkExportExcel());
+$("wkRbFind").addEventListener("click", () => { $("wkSearch").focus(); $("wkSearch").select(); });
+$("wkRbClearFilters").addEventListener("click", () => {
+    if (window.CRColFilter) CRColFilter.clear();
+    $("wkSearch").value = "";
+    wkBranch = ""; wkTeam = ""; wkOfficer = "";
+    renderChips();
+    renderList();
+});
+$("wkRbClearSort").addEventListener("click", () => wkSetSort(null));
+
+// the table and the editor fill the screen down to the status bar
+function wkFitGrid() {
+    const st = $("wkStatus");
+    const pc = wkIsPc();
+    const stH = pc && st ? Math.round(st.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--md-nav-h", "0px");
+    if (!pc) { $("wkDetailScreen").style.maxHeight = ""; return; }
+    const fit = el => {
+        if (!el || el.hidden) return;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        el.style.height = `${Math.max(240, window.innerHeight - top - stH - 8)}px`;
+    };
+    fit($("wkGridWrap"));
+    const d = $("wkDetailScreen");
+    const top = d.getBoundingClientRect().top + window.scrollY;
+    d.style.maxHeight = `${Math.max(240, window.innerHeight - top - stH - 8)}px`;
+}
+window.addEventListener("resize", wkFitGrid);
+if (window.ResizeObserver) new ResizeObserver(wkFitGrid).observe(document.querySelector(".oa-page-hero"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(wkFitGrid);
+
+const WK_XL = {
+    wkRbExcel: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    btnWkCopy: '<rect x="6.5" y="5.5" width="10" height="12" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M4 14.5V3.5a1 1 0 0 1 1-1h8" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4"/><path d="M9 9h5M9 12h5M9 15h3" stroke="currentColor" opacity=".5"/>',
+    btnWkRefresh: '<path d="M16.5 10a6.5 6.5 0 1 1-2-4.7" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round"/><path d="M15 2.5v3.6h-3.6" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    btnWkSubmitAll: '<path d="M2.5 9.5l15-6-4 14-3.5-5.5z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 12l7.5-8.5" stroke="var(--rb-xl-blue)" stroke-width="1.3"/>',
+    wkRbFind: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
+    wkRbClearFilters: '<path d="M2.5 3.5h12l-4.6 5.6v5.4l-2.8 1.6v-7z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 12.5l4.5 4.5M17.5 12.5L13 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    wkRbClearSort: '<text x="1.5" y="8.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">A</text><text x="1.5" y="17.5" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">Z</text><path d="M10 3v11M7.8 11.8L10 14l2.2-2.2" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5l4.5 4.5M18 12.5L13.5 17" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>',
+    wkRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    wkRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
+    wkRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+if (window.CMRibbon) {
+    // the icon-only header buttons get a name in the ribbon
+    [["btnWkCopy", "work.copyReport"], ["btnWkRefresh", "common.refresh"]].forEach(([id, key]) => {
+        const b = $(id);
+        if (b && !b.querySelector(".wk-rb-lbl")) b.insertAdjacentHTML("beforeend", `<span class="wk-rb-lbl" data-i18n="${key}">${escapeHtml(t(key))}</span>`);
+    });
+    Object.entries(WK_XL).forEach(([id, svg]) => {
+        const b = $(id);
+        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    CMRibbon.create({
+        id: "wkRibbon",
+        host: document.querySelector(".page-container"),
+        storageKey: "wk_ribbon",
+        qatKey: "wk_ribbon_qat",
+        qatDefaults: ["btnWkRefresh", "wkRbFind"],
+        qatVersion: "1",
+        tabs: [
+            { id: "file", key: "ribbon.file", groups: [
+                { key: "ribbon.gExport", els: () => [$("wkRbExcel")] },
+                { key: "work.pc.gReport", els: () => [$("btnWkCopy"), $("btnWkRefresh")] }
+            ] },
+            { id: "data", key: "ribbon.data", groups: [
+                { key: "ribbon.gSortFilter", els: () => [$("wkRbFind"), $("wkRbClearFilters"), $("wkRbClearSort")] }
+            ] },
+            { id: "view", key: "ribbon.view", groups: [
+                { key: "ribbon.gShow", els: () => (wkGrid ? [$("wkRbHeadings")] : []) },
+                { key: "grid.gGrid", els: () => (wkGrid ? [$("wkRbResetWidths"), $("wkRbFreeze"), $("wkRbUnfreeze")] : []) }
+            ] }
+        ],
+        search: () => document.querySelector("#wkListScreen .oa-search"),
+        tips: {
+            wkRbExcel: "work.pc.exportExcel", btnWkCopy: "work.copyReport", btnWkRefresh: "common.refresh",
+            wkRbFind: "ribbon.find", wkRbClearFilters: "ribbon.clearFilters", wkRbClearSort: "ribbon.clearSort",
+            wkRbHeadings: "grid.headings", wkRbResetWidths: "grid.resetWidths", wkRbFreeze: "grid.freezeShort", wkRbUnfreeze: "grid.unfreezeShort"
+        },
+        onPlace: () => {
+            if (wkFocus) { if (wkIsPc()) renderGrid(); }
+            else if (wkRows.length) renderList();
+            showScreen(!!wkRow);
+            if (wkRow) paintCur();
+            requestAnimationFrame(wkFitGrid);
+        }
+    });
+}
+
 if (wkFocus) {
     openFocus();
 } else {
@@ -1396,9 +1763,9 @@ async function loadComponent(id, file) {
             const backBtn = document.getElementById("topbarBackBtn");
             if (backBtn) {
                 backBtn.onclick = () => {
-                    if ($("wkDetailScreen").style.display === "block") return $("btnWkBack").click();
+                    if (!wkIsPc() && $("wkDetailScreen").style.display === "block") return $("btnWkBack").click();
                     // An officer's clients: back to the officers.
-                    if (wkOfficer) {
+                    if (wkOfficer && !wkIsPc()) {
                         wkOfficer = "";
                         return renderList();
                     }

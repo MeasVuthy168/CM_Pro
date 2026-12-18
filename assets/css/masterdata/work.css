@@ -331,3 +331,88 @@
 .wk-gps-comma:active{ background:rgba(26,46,87,.22); }
 .wk-gps-wrap > input:placeholder-shown ~ .wk-gps-comma{ right:6px; }
 [data-theme="dark"] .wk-gps-comma, [data-theme="darkgray"] .wk-gps-comma{ background:rgba(255,255,255,.12); }
+
+/* =========================================================
+   Computers (owner 18/12/2026), like List Location: the ribbon on top,
+   the tiles in one row, the table like Excel on the left and the
+   Reason Arrear editor on the right; the status bar at the foot.
+   (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
+========================================================= */
+.wk-grid-wrap[hidden], .wk-pick-hint[hidden]{ display:none !important; }
+.wk-rb-lbl{ display:none; }
+#wkRbHold[hidden]{ display:none; }
+body:not(.cm-rb-on) .wk-status{ display:none !important; }
+
+body.cm-rb-on .page-container{ padding:8px 8px 0 !important; max-width:none; }
+body.cm-rb-on #wkRibbon{ margin-bottom:8px; }
+#wkRibbon{
+    --rb-bg:var(--md-card-bg, #fff); --rb-page:var(--md-page-bg, #F5F7FA); --rb-border:var(--md-border, #E2E6ED);
+    --rb-text:var(--md-text, #1C2333); --rb-muted:var(--md-text-muted, #6B7280);
+}
+/* the header's round icon buttons, as ribbon commands */
+#wkRibbon .oa-ph-refresh{ width:auto; height:auto; border:1px solid transparent; border-radius:6px; background:none; color:var(--rb-text); font-size:inherit; }
+#wkRibbon .oa-ph-refresh > .ui-ico{ display:none; }
+#wkRibbon .wk-rb-lbl{ display:inline; }
+#wkRibbon .wk-pending-btn .ui-ico{ display:none; }
+.rb-search .oa-search{ width:340px; min-width:200px; margin:0; }
+.rb-search .oa-search input{ height:30px; font-size:13px; border-radius:6px; }
+
+/* the summary: one slim row of the tiles (title, links: the ribbon / menu) */
+body.cm-rb-on .oa-page-hero{ display:block !important; max-width:none; margin:0 0 8px; padding:6px; border-radius:8px; box-shadow:none; }
+body.cm-rb-on .oa-ph-top, body.cm-rb-on .oa-page-hero .md-go-arrears{ display:none !important; }
+body.cm-rb-on .oa-ph-stats.wk-tiles{ grid-template-columns:repeat(7, minmax(0, 1fr)); margin:0; gap:6px; }
+body.cm-rb-on .wk-tile{ flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:6px; padding:5px 8px; border-radius:6px; cursor:pointer; }
+body.cm-rb-on .wk-tile b{ font-size:16px; }
+body.cm-rb-on .wk-tile > .wk-tile-label, body.cm-rb-on .wk-tile > span:last-child{ font-size:11px; }
+body.cm-rb-on .wk-tile .wk-tile-prog{ flex-direction:row; align-items:center; gap:6px; padding-top:2px; flex:1 0 100%; }
+body.cm-rb-on .wk-tile .wk-tile-bar{ flex:1; }
+@media (hover:hover){ body.cm-rb-on .wk-tile:hover{ background:rgba(255,255,255,.12); } }
+
+/* the two sides */
+body.cm-rb-on #workCard{
+    display:grid; grid-template-columns:minmax(0, 1fr) minmax(360px, 30%); gap:8px; align-items:start;
+    max-width:none; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+}
+body.cm-rb-on #wkListScreen, body.cm-rb-on #wkDetailScreen{ display:block !important; min-width:0; }
+body.cm-rb-on .oa-page .oa-sticky-tools{ position:static; margin:0 0 6px; padding:0; border-radius:0; background:none; box-shadow:none; }
+body.cm-rb-on .oa-sticky-tools:not(:has(.oa-branch-filter:not(:empty))) { display:none; }
+body.cm-rb-on #wkViewBar, body.cm-rb-on #wkSubtitle, body.cm-rb-on #wkList{ display:none !important; }
+body.cm-rb-on .wk-officer-bar{ margin:0 0 6px; }
+body.cm-rb-on .wk-pending{ margin:0 0 6px; padding:6px 10px; border-radius:8px; }
+body.cm-rb-on .wk-grid-wrap{ margin:0; }
+
+/* the table */
+.wk-grid td.wk-txt{ max-width:240px; overflow:hidden; text-overflow:ellipsis; }
+.wk-grid td.wk-blank{ color:#C62828; opacity:.55; text-align:center; }
+.wk-grid td.wk-late{ color:#B91C1C; font-weight:700; }
+.wk-grid .wk-st{ padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+.wk-st-draft{ background:rgba(212,175,55,.22); color:#7A5D00; }
+.wk-st-expired{ background:rgba(220,38,38,.12); color:#B91C1C; }
+.wk-st-today{ background:rgba(43,121,208,.14); color:#1D5FA8; }
+.wk-grid tbody tr td{ cursor:pointer; }
+.wk-grid tbody tr.wk-cur td{ background-color:#FFF1C2 !important; }
+.wk-grid tbody tr.wk-cur td.cp-no{ box-shadow:inset 3px 0 0 #D4AF37; font-weight:800; color:#7A5D00; }
+.wk-grid tr.wk-grid-empty td{ padding:40px 10px; text-align:center; color:var(--md-text-muted); cursor:default; white-space:normal; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .wk-grid tbody tr.wk-cur td{ background-color:rgba(212,175,55,.22) !important; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .wk-st-draft{ color:#FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .wk-st-expired, :is([data-theme="dark"],[data-theme="darkgray"]) .wk-grid td.wk-late{ color:#FCA5A5; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .wk-st-today{ color:#93C5FD; }
+
+/* the editor on the right */
+body.cm-rb-on #wkDetailScreen{
+    overflow:auto; box-sizing:border-box; padding:10px 12px 0;
+    border:1px solid var(--md-border, #E2E6ED); border-radius:8px; background:var(--md-card-bg, #fff);
+}
+body.cm-rb-on #wkDetailScreen .oa-detail-header{ display:none; }
+body.cm-rb-on #wkDetailScreen.wk-none > :not(.wk-pick-hint){ display:none !important; }
+body.cm-rb-on #wkDetailScreen .oa-actions{ position:sticky; bottom:0; margin:12px -12px 0; border-radius:0; box-shadow:0 -6px 14px rgba(14,27,60,.08); }
+body.cm-rb-on #wkDetailScreen .oa-info{ grid-template-columns:1fr; }
+.wk-pick-hint{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:60px 16px; text-align:center; color:var(--md-text-muted, #6B7280); font-size:14px; }
+.wk-pick-hint .ui-ico{ font-size:34px; opacity:.5; }
+/* branch chips and CO / FSRO on one line */
+body.cm-rb-on .oa-page .oa-sticky-tools{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+body.cm-rb-on #wkBranchChips:not(:empty){ margin:0; }
+body.cm-rb-on .wk-filter-row{ margin:0; }
+body.cm-rb-on .wk-teamseg{ width:auto; }
+body.cm-rb-on .wk-teamseg button{ padding:0 14px; }
+body.cm-rb-on .wk-filter-row #wkTeamChips, body.cm-rb-on .wk-teamseg, body.cm-rb-on .wk-teamseg button{ flex:none; }
