@@ -389,6 +389,7 @@ function mpRender() {
     document.getElementById("mpTitle").textContent = `${nameHead} · ${t("masterdata.plan.heroTitle")} ${mpMonthText(mp.month)}`;
     if (!rows.length) mpState(t("masterdata.plan.noRows"));
     document.getElementById("mpNoteDim").textContent = t(`masterdata.plan.note_${mp.dim}`);
+    if (typeof mpPaintStatus === "function") { mpPaintStatus(); requestAnimationFrame(mpFit); }
 }
 
 function mpPaintFilters() {
@@ -629,6 +630,215 @@ window.addEventListener("beforeunload", e => {
     if (mpIsDirty()) { e.preventDefault(); e.returnValue = ""; }
 });
 window.addEventListener("cm-language-changed", () => { mpPaintFilters(); mpRender(); });
+
+// ========================================
+// Entering figures like Excel (owner 18/12/2026) — every screen, but
+// made for computers: ↑ ↓ (Enter / Shift+Enter) move between the cells,
+// ← → too once the whole value is selected or the caret is at its edge,
+// a cell's value is selected on entering it (typing replaces it), Esc
+// puts back what it held, Ctrl+S saves. A block copied in Excel pastes
+// from the cell in use (right and down). Computers also get the ribbon
+// (shared/ribbon.js) and a status bar (rows, changes, the column's sum).
+// ========================================
+function mpIsPc() { return document.body.classList.contains("cm-rb-on"); }
+// the inputs as a grid: rows (not the branch headings) × columns
+function mpGrid() {
+    return [...document.querySelectorAll("#mpTable tbody tr:not(.mp-group)")]
+        .map(tr => [...tr.querySelectorAll("input.mp-in")]).filter(r => r.length);
+}
+function mpPos(el) {
+    const g = mpGrid();
+    for (let r = 0; r < g.length; r++) { const c = g[r].indexOf(el); if (c >= 0) return { g, r, c }; }
+    return null;
+}
+function mpGo(el) {
+    if (!el) return;
+    el.focus();
+    try { el.select(); } catch (e) {}
+    // keep it in view under the sticky head / name column
+    const wrap = document.querySelector(".mp-table-wrap");
+    const td = el.closest("td"), name = el.closest("tr").querySelector(".mp-name");
+    const w = wrap.getBoundingClientRect(), r = td.getBoundingClientRect();
+    const headH = document.querySelector("#mpTable thead").getBoundingClientRect().height;
+    const footH = (document.querySelector("#mpTable tfoot") || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height;
+    const nameW = name ? name.getBoundingClientRect().width : 0;
+    if (r.top < w.top + headH) wrap.scrollTop -= w.top + headH - r.top + 4;
+    else if (r.bottom > w.bottom - footH) wrap.scrollTop += r.bottom - (w.bottom - footH) + 4;
+    if (r.left < w.left + nameW) wrap.scrollLeft -= w.left + nameW - r.left + 4;
+    else if (r.right > w.right) wrap.scrollLeft += r.right - w.right + 4;
+}
+let mpFocusVal = "";
+document.getElementById("mpTable").addEventListener("focusin", e => {
+    const el = e.target.closest("input.mp-in");
+    if (!el) return;
+    mpFocusVal = el.value;
+    try { el.select(); } catch (x) {}
+    mpJustIn = el;
+    mpPaintStatus(el);
+});
+// a click into a cell selects its value (the mouseup would drop it);
+// a second click puts the caret
+let mpJustIn = null;
+document.getElementById("mpTable").addEventListener("mouseup", e => {
+    if (mpJustIn && e.target === mpJustIn) e.preventDefault();
+    mpJustIn = null;
+});
+document.getElementById("mpTable").addEventListener("keydown", e => {
+    const el = e.target.closest("input.mp-in");
+    if (!el || e.altKey || e.metaKey || (e.ctrlKey && e.key !== "Enter")) return;
+    const p = mpPos(el);
+    if (!p) return;
+    const all = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    let r = p.r, c = p.c;
+    if (e.key === "ArrowDown" || (e.key === "Enter" && !e.shiftKey)) r++;
+    else if (e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey)) r--;
+    else if (e.key === "ArrowRight" && (all || el.selectionEnd === el.value.length)) c++;
+    else if (e.key === "ArrowLeft" && (all || el.selectionStart === 0)) c--;
+    else if (e.key === "Escape") {
+        if (el.value !== mpFocusVal) { el.value = mpFocusVal; el.dispatchEvent(new Event("input", { bubbles: true })); el.select(); }
+        e.preventDefault();
+        return;
+    } else return;
+    e.preventDefault();
+    const row = p.g[Math.max(0, Math.min(p.g.length - 1, r))];
+    mpGo(row[Math.max(0, Math.min(row.length - 1, c))]);
+});
+document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        // the cell in use first takes its formatting (focusout)
+        if (document.activeElement && document.activeElement.matches("input.mp-in")) document.activeElement.blur();
+        if (mpIsDirty() && !mp.loading) mpSave();
+    }
+});
+// a block copied from Excel: tab between cells, a new line between rows
+document.getElementById("mpTable").addEventListener("paste", e => {
+    const el = e.target.closest("input.mp-in");
+    if (!el) return;
+    const text = (e.clipboardData || window.clipboardData).getData("text");
+    if (!/[\t\n]/.test(String(text || "").replace(/\r?\n$/, ""))) return;   // one value: the input's own paste
+    e.preventDefault();
+    const p = mpPos(el);
+    if (!p) return;
+    const lines = String(text).replace(/\r/g, "").replace(/\n$/, "").split("\n").map(l => l.split("\t"));
+    let n = 0, cut = 0;
+    lines.forEach((cells, i) => {
+        const row = p.g[p.r + i];
+        cells.forEach((v, j) => {
+            const inp = row && row[p.c + j];
+            if (!inp) { cut++; return; }
+            const num = mpParse(v);
+            inp.value = num === null || Number.isNaN(num) ? String(v).trim() : mpFormat(mpKind(inp.dataset.metric), num);
+            inp.dispatchEvent(new Event("input", { bubbles: true }));
+            n++;
+        });
+    });
+    if (mp.dim === "officer") mpRepaintChips();
+    mpNotify(cut ? t("masterdata.plan.pc.pasteCut", { n, m: cut }) : t("masterdata.plan.pc.pasted", { n }), cut ? "warning" : "success");
+    // the pasted block stays in view: the last cell
+    const lastRow = p.g[Math.min(p.g.length - 1, p.r + lines.length - 1)];
+    mpGo(lastRow[Math.min(lastRow.length - 1, p.c + Math.max(...lines.map(l => l.length)) - 1)]);
+});
+
+// ---------- the status bar ----------
+let mpStatusEl = null;   // the input the column figure follows
+function mpPaintStatus(el) {
+    if (el) mpStatusEl = el;
+    const rows = mpVisibleRows();
+    document.getElementById("mpStRows").textContent = rows.length.toLocaleString();
+    document.getElementById("mpStChanged").textContent = mpChangedCount().toLocaleString();
+    const bad = mpInvalidCount();
+    document.getElementById("mpStBadWrap").hidden = !bad;
+    document.getElementById("mpStBad").textContent = bad.toLocaleString();
+    const col = document.getElementById("mpStCol");
+    const cur = mpStatusEl && document.contains(mpStatusEl) ? mpStatusEl : null;
+    if (!cur) { col.textContent = ""; return; }
+    const metric = cur.dataset.metric, kind = mpKind(metric);
+    const filled = rows.filter(r => { const n = mpParse((mp.values[r.key] || {})[metric]); return n !== null && !Number.isNaN(n); }).length;
+    const tot = mpTotal(rows, metric);
+    col.innerHTML = `<span>${mpEsc(mpMetricLabel(metric))}</span> · ${mpEsc(t(kind === "pct" ? "masterdata.plan.pc.stAvg" : "masterdata.plan.pc.stSum"))} <b>${tot === null ? "—" : mpEsc(mpFormat(kind, tot))}</b> · ${mpEsc(t("masterdata.plan.pc.stFilled"))} <b>${filled.toLocaleString()} / ${rows.length.toLocaleString()}</b>`;
+}
+document.getElementById("mpTable").addEventListener("input", () => mpPaintStatus());
+
+// ---------- the ribbon ----------
+const MP_XL = {
+    mpExport: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    mpImportBtn: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6" stroke="currentColor" opacity=".45"/><circle cx="14" cy="14" r="4.5" fill="#1E7B45"/><path d="M14 11.5v5M11.8 14.3l2.2 2.2 2.2-2.2" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    mpCopyPrev: '<rect x="6.5" y="5.5" width="10" height="12" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M4 14.5V3.5a1 1 0 0 1 1-1h8" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4"/><path d="M9 9h5M9 12h5M9 15h3" stroke="currentColor" opacity=".5"/>',
+    mpRbSave: '<path d="M3 3.5h11.5l2.5 2.5v10.5H3z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><rect x="6" y="3.5" width="7" height="4.5" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)"/><rect x="5.5" y="11" width="9" height="5.5" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)"/>',
+    mpRbCancel: '<path d="M7 5.5L3.5 9 7 12.5" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.8 9H12a4.5 4.5 0 0 1 0 9H8" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round"/>',
+    mpRbNotes: '<rect x="3.5" y="2.5" width="13" height="15" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M6.5 7h7M6.5 10h7M6.5 13h4" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linecap="round"/>'
+};
+const MP_NOTES_KEY = "mp_pc_notes";
+function mpPaintRbButtons() {
+    const dirty = mpIsDirty();
+    document.getElementById("mpRbSave").disabled = !dirty;
+    document.getElementById("mpRbCancel").disabled = !dirty;
+    let notes = false;
+    try { notes = localStorage.getItem(MP_NOTES_KEY) === "1"; } catch (e) {}
+    document.body.classList.toggle("mp-notes-on", notes);
+    document.getElementById("mpRbNotes").setAttribute("aria-pressed", String(notes));
+}
+document.getElementById("mpRbSave").addEventListener("click", () => document.getElementById("mpSave").click());
+document.getElementById("mpRbCancel").addEventListener("click", () => document.getElementById("mpCancel").click());
+document.getElementById("mpRbNotes").addEventListener("click", () => {
+    try { localStorage.setItem(MP_NOTES_KEY, document.body.classList.contains("mp-notes-on") ? "0" : "1"); } catch (e) {}
+    mpPaintRbButtons();
+    requestAnimationFrame(mpFit);
+});
+// Save / Cancel / changes follow the save bar
+new MutationObserver(() => { mpPaintRbButtons(); mpPaintStatus(); })
+    .observe(document.getElementById("mpSaveBar"), { attributes: true, childList: true, subtree: true, characterData: true });
+
+// the table fills the screen down to the status bar
+function mpFit() {
+    const wrap = document.querySelector(".mp-table-wrap");
+    if (!mpIsPc()) { wrap.style.height = ""; wrap.style.maxHeight = ""; return; }
+    const st = document.getElementById("mpStatus");
+    const stH = st ? Math.round(st.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--mp-st-h", `${stH}px`);
+    if (wrap.hidden) return;
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    wrap.style.maxHeight = "none";
+    wrap.style.height = `${Math.max(240, window.innerHeight - top - stH - 10)}px`;
+}
+window.addEventListener("resize", mpFit);
+if (window.ResizeObserver) new ResizeObserver(mpFit).observe(document.querySelector(".mp-card-head"));
+
+if (window.CMRibbon) {
+    Object.entries(MP_XL).forEach(([id, svg]) => {
+        const b = document.getElementById(id);
+        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
+    });
+    CMRibbon.create({
+        id: "mpRibbon",
+        host: document.querySelector(".page-container"),
+        storageKey: "mp_ribbon",
+        qatKey: "mp_ribbon_qat",
+        qatDefaults: ["mpRbSave", "mpExport"],
+        qatVersion: "1",
+        tabs: [
+            { id: "file", key: "ribbon.file", groups: [
+                { key: "ribbon.gExport", els: () => [document.getElementById("mpExport"), document.getElementById("mpImportBtn")] }
+            ] },
+            { id: "plan", key: "masterdata.plan.pc.gPlan", groups: [
+                { key: "masterdata.plan.pc.gPlan", els: () => [document.getElementById("mpCopyPrev")] },
+                { key: "masterdata.plan.pc.gSave", els: () => [document.getElementById("mpRbSave"), document.getElementById("mpRbCancel")] }
+            ] },
+            { id: "view", key: "ribbon.view", groups: [
+                { key: "ribbon.gShow", els: () => [document.getElementById("mpRbNotes")] }
+            ] }
+        ],
+        search: () => document.getElementById("mpOfficerFilters"),
+        tips: {
+            mpExport: "masterdata.plan.pc.exportTip", mpImportBtn: "masterdata.plan.import", mpCopyPrev: "masterdata.plan.copyPrev",
+            mpRbSave: "common.save", mpRbCancel: "masterdata.plan.pc.undo", mpRbNotes: "masterdata.plan.pc.notes"
+        },
+        keys: { mpRbSave: "Ctrl+S" },
+        onPlace: () => { mpPaintRbButtons(); mpPaintStatus(); requestAnimationFrame(mpFit); }
+    });
+}
+mpPaintRbButtons();
 
 mpLoad();
 
