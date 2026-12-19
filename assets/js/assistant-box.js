@@ -25,6 +25,17 @@ function getGreeting(fullname) {
     return window.CMI18n ? CMI18n.t(key, { name: fullname }) : `${key} ${fullname}`;
 }
 
+// The greeting in three lines (owner 19/12/2026): "Good Evening" in gold,
+// the name, then "What can I do for you?".
+function greetingHtml(fullname) {
+    const t = (key, vars) => window.CMI18n ? CMI18n.t(key, vars) : key;
+    const h = new Date().getHours();
+    const key = h < 12 ? 'dashboard.hello.morning' : h < 17 ? 'dashboard.hello.afternoon' : 'dashboard.hello.evening';
+    return `<span class="asst-hi">${escapeHtml(t(key))}</span>` +
+        `<span class="asst-name">${escapeHtml(fullname || '')}</span>` +
+        `<span class="asst-help">${escapeHtml(t('voice.prompt'))}</span>`;
+}
+
 /**
  * Reads the logged-in user's fullname from the loggedInUser object
  * (confirmed via session.js's autoLogout, which clears this same key).
@@ -101,7 +112,7 @@ function renderGreetingBox(box, textEl, fullname) {
     box.dataset.mode = 'greeting';
     box.querySelector('.assistant-new-badge')?.remove();
     box.querySelector('.assistant-dismiss')?.remove();
-    textEl.textContent = getGreeting(fullname);
+    textEl.innerHTML = greetingHtml(fullname);
 }
 
 /* =========================
