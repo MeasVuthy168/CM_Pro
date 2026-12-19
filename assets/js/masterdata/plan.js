@@ -381,11 +381,7 @@ function mpRender() {
 
     const table = document.getElementById("mpTable");
     table.innerHTML = head + `<tbody>${body}</tbody>` + foot;
-    // Wrapped headings make the first header row taller: the second row
-    // sticks right under it.
-    const r1 = table.querySelector("thead tr");
-    const top = r1 ? r1.getBoundingClientRect().height : 0;
-    table.querySelectorAll("thead tr:nth-child(2) th").forEach(th => { th.style.top = `${top}px`; });
+    mpStickHead();
     document.getElementById("mpTitle").textContent = `${nameHead} · ${t("masterdata.plan.heroTitle")} ${mpMonthText(mp.month)}`;
     if (!rows.length) mpState(t("masterdata.plan.noRows"));
     document.getElementById("mpNoteDim").textContent = t(`masterdata.plan.note_${mp.dim}`);
@@ -760,6 +756,60 @@ function mpPaintStatus(el) {
 }
 document.getElementById("mpTable").addEventListener("input", () => mpPaintStatus());
 
+// Wrapped headings make the first header row taller: the second row
+// sticks right under it (again after a zoom).
+function mpStickHead() {
+    const table = document.getElementById("mpTable");
+    const r1 = table.querySelector("thead tr");
+    const top = r1 ? r1.getBoundingClientRect().height : 0;
+    table.querySelectorAll("thead tr:nth-child(2) th").forEach(th => { th.style.top = `${top}px`; });
+}
+
+// ---------- zoom (computers), like Daily Arrears: the status bar's
+// slider, − / +, the % resets; Ctrl + wheel over the table, Ctrl + / − / 0.
+// The table's text, cells and inputs scale (--mp-zoom); kept per computer.
+const MP_ZKEY = "mp_zoom", MP_ZMIN = 0.7, MP_ZMAX = 1.5;
+let mpZoom = 1;
+try { const z = Number(localStorage.getItem(MP_ZKEY)); if (z >= MP_ZMIN && z <= MP_ZMAX) mpZoom = z; } catch (e) {}
+const mpZoomBadge = document.createElement("div");
+mpZoomBadge.className = "mp-zoom-badge";
+mpZoomBadge.hidden = true;
+document.body.appendChild(mpZoomBadge);
+let mpZoomBadgeTimer = 0;
+function mpApplyZoom() {
+    document.documentElement.style.setProperty("--mp-zoom", String(mpZoom));
+    const pct = `${Math.round(mpZoom * 100)}%`;
+    document.getElementById("mpZoomRange").value = String(Math.round(mpZoom * 100));
+    document.getElementById("mpZoomPct").textContent = pct;
+    requestAnimationFrame(() => { mpStickHead(); if (typeof mpFit === "function") mpFit(); });
+}
+function mpSetZoom(z) {
+    z = Math.round(Math.min(MP_ZMAX, Math.max(MP_ZMIN, z)) * 10) / 10;
+    if (z !== mpZoom) {
+        mpZoom = z;
+        try { if (z === 1) localStorage.removeItem(MP_ZKEY); else localStorage.setItem(MP_ZKEY, String(z)); } catch (e) {}
+        mpApplyZoom();
+    }
+    mpZoomBadge.textContent = `${Math.round(mpZoom * 100)}%`;
+    mpZoomBadge.hidden = false;
+    clearTimeout(mpZoomBadgeTimer);
+    mpZoomBadgeTimer = setTimeout(() => { mpZoomBadge.hidden = true; }, 1200);
+}
+document.getElementById("mpZoomRange").addEventListener("input", e => mpSetZoom(Number(e.target.value) / 100));
+document.querySelectorAll(".mp-st-zbtn").forEach(b => b.addEventListener("click", () => mpSetZoom(mpZoom + 0.1 * Number(b.dataset.z))));
+document.getElementById("mpZoomPct").addEventListener("click", () => mpSetZoom(1));
+document.querySelector(".mp-table-wrap").addEventListener("wheel", e => {
+    if (!mpIsPc() || !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    mpSetZoom(mpZoom + (e.deltaY < 0 ? 0.1 : -0.1));
+}, { passive: false });
+document.addEventListener("keydown", e => {
+    if (!mpIsPc() || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); mpSetZoom(mpZoom + 0.1); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); mpSetZoom(mpZoom - 0.1); }
+    else if (e.key === "0") { e.preventDefault(); mpSetZoom(1); }
+});
+
 // ---------- the toolbar (computers) ----------
 const MP_NOTES_KEY = "mp_pc_notes";
 function mpPaintRbButtons() {
@@ -829,6 +879,8 @@ function mpPlace() {
     document.body.classList.toggle("cm-rb-on", pc);
     const bar = document.getElementById("mpPcBar");
     bar.hidden = !pc;
+    // Excel's scrollbars on the table (shared/xl-grid.css), like Daily Arrears
+    document.querySelector(".mp-table-wrap").classList.toggle("lg-xlscroll", pc);
     if (pc && bar.parentElement !== document.querySelector(".mp-hero")) document.querySelector(".mp-hero").appendChild(bar);
     mpMenu(false);
     mpPaintRbButtons();
@@ -837,6 +889,7 @@ function mpPlace() {
 }
 MP_WIDE.addEventListener?.("change", mpPlace);
 mpPlace();
+mpApplyZoom();
 mpPaintRbButtons();
 
 mpLoad();
