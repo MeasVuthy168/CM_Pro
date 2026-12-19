@@ -31,17 +31,6 @@
 .rb-min-btn:hover{ background:rgba(212,175,55,.18); border-color:var(--rb-border); color:var(--rb-text); }
 .rb-min-btn svg{ transition:transform .15s; }
 .cm-ribbon.rb-min .rb-min-btn svg{ transform:rotate(180deg); }
-/* named (owner 19/12/2026): «⌄ បើកម៉ឺនុយពេញ» stands out while folded */
-.rb-min-btn{ width:auto; min-width:26px; gap:6px; padding:0 10px; flex:0 0 auto; white-space:nowrap; font:700 12.5px 'KRASAR',sans-serif; }
-@media (max-width:1279px){ .rb-min-lbl{ display:none; } .rb-min-btn{ padding:0 6px; } }
-.cm-ribbon.rb-min .rb-min-btn{ border-color:var(--rb-xl-blue); color:var(--rb-xl-blue); background:rgba(43,121,208,.10); }
-.cm-ribbon.rb-min .rb-min-btn:hover{ background:rgba(43,121,208,.18); color:var(--rb-xl-blue); }
-/* folded: each tab shows a small ⌄ — it opens its commands */
-.cm-ribbon.rb-min .rb-tab::after{
-    content:""; display:inline-block; width:5px; height:5px; margin:0 0 3px 6px; vertical-align:middle;
-    border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:rotate(45deg); opacity:.55;
-}
-.cm-ribbon.rb-min.rb-open .rb-tab.on::after{ transform:rotate(-135deg); margin-bottom:-1px; }
 .rb-panel{ display:flex; align-items:stretch; padding:6px 4px 2px; overflow-x:auto; scrollbar-width:thin; }
 .rb-panel[hidden]{ display:none; }
 .rb-group{ display:flex; flex-direction:column; flex:0 0 auto; padding:0 10px; border-right:1px solid var(--rb-border); }
@@ -107,11 +96,6 @@ body.rb-dragging .rb-qat{ outline:1px dashed var(--rb-gold); outline-offset:-2px
 .rb-qa img.menu-icon{ width:17px; height:17px; object-fit:contain; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .rb-qa img.menu-icon{ filter:brightness(0) invert(1); }
 .rb-qa > svg{ width:16px; height:16px; color:var(--rb-xl-blue); }
-/* each shortcut with its name; icons only when they don't all fit */
-.rb-qa:has(.rb-qa-lbl){ width:auto; min-width:28px; gap:5px; padding:0 8px; }
-.rb-qa-lbl{ font:600 12.5px 'KRASAR',sans-serif; white-space:nowrap; }
-.rb-qat-icons .rb-qa-lbl{ display:none; }
-.rb-qat-icons .rb-qa:has(.rb-qa-lbl){ width:28px; padding:0; }
 .rb-qat-empty{
     width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center;
     border:1px dashed var(--rb-border); border-radius:6px; color:var(--rb-muted); font-size:13px; cursor:help;

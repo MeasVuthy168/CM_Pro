@@ -13,8 +13,6 @@ CMI18n.register({
   "ribbon.find": { km: "ស្វែងរក", en: "Find" },
   "ribbon.clearFilters": { km: "សម្អាតតម្រង", en: "Clear filters" },
   "ribbon.clearSort": { km: "ដកការតម្រៀប", en: "Clear sort" },
-  "ribbon.expand": { km: "បើកម៉ឺនុយពេញ", en: "Show full menu" },
-  "ribbon.collapse": { km: "បិទម៉ឺនុយ", en: "Hide menu" },
   "ribbon.displayOpts": { km: "ជម្រើសបង្ហាញ Ribbon", en: "Ribbon display options" },
   "ribbon.optShow": { km: "បង្ហាញ Tab និងប៊ូតុងជានិច្ច", en: "Always show tabs and commands" },
   "ribbon.optShowDesc": { km: "Ribbon បើកពេញជានិច្ច", en: "Keep the full ribbon open" },
