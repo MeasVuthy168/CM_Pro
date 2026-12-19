@@ -789,6 +789,34 @@ No Internet Connection
 <!-- NOTIFICATION BADGE -->
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
 
+<!-- Map picker for the loan sheet's GPS (ReasonKit.openMapPicker; Leaflet loads on first use) -->
+<div id="mapBackdrop" class="map-backdrop">
+<div id="mapCard" class="map-card">
+
+<div class="map-head">
+<span class="map-title" data-i18n="arrears.mapTitle">ជ្រើសទីតាំងលើផែនទី</span>
+<div class="map-modes">
+<button type="button" class="map-mode-btn active" data-mode="street" data-i18n="arrears.mapModeStreet">ផែនទី</button>
+<button type="button" class="map-mode-btn" data-mode="satellite" data-i18n="arrears.mapModeSatellite">ផ្កាយរណប</button>
+</div>
+<button type="button" id="btnMapClose" class="map-close" aria-label="បិទ" data-i18n-aria-label="common.close">✕</button>
+</div>
+
+<div id="mapCanvas" class="map-canvas"></div>
+
+<div class="map-hint" data-i18n="arrears.mapHint">ចុចលើផែនទីដើម្បីកំណត់ទីតាំង</div>
+
+<div class="map-foot">
+<span class="map-coords" id="mapCoords">-</span>
+<div class="map-foot-actions">
+<button type="button" id="btnMapHere" class="map-btn"><span class="ui-ico ui-ico-pin" aria-hidden="true"></span> <span data-i18n="arrears.mapMyLocation">ទីតាំងខ្ញុំ</span></button>
+<button type="button" id="btnMapConfirm" class="map-btn map-btn-primary" data-i18n="common.ok">យល់ព្រម</button>
+</div>
+</div>
+
+</div>
+</div>
+
 <!-- EXPORT: jsPDF for the PDF; ExcelJS is loaded by arrears-export.js on the first Excel export -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
