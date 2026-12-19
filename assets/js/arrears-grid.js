@@ -1796,6 +1796,7 @@ statusBuild();   // computers and phones (lite)
     CMRibbon.create({
         id: "arrRibbon",
         className: "arr-ribbon",
+        hints: false,   // the earlier look: a plain ⌄ that opens the menu, icon-only shortcuts (owner 19/12/2026)
         host: bar,
         storageKey: "arr_ribbon",
         defaultTab: "home",
