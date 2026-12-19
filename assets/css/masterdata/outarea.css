@@ -417,6 +417,8 @@ body.cm-rb-on .oa-dbadge{ display:none; }
    =========================================================== */
 .oa-detail-ph{ display:none; }
 body.oa-split #outAreaCard.oa-page{ display:grid; grid-template-columns:minmax(0, 1fr) 360px; gap:12px; align-items:start; }
+/* with the branch column on the left (design 3) */
+body.oa-split #outAreaCard.oa-page:has(> .oa-branch-side:not([hidden])){ grid-template-columns:190px minmax(0, 1fr) 360px; }
 body.oa-split #outAreaListScreen{ min-width:0; }
 body.oa-split #outAreaDetailScreen{
     position:relative; box-sizing:border-box; overflow:auto; overscroll-behavior:contain;
@@ -444,3 +446,75 @@ body.oa-split .oa-table tbody tr.oa-cur td.cp-no{ box-shadow:inset 4px 0 0 #D4AF
     background:transparent; color:#D4AF37; font-family:'KRASAR',sans-serif; font-size:13px; font-weight:700; cursor:pointer;
 }
 .oa-empty-go:hover{ background:rgba(212,175,55,.12); }
+
+/* ===========================================================
+   Computers, no ribbon (owner 19/12/2026, design 3): one toolbar line,
+   the branches in a column left of the table, the More menu.
+   outarea-ribbon.js moves the pieces in; phones keep their layout.
+   =========================================================== */
+.oa-pcbar[hidden], .oa-branch-side[hidden]{ display:none !important; }
+.oa-pcbar{
+    display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:6px 8px;
+    background:var(--md-card-bg, #fff); border:1px solid var(--md-border, #E2E6ED); border-radius:12px;
+}
+.oa-pcbar-left{ display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto; }
+.oa-pcbar-right{ display:flex; align-items:center; gap:6px; flex:none; }
+.oa-pcbar .oa-rb-line{ display:flex; align-items:center; gap:8px; min-width:0; }
+.oa-pcbar .oa-tabs{ margin:0; padding:3px; gap:2px; border-radius:9px; flex:none; }
+.oa-pcbar .oa-tab{ height:30px; min-height:0; padding:0 12px; font-size:13px; border-radius:7px; }
+.oa-pcbar .oa-search{ margin:0; width:300px; min-width:160px; flex:0 1 300px; }
+.oa-pcbar .oa-search input{ height:32px; font-size:13px; border-radius:8px; }
+.oa-pcbar-right > button{
+    display:inline-flex; align-items:center; gap:6px; height:32px; margin:0; padding:0 10px; border-radius:8px;
+    border:1px solid var(--md-border, #D5DBE5); background:transparent; color:var(--md-text, #1A2E57);
+    font-family:'KRASAR',sans-serif; font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer; box-shadow:none;
+}
+.oa-pcbar-right > button:hover{ background:rgba(212,175,55,.12); }
+.oa-pcbar-right > button[hidden]{ display:none; }
+.oa-pcbar #btnOaRefresh{ width:32px; padding:0; justify-content:center; }
+.oa-pcbar #btnOaRefresh .oa-rb-lbl{ display:none; }
+.oa-pcbar #btnOaManual{ border-color:rgba(212,175,55,.6); color:#B8860B; }
+.oa-pcbar #btnOaManual .oa-pg-lbl{ display:none; }
+.oa-pcbar #btnOaManual .oa-rb-lbl{ display:inline; }
+.oa-pcbar #btnOutAreaSelectPaidOff{ border-color:rgba(220,38,38,.45); color:#DC2626; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-pcbar #btnOaManual{ color:#FFD700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-pcbar #btnOutAreaSelectPaidOff{ color:#FCA5A5; border-color:rgba(248,113,113,.5); }
+/* the tools now in the toolbar: their old homes step aside */
+body.oa-area.cm-rb-on .oa-page-hero,
+body.oa-area.cm-rb-on .oa-page .oa-clean,
+body.oa-area.cm-rb-on #outAreaListSubtitle{ display:none !important; }
+body.oa-area.cm-rb-on .oa-page .oa-sticky-tools{ display:contents; }
+
+/* the More menu */
+.oa-pcmenu{
+    position:fixed; z-index:1300; min-width:220px; padding:6px; border-radius:12px;
+    background:var(--md-card-bg, #fff); border:1px solid var(--md-border, #E2E6ED); box-shadow:0 12px 30px rgba(15,23,42,.18);
+}
+.oa-pcmenu[hidden]{ display:none; }
+.oa-pcmenu button{
+    display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border:0; border-radius:8px; background:transparent;
+    color:var(--md-text, #1A2E57); font-family:'KRASAR',sans-serif; font-size:13px; text-align:left; cursor:pointer;
+}
+.oa-pcmenu button[hidden]{ display:none; }
+.oa-pcmenu button:hover, .oa-pcmenu button:focus-visible{ background:rgba(212,175,55,.16); outline:none; }
+.oa-pcmenu hr{ border:0; border-top:1px solid var(--md-border, #E2E6ED); margin:4px 0; }
+.oa-pcmenu-tick{ margin-left:auto; color:#1E7B45; font-weight:800; visibility:hidden; }
+.oa-pcmenu [aria-checked="true"] .oa-pcmenu-tick{ visibility:visible; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-pcmenu{ box-shadow:0 12px 30px rgba(0,0,0,.5); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-pcmenu-tick{ color:#4ADE80; }
+
+/* the branch column */
+.oa-branch-side{
+    box-sizing:border-box; overflow:auto; margin-top:6px; padding:8px;
+    border:1px solid var(--md-border, #c9cfda); border-radius:12px; background:var(--md-card-bg, #fff);
+}
+.oa-branch-side-hd{ margin:2px 6px 8px; font-size:12px; font-weight:700; color:var(--md-text-muted, #64748b); }
+.oa-branch-side .oa-branch-filter{ display:flex !important; flex-direction:column; gap:2px; margin:0; padding:0; overflow:visible; }
+.oa-branch-side .oa-filter-chip{
+    display:flex; justify-content:space-between; align-items:center; width:100%; margin:0; padding:8px 10px;
+    border:0; border-radius:8px; background:transparent; color:var(--md-text, #1A2E57); font-size:13px; text-align:left; box-shadow:none;
+}
+.oa-branch-side .oa-filter-chip:hover{ background:rgba(212,175,55,.10); }
+.oa-branch-side .oa-filter-chip span{ opacity:.65; }
+.oa-branch-side .oa-filter-chip.active{ background:rgba(212,175,55,.18); color:#B8860B; box-shadow:inset 3px 0 0 #D4AF37; font-weight:700; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-branch-side .oa-filter-chip.active{ color:#FFD700; background:rgba(212,175,55,.18); }

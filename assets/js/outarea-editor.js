@@ -157,7 +157,7 @@
                 counts.set(b, (counts.get(b) || 0) + 1);
             });
             if (outAreaBranchFilter && !counts.has(outAreaBranchFilter)) outAreaBranchFilter = "";
-            if (counts.size < 2 && !outAreaBranchFilter) { wrap.innerHTML = ""; return; }
+            if (counts.size < 2 && !outAreaBranchFilter && !oaSplit()) { wrap.innerHTML = ""; return; }
             const chip = (value, label, n) => `
                 <button type="button" class="oa-filter-chip ${outAreaBranchFilter === value ? "active" : ""}" data-branch="${escapeHtml(value)}">
                     ${escapeHtml(label)} <span>${n.toLocaleString()}</span>

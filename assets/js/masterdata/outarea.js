@@ -403,6 +403,8 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
             const on = document.body.classList.contains("oa-split") && det.style.display !== "none";
             det.style.height = on ? `${Math.max(240, Math.round(window.innerHeight - det.getBoundingClientRect().top - navH - stH - 10))}px` : "";
         }
+        const side = $("oaBranchSide");
+        if (side) side.style.height = side.hidden ? "" : `${Math.max(200, Math.round(window.innerHeight - side.getBoundingClientRect().top - navH - stH - 10))}px`;
         if (!wrap || wrap.hidden) { if (wrap) wrap.style.maxHeight = wrap.style.height = ""; return; }
         const top = wrap.getBoundingClientRect().top + window.scrollY;
         const h = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;
