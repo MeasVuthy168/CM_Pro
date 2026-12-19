@@ -217,7 +217,10 @@ html:not(.cm-shell) #cpStatus,
 html:not(.cm-shell) #scStatus,
 html:not(.cm-shell) #mdStatus,
 html:not(.cm-shell) #oaStatus,
-html:not(.cm-shell) #rrStatus{
+html:not(.cm-shell) #rrStatus,
+html:not(.cm-shell) #arxSelBar,
+html:not(.cm-shell) #scSelBar,
+html:not(.cm-shell) #abRowSelBar{
     transition:bottom .25s ease;
 }
 
@@ -225,5 +228,6 @@ html:not(.cm-shell) #rrStatus{
     html:not(.cm-shell) .bottom-nav,
     html.cm-nav-hide:not(.cm-shell) .bottom-nav,
     html:not(.cm-shell) #agStatus, html:not(.cm-shell) #cpStatus, html:not(.cm-shell) #scStatus,
-    html:not(.cm-shell) #mdStatus, html:not(.cm-shell) #oaStatus, html:not(.cm-shell) #rrStatus{ transition:none; }
+    html:not(.cm-shell) #mdStatus, html:not(.cm-shell) #oaStatus, html:not(.cm-shell) #rrStatus,
+    html:not(.cm-shell) #arxSelBar, html:not(.cm-shell) #scSelBar, html:not(.cm-shell) #abRowSelBar{ transition:none; }
 }
