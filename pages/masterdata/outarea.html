@@ -41,7 +41,6 @@ href="../../assets/css/arrears.css">
 <link
 rel="stylesheet"
 href="../../assets/css/masterdata/outarea.css">
-<link rel="stylesheet" href="../../assets/css/ribbon.css">
 
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 
@@ -92,6 +91,11 @@ No Internet Connection
 </section>
 
 <div id="outAreaCard" class="reason-card noreason-card out-area-card oa-page">
+
+  <!-- Computers: the branches, left of the table (the branch chips move in) -->
+  <aside class="oa-branch-side" id="oaBranchSide" hidden>
+    <div class="oa-branch-side-hd" data-i18n="masterdata.outArea.branches">សាខា</div>
+  </aside>
 
   <!-- LIST SCREEN -->
   <div id="outAreaListScreen">
@@ -256,18 +260,28 @@ No Internet Connection
   <span class="oa-st-item oa-st-plain"><span data-i18n="masterdata.outArea.branches">សាខា</span> <b id="oaStBranches">-</b></span>
   <span class="oa-st-item oa-st-plain oa-st-date"><span data-i18n="masterdata.outArea.dataAt">ទិន្នន័យចុងក្រោយ</span> <b id="oaStUpdated">-</b></span>
 </div>
-<!-- Ribbon-only commands (computers), moved in by outarea-ribbon.js -->
-<div id="oaRbHold" hidden>
-  <button type="button" id="oaRbExcel"><span data-i18n="arrears.oaExcel">Excel</span></button>
-  <button type="button" id="oaRbFind"><span data-i18n="ribbon.find">Find</span></button>
-  <button type="button" id="oaRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
-  <button type="button" id="oaRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
-  <button type="button" id="oaRbCols"><span data-i18n="arrears.oaCols">Columns</span></button>
-  <button type="button" id="oaRbViews"><span data-i18n="grid.views.menu">Saved views</span></button>
-  <button type="button" id="oaRbHeadings" aria-pressed="false"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="grid.headings">Headings</span></button>
-  <button type="button" id="oaRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
-  <button type="button" id="oaRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
-  <button type="button" id="oaRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
+<!-- Computers (outarea-ribbon.js): the toolbar above the page; the tabs +
+     search, Paid off, Refresh, Excel and Manual are moved into it -->
+<div class="oa-pcbar" id="oaPcBar" hidden>
+  <div class="oa-pcbar-left" id="oaPcLeft"></div>
+  <div class="oa-pcbar-right" id="oaPcRight">
+    <button type="button" class="oa-pc-more" id="oaMoreBtn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span data-i18n="masterdata.plan.pc.more">ច្រើនទៀត</span></button>
+  </div>
+</div>
+<!-- the More menu; Excel lives here until it moves to the toolbar -->
+<div class="oa-pcmenu" id="oaPcMenu" role="menu" hidden>
+  <button type="button" id="oaRbExcel" class="oa-pc-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#22A55B" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span data-i18n="arrears.oaExcel">Excel</span></button>
+  <button type="button" role="menuitem" id="oaRbCols"><span data-i18n="arrears.oaCols">Columns</span></button>
+  <button type="button" role="menuitem" id="oaRbViews"><span data-i18n="grid.views.menu">Saved views</span></button>
+  <hr>
+  <button type="button" role="menuitem" id="oaRbFind" hidden><span data-i18n="ribbon.find">Find</span></button>
+  <button type="button" role="menuitem" id="oaRbClearFilters"><span data-i18n="ribbon.clearFilters">Clear filters</span></button>
+  <button type="button" role="menuitem" id="oaRbClearSort"><span data-i18n="ribbon.clearSort">Clear sort</span></button>
+  <hr>
+  <button type="button" role="menuitemcheckbox" id="oaRbHeadings" aria-pressed="false" aria-checked="false"><span data-i18n="grid.headings">Headings</span><span class="oa-pcmenu-tick" aria-hidden="true">✓</span></button>
+  <button type="button" role="menuitem" id="oaRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
+  <button type="button" role="menuitem" id="oaRbFreeze"><span data-i18n="grid.freezeShort">Freeze Panes</span></button>
+  <button type="button" role="menuitem" id="oaRbUnfreeze" hidden><span data-i18n="grid.unfreezeShort">Unfreeze Panes</span></button>
 </div>
 <div id="bottomnav-container"></div>
 
@@ -295,8 +309,7 @@ No Internet Connection
 <script src="/CM_Pro/shared/xl-grid.js"></script>
 <script src="../../assets/js/outarea-editor.js"></script>
 <script src="../../assets/js/masterdata/outarea.js"></script>
-<!-- Ribbon on computers (shared/ribbon.js), like Spot Check / Loan Completed -->
-<script src="/CM_Pro/shared/ribbon.js"></script>
+<!-- Computers: one-line toolbar + More menu (outarea-ribbon.js), no ribbon (owner 19/12/2026) -->
 <script src="/CM_Pro/shared/xl-views.js"></script>
 <script src="../../assets/js/outarea-ribbon.js"></script>
 
