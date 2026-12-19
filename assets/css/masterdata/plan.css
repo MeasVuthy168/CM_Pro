@@ -216,9 +216,17 @@ body.cm-rb-on .mp-skeleton, body.cm-rb-on .mp-table-wrap, body.cm-rb-on .mp-stat
 /* the table, a little more like a sheet */
 body.cm-rb-on .mp-table th{ background:#1A2E57; color:#FFD700; border-color:#2f4670; }
 body.cm-rb-on .mp-table th .mp-th-hint{ color:#E6ECF8; }
-body.cm-rb-on .mp-table td{ padding:2px 3px; }
-body.cm-rb-on .mp-table td.mp-name{ padding:4px 8px; }
-body.cm-rb-on .mp-in{ width:104px; height:26px; border-radius:3px; border-color:transparent; background:transparent; }
+/* zoom (status bar, Ctrl + wheel): --mp-zoom scales text, cells, inputs */
+body.cm-rb-on .mp-table{ font-size:calc(12.5px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table th{ padding:calc(5px * var(--mp-zoom, 1)) calc(6px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table th .mp-th-hint{ font-size:calc(10.5px * var(--mp-zoom, 1)); max-width:calc(150px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table th.mp-wrap{ min-width:calc(92px * var(--mp-zoom, 1)); max-width:calc(150px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table th.mp-grp span{ left:calc(184px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table .mp-name{ min-width:calc(130px * var(--mp-zoom, 1)); max-width:calc(170px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table td.mp-name small{ font-size:calc(11px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table td{ padding:calc(2px * var(--mp-zoom, 1)) calc(3px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-table td.mp-name{ padding:calc(4px * var(--mp-zoom, 1)) calc(8px * var(--mp-zoom, 1)); }
+body.cm-rb-on .mp-in{ width:calc(104px * var(--mp-zoom, 1)); height:calc(26px * var(--mp-zoom, 1)); font-size:calc(12.5px * var(--mp-zoom, 1)); border-radius:3px; border-color:transparent; background:transparent; }
 body.cm-rb-on .mp-in:hover{ border-color:var(--md-border); }
 body.cm-rb-on .mp-in:focus{ outline:2px solid #1E7B45; outline-offset:-1px; background:#fff; }
 body.cm-rb-on tr:focus-within > td{ background-color:#FFF8DE; }
@@ -243,3 +251,31 @@ html.cm-shell body.cm-rb-on .mp-status{ left:var(--cm-sl); }
 :is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .mp-status{ background:#131C2E; border-top-color:#223055; color:#CBD5E1; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .mp-st-item b{ color:#FFD700; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .mp-st-item + .mp-st-item{ border-left-color:#223055; }
+
+/* Status bar zoom (computers), Daily Arrears' look */
+.mp-st-zoom{ flex:0 0 auto; display:flex; align-items:center; gap:4px; margin-left:10px; padding-left:10px; border-left:1px solid #D6D6D6; }
+.mp-st-zbtn, .mp-st-pct{
+    border:0; background:none; font:inherit; color:inherit; cursor:pointer;
+    min-width:20px; height:20px; padding:0 4px; border-radius:3px; line-height:20px;
+}
+.mp-st-zbtn{ font-size:15px; font-weight:600; }
+.mp-st-pct{ min-width:44px; text-align:right; }
+.mp-st-zbtn:hover, .mp-st-pct:hover{ background:#E1E1E1; }
+.mp-st-range{ -webkit-appearance:none; appearance:none; width:120px; height:16px; margin:0; background:transparent; cursor:pointer; }
+.mp-st-range::-webkit-slider-runnable-track{ height:2px; background:#8A8A8A; }
+.mp-st-range::-moz-range-track{ height:2px; background:#8A8A8A; }
+.mp-st-range::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:6px; height:14px; margin-top:-6px; border-radius:1px; background:#D4AF37; border:1px solid #8A6D1A; }
+.mp-st-range::-moz-range-thumb{ width:6px; height:14px; border-radius:1px; background:#D4AF37; border:1px solid #8A6D1A; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-st-zoom{ border-left-color:#223055; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-st-zbtn:hover,
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-st-pct:hover{ background:rgba(255,255,255,.08); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-st-range::-webkit-slider-runnable-track{ background:#7C869A; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-st-range::-moz-range-track{ background:#7C869A; }
+.mp-zoom-badge{
+    position:fixed; left:calc(50% + var(--cm-sl, 0px) / 2); top:110px; transform:translateX(-50%); z-index:1300;
+    padding:6px 14px; border-radius:999px; background:#0E1B3C; color:#FFD700;
+    font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; box-shadow:0 8px 22px -8px rgba(8,14,30,.5); pointer-events:none;
+}
+.mp-zoom-badge[hidden]{ display:none; }
+/* the Excel scrollbars meet the box edge (no rounded corner cutting them) */
+body.cm-rb-on .mp-table-wrap.lg-xlscroll{ border-radius:0; }

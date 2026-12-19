@@ -36,6 +36,7 @@ rel="stylesheet"
 href="../../assets/css/masterdata/plan.css">
 
 
+<link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
 <link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
 
 <link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
@@ -145,6 +146,12 @@ No Internet Connection
 <span class="mp-st-item mp-st-bad" id="mpStBadWrap" hidden><span data-i18n="masterdata.plan.pc.stBad">មិនត្រឹមត្រូវ</span> <b id="mpStBad">0</b></span>
 <span class="mp-st-item mp-st-col" id="mpStCol"></span>
 <span class="mp-st-hint" data-i18n="masterdata.plan.pc.keysHint">↑ ↓ ← → / Enter ផ្លាស់ទី · Ctrl+V បិទភ្ជាប់ពី Excel · Ctrl+S រក្សាទុក</span>
+<span class="mp-st-zoom">
+<button type="button" class="mp-st-zbtn" data-z="-1" aria-label="Zoom out">−</button>
+<input type="range" class="mp-st-range" id="mpZoomRange" min="70" max="150" step="10" value="100" aria-label="Zoom">
+<button type="button" class="mp-st-zbtn" data-z="1" aria-label="Zoom in">+</button>
+<button type="button" class="mp-st-pct" id="mpZoomPct">100%</button>
+</span>
 </div>
 
 <div id="bottomnav-container"></div>
