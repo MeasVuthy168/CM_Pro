@@ -41,9 +41,16 @@
         root.style.setProperty(name, value);
     }
     function measure() {
-        const top = document.querySelector(".topbar");
         const nav = document.querySelector(".bottom-nav");
-        topH = top ? Math.round(top.getBoundingClientRect().height) : 0;
+        // What covers the top of the screen: the phone topbar, or on
+        // computers the app header + tab strip (the old .topbar is hidden
+        // there, so its height alone left the bar and the header row
+        // sliding under the tabs).
+        topH = 0;
+        document.querySelectorAll(".topbar, .cm-sh-hd, .cm-sh-tabs").forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.height > 0 && r.top < 2 + topH) topH = Math.max(topH, Math.round(r.bottom));
+        });
         const navOnly = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
         // The Excel status bar (arrears-grid.js, computers) sits on the nav:
         // the scrollbar and the table end above both.
