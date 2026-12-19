@@ -5,6 +5,8 @@
 ========================================================= */
 .lg-page{ padding:14px 14px 90px; }
 .lg-page > *{ max-width:720px; margin-left:auto; margin-right:auto; }
+.lg-side{ display:contents; }
+.lg-side > *{ max-width:720px; margin-left:auto; margin-right:auto; }
 
 /* ---------- Hero ---------- */
 .lg-hero{
@@ -223,3 +225,19 @@ body.cm-rb-on .lg-pc{ display:grid; grid-template-columns:minmax(280px, 22%) min
 .lg-pc-title{ margin-left:auto; font-size:13px; font-weight:800; color:var(--md-text); }
 body.cm-rb-on .lg-grid-wrap{ margin:0; }
 .lg-grid tr.lg-grid-empty td{ padding:40px 10px; text-align:center; color:var(--md-text-muted); white-space:normal; }
+
+/* =========================================================
+   Computers (owner 19/12/2026): the phone page in two columns, no
+   ribbon and no loan table. The summary and the period on the left (they
+   stay put), the branches on the right. Tapping a total or a branch opens
+   the same loan sheet as on phones. (html.cm-shell = shared/pc-shell.js)
+========================================================= */
+html.cm-shell .lg-page{
+    display:grid; grid-template-columns:minmax(360px, 440px) minmax(0, 1fr); gap:16px; align-items:start;
+    padding:16px 16px 24px;
+}
+html.cm-shell .lg-page > *, html.cm-shell .lg-side > *{ max-width:none; margin:0; }
+html.cm-shell .lg-side{ display:flex; flex-direction:column; gap:16px; position:sticky; top:16px; }
+html.cm-shell .lg-presets{ flex-wrap:wrap; overflow:visible; }
+html.cm-shell .lg-section{ min-width:0; }
+html.cm-shell .lg-section h2{ margin-top:4px; }
