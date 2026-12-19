@@ -468,7 +468,7 @@
             renderHead();
             applyHiddenCols();
             document.getElementById("crTbody").innerHTML = oaShown.map((e, i) => {
-                const cls = [classRowCssClass(e.row && e.row.class), e.isPaidOff ? "oa-row-paidoff" : "", outAreaSelectedForDelete.has(e.ldCif) ? "oa-picked" : ""].filter(Boolean).join(" ");
+                const cls = [classRowCssClass(e.row && e.row.class), e.isPaidOff ? "oa-row-paidoff" : "", outAreaSelectedForDelete.has(e.ldCif) ? "oa-picked" : "", outAreaSelectedRow && e.row === outAreaSelectedRow ? "oa-cur" : ""].filter(Boolean).join(" ");
                 return `<tr data-i="${i}"${cls ? ` class="${cls}"` : ""}>${cols().map(c => cellHtml(c, e, i)).join("")}</tr>`;
             }).join("");
             if (oaGrid) oaGrid.reset();
@@ -480,7 +480,9 @@
                 empty.innerHTML = `<div class="oa-empty oa-empty-art">
                     <span class="oa-empty-ico"><span class="ui-ico ui-ico-clipboard" aria-hidden="true"></span></span>
                     <strong>${escapeHtml(t(doneAll ? "arrears.oaEmptyDone" : "arrears.oaEmpty"))}</strong>
+                    ${doneAll && outAreaViewMode === "candidates" ? `<button type="button" class="oa-empty-go" data-oa-go="edited">${escapeHtml(t("arrears.oaSeeEdited"))} ›</button>` : ""}
                 </div>`;
+                empty.querySelector("[data-oa-go]")?.addEventListener("click", () => document.getElementById("oaTabEdited")?.click());
             }
             document.getElementById("outAreaListSubtitle").textContent = subtitleText;
             updateOutAreaBulkBar();
@@ -870,6 +872,38 @@
         let outAreaApplyGroup = null;
 
         // fromQueue: opened by the one-by-one queue; any other open ends it.
+        // Computers, Master Data page (owner 19/12/2026): the list on the left
+        // and the edit panel on the right, both on screen — no switching.
+        function oaSplit() {
+            const b = document.body.classList;
+            return !!host.standalone && b.contains("cm-rb-on") && !b.contains("rr-area");
+        }
+        function paintCurrent() {
+            const body = document.getElementById("crTbody");
+            if (body) [...body.rows].forEach(tr => { const e = oaShown[Number(tr.dataset.i)]; tr.classList.toggle("oa-cur", !!e && !!outAreaSelectedRow && e.row === outAreaSelectedRow); });
+        }
+        function showOutAreaList() {
+            const split = oaSplit();
+            document.body.classList.toggle("oa-split", split);
+            document.getElementById("outAreaListScreen").style.display = "block";
+            const det = document.getElementById("outAreaDetailScreen");
+            det.style.display = split ? "block" : "none";
+            det.classList.toggle("oa-detail-empty", split);
+            if (split) { outAreaSelectedRow = null; paintCurrent(); }
+            if (window.oaFit) requestAnimationFrame(window.oaFit);
+        }
+        function showOutAreaDetail() {
+            const split = oaSplit();
+            document.body.classList.toggle("oa-split", split);
+            if (!split) document.getElementById("outAreaListScreen").style.display = "none";
+            const det = document.getElementById("outAreaDetailScreen");
+            det.style.display = "block";
+            det.classList.remove("oa-detail-empty");
+            det.scrollTop = 0;
+            paintCurrent();
+            if (window.oaFit) requestAnimationFrame(window.oaFit);
+        }
+
         async function selectOutAreaCustomer(row, fromQueue) {
             if (!fromQueue) oaQueue = null;
             outAreaSelectedRow = row;
@@ -877,10 +911,9 @@
             outAreaApplyGroup = Array.isArray(row.applyGroup) && row.applyGroup.length > 1 ? row.applyGroup : null;
             delete row.applyGroup;
 
-            document.getElementById("outAreaListScreen").style.display = "none";
-            document.getElementById("outAreaDetailScreen").style.display = "block";
+            showOutAreaDetail();
             // Standalone page: start the loan at the top, not where the list was scrolled.
-            if (host.standalone) { document.body.scrollTo?.(0, 0); window.scrollTo(0, 0); }
+            if (host.standalone && !oaSplit()) { document.body.scrollTo?.(0, 0); window.scrollTo(0, 0); }
             document.getElementById("btnOutAreaDelete").style.display = "none";
 
             document.getElementById("outAreaDetailName").textContent = row.customer || "-";
@@ -985,8 +1018,7 @@
 
                 // Back to the list, refreshed — same pattern as a successful Save.
                 renderOutAreaList();
-                document.getElementById("outAreaListScreen").style.display = "block";
-                document.getElementById("outAreaDetailScreen").style.display = "none";
+                showOutAreaList();
                 outAreaSelectedRow = null;
                 outAreaHasSavedRecord = false;
                 oaQueue = null;
@@ -1045,8 +1077,7 @@
             loadOutAreaOfficerNames().then(() => {
                 if (!hadNames && outAreaViewMode === "candidates" && document.getElementById("outAreaListScreen").style.display !== "none") renderOutAreaList();
             });
-            document.getElementById("outAreaListScreen").style.display = "block";
-            document.getElementById("outAreaDetailScreen").style.display = "none";
+            showOutAreaList();
             document.getElementById("outAreaBulkBar").hidden = true;
             renderOutAreaList();
             document.getElementById("outAreaBackdrop")?.classList.add("show");
@@ -1127,10 +1158,27 @@
             window.__outAreaSearchDebounce = setTimeout(renderOutAreaList, 200);
         });
 
+        // Window resized across the phone / computer line: re-lay the screens.
+        window.addEventListener("resize", () => {
+            if (!host.standalone || oaSplit() === document.body.classList.contains("oa-split")) return;
+            if (outAreaSelectedRow && document.getElementById("outAreaDetailScreen").style.display !== "none") showOutAreaDetail();
+            else showOutAreaList();
+        });
+
+        // Side by side (computers, Master Data page): one click on a row opens
+        // it in the panel; Ctrl / Shift clicks stay the grid's multi-select.
+        document.getElementById("crTbody")?.addEventListener("click", (e) => {
+            if (!oaSplit() || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+            if (e.target.closest("[data-stop], button, a, input")) return;
+            const tr = e.target.closest("tr[data-i]");
+            const entry = tr && oaShown[Number(tr.dataset.i)];
+            if (!entry || entry.row === outAreaSelectedRow) return;
+            selectOutAreaCustomer(entry.row);
+        });
+
         document.getElementById("btnOutAreaBackTop")?.addEventListener("click", () => {
             oaQueue = null;
-            document.getElementById("outAreaListScreen").style.display = "block";
-            document.getElementById("outAreaDetailScreen").style.display = "none";
+            showOutAreaList();
         });
 
         document.getElementById("btnOutAreaSave")?.addEventListener("click", async () => {
@@ -1196,7 +1244,7 @@
                 const savedRow = outAreaSelectedRow;
                 const phoneNext = !oaQueue && ok === targets.length && outAreaViewMode === "candidates" && targets.length === 1
                     && document.body.classList.contains("oa-area") && !document.body.classList.contains("rr-area")
-                    && !document.body.classList.contains("cm-rb-on");
+                    && (!document.body.classList.contains("cm-rb-on") || oaSplit());
                 const savedAt = phoneNext ? oaShown.findIndex(e => e.row === savedRow) : -1;
                 const nextEntry = savedAt >= 0 ? oaShown.slice(savedAt + 1)[0] : null;
 
@@ -1229,8 +1277,7 @@
                 // Back to the list instead of closing — lets the admin pick the
                 // next customer without having to reopen the whole modal each time.
                 renderOutAreaList();
-                document.getElementById("outAreaListScreen").style.display = "block";
-                document.getElementById("outAreaDetailScreen").style.display = "none";
+                showOutAreaList();
                 outAreaSelectedRow = null;
 
                 if (host.onSaved) host.onSaved();
