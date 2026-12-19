@@ -59,7 +59,6 @@
         // "always show" (or auto-hide) keeps that choice.
         const autoMin = () => { if (!st.user) st.min = true; };
         let open = false;   // folded: a tab's commands shown over the page
-        const hints = cfg.hints !== false;   // the named ⌄ button + shortcut names
         let ribbon = null, minBtn = null, searchSlot = null, qatEl = null, tabsEl = null, bodyEl = null, toolSlot = null;
         let slots = [];
 
@@ -81,12 +80,8 @@
             minBtn = document.createElement("button");
             minBtn.type = "button";
             minBtn.className = "rb-min-btn";
-            // a named button (owner 19/12/2026): «⌄ បើកម៉ឺនុយពេញ» / «⌃ បិទម៉ឺនុយ»;
-            // the show / auto-hide choice stays on its right-click menu
-            // (a page can keep the plain ⌄ that opens the menu: hints:false —
-            // Daily Arrears, owner 19/12/2026)
-            if (!hints) minBtn.setAttribute("aria-haspopup", "menu");
-            minBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' + (hints ? '<span class="rb-min-lbl"></span>' : "");
+            minBtn.setAttribute("aria-haspopup", "menu");
+            minBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
             ribbon.append(tabsEl, bodyEl);
 
             tabsEl.addEventListener("click", e => {
@@ -98,9 +93,7 @@
                 paint();
             });
             tabsEl.addEventListener("dblclick", e => { if (e.target.closest(".rb-tab")) setMin(!st.min, true); });
-            if (hints) minBtn.addEventListener("click", () => setMin(!st.min, true));
-            minBtn.addEventListener(hints ? "contextmenu" : "click", e => {
-                e.preventDefault();
+            minBtn.addEventListener("click", () => {
                 if (menuClosedBy && minBtn.contains(menuClosedBy)) { menuClosedBy = null; return; }   // the same click closed it
                 const r = minBtn.getBoundingClientRect();
                 openMenu([
@@ -175,9 +168,7 @@
                 b.setAttribute("aria-selected", on ? "true" : "false");
             });
             ribbon.querySelectorAll(".rb-panel").forEach(p => { p.hidden = p.dataset.tab !== st.tab; });
-            const minLbl = hints ? tr(st.min ? "ribbon.expand" : "ribbon.collapse") : tr("ribbon.displayOpts");
-            minBtn.setAttribute("aria-label", minLbl);
-            if (hints) minBtn.querySelector(".rb-min-lbl").textContent = minLbl;
+            minBtn.setAttribute("aria-label", tr("ribbon.displayOpts"));
             minBtn.setAttribute("aria-expanded", st.min ? "false" : "true");
             if (cfg.onPaint) cfg.onPaint(st.min, st.min && open);
         }
@@ -234,13 +225,6 @@
                 localStorage.setItem(cfg.qatKey + "_v", v);
             }
         } catch (_) {}
-        // the names only while every shortcut still fits
-        function fitQat() {
-            if (!qatEl) return;
-            qatEl.classList.remove("rb-qat-icons");
-            if (qatEl.clientWidth && qatEl.scrollWidth > qatEl.clientWidth + 1) qatEl.classList.add("rb-qat-icons");
-        }
-        window.addEventListener("resize", () => requestAnimationFrame(fitQat));
         function renderQat() {
             if (!qatEl) return;
             qatEl.textContent = "";
@@ -259,14 +243,6 @@
                 const ico = src.querySelector(".rb-xl, .ag-tick, img.menu-icon, .arx-btn-ico, .ui-ico, svg");
                 if (ico) b.appendChild(ico.cloneNode(true));
                 else b.textContent = labelOf(src).charAt(0);
-                // its name beside the icon (owner 19/12/2026); dropped again
-                // when the bar is too narrow for them all (fitQat)
-                if (hints) {
-                    const nm = document.createElement("span");
-                    nm.className = "rb-qa-lbl";
-                    nm.textContent = labelOf(src);
-                    b.appendChild(nm);
-                }
                 if (src.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
                 b.hidden = !!src.hidden;
                 b.disabled = !!src.disabled;
@@ -274,7 +250,6 @@
                 b.addEventListener("click", () => $(id)?.click());
                 qatEl.appendChild(b);
             });
-            fitQat();
             if (!ids.length) {
                 const e = document.createElement("span");
                 e.className = "rb-qat-empty";
