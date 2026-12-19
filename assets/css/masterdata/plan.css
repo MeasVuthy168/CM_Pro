@@ -155,6 +155,11 @@
 .mp-status{ display:none; }
 .mp-pcbar[hidden]{ display:none; }
 body.cm-rb-on .page-container{ padding:8px 8px 0 !important; }
+/* The table scrolls on its own: the page must not (masterdata.css gives the
+   container a full-screen min-height, which under the 88px header + tabs
+   made the page 88px too tall — a second scrollbar, the month line sliding
+   away, an empty band above the status bar). */
+body.cm-rb-on .page-container{ min-height:0; }
 body.cm-rb-on .mp-tools > .mp-btn{ display:none; }
 body.cm-rb-on .mp-savebar{ display:none !important; }
 .mp-pcbar{ display:flex; align-items:center; gap:8px; margin-left:auto; }
