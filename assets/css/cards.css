@@ -1,5 +1,6 @@
-/* Dashboard menu cards — isolated from the app-wide theme.
-   The home menu always stays light; other pages retain their own themes. */
+/* Dashboard menu cards (home, phones). Owner 19/12/2026, step 2 design 1:
+   one card style for all 9 — white (light) or glassy blue (dark), big
+   round corners, bold label, a gold glow on the bottom edge. */
 
 .dashboard-grid{
     --card-text:#0E1B3C;
@@ -14,9 +15,11 @@
 
 .dashboard-card{
     min-width:0;
-    background:#EEF5FF;
+    position:relative;
+    overflow:hidden;
+    background:linear-gradient(160deg, #FFFFFF 0%, #EDF2FB 100%);
     border:1px solid #DCE6F3;
-    border-radius:24px;
+    border-radius:26px;
     aspect-ratio:1/1;
     height:auto;
     min-height:98px;
@@ -30,19 +33,18 @@
     text-decoration:none;
     color:var(--dashboard-card-text,#0E1B3C);
     transition:transform .2s ease,box-shadow .2s ease;
-    box-shadow:0 5px 18px rgba(14,27,60,.08);
+    box-shadow:0 8px 20px rgba(14,27,60,.10);
     user-select:none;
     -webkit-tap-highlight-color:transparent;
 }
-.dashboard-card:nth-child(1){background:#EEF5FF;border-color:#D8E5F7}
-.dashboard-card:nth-child(2){background:#FFF9E9;border-color:#F1E7CA}
-.dashboard-card:nth-child(3){background:#ECFBF0;border-color:#D5EBDD}
-.dashboard-card:nth-child(4){background:#F5F0FF;border-color:#E4D9F7}
-.dashboard-card:nth-child(5){background:#EAF9FC;border-color:#D2EAF0}
-.dashboard-card:nth-child(6){background:#FFF5E9;border-color:#F2E0CC}
-.dashboard-card:nth-child(7){background:#EDFAF1;border-color:#D6EBDD}
-.dashboard-card:nth-child(8){background:#FFF0F1;border-color:#F2DADD}
-.dashboard-card:nth-child(9){background:#EEF2FF;border-color:#D8E0F5}
+
+/* the gold glow on the bottom edge */
+.dashboard-card::after{
+    content:""; position:absolute; left:14%; right:14%; bottom:0; height:3px; border-radius:3px;
+    background:linear-gradient(90deg, transparent, #FFD700, transparent);
+    box-shadow:0 0 14px 3px rgba(255,215,0,.55);
+    pointer-events:none;
+}
 
 .dashboard-card:hover{
     transform:translateY(-3px);
@@ -69,7 +71,7 @@
     justify-content:center;
     color:var(--dashboard-card-text,#0E1B3C);
     font-size:11.5px;
-    font-weight:500;
+    font-weight:700;
     line-height:1.2;
     text-align:center;
     overflow-wrap:break-word;
@@ -98,7 +100,7 @@
         min-height:0;
         justify-self:center;
         padding:6px 4px;
-        border-radius:20px;
+        border-radius:22px;
     }
     .dashboard-card-icon{margin-bottom:4px}
     .dashboard-card-title{min-height:0;font-size:11px}
@@ -106,7 +108,6 @@
 
 @media (min-width:768px){
     .dashboard-grid{gap:22px;padding:22px}
-    .dashboard-card{border-radius:20px}
     .dashboard-card-icon{width:36%;height:34%;max-width:90px;max-height:90px}
     .dashboard-card-title{font-size:18px;min-height:44px}
 }
@@ -136,21 +137,12 @@
     --dashboard-card-text:#E5EDF9;
 }
 [data-theme="dark"] .dashboard-card{
-    background:#172337;
-    border-color:#30415A;
-    color:#E5EDF9;
-    box-shadow:0 5px 18px rgba(0,0,0,.22);
+    background:linear-gradient(160deg, rgba(52,98,190,.50) 0%, rgba(18,36,80,.90) 55%, rgba(10,20,50,.96) 100%);
+    border-color:rgba(120,170,255,.30);
+    color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 10px 24px rgba(0,0,0,.35);
 }
-[data-theme="dark"] .dashboard-card:nth-child(1){background:#172943;border-color:#2C4A70}
-[data-theme="dark"] .dashboard-card:nth-child(2){background:#302A1C;border-color:#594A2A}
-[data-theme="dark"] .dashboard-card:nth-child(3){background:#193126;border-color:#2D5841}
-[data-theme="dark"] .dashboard-card:nth-child(4){background:#29223B;border-color:#493B68}
-[data-theme="dark"] .dashboard-card:nth-child(5){background:#19313A;border-color:#2D5662}
-[data-theme="dark"] .dashboard-card:nth-child(6){background:#35291F;border-color:#62462D}
-[data-theme="dark"] .dashboard-card:nth-child(7){background:#1D332B;border-color:#355A49}
-[data-theme="dark"] .dashboard-card:nth-child(8){background:#38232A;border-color:#633943}
-[data-theme="dark"] .dashboard-card:nth-child(9){background:#202B46;border-color:#3A4D78}
-[data-theme="dark"] .dashboard-card-title{color:#E5EDF9}
+[data-theme="dark"] .dashboard-card-title{color:#fff}
 [data-theme="dark"] .dashboard-card:hover{
     box-shadow:0 8px 22px rgba(0,0,0,.34);
 }
