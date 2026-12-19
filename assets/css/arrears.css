@@ -3788,16 +3788,6 @@ tr.arr-cif-ld[data-index]{
 .arx-sum .arx-x{ width:34px; height:34px; font-size:20px; margin:-4px -4px 0 0; }
 #arxPickStats{ display:grid; gap:8px; }
 #arxPickStats:empty{ display:none; }
-#arxPick .arx-opts{ position:sticky; bottom:calc(-18px - env(safe-area-inset-bottom)); margin:0 -16px calc(-18px - env(safe-area-inset-bottom)); padding:10px 16px calc(18px + env(safe-area-inset-bottom)); background:var(--arr-card-bg); box-shadow:0 -8px 14px -10px rgba(8,14,30,.35); }
-#arxPick .arx-opts{ gap:12px; }
-#arxPick .arx-opt{ padding:11px 14px; border-width:1px 1px 4px; box-shadow:0 6px 14px -6px rgba(8,14,30,.28), inset 0 1px 0 rgba(255,255,255,.55); transition:transform .08s, box-shadow .08s, border-bottom-width .08s; }
-#arxPick .arx-opt[data-arx="reason"]{ background:linear-gradient(180deg, rgba(37,99,235,.06), rgba(37,99,235,.14)); border-color:rgba(37,99,235,.35) rgba(37,99,235,.35) #2563eb; }
-#arxPick .arx-opt[data-arx="block"]{ background:linear-gradient(180deg, rgba(220,38,38,.05), rgba(220,38,38,.13)); border-color:rgba(220,38,38,.35) rgba(220,38,38,.35) #dc2626; }
-#arxPick .arx-opt:active{ transform:translateY(3px); border-bottom-width:1px; box-shadow:0 2px 4px -2px rgba(8,14,30,.3); margin-bottom:3px; }
-[data-theme="dark"] #arxPick .arx-opt, [data-theme="darkgray"] #arxPick .arx-opt{ box-shadow:0 6px 14px -6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); }
-.arx-chev{ margin-left:auto; flex:0 0 auto; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:22px; font-weight:700; line-height:1; color:#fff; padding-bottom:2px; }
-.arx-opt[data-arx="reason"] .arx-chev{ background:#2563eb; }
-.arx-opt[data-arx="block"] .arx-chev{ background:#dc2626; }
 .arx-pick-who{ min-width:0; }
 .arx-name{ display:block; max-width:100%; padding:2px 6px; margin:-2px -6px; border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; font-size:18px; font-weight:800; text-align:left; cursor:copy; overflow-wrap:anywhere; }
 .arx-name:hover, .arx-name.arx-copied{ background:rgba(212,175,55,.18); }
@@ -3806,7 +3796,7 @@ tr.arr-cif-ld[data-index]{
 .arx-chip{ padding:2px 9px; border-radius:999px; border:1px solid var(--arr-border); font-size:12px; font-weight:700; color:var(--arr-text-muted); }
 .arx-info{ display:grid; gap:8px; margin-bottom:12px; }
 .arx-k{ display:block; font-size:11px; font-weight:700; letter-spacing:.02em; color:var(--arr-text-muted); }
-.arx-stats{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0; padding-top:8px; border-top:1px solid var(--arr-border); }
+.arx-stats{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:0; padding-top:8px; border-top:1px solid var(--arr-border); }
 .arx-stat{ padding:0 10px; min-width:0; }
 .arx-stat:first-child{ padding-left:0; }
 .arx-stat + .arx-stat{ border-left:1px solid var(--arr-border); }
@@ -3836,23 +3826,38 @@ button.arx-gps:active{ transform:translateY(2px); border-bottom-width:1px; box-s
 .arx-gps-none{ border:1px dashed var(--arr-border); color:var(--arr-text-muted); font-weight:700; }
 [data-theme="dark"] .arx-day, [data-theme="darkgray"] .arx-day, [data-theme="dark"] .arx-stat-bad b, [data-theme="darkgray"] .arx-stat-bad b{ color:#fca5a5; }
 @media (max-width:360px){ .arx-cp{ grid-template-columns:92px minmax(0,1fr) auto; } .arx-stat b{ font-size:13px; } }
-.arx-opts{ display:grid; gap:10px; }
-.arx-opt{ display:flex; align-items:center; gap:12px; width:100%; padding:14px; border-radius:16px; border:1px solid var(--arr-border); background:transparent; color:var(--arr-text); text-align:left; font:inherit; cursor:pointer; }
-.arx-opt:active{ transform:scale(.99); }
-/* Account Blocking stays visible but dimmed for non-admin; tapping it
-   explains itself instead of opening (see arrears-row-actions.js). */
-.arx-opt-blocked{ opacity:.55; }
-.arx-opt-blocked:active{ transform:none; }
-#arxPick .arx-opt-blocked[data-arx="block"]{ background:transparent; border-color:var(--arr-border); border-bottom-width:1px; box-shadow:none; }
-.arx-opt-blocked .arx-ico-block{ background:rgba(120,120,120,.12); color:var(--arr-text-muted); }
-.arx-opt-blocked .arx-chev{ background:var(--arr-text-muted) !important; }
-.arx-opt b{ display:block; font-size:15.5px; }
-.arx-opt small{ display:block; font-size:12.5px; color:var(--arr-text-muted); margin-top:2px; }
-.arx-ico{ flex:0 0 auto; width:44px; height:44px; border-radius:13px; display:grid; place-items:center; }
-.arx-ico-reason{ background:rgba(37,99,235,.12); color:#2563eb; }
-.arx-ico-block{ background:rgba(220,38,38,.12); color:#dc2626; }
-[data-theme="dark"] .arx-ico-reason, [data-theme="darkgray"] .arx-ico-reason{ color:#93c5fd; }
-[data-theme="dark"] .arx-ico-block, [data-theme="darkgray"] .arx-ico-block{ color:#fca5a5; }
+/* The loan sheet (18/12/2026): details, then its Reason Arrear form,
+   Cancel / Save stuck to the bottom. */
+#arxPick .arx-info{ margin-bottom:10px; }
+.arx-more[hidden]{ display:none; }
+.arx-more{ display:flex; flex-wrap:wrap; gap:6px; }
+.arx-mchip{ display:inline-flex; align-items:baseline; gap:6px; max-width:100%; padding:4px 10px; border-radius:999px; border:1px solid var(--arr-border); font-size:12.5px; }
+.arx-mchip .arx-k{ display:inline; font-size:11px; }
+.arx-mchip b{ font-weight:800; overflow-wrap:anywhere; }
+.arx-mchip-bad{ border-color:rgba(220,38,38,.45); background:rgba(220,38,38,.08); }
+.arx-mchip-bad b{ color:#dc2626; }
+.arx-form{ border:1px solid var(--arr-border); border-radius:16px; padding:10px 12px 2px; margin:0 0 12px; }
+.arx-form-h{ font-size:13px; font-weight:800; color:#B8860B; margin-bottom:8px; }
+.arx-f2{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 10px; }
+.arx-form .reason-group{ margin-bottom:10px; }
+.arx-form .reason-group input[type="date"]{ min-height:42px; }
+.arx-apply-all[hidden]{ display:none; }
+.arx-apply-all{ display:flex; align-items:center; gap:8px; margin:0 0 10px; font-size:13px; font-weight:600; }
+.arx-apply-all input{ width:18px; height:18px; accent-color:#1E8E3E; }
+.arx-draft-note[hidden]{ display:none; }
+.arx-draft-note{ margin:0 0 10px; padding:6px 10px; border-radius:10px; background:rgba(245,158,11,.12); color:#b45309; font-size:12px; font-weight:600; }
+#arxPick .arx-foot{ position:sticky; z-index:2; bottom:calc(-18px - env(safe-area-inset-bottom)); margin:0 -16px calc(-18px - env(safe-area-inset-bottom)); padding:10px 16px calc(18px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:1fr 1.4fr; gap:10px; background:var(--arr-card-bg); box-shadow:0 -8px 14px -10px rgba(8,14,30,.35); }
+.arx-foot button{ height:46px; border-radius:12px; font:inherit; font-size:15px; font-weight:800; cursor:pointer; }
+.arx-foot-cancel{ border:1.5px solid var(--arr-border); background:transparent; color:var(--arr-text); }
+.arx-foot-save{ border:0; border-bottom:3px solid #15803d; background:linear-gradient(180deg,#2FAE5B,#1E8E3E); color:#fff; box-shadow:0 4px 10px -4px rgba(22,163,74,.55); }
+.arx-foot-save:active{ transform:translateY(2px); border-bottom-width:1px; }
+.arx-foot-save:disabled{ opacity:.5; cursor:not-allowed; }
+[data-theme="dark"] .arx-form-h, [data-theme="darkgray"] .arx-form-h{ color:#D4AF37; }
+[data-theme="dark"] .arx-mchip-bad b, [data-theme="darkgray"] .arx-mchip-bad b{ color:#fca5a5; }
+[data-theme="dark"] .arx-draft-note, [data-theme="darkgray"] .arx-draft-note{ color:#fcd34d; }
+/* the GPS map picker opens over the sheet */
+body > #mapBackdrop{ z-index:1270; }
+@media (max-width:340px){ .arx-f2{ grid-template-columns:1fr; } }
 .arx-label{ font-size:12px; font-weight:700; color:var(--arr-text-muted); margin-bottom:8px; }
 .arx-acts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .arx-act{ padding:10px 12px; border-radius:14px; border:1px solid var(--arr-border); background:transparent; color:var(--arr-text); text-align:left; font:inherit; cursor:pointer; }
@@ -4781,7 +4786,7 @@ body.ag-resizing, body.ag-resizing *{ cursor:col-resize !important; user-select:
         box-shadow:-12px 0 32px -12px rgba(8,14,30,.35);
         animation:arxSide .18s ease-out;
     }
-    #arxPick .arx-opts{ bottom:-18px; margin-bottom:-18px; padding-bottom:18px; }
+    #arxPick .arx-foot{ bottom:-18px; margin-bottom:-18px; padding-bottom:18px; }
 }
 @keyframes arxSide{ from{ transform:translateX(24px); opacity:.6; } to{ transform:none; opacity:1; } }
 

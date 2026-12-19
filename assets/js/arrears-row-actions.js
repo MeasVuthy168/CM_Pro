@@ -1,9 +1,9 @@
 // ========================================
 // Daily Arrears — what a tapped loan can do
-// Tap a loan (card, table row, or an LD inside a CIF group) and pick:
-//   • Reason Arrear — Work to complete for that loan (openWorkFor), or
-//   • Account Blocking — add its CIF to today's blocking list
-//     (/api/accblocking/add, the same list as Master Data > Account Blocking).
+// Tap a loan (card, table row, or an LD inside a CIF group): one sheet
+// with the loan's details (CO Response, product, occupation, ministry
+// too) and its Reason Arrear form, saved as on Work to complete
+// (18/12/2026; it used to offer Reason Arrear / Account Blocking).
 // Long press starts multi-select: the bar at the bottom opens Reason
 // Arrear for the picked loans (‹ › limited to them) or adds all their
 // CIFs to the blocking list. Account Blocking is admin-only, but every
@@ -62,17 +62,35 @@
         </div>
         <div id="arxPickStats"></div>
       </div>
+      <div class="arx-more" id="arxPickMore"></div>
       <div class="arx-ids" id="arxPickIds"></div>
     </div>
-    <div class="arx-opts">
-      <button type="button" class="arx-opt" data-arx="reason">
-        <span class="arx-ico arx-ico-reason" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 4h10l4 4v12H5z M14 4v5h5 M8 13h8 M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
-        <span><b data-arx-t="arrears.act.reason"></b><small data-arx-t="arrears.act.reasonSub"></small></span><span class="arx-chev" aria-hidden="true">›</span>
-      </button>
-      <button type="button" class="arx-opt" data-arx="block">
-        <span class="arx-ico arx-ico-block" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
-        <span><b data-arx-t="arrears.act.block"></b><small data-arx-t="arrears.act.blockSub"></small></span><span class="arx-chev" aria-hidden="true">›</span>
-      </button>
+    <form class="arx-form" id="arxForm" autocomplete="off" novalidate>
+      <div class="arx-form-h" data-arx-t="arrears.act.formTitle"></div>
+      <div class="arx-f2">
+        <div class="reason-group"><label for="arxOccLoan" data-arx-t="arrears.reasonOccLoanLabel"></label><input type="text" id="arxOccLoan" data-part="occupationLoan" placeholder="..."></div>
+        <div class="reason-group"><label for="arxOccNow" data-arx-t="arrears.reasonOccNowLabel"></label><input type="text" id="arxOccNow" data-part="occupationNow" placeholder="..."></div>
+        <div class="reason-group"><label for="arxPurpose" data-arx-t="arrears.reasonPurposeLabel"></label><input type="text" id="arxPurpose" data-part="purpose" placeholder="..."></div>
+        <div class="reason-group"><label for="arxAL" data-arx-t="arrears.reasonPromiseDateLabel"></label><input type="date" id="arxAL"></div>
+      </div>
+      <div class="reason-group"><label for="arxReason" data-arx-t="arrears.reasonReasonLabel"></label><textarea id="arxReason" class="reason-text" data-part="reason" placeholder="..."></textarea></div>
+      <div class="reason-group"><label for="arxSolution" data-arx-t="arrears.reasonSolutionOnlyLabel"></label><textarea id="arxSolution" class="reason-text" data-part="solution" placeholder="..."></textarea></div>
+      <div class="reason-group">
+        <label for="arxGps" data-arx-t="arrears.reasonGpsLabel"></label>
+        <input type="text" id="arxGps" inputmode="decimal" data-arx-ph="arrears.gpsNotSetPlaceholder">
+        <div class="reason-gps-row">
+          <button type="button" class="reason-gps-btn" id="arxGpsHere"><span class="ui-ico ui-ico-pin" aria-hidden="true"></span> <span data-arx-t="arrears.gpsCurrentBtn"></span></button>
+          <button type="button" class="reason-gps-btn" id="arxGpsPick"><span class="ui-ico ui-ico-map" aria-hidden="true"></span> <span data-arx-t="arrears.gpsPickBtn"></span></button>
+          <button type="button" class="reason-gps-btn" id="arxGpsOpen"><span class="ui-ico ui-ico-compass" aria-hidden="true"></span> <span data-arx-t="arrears.gpsViewBtn"></span></button>
+        </div>
+        <div class="reason-gps-hint" id="arxGpsHint"></div>
+      </div>
+      <label class="reason-apply-all arx-apply-all" id="arxApplyAllWrap" hidden><input type="checkbox" id="arxApplyAll"> <span id="arxApplyAllText"></span></label>
+      <div class="arx-draft-note" id="arxDraftNote" hidden></div>
+    </form>
+    <div class="arx-foot">
+      <button type="button" class="arx-foot-cancel" id="arxFormCancel" data-arx-t="common.cancel"></button>
+      <button type="button" class="arx-foot-save" id="arxFormSave" data-arx-t="common.save"></button>
     </div>
   </div>
 </div>
@@ -118,18 +136,31 @@
 
     function paintText() {
         document.querySelectorAll("[data-arx-t]").forEach(el => { el.textContent = tr(el.dataset.arxT); });
+        document.querySelectorAll("[data-arx-ph]").forEach(el => { el.placeholder = tr(el.dataset.arxPh); });
     }
     paintText();
     window.addEventListener("cm-language-changed", () => { paintText(); paintActions(); });
 
     function openSheet(id) { document.getElementById(id).hidden = false; }
     function closeSheet(id) { document.getElementById(id).hidden = true; }
+    // The loan sheet holds a form: closing it with unsaved edits asks first.
+    function closePick() {
+        if (!document.getElementById("arxPick").hidden && formDirty() && !window.confirm(tr("arrears.act.unsaved"))) return false;
+        closeSheet("arxPick");
+        pickRow = null;
+        return true;
+    }
     ["arxPick", "arxBlock", "arxDone"].forEach(id => {
         const el = document.getElementById(id);
-        el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-arx-close]")) closeSheet(id); });
+        el.addEventListener("click", e => {
+            if (e.target === el || e.target.closest("[data-arx-close]")) id === "arxPick" ? closePick() : closeSheet(id);
+        });
     });
     document.addEventListener("keydown", e => {
-        if (e.key === "Escape") ["arxPick", "arxBlock", "arxDone"].forEach(closeSheet);
+        if (e.key !== "Escape") return;
+        if (document.getElementById("mapBackdrop")?.classList.contains("show")) return;   // Esc closes the map first
+        ["arxBlock", "arxDone"].forEach(closeSheet);
+        closePick();
     });
 
     // ---------- tap: pick Reason Arrear or Account Blocking ----------
@@ -138,10 +169,14 @@
 
     function tap(row, navRows) {
         if (sel) { toggle(currentRows.indexOf(row)); return; }
+        if (row === pickRow && !document.getElementById("arxPick").hidden) return;
+        if (pickRow && !closePick()) return;   // unsaved edits on another loan: kept unless the person says drop them
         pickRow = row;
         pickNav = navRows || null;
         paintPick(row);
+        fillForm(row);
         openSheet("arxPick");
+        document.querySelector("#arxPick .arx-sheet").scrollTop = 0;
     }
 
     // ---------- the loan's details on the pick sheet ----------
@@ -181,8 +216,7 @@
         const arrears = parseFloat(String(row.arreas ?? "").replace(/,/g, "")) || 0;
         const stats = [
             [tr("arrears.act.d.arrear"), hasAmount(row.arreas) ? amount(row.arreas) : "", arrears > 0 ? "bad" : ""],
-            [tr("arrears.act.d.prnOs"), hasAmount(row.prnOS) ? amount(row.prnOS) : ""],
-            [tr("arrears.act.d.occu"), row.occu]
+            [tr("arrears.act.d.prnOs"), hasAmount(row.prnOS) ? amount(row.prnOS) : ""]
         ].filter(x => x[1]).map(([k, v, cls]) => `<div class="arx-stat${cls ? ` arx-stat-${cls}` : ""}"><span class="arx-k">${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
         // GPS saved with the loan's Reason Arrear; an unsent local edit wins.
         const pending = window.ReasonKit && row.concate ? ReasonKit.getPending()[row.concate] : null;
@@ -194,18 +228,185 @@
         const address = (row.location || gps) ? `<div class="arx-addr"><span class="ui-ico ui-ico-pin" aria-hidden="true"></span><span class="arx-addr-txt"><span class="arx-k">${esc(tr("arrears.act.d.address"))}</span>${esc(row.location || "-")}${gps ? `<small class="arx-gps-xy">${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}</small>` : ""}</span>${gpsBtn}</div>` : "";
         // one card for who the loan is, one for what can be copied
         document.getElementById("arxPickStats").innerHTML = (stats ? `<div class="arx-stats">${stats}</div>` : "") + address;
+        // CO Response, product, occupation, ministry: each only when it has a value.
+        const noCo = /^no\s*co\s*respon/i.test(String(row.coResponse || "").trim());
+        const more = [
+            [tr("arrears.act.d.coResponse"), row.coResponse, noCo ? "bad" : ""],
+            [tr("arrears.act.d.product"), row.product],
+            [tr("arrears.act.d.occu"), row.occu],
+            [tr("arrears.act.d.ministry"), row.ministry]
+        ].filter(x => String(x[1] || "").trim()).map(([k, v, cls]) => `<span class="arx-mchip${cls ? ` arx-mchip-${cls}` : ""}"><span class="arx-k">${esc(k)}</span><b>${esc(v)}</b></span>`).join("");
+        const moreBox = document.getElementById("arxPickMore");
+        moreBox.innerHTML = more;
+        moreBox.hidden = !more;
         const idsBox = document.getElementById("arxPickIds");
         idsBox.innerHTML = ids;
         idsBox.hidden = !ids;
-        paintBlockOpt();
     }
 
-    // Account Blocking stays visible to every role but is dimmed and
-    // explains itself instead of opening for anyone who isn't admin.
-    function paintBlockOpt() {
-        const opt = document.querySelector('#arxPick .arx-opt[data-arx="block"]');
-        if (opt) opt.classList.toggle("arx-opt-blocked", !canBlock());
+    // Account Blocking left this sheet (18/12/2026); the multi-select
+    // bar still has it.
+    function paintBlockOpt() {}
+
+    // ---------- Reason Arrear, in the sheet itself ----------
+    // The same fields and the same Save as Master Data > Work to complete:
+    // Save writes the local draft (ReasonKit.setPending), "Submit all" on
+    // this page (or Work to complete) sends it. Nothing new on the server.
+    const fEl = id => document.getElementById(id);
+    const partEls = {};
+    document.querySelectorAll("#arxForm [data-part]").forEach(el => { partEls[el.dataset.part] = el; });
+    const alEl = fEl("arxAL");
+    const gpsEl = fEl("arxGps");
+    let baseline = null;
+    let gpsEdited = false;
+
+    const dmyToIso = v => { const m = String(v || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+    function tidyGps(text) {
+        const v = String(text || "").trim();
+        const g = ReasonKit.parseGps(v);
+        if (!g) return v;
+        if (g.kind === "coords") return v.replace(/^[(\[]\s*|\s*[)\]]$/g, "").split(/\s*(?:[,;/，]\s*|\s+)/).join(", ");
+        return `${g.lat.toFixed(6)}, ${g.lng.toFixed(6)}`;
     }
+    function formValues() {
+        const v = {};
+        ReasonKit.PARTS.forEach(k => { v[k] = partEls[k].value.trim(); });
+        v.al = alEl.value ? `${alEl.value}T00:00:00.000Z` : "";
+        v.gps = tidyGps(gpsEl.value);
+        return v;
+    }
+    function formDirty() {
+        if (!baseline || !pickRow) return false;
+        const now = formValues();
+        return [...ReasonKit.PARTS, "al", "gps"].some(k => now[k] !== baseline[k]) || gpsEdited;
+    }
+    function siblingsOf(row) {
+        const all = typeof allRows !== "undefined" ? allRows : currentRows;
+        return row.cif ? all.filter(r => r.concate && r.cif === row.cif) : [row];
+    }
+    function setGpsHint(msg, kind) {
+        const el = fEl("arxGpsHint");
+        el.textContent = msg || "";
+        el.className = "reason-gps-hint" + (kind ? " " + kind : "");
+    }
+    function paintGpsOpen() { fEl("arxGpsOpen").style.display = ReasonKit.parseGps(gpsEl.value) ? "" : "none"; }
+
+    function fillForm(row) {
+        const pending = row.concate ? ReasonKit.getPending()[row.concate] : null;
+        const src = pending || { aj: row.ajReason || "", ak: row.akSolution || "", purpose: row.rPurpose || "" };
+        const p = ReasonKit.partsOf(src);
+        ReasonKit.PARTS.forEach(k => { partEls[k].value = p[k] || ""; });
+        if (!partEls.purpose.value.trim()) partEls.purpose.value = ReasonKit.purposeForProduct(row.product);
+        alEl.value = pending ? String(pending.al || "").slice(0, 10) : dmyToIso(row.alFollowup);
+        gpsEl.value = pending ? pending.gps || "" : row.gps || "";
+        setGpsHint("", "");
+        paintGpsOpen();
+        const n = siblingsOf(row).length;
+        fEl("arxApplyAllWrap").hidden = n < 2;
+        fEl("arxApplyAllText").textContent = tr("arrears.applyAllLd").replace("{n}", n.toLocaleString());
+        fEl("arxApplyAll").checked = n > 1 && typeof arrGroupMode !== "undefined" && arrGroupMode === "cif";
+        const note = fEl("arxDraftNote");
+        note.hidden = !pending;
+        note.textContent = pending ? tr("arrears.act.draftNote", { at: new Date(pending.savedAt).toLocaleString() }) : "";
+        // the auto-filled purpose isn't an edit of the person's
+        baseline = formValues();
+        gpsEdited = false;
+        fEl("arxFormSave").disabled = !row.concate;
+    }
+
+    // Answers used on other loans, as on Work to complete.
+    const PART_FIELD = { occupationLoan: "rOccLoan", occupationNow: "rOccNow", purpose: "rPurpose", reason: "rReason", solution: "rSolution" };
+    const sugCache = {};
+    function distinctPart(k) {
+        const all = typeof allRows !== "undefined" ? allRows : currentRows;
+        if (sugCache[k] && sugCache[k].n === all.length) return sugCache[k].list;
+        const set = new Set();
+        all.forEach(r => { const v = String(r[PART_FIELD[k]] || "").trim(); if (v) set.add(v); });
+        const list = [...set].sort((a, b) => a.localeCompare(b)).slice(0, 2000);
+        sugCache[k] = { n: all.length, list };
+        return list;
+    }
+    ReasonKit.PARTS.forEach(k => ReasonKit.attachSuggestions(partEls[k], () => distinctPart(k)));
+
+    gpsEl.addEventListener("input", () => { gpsEdited = true; paintGpsOpen(); setGpsHint("", ""); });
+    fEl("arxGpsHere").addEventListener("click", () => {
+        setGpsHint(tr("arrears.act.gpsLocating"), "");
+        ReasonKit.locateHere(
+            (lat, lng, acc) => {
+                gpsEl.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                gpsEdited = true;
+                paintGpsOpen();
+                setGpsHint(`±${Math.round(acc)}m`, "ok");
+            },
+            err => setGpsHint(err && err.code === 1 ? tr("arrears.act.gpsDenied") : tr("arrears.act.gpsFailed"), "bad")
+        );
+    });
+    // Leaflet only for the map picker: loaded the first time it opens.
+    let leafletP = null;
+    function loadLeaflet() {
+        if (typeof L !== "undefined") return Promise.resolve();
+        if (leafletP) return leafletP;
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+        css.integrity = "sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==";
+        css.crossOrigin = "anonymous";
+        document.head.appendChild(css);
+        leafletP = new Promise(resolve => {
+            const js = document.createElement("script");
+            js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+            js.integrity = "sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==";
+            js.crossOrigin = "anonymous";
+            js.onload = resolve;
+            js.onerror = () => { leafletP = null; resolve(); };   // openMapPicker says the map couldn't load
+            document.head.appendChild(js);
+        });
+        return leafletP;
+    }
+    fEl("arxGpsPick").addEventListener("click", async () => {
+        await loadLeaflet();
+        ReasonKit.openMapPicker({
+            initial: gpsEl.value,
+            notify: (m, type) => toast(m, type),
+            confirm: (lat, lng) => {
+                gpsEl.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                gpsEdited = true;
+                paintGpsOpen();
+                setGpsHint(tr("arrears.act.gpsFromMap"), "ok");
+            }
+        });
+    });
+    fEl("arxGpsOpen").addEventListener("click", () => {
+        const g = ReasonKit.parseGps(gpsEl.value);
+        if (g) ReasonKit.openInMaps(g.lat, g.lng);
+    });
+
+    fEl("arxFormCancel").addEventListener("click", closePick);
+    fEl("arxForm").addEventListener("submit", e => e.preventDefault());
+    fEl("arxFormSave").addEventListener("click", () => {
+        const row = pickRow;
+        if (!row || !row.concate) return;
+        const v = formValues();
+        if (v.gps && !ReasonKit.parseGps(v.gps)) {
+            setGpsHint(tr("arrears.act.badGps"), "bad");
+            gpsEl.focus();
+            return;
+        }
+        const targets = fEl("arxApplyAll").checked && !fEl("arxApplyAllWrap").hidden ? siblingsOf(row) : [row];
+        targets.forEach(r => ReasonKit.setPending(r.concate, v, v.al, v.gps));
+        // the rows show the draft at once, as after a reload
+        if (typeof applyPendingReasonsToRows === "function") applyPendingReasonsToRows(targets);
+        baseline = formValues();
+        gpsEdited = false;
+        closeSheet("arxPick");
+        pickRow = null;
+        if (typeof renderTable === "function") {
+            const sc = [...document.querySelectorAll(".table-wrapper, .arr-table-wrap, #arrTableWrap")].map(el => [el, el.scrollTop, el.scrollLeft]);
+            renderTable(currentRows);
+            sc.forEach(([el, t, l]) => { el.scrollTop = t; el.scrollLeft = l; });
+        }
+        toast(targets.length > 1 ? tr("arrears.act.savedDraftN", { n: targets.length }) : tr("arrears.act.savedDraft"), "success", 3200);
+    });
 
     async function copyText(text) {
         try {
@@ -239,14 +440,6 @@
         toast(tr("arrears.act.copied", { what: btn.dataset.copyLabel || "", value: btn.dataset.copy }), "success", 1800);
     });
 
-    document.getElementById("arxPick").addEventListener("click", e => {
-        const opt = e.target.closest("[data-arx]");
-        if (!opt || !pickRow) return;
-        if (opt.dataset.arx === "block" && !canBlock()) { toast(tr("arrears.act.blockAdminOnly"), "warning"); return; }
-        closeSheet("arxPick");
-        if (opt.dataset.arx === "reason") openWorkFor(pickRow, pickNav);
-        else openBlock([pickRow]);
-    });
 
     // ---------- add CIFs to the blocking list ----------
     let blockCifs = [];
