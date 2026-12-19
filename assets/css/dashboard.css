@@ -67,3 +67,6 @@ html:not(.cm-shell)[data-theme="dark"] .dashboard-container{background:radial-gr
     justify-content:space-evenly;
 
 }
+
+/* Light theme on phones: a plain white page behind the navy tiles (owner 19/12/2026) */
+html:not(.cm-shell)[data-theme="light"] .dashboard-container{background:#FFFFFF}

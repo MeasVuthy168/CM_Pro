@@ -146,3 +146,23 @@
 [data-theme="dark"] .dashboard-card:hover{
     box-shadow:0 8px 22px rgba(0,0,0,.34);
 }
+
+/* Light theme on phones: the same navy glass tiles as dark, on a white
+   page (owner 19/12/2026). PC keeps the white tiles. */
+html:not(.cm-shell)[data-theme="light"] .dashboard-card{
+    background:linear-gradient(160deg, rgba(52,98,190,.95) 0%, rgba(18,36,80,.98) 55%, rgba(10,20,50,1) 100%);
+    border-color:rgba(120,170,255,.30);
+    color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 10px 22px rgba(14,27,60,.28);
+}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-title{color:#fff}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/customer-search.png"]{content:url("../icons/menu/customer-search-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/daily-arrears.png"]{content:url("../icons/menu/daily-arrears-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/average-turnover.png"]{content:url("../icons/menu/average-turnover-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/spot-check.png"]{content:url("../icons/menu/spot-check-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/master-data.png"]{content:url("../icons/menu/master-data-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/land-classification.png"]{content:url("../icons/menu/land-classification-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/completion.png"]{content:url("../icons/menu/completion-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/credit-report.png"]{content:url("../icons/menu/credit-report-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/loan-calculator.png"]{content:url("../icons/menu/loan-calculator-dark.png")}
+html:not(.cm-shell)[data-theme="light"] .dashboard-card-icon[src$="/retirement-left.png"]{content:url("../icons/menu/retirement-left-dark.png")}
