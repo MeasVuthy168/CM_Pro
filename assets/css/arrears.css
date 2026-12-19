@@ -3796,17 +3796,13 @@ tr.arr-cif-ld[data-index]{
 #arxPick .arx-foot{ position:sticky; z-index:2; bottom:calc(-18px - env(safe-area-inset-bottom)); margin:0 -16px calc(-18px - env(safe-area-inset-bottom)); padding:10px 16px calc(18px + env(safe-area-inset-bottom)); display:flex; gap:8px; background:var(--arr-card-bg); box-shadow:0 -8px 14px -10px rgba(8,14,30,.35); }
 .arx-foot button{ height:46px; border-radius:12px; font:inherit; font-size:14.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
 .arx-foot button:disabled{ opacity:.45; cursor:not-allowed; }
-/* one loan: ‹  Save  Submit / Next client ›  › (Work to complete); several: Cancel  Save */
+/* ‹  Save  Submit / Next client ›  › (Work to complete) */
 .arx-foot-nav{ flex:0 0 46px; border:1px solid var(--arr-border); background:transparent; color:var(--arr-text); font-size:22px !important; }
-.arx-foot-cancel{ flex:1; display:none; border:1.5px solid var(--arr-border); background:transparent; color:var(--arr-text); }
 .arx-foot-save{ flex:1; border:1.5px solid var(--arr-outline-btn-border, #1A2E57); background:transparent; color:var(--arr-outline-btn-text, #1A2E57); }
 .arx-foot-submit{ flex:1.3; border:0; background:linear-gradient(180deg,#FFD700,#D4AF37); color:#0E1B3C; }
 .arx-foot-submit[data-mode="next"]{ background:linear-gradient(180deg,#2E9E5B,#1F7A44); color:#fff; }
 .arx-foot .arx-done{ opacity:.8; }
 [data-theme="dark"] .arx-foot-save, [data-theme="darkgray"] .arx-foot-save{ border-color:#D4AF37; color:#D4AF37; }
-.arx-is-bulk .arx-foot-nav, .arx-is-bulk .arx-foot-submit{ display:none; }
-.arx-is-bulk .arx-foot-cancel{ display:block; }
-.arx-is-bulk .arx-foot-save{ flex:1.4; border:0; border-bottom:3px solid #15803d; background:linear-gradient(180deg,#2FAE5B,#1E8E3E); color:#fff; }
 /* the loan's header and details, as on Work to complete */
 .arx-wk{ display:block; margin-bottom:12px; }
 .arx-wk-back{ display:inline-flex; align-items:center; gap:6px; margin:0 0 12px; padding:8px 16px; border-radius:999px; border:1px solid var(--arr-border); background:transparent; color:var(--arr-text); font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
@@ -3847,6 +3843,8 @@ tr.arr-cif-ld[data-index]{
 .arx-clear-wrap{ position:relative; min-width:0; max-width:100%; }
 .arx-clear-wrap > input, .arx-clear-wrap > textarea{ padding-right:44px !important; }
 .arx-clear{ position:absolute; top:6px; right:6px; width:32px; height:32px; border:0; border-radius:50%; background:rgba(127,127,127,.16); color:var(--arr-text-muted); font-size:20px; line-height:1; display:grid; place-items:center; cursor:pointer; padding:0 0 2px; }
+.arx-meta{ margin:4px 0 8px; font-size:12.5px; color:var(--arr-text-muted); }
+.arx-meta:empty{ display:none; }
 .arx-clear:hover, .arx-clear:active{ background:rgba(220,38,38,.14); color:#dc2626; }
 .arx-clear-wrap > input:placeholder-shown ~ .arx-clear, .arx-clear-wrap > textarea:placeholder-shown ~ .arx-clear, .arx-clear-wrap.arx-empty > .arx-clear{ display:none; }
 /* the GPS map picker opens over the sheet */
@@ -3869,17 +3867,6 @@ html:not(.cm-shell) .arx-selbar{ flex-wrap:wrap; gap:8px; padding:10px 12px; }
 html:not(.cm-shell) .arx-seln{ flex:1 1 100%; }
 html:not(.cm-shell) .arx-selbar-tools{ flex:1 1 100%; display:grid; grid-template-columns:1fr 1fr; }
 html:not(.cm-shell) .arx-selbtn-main{ grid-column:1 / -1; min-height:46px; }
-/* the bulk form: the loans it saves to */
-.arx-bulk[hidden]{ display:none; }
-#arxPick .arx-info[hidden]{ display:none; }
-.arx-bulk{ border:1px solid var(--arr-border); border-radius:16px; padding:10px 12px; margin-bottom:12px; display:grid; gap:8px; }
-.arx-bulk .arx-head{ margin-bottom:0; }
-.arx-bulk-list{ max-height:168px; overflow-y:auto; border-top:1px solid var(--arr-border); }
-.arx-bulk-row{ display:grid; grid-template-columns:minmax(0,1fr) auto 36px; gap:10px; align-items:baseline; padding:6px 0; font-size:13.5px; border-bottom:1px dashed var(--arr-border); }
-.arx-bulk-row:last-child{ border-bottom:0; }
-.arx-bulk-row b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.arx-bulk-row span{ color:var(--arr-text-muted); font-variant-numeric:tabular-nums; }
-.arx-bulk-day{ text-align:right; color:#dc2626 !important; font-weight:700; }
 /* Room below the list so the last loans can scroll above the selection bar. */
 body.arx-selecting::after{ content:""; display:block; height:120px; }
 #tbodyArrears tr.arx-sel > td:first-child, tr.arr-cif-ld.arx-sel > td:first-child{ background:#D4AF37 !important; color:#0E1B3C !important; font-weight:800; }
