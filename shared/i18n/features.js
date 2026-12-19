@@ -890,6 +890,10 @@ CMI18n.register({
   "turnover.pc.legendOther": { km: "ខែផ្សេងទៀត", en: "Other months" },
   "turnover.pc.avgLine": { km: "មធ្យម {v}", en: "Average {v}" },
   "turnover.needCif": { km: "សូមបញ្ចូល CIF។", en: "Please input CIF." },
+  "turnover.pickLine": { km: "CIF នេះមាន {n} កិច្ចសន្យា — សូមជ្រើសមួយ", en: "This CIF has {n} contracts — pick one" },
+  "turnover.lineAccount": { km: "គណនី {a}", en: "Account {a}" },
+  "turnover.lineMonths": { km: "{n}/12 ខែ", en: "{n}/12 months" },
+  "turnover.lineOD": { km: "Current OD {v}", en: "Current OD {v}" },
   "turnover.needDate": { km: "សូមជ្រើសរើសថ្ងៃកំណត់។", en: "Please select Prepared Date." },
   "turnover.loadFailed": { km: "មិនអាចទាញទិន្នន័យបានទេ។", en: "Unable to load data." },
   "turnover.noResult": { km: "រកមិនឃើញទិន្នន័យសម្រាប់ CIF នេះទេ។", en: "No data found for this CIF." }
