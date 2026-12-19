@@ -637,8 +637,8 @@ window.addEventListener("cm-language-changed", () => { mpPaintFilters(); mpRende
 // ← → too once the whole value is selected or the caret is at its edge,
 // a cell's value is selected on entering it (typing replaces it), Esc
 // puts back what it held, Ctrl+S saves. A block copied in Excel pastes
-// from the cell in use (right and down). Computers also get the ribbon
-// (shared/ribbon.js) and a status bar (rows, changes, the column's sum).
+// from the cell in use (right and down). Computers also get a slim
+// toolbar (Discard / Save / More) and a status bar (rows, changes, the column's sum).
 // ========================================
 function mpIsPc() { return document.body.classList.contains("cm-rb-on"); }
 // the inputs as a grid: rows (not the branch headings) × columns
@@ -760,31 +760,47 @@ function mpPaintStatus(el) {
 }
 document.getElementById("mpTable").addEventListener("input", () => mpPaintStatus());
 
-// ---------- the ribbon ----------
-const MP_XL = {
-    mpExport: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
-    mpImportBtn: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6" stroke="currentColor" opacity=".45"/><circle cx="14" cy="14" r="4.5" fill="#1E7B45"/><path d="M14 11.5v5M11.8 14.3l2.2 2.2 2.2-2.2" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
-    mpCopyPrev: '<rect x="6.5" y="5.5" width="10" height="12" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M4 14.5V3.5a1 1 0 0 1 1-1h8" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4"/><path d="M9 9h5M9 12h5M9 15h3" stroke="currentColor" opacity=".5"/>',
-    mpRbSave: '<path d="M3 3.5h11.5l2.5 2.5v10.5H3z" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linejoin="round"/><rect x="6" y="3.5" width="7" height="4.5" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)"/><rect x="5.5" y="11" width="9" height="5.5" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)"/>',
-    mpRbCancel: '<path d="M7 5.5L3.5 9 7 12.5" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.8 9H12a4.5 4.5 0 0 1 0 9H8" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.7" stroke-linecap="round"/>',
-    mpRbNotes: '<rect x="3.5" y="2.5" width="13" height="15" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M6.5 7h7M6.5 10h7M6.5 13h4" stroke="var(--rb-xl-blue)" stroke-width="1.3" stroke-linecap="round"/>'
-};
+// ---------- the toolbar (computers) ----------
 const MP_NOTES_KEY = "mp_pc_notes";
 function mpPaintRbButtons() {
-    const dirty = mpIsDirty();
-    document.getElementById("mpRbSave").disabled = !dirty;
-    document.getElementById("mpRbCancel").disabled = !dirty;
+    const n = mpChangedCount();
+    document.getElementById("mpRbSave").disabled = !n;
+    document.getElementById("mpRbCancel").disabled = !n;
+    document.getElementById("mpRbSaveText").textContent = t("common.save") + (n ? ` (${n})` : "");
+    document.getElementById("mpPcDirty").textContent = n ? t("masterdata.plan.unsavedCount", { n }) : "";
     let notes = false;
     try { notes = localStorage.getItem(MP_NOTES_KEY) === "1"; } catch (e) {}
     document.body.classList.toggle("mp-notes-on", notes);
-    document.getElementById("mpRbNotes").setAttribute("aria-pressed", String(notes));
+    document.getElementById("mpRbNotes").setAttribute("aria-checked", String(notes));
 }
 document.getElementById("mpRbSave").addEventListener("click", () => document.getElementById("mpSave").click());
 document.getElementById("mpRbCancel").addEventListener("click", () => document.getElementById("mpCancel").click());
 document.getElementById("mpRbNotes").addEventListener("click", () => {
     try { localStorage.setItem(MP_NOTES_KEY, document.body.classList.contains("mp-notes-on") ? "0" : "1"); } catch (e) {}
+    mpMenu(false);
     mpPaintRbButtons();
     requestAnimationFrame(mpFit);
+});
+// "More": Copy last month, Excel export / import (the page's own buttons
+// do the work), Notes.
+function mpMenu(open) {
+    const menu = document.getElementById("mpMenu");
+    menu.hidden = !open;
+    document.getElementById("mpMoreBtn").setAttribute("aria-expanded", String(open));
+}
+document.getElementById("mpMoreBtn").addEventListener("click", e => {
+    e.stopPropagation();
+    mpMenu(document.getElementById("mpMenu").hidden);
+});
+document.getElementById("mpMenu").addEventListener("click", e => {
+    const item = e.target.closest("[data-do]");
+    if (!item) return;
+    mpMenu(false);
+    document.getElementById(item.dataset.do).click();
+});
+document.addEventListener("click", e => { if (!e.target.closest(".mp-more")) mpMenu(false); });
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !document.getElementById("mpMenu").hidden) { mpMenu(false); document.getElementById("mpMoreBtn").focus(); }
 });
 // Save / Cancel / changes follow the save bar
 new MutationObserver(() => { mpPaintRbButtons(); mpPaintStatus(); })
@@ -805,39 +821,22 @@ function mpFit() {
 window.addEventListener("resize", mpFit);
 if (window.ResizeObserver) new ResizeObserver(mpFit).observe(document.querySelector(".mp-card-head"));
 
-if (window.CMRibbon) {
-    Object.entries(MP_XL).forEach(([id, svg]) => {
-        const b = document.getElementById(id);
-        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
-    });
-    CMRibbon.create({
-        id: "mpRibbon",
-        host: document.querySelector(".page-container"),
-        storageKey: "mp_ribbon",
-        qatKey: "mp_ribbon_qat",
-        qatDefaults: ["mpRbSave", "mpExport"],
-        qatVersion: "1",
-        tabs: [
-            { id: "file", key: "ribbon.file", groups: [
-                { key: "ribbon.gExport", els: () => [document.getElementById("mpExport"), document.getElementById("mpImportBtn")] }
-            ] },
-            { id: "plan", key: "masterdata.plan.pc.gPlan", groups: [
-                { key: "masterdata.plan.pc.gPlan", els: () => [document.getElementById("mpCopyPrev")] },
-                { key: "masterdata.plan.pc.gSave", els: () => [document.getElementById("mpRbSave"), document.getElementById("mpRbCancel")] }
-            ] },
-            { id: "view", key: "ribbon.view", groups: [
-                { key: "ribbon.gShow", els: () => [document.getElementById("mpRbNotes")] }
-            ] }
-        ],
-        search: () => document.getElementById("mpOfficerFilters"),
-        tips: {
-            mpExport: "masterdata.plan.pc.exportTip", mpImportBtn: "masterdata.plan.import", mpCopyPrev: "masterdata.plan.copyPrev",
-            mpRbSave: "common.save", mpRbCancel: "masterdata.plan.pc.undo", mpRbNotes: "masterdata.plan.pc.notes"
-        },
-        keys: { mpRbSave: "Ctrl+S" },
-        onPlace: () => { mpPaintRbButtons(); mpPaintStatus(); requestAnimationFrame(mpFit); }
-    });
+// Computers: the toolbar at the end of the month line; phones keep the
+// buttons under the month and the floating save bar.
+const MP_WIDE = window.matchMedia ? matchMedia("(hover:hover) and (pointer:fine) and (min-width:1024px)") : { matches: false };
+function mpPlace() {
+    const pc = !!MP_WIDE.matches;
+    document.body.classList.toggle("cm-rb-on", pc);
+    const bar = document.getElementById("mpPcBar");
+    bar.hidden = !pc;
+    if (pc && bar.parentElement !== document.querySelector(".mp-hero")) document.querySelector(".mp-hero").appendChild(bar);
+    mpMenu(false);
+    mpPaintRbButtons();
+    mpPaintStatus();
+    requestAnimationFrame(mpFit);
 }
+MP_WIDE.addEventListener?.("change", mpPlace);
+mpPlace();
 mpPaintRbButtons();
 
 mpLoad();
