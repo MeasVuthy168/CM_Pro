@@ -58,25 +58,18 @@
       </div>
       <div class="arx-bulk-list" id="arxBulkList"></div>
     </div>
-    <div class="arx-info">
-      <div class="arx-sum">
-        <div class="arx-head">
-          <div class="arx-pick-who"><button type="button" class="arx-title arx-name" id="arxPickTitle" data-copy="">-</button><div class="arx-sub" id="arxPickSub">-</div></div>
-          <button type="button" class="arx-x" data-arx-close aria-label="Close">×</button>
-        </div>
-        <div id="arxPickStats"></div>
-      </div>
-      <div class="arx-more" id="arxPickMore"></div>
-      <div class="arx-ids" id="arxPickIds"></div>
+    <div class="arx-info arx-wk">
+      <button type="button" class="arx-wk-back" data-arx-close><span class="arx-wk-arrow" aria-hidden="true">←</span> <span data-arx-t="arrears.act.wBack"></span> <span id="arxNavPos"></span></button>
+      <div class="arx-wk-name" id="arxPickTitle">-</div>
+      <div class="arx-wk-sub" id="arxPickSub"></div>
+      <div class="wk-status-chip" id="arxStatus" hidden></div>
+      <div class="oa-info arx-wk-info" id="arxWkInfo"></div>
     </div>
     <form class="arx-form" id="arxForm" autocomplete="off" novalidate>
-      <div class="arx-form-h" data-arx-t="arrears.act.formTitle"></div>
-      <div class="arx-f2">
         <div class="reason-group"><label for="arxOccLoan" data-arx-t="arrears.reasonOccLoanLabel"></label><input type="text" id="arxOccLoan" data-part="occupationLoan" placeholder="..."></div>
         <div class="reason-group"><label for="arxOccNow" data-arx-t="arrears.reasonOccNowLabel"></label><input type="text" id="arxOccNow" data-part="occupationNow" placeholder="..."></div>
         <div class="reason-group"><label for="arxPurpose" data-arx-t="arrears.reasonPurposeLabel"></label><input type="text" id="arxPurpose" data-part="purpose" placeholder="..."></div>
         <div class="reason-group"><label for="arxAL" data-arx-t="arrears.reasonPromiseDateLabel"></label><input type="date" id="arxAL"></div>
-      </div>
       <div class="reason-group"><label for="arxReason" data-arx-t="arrears.reasonReasonLabel"></label><textarea id="arxReason" class="reason-text" data-part="reason" placeholder="..."></textarea></div>
       <div class="reason-group"><label for="arxSolution" data-arx-t="arrears.reasonSolutionOnlyLabel"></label><textarea id="arxSolution" class="reason-text" data-part="solution" placeholder="..."></textarea></div>
       <div class="reason-group">
@@ -90,11 +83,13 @@
         <div class="reason-gps-hint" id="arxGpsHint"></div>
       </div>
       <label class="reason-apply-all arx-apply-all" id="arxApplyAllWrap" hidden><input type="checkbox" id="arxApplyAll"> <span id="arxApplyAllText"></span></label>
-      <div class="arx-draft-note" id="arxDraftNote" hidden></div>
     </form>
     <div class="arx-foot">
+      <button type="button" class="arx-foot-nav" id="arxPrev" aria-label="Previous">‹</button>
       <button type="button" class="arx-foot-cancel" id="arxFormCancel" data-arx-t="common.cancel"></button>
-      <button type="button" class="arx-foot-save" id="arxFormSave" data-arx-t="common.save"></button>
+      <button type="button" class="arx-foot-save" id="arxFormSave"><span class="arx-btn-text"></span></button>
+      <button type="button" class="arx-foot-submit" id="arxSubmit"><span class="arx-btn-text"></span></button>
+      <button type="button" class="arx-foot-nav" id="arxNext" aria-label="Next">›</button>
     </div>
   </div>
 </div>
@@ -143,8 +138,11 @@
         if (sel) { toggle(currentRows.indexOf(row)); return; }
         if (row === pickRow && !document.getElementById("arxPick").hidden) return;
         if (pickRow && !closePick()) return;   // unsaved edits on another loan: kept unless the person says drop them
-        pickRow = row;
         pickNav = navRows || null;
+        openRow(row);
+    }
+    function openRow(row) {
+        pickRow = row;
         setBulk(false);
         paintPick(row);
         fillForm(row);
@@ -152,69 +150,38 @@
         document.querySelector("#arxPick .arx-sheet").scrollTop = 0;
     }
 
-    // ---------- the loan's details on the pick sheet ----------
-    const COPY_ICO = `<svg class="arx-cp-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+    // ---------- the loan's details, as on Work to complete ----------
     const amount = v => (typeof arrFormatAmount === "function" ? arrFormatAmount(v) : String(v ?? "-"));
     const phoneOf = v => (typeof formatPhone === "function" ? formatPhone(v) : String(v || "").trim());
-    const hasAmount = v => String(v ?? "").trim() !== "";
+    // Loan class colour, the same scale as Work to complete.
+    const classCss = v => ({ normal: "normal", specialmention: "sm", substandard: "ss", doubtful: "doubtful", loss: "loss" }[String(v || "").trim().toLowerCase().replace(/[\s-]+/g, "")] || "");
+    function infoRow(icon, label, value, wide, html) {
+        if (!String(value ?? "").trim()) return "";
+        return `<div class="oa-info-row${wide ? " arx-wk-wide" : ""}">
+            <span class="oa-info-ico"><span class="ui-ico ui-ico-${icon}" aria-hidden="true"></span></span>
+            <div class="oa-info-text"><div class="oa-info-label">${esc(label)}</div><div class="oa-info-value">${html || esc(value)}</div></div>
+        </div>`;
+    }
 
     function paintPick(row) {
-        const title = document.getElementById("arxPickTitle");
-        title.textContent = row.customer || "-";
-        title.dataset.copy = row.customer || "";
-        title.dataset.copyLabel = tr("arrears.act.d.name");
+        document.getElementById("arxPickTitle").textContent = row.customer || "-";
         const day = parseInt(row.day, 10);
-        document.getElementById("arxPickSub").innerHTML = [
-            Number.isFinite(day) ? `<span class="arx-day">${esc(day.toLocaleString())} ${esc(tr("arrears.act.d.days"))}</span>` : "",
-            row.class ? `<span class="arx-chip">${esc(row.class)}</span>` : "",
-            row.ccy ? `<span class="arx-chip">${esc(row.ccy)}</span>` : "",
-            row.coId ? `<span class="arx-chip">CO ${esc(row.coId)}</span>` : ""
-        ].filter(Boolean).join("");
-
+        const amt = String(row.arreas ?? "").trim() ? amount(row.arreas) : "";
+        const cc = classCss(row.class);
+        document.getElementById("arxPickSub").innerHTML = `
+            <span>${esc(row.loanNumber || row.concate || "")}${row.cif ? ` · CIF ${esc(row.cif)}` : ""}</span>
+            ${Number.isFinite(day) ? `<span class="arr-day-badge">${esc(day.toLocaleString())} <small>${esc(tr("arrears.act.d.dayShort"))}</small></span>` : ""}
+            ${row.class ? `<span class="arx-class${cc ? ` arx-class-${cc}` : ""}">${esc(row.class)}</span>` : ""}
+            ${amt ? `<span class="oa-hero-arrears">Arrears ${esc(amt)}${row.ccy ? ` ${esc(row.ccy)}` : ""}</span>` : ""}`;
         const phone = phoneOf(row.tell);
-        const copy = (label, value, extra) => value ? `
-            <div class="arx-cp-row">
-              <button type="button" class="arx-cp" data-copy="${esc(value)}" data-copy-label="${esc(label)}">
-                <span class="arx-k">${esc(label)}</span><span class="arx-v">${esc(value)}</span>${COPY_ICO}
-              </button>${extra || ""}
-            </div>` : "";
-        const call = phone ? `<a class="arx-call" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}" aria-label="${esc(tr("arrears.act.d.call"))}"><span class="ui-ico ui-ico-phone" aria-hidden="true"></span></a>` : "";
-        const ids = [
-            copy("LD", row.loanNumber),
-            copy("CIF", row.cif),
-            copy(tr("arrears.act.d.phone"), phone, call),
-            copy(tr("arrears.act.d.account"), row.accountLoan),
-            copy(tr("arrears.act.d.coCif"), row.cifCoborrower)
-        ].join("");
-        const arrears = parseFloat(String(row.arreas ?? "").replace(/,/g, "")) || 0;
-        const stats = [
-            [tr("arrears.act.d.arrear"), hasAmount(row.arreas) ? amount(row.arreas) : "", arrears > 0 ? "bad" : ""],
-            [tr("arrears.act.d.prnOs"), hasAmount(row.prnOS) ? amount(row.prnOS) : ""]
-        ].filter(x => x[1]).map(([k, v, cls]) => `<div class="arx-stat${cls ? ` arx-stat-${cls}` : ""}"><span class="arx-k">${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
-        // GPS saved with the loan's Reason Arrear; an unsent local edit wins.
-        const pending = window.ReasonKit && row.concate ? ReasonKit.getPending()[row.concate] : null;
-        const gpsText = pending && pending.gps !== undefined ? pending.gps : row.gps;
-        const gps = window.ReasonKit ? ReasonKit.parseGps(gpsText) : null;
-        const gpsBtn = gps
-            ? `<button type="button" class="arx-gps" data-gps="${gps.lat},${gps.lng}" aria-label="${esc(tr("arrears.act.d.openMap"))}"><span class="ui-ico ui-ico-pin" aria-hidden="true"></span>GPS</button>`
-            : `<span class="arx-gps arx-gps-none">${esc(tr("arrears.act.d.noGps"))}</span>`;
-        const address = (row.location || gps) ? `<div class="arx-addr"><span class="ui-ico ui-ico-pin" aria-hidden="true"></span><span class="arx-addr-txt"><span class="arx-k">${esc(tr("arrears.act.d.address"))}</span>${esc(row.location || "-")}${gps ? `<small class="arx-gps-xy">${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}</small>` : ""}</span>${gpsBtn}</div>` : "";
-        // one card for who the loan is, one for what can be copied
-        document.getElementById("arxPickStats").innerHTML = (stats ? `<div class="arx-stats">${stats}</div>` : "") + address;
-        // CO Response, product, occupation, ministry: each only when it has a value.
-        const noCo = /^no\s*co\s*respon/i.test(String(row.coResponse || "").trim());
-        const more = [
-            [tr("arrears.act.d.coResponse"), row.coResponse, noCo ? "bad" : ""],
-            [tr("arrears.act.d.product"), row.product],
-            [tr("arrears.act.d.occu"), row.occu],
-            [tr("arrears.act.d.ministry"), row.ministry]
-        ].filter(x => String(x[1] || "").trim()).map(([k, v, cls]) => `<span class="arx-mchip${cls ? ` arx-mchip-${cls}` : ""}"><span class="arx-k">${esc(k)}</span><b>${esc(v)}</b></span>`).join("");
-        const moreBox = document.getElementById("arxPickMore");
-        moreBox.innerHTML = more;
-        moreBox.hidden = !more;
-        const idsBox = document.getElementById("arxPickIds");
-        idsBox.innerHTML = ids;
-        idsBox.hidden = !ids;
+        const tel = phone ? `<a class="arx-wk-tel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>` : "";
+        document.getElementById("arxWkInfo").innerHTML =
+            infoRow("pin", tr("arrears.act.d.address"), row.location, true) +
+            infoRow("phone", tr("arrears.act.wPhone"), phone, false, tel) +
+            infoRow("idcard", tr("arrears.act.d.account"), row.accountLoan) +
+            infoRow("officer", tr("arrears.act.wOfficer"), row.coResponse) +
+            infoRow("package", tr("arrears.act.wProduct"), row.product) +
+            infoRow("users", tr("arrears.act.wOccuMinistry"), [row.occu, row.ministry].map(v => String(v || "").trim()).filter(v => v && v !== "-").join(" - "), true);
     }
 
     // ---------- Reason Arrear, in the sheet itself ----------
@@ -275,7 +242,13 @@
         const pending = row.concate ? ReasonKit.getPending()[row.concate] : null;
         const p = pending ? ReasonKit.partsOf(pending) : rowParts(row);
         ReasonKit.PARTS.forEach(k => { partEls[k].value = p[k] || ""; });
-        if (!partEls.purpose.value.trim()) partEls.purpose.value = ReasonKit.purposeForProduct(row.product);
+        // A blank purpose takes the product's, as Work to complete does; that
+        // counts as a change to save.
+        autoFill = false;
+        if (!partEls.purpose.value.trim()) {
+            partEls.purpose.value = ReasonKit.purposeForProduct(row.product);
+            autoFill = !!partEls.purpose.value;
+        }
         alEl.value = pending ? String(pending.al || "").slice(0, 10) : dmyToIso(row.alFollowup);
         gpsEl.value = pending ? pending.gps || "" : row.gps || "";
         setGpsHint("", "");
@@ -284,14 +257,109 @@
         fEl("arxApplyAllWrap").hidden = n < 2;
         fEl("arxApplyAllText").textContent = tr("arrears.applyAllLd").replace("{n}", n.toLocaleString());
         fEl("arxApplyAll").checked = n > 1 && typeof arrGroupMode !== "undefined" && arrGroupMode === "cif";
-        const note = fEl("arxDraftNote");
-        note.hidden = !pending;
-        note.textContent = pending ? tr("arrears.act.draftNote", { at: new Date(pending.savedAt).toLocaleString() }) : "";
-        // the auto-filled purpose isn't an edit of the person's
+        syncDateClear();
         baseline = formValues();
         gpsEdited = false;
-        fEl("arxFormSave").disabled = !row.concate;
+        refreshActions();
     }
+
+    // ---------- Save / Submit / ‹ ›, as on Work to complete ----------
+    let autoFill = false;
+    let busy = false;
+    const isPc = () => document.documentElement.classList.contains("cm-shell");
+    const navList = () => (pickNav || currentRows).filter(r => r && r.concate);
+    function nextRow() {
+        const nav = navList();
+        const i = nav.indexOf(pickRow);
+        if (i < 0) return null;
+        // "same reason for every LD of the CIF" ticked: the next CIF
+        const allLd = fEl("arxApplyAll").checked && !fEl("arxApplyAllWrap").hidden;
+        for (let j = i + 1; j < nav.length; j++) if (!allLd || !pickRow.cif || nav[j].cif !== pickRow.cif) return nav[j];
+        return null;
+    }
+    function reviewSet() {
+        try { return new Set(JSON.parse(sessionStorage.getItem("cm_work_review_v1") || "[]")); } catch (e) { return new Set(); }
+    }
+    function setBtnText(btn, text) { btn.querySelector(".arx-btn-text").textContent = text; }
+    function refreshActions() {
+        const row = pickRow;
+        if (!row || bulkRows) return;
+        const save = fEl("arxFormSave"), submit = fEl("arxSubmit");
+        const pending = !!(row.concate && ReasonKit.getPending()[row.concate]);
+        const changed = formDirty() || autoFill;
+        // on the server already: who saved it, or (rows from the upload) any field filled
+        const stored = !!(row.user || row.dateBackup) || Object.values(rowParts(row)).some(v => String(v).trim());
+        save.disabled = busy || !changed || !row.concate;
+        setBtnText(save, !changed && pending ? `✓ ${tr("arrears.act.wSaved")}` : tr("common.save"));
+        save.classList.toggle("arx-done", !changed && pending);
+        submit.dataset.mode = "submit";
+        submit.classList.remove("arx-done");
+        if (busy) {
+            submit.disabled = true;
+            setBtnText(submit, tr("arrears.act.wSubmitting"));
+        } else if (changed || pending) {
+            submit.disabled = !row.concate;
+            setBtnText(submit, tr("arrears.act.wSubmit"));
+        } else if (stored) {
+            const next = nextRow();
+            submit.dataset.mode = next ? "next" : "done";
+            submit.disabled = false;
+            setBtnText(submit, next ? `${tr("arrears.act.wNext")} ›` : `✓ ${tr("arrears.act.wDone")}`);
+            submit.classList.toggle("arx-done", !next);
+        } else {
+            submit.disabled = true;
+            setBtnText(submit, tr("arrears.act.wSubmit"));
+        }
+        // the loan's stage, under its name
+        const chip = fEl("arxStatus");
+        let cls, text;
+        if (changed) { cls = "unsaved"; text = tr("arrears.act.wStUnsaved"); }
+        else if (pending) { cls = "draft"; text = tr("arrears.act.wStDraft"); }
+        else if (reviewSet().has(row.concate)) { cls = "review"; text = tr("arrears.act.wStReview"); }
+        else if (stored) {
+            cls = "done";
+            const at = row.dateBackup ? (typeof formatRowDateTime12h === "function" ? formatRowDateTime12h(row.dateBackup) : row.dateBackup) : "";
+            text = tr("arrears.act.wStSubmitted", { at }).trim();
+        } else { cls = "empty"; text = tr("arrears.act.wStEmpty"); }
+        chip.className = `wk-status-chip wk-st-${cls}`;
+        chip.textContent = text;
+        chip.hidden = false;
+        // ‹ ›: the loans on screen (or the CIF's LDs it was opened from)
+        const nav = navList();
+        const i = nav.indexOf(row);
+        fEl("arxNavPos").textContent = i >= 0 ? `· ${(i + 1).toLocaleString()} / ${nav.length.toLocaleString()}` : "";
+        fEl("arxPrev").disabled = i <= 0;
+        fEl("arxNext").disabled = i < 0 || i >= nav.length - 1;
+    }
+    function okToLeave() { return !formDirty() || window.confirm(tr("arrears.act.unsaved")); }
+    function step(delta) {
+        const nav = navList();
+        const target = nav[nav.indexOf(pickRow) + delta];
+        if (target && okToLeave()) openRow(target);
+    }
+
+    // A × inside each field that empties it (as on Work to complete); CSS
+    // hides it while the field is empty (the date via syncDateClear).
+    function syncDateClear() { alEl.parentElement.classList.toggle("arx-empty", !alEl.value); }
+    [...Object.values(partEls), alEl, gpsEl].forEach(field => {
+        const wrap = document.createElement("div");
+        wrap.className = "arx-clear-wrap";
+        field.before(wrap);
+        wrap.appendChild(field);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "arx-clear";
+        btn.textContent = "×";
+        btn.setAttribute("aria-label", tr("arrears.act.wClear"));
+        btn.addEventListener("mousedown", e => e.preventDefault());
+        btn.addEventListener("click", () => {
+            field.value = "";
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+            field.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        wrap.appendChild(btn);
+    });
+    ["input", "change"].forEach(ev => fEl("arxForm").addEventListener(ev, () => { syncDateClear(); refreshActions(); }));
 
     // A loan's Reason Arrear as it stands: its unsent draft, else the table's.
     function currentOf(r) {
@@ -311,6 +379,7 @@
         fEl("arxBulk").hidden = !on;
         document.querySelector("#arxPick .arx-info").hidden = on;
         document.body.classList.toggle("arx-bulk-open", on);
+        document.querySelector("#arxPick .arx-sheet").classList.toggle("arx-is-bulk", on);
     }
     function openBulk(rows) {
         if (pickRow && !closePick()) return;
@@ -325,8 +394,11 @@
         setGpsHint("", "");
         paintGpsOpen();
         fEl("arxApplyAllWrap").hidden = true;
-        fEl("arxDraftNote").hidden = true;
-        fEl("arxFormSave").disabled = !rows.some(r => r.concate);
+        syncDateClear();
+        const save = fEl("arxFormSave");
+        save.disabled = !rows.some(r => r.concate);
+        save.classList.remove("arx-done");
+        setBtnText(save, tr("common.save"));
         baseline = formValues();
         gpsEdited = false;
         fEl("arxSelBar").hidden = true;
@@ -403,14 +475,16 @@
 
     fEl("arxFormCancel").addEventListener("click", closePick);
     fEl("arxForm").addEventListener("submit", e => e.preventDefault());
-    fEl("arxFormSave").addEventListener("click", () => {
+    // Writes the form as drafts (ReasonKit.setPending, as Work to
+    // complete's Save). Returns the rows saved, or null when it can't.
+    function saveForm() {
         const row = pickRow;
-        if (!row || !row.concate) return;
+        if (!row || !row.concate) return null;
         const v = formValues();
         if (v.gps && !ReasonKit.parseGps(v.gps)) {
             setGpsHint(tr("arrears.act.badGps"), "bad");
             gpsEl.focus();
-            return;
+            return null;
         }
         let targets;
         if (bulkRows) {
@@ -418,7 +492,7 @@
             // keeps each loan's own value (owner, 19/12/2026).
             targets = bulkRows.filter(r => r.concate);
             const filled = [...ReasonKit.PARTS, "al", "gps"].filter(k => v[k] !== "");
-            if (!filled.length) { toast(tr("arrears.act.bulkEmpty"), "warning"); return; }
+            if (!filled.length) { toast(tr("arrears.act.bulkEmpty"), "warning"); return null; }
             targets.forEach(r => {
                 const cur = currentOf(r);
                 filled.forEach(k => { cur[k] = v[k]; });
@@ -432,49 +506,63 @@
         if (typeof applyPendingReasonsToRows === "function") applyPendingReasonsToRows(targets);
         baseline = formValues();
         gpsEdited = false;
-        closeSheet("arxPick");
-        pickRow = null;
-        if (bulkRows) { bulkRows = null; setBulk(false); endSelect(); }
-        if (typeof renderTable === "function") {
-            const sc = [...document.querySelectorAll(".table-wrapper, .arr-table-wrap, #arrTableWrap")].map(el => [el, el.scrollTop, el.scrollLeft]);
-            renderTable(currentRows);
-            sc.forEach(([el, t, l]) => { el.scrollTop = t; el.scrollLeft = l; });
-        }
-        toast(targets.length > 1 ? tr("arrears.act.savedDraftN", { n: targets.length }) : tr("arrears.act.savedDraft"), "success", 3200);
-    });
-
-    async function copyText(text) {
-        try {
-            if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
-        } catch (e) { /* fall back below */ }
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
-        document.body.appendChild(ta);
-        ta.select();
-        let ok = false;
-        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-        ta.remove();
-        return ok;
+        autoFill = false;
+        repaintTable();
+        return targets;
+    }
+    function repaintTable() {
+        if (typeof renderTable !== "function") return;
+        const sc = [...document.querySelectorAll(".table-wrapper, .arr-table-wrap, #arrTableWrap")].map(el => [el, el.scrollTop, el.scrollLeft]);
+        renderTable(currentRows);
+        sc.forEach(([el, t, l]) => { el.scrollTop = t; el.scrollLeft = l; });
     }
 
-    document.getElementById("arxPick").addEventListener("click", async e => {
-        const gpsBtn = e.target.closest("[data-gps]");
-        if (gpsBtn) {
-            const [lat, lng] = gpsBtn.dataset.gps.split(",").map(Number);
-            ReasonKit.openInMaps(lat, lng);
+    fEl("arxFormSave").addEventListener("click", () => {
+        const targets = saveForm();
+        if (!targets) return;
+        if (bulkRows) {
+            closeSheet("arxPick");
+            pickRow = null;
+            bulkRows = null;
+            setBulk(false);
+            endSelect();
+            toast(tr("arrears.act.savedDraftN", { n: targets.length }), "success", 3200);
             return;
         }
-        const btn = e.target.closest("[data-copy]");
-        if (!btn || !btn.dataset.copy) return;
-        const ok = await copyText(btn.dataset.copy);
-        if (!ok) { toast(tr("arrears.act.copyFailed"), "error"); return; }
-        btn.classList.add("arx-copied");
-        setTimeout(() => btn.classList.remove("arx-copied"), 1100);
-        toast(tr("arrears.act.copied", { what: btn.dataset.copyLabel || "", value: btn.dataset.copy }), "success", 1800);
+        toast(targets.length > 1 ? tr("arrears.act.wSavedToastN", { n: targets.length }) : tr("arrears.act.wSavedToast"), "success", 3200);
+        // computers: the table shows it, and the sheet moves on (as Work to complete)
+        if (isPc()) {
+            const next = nextRow();
+            if (next) return openRow(next);
+        }
+        refreshActions();
     });
 
+    // Submit sends every draft (as Work to complete's Submit and «ដាក់ស្នើទាំងអស់»);
+    // once this loan is submitted the button moves on to the next client.
+    fEl("arxSubmit").addEventListener("click", async () => {
+        const btn = fEl("arxSubmit");
+        const row = pickRow;
+        if (!row || busy || btn.disabled) return;
+        if (btn.dataset.mode === "next") {
+            const next = nextRow();
+            if (next && okToLeave()) openRow(next);
+            return;
+        }
+        if (btn.dataset.mode === "done") { closePick(); return; }
+        if ((formDirty() || autoFill) && !saveForm()) return;
+        if (typeof submitAllPendingReasons !== "function") return;
+        busy = true;
+        refreshActions();
+        try { await submitAllPendingReasons(); } finally { busy = false; }
+        // sent: show what the server now holds
+        if (pickRow === row) {
+            if (!ReasonKit.getPending()[row.concate]) openRow(row);
+            else refreshActions();
+        }
+    });
+    fEl("arxPrev").addEventListener("click", () => step(-1));
+    fEl("arxNext").addEventListener("click", () => step(1));
 
     // ---------- long press: multi-select ----------
     let sel = null;          // Set of currentRows indexes
