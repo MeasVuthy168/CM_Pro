@@ -343,7 +343,7 @@ body.ab-sheet-open{ overflow:hidden; }
    (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
 ========================================================= */
 .ab-grid-wrap[hidden], #abRbHold[hidden], .ab-list[hidden]{ display:none !important; }
-body:not(.cm-rb-on) .ab-status{ display:none !important; }
+.ab-status{ display:none !important; }   /* no status bar, also on computers (owner 19/12/2026) */
 
 body.cm-rb-on .ab-page{ padding:8px 8px 0 !important; }
 body.cm-rb-on .ab-page > *{ max-width:none; }
@@ -410,3 +410,52 @@ body.cm-rb-on .ab-grid-wrap{ margin:8px 0 0; }
 .ab-status .ab-st-unblock b{ color:var(--ab-unblock-ink); }
 .ab-status .ab-st-update b{ color:var(--ab-update-ink); }
 .ab-status .ab-st-updunblock b{ color:var(--ab-updunblock-ink); }
+
+/* =========================================================
+   Computers, no ribbon (owner 19/12/2026): a panel on the left (Generate
+   Final List, the date, the rows per action, then the other tools) and
+   the add box + table on the right. abPlace() moves .ab-tools into the
+   summary on computers. .ab-main is only a box there.
+========================================================= */
+.ab-main{ display:contents; }
+body.cm-rb-on .ab-page{ display:grid; grid-template-columns:260px minmax(0, 1fr); gap:10px; align-items:start; }
+body.cm-rb-on .ab-page > *{ margin:0; }
+body.cm-rb-on .ab-main{ display:block; grid-column:2; grid-row:1; min-width:0; }
+body.cm-rb-on .ab-main > .ab-add:not([hidden]){ margin-top:0; }
+body.cm-rb-on .ab-hero{
+    grid-column:1; grid-row:1; position:sticky; top:8px;
+    display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:10px;
+    background:var(--md-card-bg, #fff); color:var(--md-text, #1C2333); border:1px solid var(--md-border, #E2E6ED);
+}
+body.cm-rb-on .ab-hero-top{ display:flex !important; }
+body.cm-rb-on .ab-hero-ico, body.cm-rb-on .ab-hero-text{ display:none; }
+body.cm-rb-on .ab-day{
+    flex:1; justify-content:center; height:44px; font-size:16px; font-weight:700;
+    background:var(--md-card-bg, #fff); color:var(--md-text, #1C2333); border:1.5px solid var(--md-border, #C9D2E0); border-radius:8px;
+}
+body.cm-rb-on .ab-day .ui-ico{ color:var(--md-gold, #D4AF37); }
+body.cm-rb-on .ab-counts{ display:flex; flex-direction:column; gap:6px; margin:0; }
+body.cm-rb-on .ab-count{
+    display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center;
+    padding:8px 10px; border-radius:8px; border:0; border-left:4px solid var(--ab-c); background:var(--ab-bg);
+    color:var(--md-text, #1C2333); font-size:13px;
+}
+body.cm-rb-on .ab-count b{ font-size:16px; color:var(--md-text, #1C2333); }
+body.cm-rb-on .ab-count-all{ --ab-c:#0E1B3C; --ab-bg:#F1F3F7; }
+body.cm-rb-on .ab-count-block{ --ab-c:#D93025; --ab-bg:#FDE7E7; }
+body.cm-rb-on .ab-count-unblock{ --ab-c:#1E8E3E; --ab-bg:#E6F6EA; }
+body.cm-rb-on .ab-count-update{ --ab-c:#E0A800; --ab-bg:#FFF6D6; }
+body.cm-rb-on .ab-count-updunblock{ --ab-c:#1A5FB4; --ab-bg:#E5EFFB; }
+:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .ab-count{ --ab-bg:rgba(255,255,255,.05); }
+:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .ab-count-all{ --ab-c:#D4AF37; }
+body.cm-rb-on .ab-hero .ab-tools{ display:contents !important; }
+body.cm-rb-on .ab-hero .ab-tool{
+    display:flex; justify-content:flex-start; width:100%; height:38px; margin:0; padding:0 12px; border-radius:8px; font-size:13px;
+}
+body.cm-rb-on .ab-hero .ab-tool[hidden]{ display:none; }
+body.cm-rb-on .ab-hero #btnAbFinal{
+    order:-1; justify-content:center; font-weight:800;
+    background:linear-gradient(#FFD84D, #F2B705); border-color:#E0A800; color:#0E1B3C;
+}
+body.cm-rb-on .ab-hero #btnAbFinal .ui-ico{ color:#0E1B3C; }
+body.cm-rb-on .ab-hero .ab-tool-danger{ border-color:#F3B7B2; }

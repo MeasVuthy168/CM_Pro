@@ -1069,7 +1069,7 @@ document.getElementById("crThead").addEventListener("click", e => {
 if (window.XLGrid) {
     const rowOf = i => (abGridRows[i] ? abGridRows[i].r : null);
     abGrid = XLGrid.create({
-        statusEl: document.getElementById("abStatus"),
+        statusEl: null,   // no status bar (owner 19/12/2026)
         table: document.getElementById("abGrid"),
         body: document.getElementById("crTbody"),
         head: document.getElementById("crThead"),
@@ -1090,13 +1090,19 @@ if (window.XLGrid) {
         canDelete: false,
         onChange: () => {},
         open: i => { const r = rowOf(i); if (r) abOpenEdit(r.cif); },
-        items: n => (!abData?.canEdit || !n ? [] : n === 1 ? [
+        items: n => [...(!abData?.canEdit || !n ? [] : n === 1 ? [
             { id: "abEdit", label: t("masterdata.ab.pc.edit"), ico: "✎" },
             { id: "abDelete", label: t("masterdata.ab.pc.deleteN", { n: 1 }), ico: "🗑" }
         ] : [
             { id: "abDeleteMany", label: t("masterdata.ab.pc.deleteN", { n }), ico: "🗑" }
         ]),
+            // the ribbon's View tab, now here (owner 19/12/2026)
+            { id: "abHeadings", label: `${t("grid.headings")}${abGrid && abGrid.headings ? " ✓" : ""}`, ico: "▦" },
+            { id: "abResetWidths", label: t("grid.resetWidths"), ico: "↔" }
+        ],
         onItem: (id, idx) => {
+            if (id === "abHeadings") return abGrid.setHeadings(!abGrid.headings);
+            if (id === "abResetWidths") return abGrid.resetWidths();
             const cifs = idx.map(rowOf).filter(Boolean).map(r => r.cif);
             if (id === "abEdit") return cifs[0] && abOpenEdit(cifs[0]);
             abRemoveCifs(cifs);
@@ -1121,7 +1127,7 @@ if (abGrid) {
     document.getElementById("abRbUnfreeze").addEventListener("click", () => abGrid.unfreeze());
 }
 
-// the table fills the screen down to the status bar
+// the table fills the screen to the bottom
 function abFitGrid() {
     const w = document.getElementById("abGridWrap");
     if (!abIsPc() || w.hidden) { w.style.height = ""; return; }
@@ -1134,56 +1140,29 @@ window.addEventListener("resize", abFitGrid);
 if (window.ResizeObserver) new ResizeObserver(abFitGrid).observe(document.querySelector(".ab-hero"));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(abFitGrid);
 
-const AB_XL = {
-    btnAbExport: '<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
-    btnAbPrint: '<rect x="5.5" y="2.5" width="9" height="5" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="2.5" y="7.5" width="15" height="7" rx="1.5" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)" stroke-width="1.3"/><rect x="5.5" y="11.5" width="9" height="6" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M7.5 14h5M7.5 16h3" stroke="currentColor" opacity=".5"/>',
-    btnAbFinal: '<rect x="3.5" y="3.5" width="13" height="14" rx="1.5" fill="var(--rb-xl-bg)" stroke="currentColor"/><rect x="7" y="2" width="6" height="3" rx="1" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M6.5 11l2.5 2.5 4.5-5" fill="none" stroke="#1E7B45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-    btnAbBlocked: '<rect x="2.5" y="3.5" width="12" height="11" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 7.5h12M2.5 11h12M6.5 3.5v11" stroke="currentColor" opacity=".45"/><circle cx="13" cy="12.5" r="3.3" fill="var(--rb-xl-bg)" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M15.4 14.9l2.6 2.6" stroke="var(--rb-xl-blue)" stroke-width="1.9" stroke-linecap="round"/>',
-    btnAbClear: '<path d="M4.5 6h11l-1 11.5h-9z" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M3 6h14M8 3.5h4" stroke="#D93025" stroke-width="1.6" stroke-linecap="round"/><path d="M8.3 9v6M11.7 9v6" stroke="#D93025" stroke-width="1.3" stroke-linecap="round"/>',
-    abRbResetWidths: '<rect x="6.5" y="2.5" width="7" height="15" fill="var(--rb-xl-fill)" stroke="var(--rb-xl-blue)"/><path d="M1.5 10h17M1.5 10l2.5-2.5M1.5 10l2.5 2.5M18.5 10L16 7.5M18.5 10L16 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
-    abRbFreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 2.5h15v4h-11v11h-4z" fill="var(--rb-xl-fill)"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.6"/><path d="M2.5 11.5h15M11.5 2.5v15" stroke="currentColor" opacity=".45"/>',
-    abRbUnfreeze: '<rect x="2.5" y="2.5" width="15" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M2.5 6.5h15M6.5 2.5v15" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-dasharray="2 1.5"/><path d="M13 10.5a3 3 0 1 1-1 4.6M13 10.5v2.3h2.3" fill="none" stroke="var(--rb-xl-blue)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'
-};
-if (window.CMRibbon) {
-    Object.entries(AB_XL).forEach(([id, svg]) => {
-        const b = document.getElementById(id);
-        if (b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin", `<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
-    });
-    const $ab = id => document.getElementById(id);
-    CMRibbon.create({
-        id: "abRibbon",
-        host: document.querySelector(".page-container"),
-        storageKey: "ab_ribbon",
-        qatKey: "ab_ribbon_qat",
-        qatDefaults: ["btnAbExport"],
-        qatVersion: "1",
-        tabs: [
-            { id: "file", key: "ribbon.file", groups: [
-                { key: "ribbon.gExport", els: () => [$ab("btnAbExport"), $ab("btnAbPrint")] }
-            ] },
-            { id: "home", key: "masterdata.ab.pc.gList", groups: [
-                { key: "masterdata.ab.pc.gList", els: () => [$ab("btnAbFinal"), $ab("btnAbBlocked")] },
-                { key: "masterdata.ab.clear", els: () => [$ab("btnAbClear")] }
-            ] },
-            { id: "view", key: "ribbon.view", groups: [
-                { key: "ribbon.gShow", els: () => (abGrid ? [$ab("abRbHeadings")] : []) },
-                { key: "grid.gGrid", els: () => (abGrid ? [$ab("abRbResetWidths"), $ab("abRbFreeze"), $ab("abRbUnfreeze")] : []) }
-            ] }
-        ],
-        tools: () => document.querySelector(".ab-day"),
-        homes: () => [],
-        tips: {
-            btnAbExport: "masterdata.ab.export", btnAbPrint: "masterdata.ab.print", btnAbFinal: "masterdata.ab.final",
-            btnAbBlocked: "masterdata.ab.listBlock", btnAbClear: "masterdata.ab.clear",
-            abRbHeadings: "grid.headings", abRbResetWidths: "grid.resetWidths", abRbFreeze: "grid.freezeShort", abRbUnfreeze: "grid.unfreezeShort"
-        },
-        onPlace: () => {
-            if (abData) abPaint(abData);
-            else { document.getElementById("abList").hidden = abIsPc(); document.getElementById("abGridWrap").hidden = !abIsPc(); }
-            requestAnimationFrame(abFitGrid);
-        }
-    });
-}
+// No ribbon (owner 19/12/2026): on computers the summary turns into a
+// panel on the left (date, rows per action, then the tools moved in under
+// them) and the table fills the right; no status bar. body.cm-rb-on still
+// marks computers for the table code above. Phones keep the cards.
+(function abPlace() {
+    const mq = window.matchMedia ? matchMedia("(hover:hover) and (pointer:fine) and (min-width:1024px)") : { matches: false };
+    const tools = document.querySelector(".ab-tools"), note = document.getElementById("abFinalNote"), hero = document.querySelector(".ab-hero");
+    if (!tools || !note || !hero) return;
+    let last = null;
+    const place = () => {
+        const pc = !!mq.matches;
+        if (pc === last) return;
+        last = pc;
+        document.body.classList.toggle("cm-rb-on", pc);
+        if (pc) hero.appendChild(tools); else note.parentNode.insertBefore(tools, note);
+        if (abData) abPaint(abData);
+        else { document.getElementById("abList").hidden = pc; document.getElementById("abGridWrap").hidden = !pc; }
+        requestAnimationFrame(abFitGrid);
+    };
+    place();
+    if (mq.addEventListener) mq.addEventListener("change", place);
+    window.addEventListener("resize", place);
+})();
 
 abLoad();
 
