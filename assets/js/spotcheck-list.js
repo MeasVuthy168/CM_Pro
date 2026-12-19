@@ -224,6 +224,9 @@
     // The picked checks, in the list's order (those still on screen).
     const selectedRows = () => rows().filter(r => sel && sel.has(r.cif));
 
+    // the bottom nav auto-hid / came back: move the bar with it
+    window.addEventListener("cm-navtoggle", () => { if (sel) requestAnimationFrame(mark); });
+
     function mark() {
         paintMenu();
         document.body.classList.toggle("sc-selecting", !!sel);

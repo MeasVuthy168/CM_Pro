@@ -239,13 +239,17 @@ let abRowStart = null;
 let abRowLong = false;
 let abRowSkipUntil = 0;
 
+// the bottom nav auto-hid / came back: move the bar with it
+window.addEventListener("cm-navtoggle", () => { if (abRowSel) abPaintRowSelBar(); });
+
 function abPaintRowSelBar() {
     const bar = document.getElementById("abRowSelBar");
     bar.hidden = !abRowSel;
     if (!abRowSel) return;
     // Sit just above the bottom bar.
     const nav = document.querySelector(".bottom-nav");
-    bar.style.bottom = `${(nav ? nav.getBoundingClientRect().height : 0) + 10}px`;
+    const navSpace = window.cmNavSpace ? window.cmNavSpace() : (nav ? nav.getBoundingClientRect().height : 0);
+    bar.style.bottom = `${navSpace + 10}px`;
     document.getElementById("abRowSelN").textContent = t("masterdata.ab.selectedN", { n: abRowSel.size });
     document.getElementById("btnAbRowDelete").disabled = !abRowSel.size;
 }

@@ -567,6 +567,9 @@
         return [...(sel || [])].sort((a, b) => a - b).map(i => currentRows[i]).filter(Boolean);
     }
 
+    // the bottom nav auto-hid / came back: move the bar with it
+    window.addEventListener("cm-navtoggle", () => { if (sel) mark(); });
+
     function mark() {
         document.body.classList.toggle("arx-selecting", !!sel);
         document.querySelectorAll(ROW_SEL).forEach(el => {
@@ -581,7 +584,14 @@
         const sb = status && getComputedStyle(status).display !== "none" ? status.getBoundingClientRect() : null;
         const nav = document.querySelector(".bottom-nav");
         bar.style.left = sb ? `${Math.round(sb.left)}px` : "0px";
-        bar.style.bottom = `${Math.round(sb ? window.innerHeight - sb.top : (nav ? nav.getBoundingClientRect().height : 0))}px`;
+        // Phones: from the nav's resting space (0 while it auto-hides), so
+        // the bar follows the status bar as it slides instead of reading
+        // its position mid-slide.
+        const navSpace = !document.documentElement.classList.contains("cm-shell") && window.cmNavSpace ? window.cmNavSpace() : null;
+        const below = navSpace != null
+            ? navSpace + (sb ? sb.height : 0)
+            : (sb ? window.innerHeight - sb.top : (nav ? nav.getBoundingClientRect().height : 0));
+        bar.style.bottom = `${Math.round(below)}px`;
         const rows = selectedRows();
         document.getElementById("arxSelN").textContent = tr("arrears.act.selectedN", { n: rows.length });
         // Select all = every row on screen now (the current filters / search).
