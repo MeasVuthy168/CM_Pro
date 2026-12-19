@@ -147,23 +147,46 @@
 }
 
 /* =========================================================
-   Computers (owner 18/12/2026): the ribbon on top (shared/ribbon.js →
-   body.cm-rb-on), month + Branch / Officer in one slim line, the table
-   filling the screen down to the status bar (rows, changes, the sum of
-   the column in use). The notes: View › Notes.
+   Computers (body.cm-rb-on, set by plan.js): no ribbon (owner
+   19/12/2026) — month + Branch / Officer, then Discard / Save (n) and
+   a "More" menu, in one slim line; the table fills the screen down to
+   the status bar (rows, changes, the sum of the column in use).
 ========================================================= */
-#mpRbHold[hidden]{ display:none; }
 .mp-status{ display:none; }
+.mp-pcbar[hidden]{ display:none; }
 body.cm-rb-on .page-container{ padding:8px 8px 0 !important; }
-body.cm-rb-on #mpRibbon{ margin-bottom:8px; }
-#mpRibbon{
-    --rb-bg:var(--md-card-bg, #fff); --rb-page:var(--md-page-bg, #F5F7FA); --rb-border:var(--md-border, #E2E6ED);
-    --rb-text:var(--md-text, #1C2333); --rb-muted:var(--md-text-muted, #6B7280);
+body.cm-rb-on .mp-tools > .mp-btn{ display:none; }
+body.cm-rb-on .mp-savebar{ display:none !important; }
+.mp-pcbar{ display:flex; align-items:center; gap:8px; margin-left:auto; }
+.mp-pc-dirty{ font-size:12.5px; font-weight:700; color:#B45309; white-space:nowrap; }
+.mp-pc-dirty:not(:empty)::before{ content:"● "; }
+.mp-pcb{
+    display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; box-sizing:border-box;
+    border-radius:8px; border:1px solid var(--md-border); background:var(--md-card-bg); color:var(--md-text);
+    font:inherit; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer;
 }
-#mpRibbon .mp-btn{ height:auto; border-radius:6px; border-color:transparent; background:none; font-weight:400; }
-#mpRibbon .mp-btn > .ui-ico{ display:none; }
-.rb-search .mp-filters{ flex-wrap:nowrap; gap:4px; }
-.rb-search .mp-filters select, .rb-search .mp-filters input{ height:30px; border-radius:6px; font-size:12.5px; }
+.mp-pcb svg{ flex:none; }
+.mp-pcb:hover:not(:disabled){ border-color:#D4AF37; }
+.mp-pcb:disabled{ opacity:.45; cursor:default; }
+.mp-pcb-ghost{ border-color:transparent; background:transparent; }
+.mp-pcb-pri{ border-color:transparent; background:linear-gradient(180deg,var(--md-gold-light),var(--md-gold)); color:#0E1B3C; font-weight:800; }
+.mp-more{ position:relative; }
+.mp-menu{
+    position:absolute; right:0; top:calc(100% + 6px); z-index:60; min-width:230px; padding:6px;
+    background:var(--md-card-bg); border:1px solid var(--md-border); border-radius:10px; box-shadow:0 12px 30px rgba(0,0,0,.22);
+}
+.mp-menu[hidden]{ display:none; }
+.mp-menu button{
+    display:flex; align-items:center; gap:10px; width:100%; height:36px; padding:0 10px; border:0; border-radius:6px;
+    background:transparent; color:var(--md-text); font:inherit; font-size:13.5px; text-align:left; white-space:nowrap; cursor:pointer;
+}
+.mp-menu button:hover, .mp-menu button:focus-visible{ background:rgba(212,175,55,.16); outline:none; }
+.mp-menu hr{ border:0; border-top:1px solid var(--md-border); margin:4px 0; }
+.mp-menu-tick{ margin-left:auto; color:#1E7B45; font-weight:800; visibility:hidden; }
+.mp-menu [aria-checked="true"] .mp-menu-tick{ visibility:visible; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-pc-dirty{ color:#FBBF24; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-menu{ box-shadow:0 12px 30px rgba(0,0,0,.5); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .mp-menu-tick{ color:#4ADE80; }
 
 body.cm-rb-on .mp-hero{
     display:flex; align-items:center; gap:10px; max-width:none; margin:0 0 8px; padding:6px 8px; border-radius:8px; box-shadow:none;
@@ -199,8 +222,6 @@ body.cm-rb-on .mp-in.mp-bad{ border-color:#C62828; background:#FDECEC; }
 :is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on .mp-in:focus{ background:#0E1626; }
 :is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on tr:focus-within > td{ background-color:rgba(212,175,55,.14); }
 
-/* Save bar: above the status bar, centred on the page beside the menu */
-body.cm-rb-on .mp-savebar{ bottom:calc(var(--mp-st-h, 26px) + 12px); left:calc(50% + var(--cm-sl, 0px) / 2); }
 
 body.cm-rb-on .mp-status{
     display:flex; position:fixed; left:0; right:0; bottom:0; z-index:46; align-items:center; box-sizing:border-box;

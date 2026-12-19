@@ -56,6 +56,8 @@ CMI18n.register({
   "masterdata.plan.pc.undo": { km: "បោះបង់ការកែ", en: "Discard changes" },
   "masterdata.plan.pc.exportTip": { km: "នាំចេញ Excel", en: "Export Excel" },
   "masterdata.plan.pc.notes": { km: "កំណត់សម្គាល់", en: "Notes" },
+  "masterdata.plan.pc.notesShow": { km: "បង្ហាញកំណត់សម្គាល់", en: "Show notes" },
+  "masterdata.plan.pc.more": { km: "ច្រើនទៀត", en: "More" },
   "masterdata.plan.pc.gPlan": { km: "ផែនការ", en: "Plan" },
   "masterdata.plan.pc.gSave": { km: "រក្សាទុក", en: "Save" },
   "masterdata.plan.pc.stRows": { km: "ជួរ", en: "Rows" },
