@@ -906,3 +906,27 @@ body:not(.cm-rb-on) .md-grid tbody tr:hover td.md-name-col{ background-color:#fd
 :is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody tr:hover td.cp-no,
 :is([data-theme="dark"],[data-theme="darkgray"]) body:not(.cm-rb-on) .md-grid tbody tr:hover td.md-name-col{ background-color:var(--md-card-bg, #16233f); background-image:linear-gradient(rgba(212,175,55,.12),rgba(212,175,55,.12)); }
 }
+
+/* =========================================================
+   Computers (owner 19/12/2026): the Add/Edit form slides in from the
+   right as a full-height panel like Spot Check's: the title on a navy
+   bar on top, the fields scroll, Save / Cancel stay at the foot; the
+   table stays in view on the left. Phones keep the centred dialog.
+========================================================= */
+body.cm-rb-on #mdLocationDialog.md-dialog{ justify-content:flex-end; align-items:stretch; padding:0; background:rgba(10,20,40,.45); }
+body.cm-rb-on #mdLocationDialog .md-dialog-box{
+    display:flex; flex-direction:column; max-width:480px; height:100%; max-height:none;
+    padding:0 20px; border:0; border-left:1px solid var(--md-border); border-radius:0;
+    box-shadow:-10px 0 30px rgba(0,0,0,.25); animation:md-side-in .22s ease;
+}
+@keyframes md-side-in{ from{ transform:translateX(100%); } to{ transform:translateX(0); } }
+@media (prefers-reduced-motion: reduce){ body.cm-rb-on #mdLocationDialog .md-dialog-box{ animation:none; } }
+body.cm-rb-on #mdLocationDialog .md-dialog-title{
+    position:sticky; top:0; z-index:2; flex:none; margin:0 -20px 16px; padding:16px 20px;
+    background:#0E1B3C; color:#fff; font-size:16px;
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) body.cm-rb-on #mdLocationDialog .md-dialog-title{ background:#0A1430; border-bottom:1px solid var(--md-border); }
+body.cm-rb-on #mdLocationDialog .md-dialog-buttons{
+    position:sticky; bottom:0; z-index:2; flex:none; margin:auto -20px 0; padding:12px 20px;
+    background:var(--md-card-bg); border-top:1px solid var(--md-border);
+}
