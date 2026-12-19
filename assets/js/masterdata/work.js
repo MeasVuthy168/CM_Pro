@@ -78,6 +78,8 @@ let wkRow = null;         // the loan open in the detail screen
 let wkBaseline = null;    // field values it was opened with (dirty check)
 let wkAutoFill = false;   // the purpose was filled from the product, not yet saved
 let wkStoredAt = "";      // when the server's record was last submitted ("" = none)
+let wkStoredBy = "";      // who submitted it (Staff ID or name)
+const wkStaffLabels = new Map();   // Staff ID -> "Name-ID"
 let wkBusy = false;       // a submit is running
 
 const $ = id => document.getElementById(id);
@@ -284,17 +286,25 @@ function refreshActions() {
 }
 
 function paintStatus(changed, pending) {
-    let el = $("wkStatusChip");
-    if (!el) {
-        el = document.createElement("div");
-        el.id = "wkStatusChip";
-        $("wkSub").after(el);
-    }
+    const el = $("wkStatusChip");
     let cls = "", text = "";
     if (changed) { cls = "unsaved"; text = t("work.stUnsaved"); }
     else if (pending) { cls = "draft"; text = t("work.stDraft"); }
     else if (reviewSet().has(wkRow.concate)) { cls = "review"; text = t("work.stReview"); }
-    else if (wkStoredAt) { cls = "done"; text = tf("work.stSubmitted", { at: fmtDateTime(wkStoredAt) }); }
+    else if (wkStoredAt) {
+        cls = "done";
+        const at = fmtDateTime(wkStoredAt);
+        const by = wkStoredBy;
+        // who and when, in the chip ("05210" -> "Meas Vuthy-05210" once List Staff answers)
+        text = by ? tf("work.stSubmittedBy", { by: wkStaffLabels.get(by) || by, at }) : tf("work.stSubmitted", { at });
+        if (by && !wkStaffLabels.has(by)) {
+            const row = wkRow;
+            submitterLabel(by).then(label => {
+                wkStaffLabels.set(by, label);
+                if (wkRow === row && label !== by && el.classList.contains("wk-st-done")) el.textContent = tf("work.stSubmittedBy", { by: label, at });
+            });
+        }
+    }
     else { cls = "empty"; text = t("work.stEmpty"); }
     el.className = `wk-status-chip wk-st-${cls}`;
     el.textContent = text;
@@ -865,15 +875,21 @@ function updateNav() {
     $("btnWkNext").disabled = i < 0 || i >= nav.length - 1;
 }
 
-function infoRow(icon, label, value, wide) {
-    if (!String(value ?? "").trim()) return "";
-    return `<div class="oa-info-row${wide ? " wk-info-wide" : ""}">
-        <span class="oa-info-ico"><span class="ui-ico ui-ico-${icon}" aria-hidden="true"></span></span>
-        <div class="oa-info-text">
-            <div class="oa-info-label">${escapeHtml(label)}</div>
-            <div class="oa-info-value">${escapeHtml(value)}</div>
-        </div>
-    </div>`;
+const cleanVal = v => { const x = String(v ?? "").trim(); return x && x !== "-" ? x : ""; };
+function kvRow(label, value, html) {
+    return cleanVal(value) ? `<dt>${escapeHtml(label)}</dt><dd>${html || escapeHtml(cleanVal(value))}</dd>` : "";
+}
+
+// The details fold under one line (phone · officer response); open or
+// closed is remembered on this device (shared with Daily Arrears).
+const FOLD_KEY = "arx_details_open";
+const foldOpen = () => { try { return localStorage.getItem(FOLD_KEY) === "1"; } catch (e) { return false; } };
+function setFold(open) {
+    $("wkInfo").classList.toggle("arx-kv-closed", !open);
+    $("wkFold").classList.toggle("arx-fold-open", open);
+    const btn = $("wkFoldBtn");
+    btn.textContent = `${t(open ? "work.less" : "work.more")} ${open ? "▴" : "▾"}`;
+    btn.setAttribute("aria-expanded", String(open));
 }
 
 // Loan class colour, same scale as Daily Arrears (Normal green through
@@ -884,26 +900,42 @@ function classChipCss(value) {
         doubtful: "wk-class-doubtful", loss: "wk-class-loss" }[v] || "";
 }
 
-// The loan's summary at the top of the editor.
+// The loan's summary at the top of the editor: one card, Arrears on the
+// right, details as label–value rows folded under phone · officer response.
 function paintSummary(row) {
     const day = parseInt(row.day, 10);
-    const amt = amount(row.arreas);
+    const arr = cleanVal(row.arreas);
+    const amt = amount(arr) || arr;
     const recStatus = row.recStatus === "current" ? "rr.cardCurrent" : row.recStatus === "closed" ? "rr.cardClosed" : "";
     $("wkName").textContent = row.customer || "-";
-    $("wkSub").innerHTML = `
-        <span>${escapeHtml(row.loanNumber || row.concate)} · CIF ${escapeHtml(row.cif)}</span>
-        ${Number.isFinite(day) ? `<span class="arr-day-badge">${day.toLocaleString()} <small>${escapeHtml(t("arrears.cardDays"))}</small></span>` : ""}
-        ${recStatus ? `<span class="wk-rec-chip wk-rec-${row.recStatus}">${escapeHtml(t(recStatus))}</span>` : ""}
-        ${row.class ? `<span class="wk-class-chip ${classChipCss(row.class)}">${escapeHtml(row.class)}</span>` : ""}
-        ${amt ? `<span class="oa-hero-arrears">Arrears ${escapeHtml(amt)}${row.ccy ? ` ${escapeHtml(row.ccy)}` : ""}</span>` : ""}`;
-    $("wkInfo").innerHTML =
-        infoRow("pin", t("work.address"), row.location, true) +
-        infoRow("phone", t("work.phone"), row.tell) +
-        infoRow("idcard", t("work.accountLoan"), row.accountLoan) +
-        infoRow("officer", t("work.officer"), row.coResponse) +
-        infoRow("package", t("work.product"), row.product) +
-        // e.g. "Gov - គ្រូបង្រៀន"
-        infoRow("users", t("work.occuMinistry"), [row.occu, row.ministry].map(v => String(v || "").trim()).filter(v => v && v !== "-").join(" - "), true);
+    $("wkSub").textContent = `${row.loanNumber || row.concate}${row.cif ? ` · CIF ${row.cif}` : ""}`;
+    $("wkAmt").innerHTML = amt
+        ? `<b${/\d/.test(amt) ? "" : ' class="arx-card-amt-text"'}>${escapeHtml(amt)}</b><small>Arrears${row.ccy ? ` ${escapeHtml(row.ccy)}` : ""}</small>` : "";
+    $("wkTags").innerHTML =
+        (Number.isFinite(day) ? `<span class="arr-day-badge">${day.toLocaleString()} <small>${escapeHtml(t("arrears.cardDays"))}</small></span>` : "") +
+        (recStatus ? `<span class="wk-rec-chip wk-rec-${row.recStatus}">${escapeHtml(t(recStatus))}</span>` : "") +
+        (row.class ? `<span class="wk-class-chip ${classChipCss(row.class)}">${escapeHtml(row.class)}</span>` : "");
+    const phone = cleanVal(row.tell);
+    const tel = phone ? `<a class="arx-wk-tel" href="tel:${escapeHtml(phone.replace(/[^\d+]/g, ""))}">${escapeHtml(phone)}</a>` : "";
+    const officer = cleanVal(row.coId);
+    const paint = officerLabel => {
+        $("wkInfo").innerHTML =
+            kvRow(t("work.address"), row.location) +
+            kvRow(t("work.phone"), phone, tel) +
+            kvRow(t("work.coCif"), row.cifCoborrower) +
+            kvRow(t("work.occu"), row.occu) +
+            kvRow(t("work.ministry"), row.ministry) +
+            kvRow(t("work.accountLoan"), row.accountLoan) +
+            kvRow(t("work.product"), row.product) +
+            kvRow(t("work.officer"), officerLabel) +
+            kvRow(t("work.officerResponse"), row.coResponse);
+    };
+    paint(officer);
+    // the officer's List Staff name, as "Name-ID"
+    if (officer) submitterLabel(officer).then(label => { if (wkRow === row && label !== officer) paint(label); });
+    $("wkFoldSum").innerHTML = [tel ? `<span class="arx-fold-tel">📞 ${tel}</span>` : "", escapeHtml(cleanVal(row.coResponse))].filter(Boolean).join(" · ");
+    setFold(foldOpen());
+    $("wkFold").hidden = !$("wkInfo").innerHTML.trim();
 }
 
 // Handed over by Reason Arrear records: a loan no longer on the arrears
@@ -946,12 +978,12 @@ async function openDetail(row) {
     reasonAL.value = pending ? String(pending.al || "").slice(0, 10) : row.al || "";
     reasonGPS.value = pending ? pending.gps || "" : "";
     setGpsHint("", "");
-    $("reasonMeta").textContent = "";
     paintPendingNote(pending);
     updateGpsButtons();
     updateNav();
     markBaseline();
     wkStoredAt = "";
+    wkStoredBy = "";
     refreshActions();
 
     // The saved record: GPS and who last submitted it (and fresher values
@@ -959,14 +991,7 @@ async function openDetail(row) {
     const found = (await ReasonKit.fetchReasons([row.concate], API.getToken())).get(row.concate);
     if (wkRow !== row || !found) return;
     wkStoredAt = found.uploadedAt || (found.uploadedBy ? "-" : "");
-    if (found.uploadedBy) {
-        const at = found.uploadedAt ? fmtDateTime(found.uploadedAt) : "";
-        $("reasonMeta").textContent = tf("work.lastUpdated", { by: found.uploadedBy, at });
-        // "05210" -> "Meas Vuthy-05210" once List Staff has answered.
-        submitterLabel(found.uploadedBy).then(by => {
-            if (wkRow === row && by !== found.uploadedBy) $("reasonMeta").textContent = tf("work.lastUpdated", { by, at });
-        });
-    }
+    wkStoredBy = String(found.uploadedBy || "").trim();
     if (!pending && !isDirty()) {
         fillParts(found);
         reasonAL.value = found.al ? found.al.slice(0, 10) : "";
@@ -1103,6 +1128,11 @@ function backToList() {
     renderList();
 }
 
+$("wkFoldBtn").addEventListener("click", () => {
+    const open = !foldOpen();
+    try { localStorage.setItem(FOLD_KEY, open ? "1" : "0"); } catch (e) {}
+    setFold(open);
+});
 $("btnWkBack").addEventListener("click", async () => {
     if (!(await okToLeave())) return;
     if (wkFocus) return backToArrears();
@@ -1481,7 +1511,7 @@ const WK_COLS = [
     ["customer", "work.pc.colCustomer"],
     ["loanNumber", "LD"],
     ["cif", "CIF"],
-    ["coResponse", "work.officer"],
+    ["coResponse", "work.officerResponse"],
     ["branch", "work.pc.colBranch"],
     ["day", "work.pc.colDay"],
     ["arreas", "Arrears"],
