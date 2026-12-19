@@ -172,11 +172,15 @@ window.initTopbar = function(config={}){
 
     }
 
-    // home: a bigger logo with a gold ring, no text beside it
-    // (owner 19/12/2026, assets/css/topbar.css .topbar-logo-home)
+    // home: a bigger logo, "CM Pro" in gold beside it and the tagline
+    // under it, softly animated (owner 19/12/2026, topbar.css .topbar-home)
     if(logoEl){
 
-        logoEl.classList.toggle("topbar-logo-home", !!(showLogo && dashboardMode));
+        const home = !!(showLogo && dashboardMode);
+        const brandEl = document.getElementById("topbarBrand");
+
+        if(logoEl.parentNode) logoEl.parentNode.classList.toggle("topbar-home", home);
+        if(brandEl) brandEl.hidden = !home;
 
     }
 
