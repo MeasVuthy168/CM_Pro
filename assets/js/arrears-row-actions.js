@@ -53,10 +53,14 @@
   <div class="arx-sheet" role="dialog" aria-modal="true" aria-labelledby="arxPickTitle">
     <div class="arx-info arx-wk">
       <button type="button" class="arx-wk-back" data-arx-close><span class="arx-wk-arrow" aria-hidden="true">←</span> <span data-arx-t="arrears.act.wBack"></span> <span id="arxNavPos"></span></button>
-      <div class="arx-wk-name" id="arxPickTitle">-</div>
-      <div class="arx-wk-sub" id="arxPickSub"></div>
-      <div class="wk-status-chip" id="arxStatus" hidden></div>
-      <div class="oa-info arx-wk-info" id="arxWkInfo"></div>
+      <div class="arx-card">
+        <div class="arx-card-top">
+          <div class="arx-card-who"><div class="arx-wk-name" id="arxPickTitle">-</div><div class="arx-wk-sub" id="arxPickSub"></div></div>
+          <div class="arx-card-amt" id="arxPickAmt"></div>
+        </div>
+        <div class="arx-card-tags"><span id="arxPickTags"></span><span class="wk-status-chip" id="arxStatus" hidden></span></div>
+        <dl class="arx-kv" id="arxWkInfo"></dl>
+      </div>
     </div>
     <form class="arx-form" id="arxForm" autocomplete="off" novalidate>
         <div class="reason-group"><label for="arxOccLoan" data-arx-t="arrears.reasonOccLoanLabel"></label><input type="text" id="arxOccLoan" data-part="occupationLoan" placeholder="..."></div>
@@ -146,33 +150,43 @@
     const phoneOf = v => (typeof formatPhone === "function" ? formatPhone(v) : String(v || "").trim());
     // Loan class colour, the same scale as Work to complete.
     const classCss = v => ({ normal: "normal", specialmention: "sm", substandard: "ss", doubtful: "doubtful", loss: "loss" }[String(v || "").trim().toLowerCase().replace(/[\s-]+/g, "")] || "");
-    function infoRow(icon, label, value, wide, html) {
-        if (!String(value ?? "").trim()) return "";
-        return `<div class="oa-info-row${wide ? " arx-wk-wide" : ""}">
-            <span class="oa-info-ico"><span class="ui-ico ui-ico-${icon}" aria-hidden="true"></span></span>
-            <div class="oa-info-text"><div class="oa-info-label">${esc(label)}</div><div class="oa-info-value">${html || esc(value)}</div></div>
-        </div>`;
+    const clean = v => { const t = String(v ?? "").trim(); return t && t !== "-" ? t : ""; };
+    function kvRow(label, value, html) {
+        return clean(value) ? `<dt>${esc(label)}</dt><dd>${html || esc(clean(value))}</dd>` : "";
     }
 
+    // One card: the loan's header and its details as label–value rows.
     function paintPick(row) {
         document.getElementById("arxPickTitle").textContent = row.customer || "-";
         const day = parseInt(row.day, 10);
-        const amt = String(row.arreas ?? "").trim() ? amount(row.arreas) : "";
         const cc = classCss(row.class);
-        document.getElementById("arxPickSub").innerHTML = `
-            <span>${esc(row.loanNumber || row.concate || "")}${row.cif ? ` · CIF ${esc(row.cif)}` : ""}</span>
-            ${Number.isFinite(day) ? `<span class="arr-day-badge">${esc(day.toLocaleString())} <small>${esc(tr("arrears.act.d.dayShort"))}</small></span>` : ""}
-            ${row.class ? `<span class="arx-class${cc ? ` arx-class-${cc}` : ""}">${esc(row.class)}</span>` : ""}
-            ${amt ? `<span class="oa-hero-arrears">Arrears ${esc(amt)}${row.ccy ? ` ${esc(row.ccy)}` : ""}</span>` : ""}`;
+        document.getElementById("arxPickSub").textContent =
+            `${row.loanNumber || row.concate || ""}${row.cif ? ` · CIF ${row.cif}` : ""}`;
+        const arr = clean(row.arreas);
+        document.getElementById("arxPickAmt").innerHTML = arr
+            ? `<b${/\d/.test(arr) ? "" : ' class="arx-card-amt-text"'}>${esc(amount(arr))}</b><small>Arrears${row.ccy ? ` ${esc(row.ccy)}` : ""}</small>` : "";
+        document.getElementById("arxPickTags").innerHTML =
+            (Number.isFinite(day) ? `<span class="arr-day-badge">${esc(day.toLocaleString())} <small>${esc(tr("arrears.act.d.dayShort"))}</small></span>` : "") +
+            (row.class ? `<span class="arx-class${cc ? ` arx-class-${cc}` : ""}">${esc(row.class)}</span>` : "");
         const phone = phoneOf(row.tell);
         const tel = phone ? `<a class="arx-wk-tel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>` : "";
-        document.getElementById("arxWkInfo").innerHTML =
-            infoRow("pin", tr("arrears.act.d.address"), row.location, true) +
-            infoRow("phone", tr("arrears.act.wPhone"), phone, false, tel) +
-            infoRow("idcard", tr("arrears.act.d.account"), row.accountLoan) +
-            infoRow("officer", tr("arrears.act.wOfficer"), row.coResponse) +
-            infoRow("package", tr("arrears.act.wProduct"), row.product) +
-            infoRow("users", tr("arrears.act.wOccuMinistry"), [row.occu, row.ministry].map(v => String(v || "").trim()).filter(v => v && v !== "-").join(" - "), true);
+        const officer = clean(row.coId);
+        const info = document.getElementById("arxWkInfo");
+        const paint = officerLabel => {
+            info.innerHTML =
+                kvRow(tr("arrears.act.d.address"), row.location) +
+                kvRow(tr("arrears.act.wPhone"), phone, tel) +
+                kvRow(tr("arrears.act.d.coCif"), row.cifCoborrower) +
+                kvRow(tr("arrears.act.d.occu"), row.occu) +
+                kvRow(tr("arrears.act.d.ministry"), row.ministry) +
+                kvRow(tr("arrears.act.d.account"), row.accountLoan) +
+                kvRow(tr("arrears.act.wProduct"), row.product) +
+                kvRow(tr("arrears.act.wOfficer"), officerLabel) +
+                kvRow(tr("arrears.act.wOfficerResponse"), row.coResponse);
+        };
+        paint(officer);
+        // the officer's List Staff name, as "Name-ID"
+        if (officer) submitterLabel(officer).then(label => { if (pickRow === row && label !== officer) paint(label); });
     }
 
     // ---------- Reason Arrear, in the sheet itself ----------
