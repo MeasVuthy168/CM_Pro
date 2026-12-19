@@ -1,14 +1,14 @@
 /* =========================================================
    home-pc.css — computers (html.cm-shell): the home page is the
-   robot only (home-pc.js). Left: greeting, robot, mic, questions.
-   Right: the robot's alerts, one card each.
+   robot (home-pc.js, design 5). Left column: greeting, robot and mic
+   on top, the robot's alerts below. Right: the chat, docked.
    Phones: .hm-rb is hidden, the rest is as before.
    ========================================================= */
 .hm-rb{ display:none; }
 
 html.cm-shell .dashboard-container{
     height:calc(100vh - var(--topbar-h, 88px)); min-height:0; overflow:hidden;
-    display:block; box-sizing:border-box; padding:24px;
+    display:block; box-sizing:border-box; padding:16px;
 }
 /* the home page has no title of its own: no empty title bar */
 html.cm-shell body:has(.dashboard-container) .topbar{ display:none !important; }
@@ -16,59 +16,54 @@ html.cm-shell .dashboard-grid,
 html.cm-shell .assistant-box{ display:none !important; }
 
 html.cm-shell .hm-rb{
-    display:grid; grid-template-columns:420px minmax(0, 1fr); gap:24px;
+    display:grid; grid-template-columns:360px minmax(0, 1fr); gap:16px;
     height:100%; min-height:0;
 }
+.hm-rb-side{ display:flex; flex-direction:column; gap:12px; min-height:0; }
+.hm-rb-chat{ min-width:0; min-height:0; }
 
 /* left: the robot */
 .hm-rb-left{
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:16px; padding:24px; text-align:center; min-height:0; overflow:auto;
+    flex:none; display:flex; flex-direction:column; align-items:center;
+    gap:8px; padding:14px; text-align:center;
     background:var(--asst-card-bg, #fff); border:1px solid var(--hm-line, #DCE6F3); border-radius:18px;
 }
-.hm-hi{ font-size:24px; font-weight:800; }
+.hm-hi{ font-size:20px; font-weight:800; }
 .hm-hi b{ color:#0D2D5C; }
-.hm-sub{ font-size:13.5px; opacity:.72; }
+.hm-sub{ font-size:12.5px; opacity:.72; }
 html.cm-shell .hm-rb-bot .assistant-icon-wrap,
-html.cm-shell .hm-rb-bot .assistant-icon{ width:200px; height:226px; }
+html.cm-shell .hm-rb-bot .assistant-icon{ width:96px; height:110px; }
 html.cm-shell .hm-rb-bot .assistant-icon{ cursor:pointer; }
-html.cm-shell .hm-rb-mic .assistant-mic-btn{
-    position:static; width:60px; height:60px; border-radius:50%;
-    background:#D4AF37; color:#0E1B3C; box-shadow:0 0 0 8px rgba(212,175,55,.16);
-    display:grid; place-items:center; cursor:pointer;
+.hm-rb-mic{
+    width:48px; height:48px; border-radius:50%; border:0; padding:0; cursor:pointer;
+    background:#D4AF37; color:#0E1B3C; box-shadow:0 0 0 7px rgba(212,175,55,.16);
+    display:grid; place-items:center; margin-bottom:4px;
 }
-html.cm-shell .hm-rb-mic .assistant-mic-btn svg{ width:24px; height:24px; }
-html.cm-shell .hm-rb-mic .assistant-mic-btn:hover{ box-shadow:0 0 0 10px rgba(212,175,55,.24); }
-.hm-rb-chips{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
-.hm-rb-chip{
-    font:inherit; font-size:13px; padding:7px 14px; border-radius:18px; cursor:pointer;
-    border:1px solid var(--hm-line, #DCE6F3); background:var(--hm-chip, #F4F7FC); color:inherit;
-}
-.hm-rb-chip:hover{ border-color:#D4AF37; }
+.hm-rb-mic:hover{ box-shadow:0 0 0 9px rgba(212,175,55,.24); }
 
 /* right: the alerts */
-.hm-rb-right{ display:flex; flex-direction:column; gap:12px; min-height:0; }
-.hm-rb-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
-.hm-rb-head h2{ margin:0; font-size:16px; font-weight:800; color:#0D2D5C; }
-.hm-rb-date{ font-size:12.5px; opacity:.7; }
-.hm-rb-list{ display:flex; flex-direction:column; gap:10px; overflow:auto; min-height:0; }
+.hm-rb-right{ display:flex; flex-direction:column; gap:8px; min-height:0; flex:1 1 auto; }
+.hm-rb-head{ display:flex; flex-direction:column; gap:2px; }
+.hm-rb-head h2{ margin:0; font-size:14px; font-weight:800; color:#0D2D5C; }
+.hm-rb-date{ font-size:11.5px; opacity:.7; }
+.hm-rb-list{ display:flex; flex-direction:column; gap:8px; overflow:auto; min-height:0; }
 .hm-rb-card{
-    display:flex; align-items:flex-start; gap:12px; padding:14px 16px; color:inherit; text-decoration:none;
-    background:var(--asst-card-bg, #fff); border:1px solid var(--hm-line, #DCE6F3); border-radius:14px;
+    display:flex; align-items:flex-start; gap:10px; padding:10px 12px; color:inherit; text-decoration:none;
+    background:var(--asst-card-bg, #fff); border:1px solid var(--hm-line, #DCE6F3); border-radius:12px;
 }
 .hm-rb-card:hover{ border-color:#D4AF37; }
 .hm-rb-ic{
-    flex:0 0 34px; height:34px; border-radius:10px; display:grid; place-items:center; font-weight:800;
+    flex:0 0 26px; height:26px; border-radius:8px; display:grid; place-items:center; font-weight:800; font-size:12px;
     background:rgba(220,38,38,.12); color:#DC2626;
 }
 .hm-rb-os_drop .hm-rb-ic{ background:rgba(217,119,6,.14); color:#D97706; }
 .hm-rb-txt{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 auto; }
-.hm-rb-txt b{ font-size:14.5px; }
-.hm-rb-txt small{ font-size:13px; line-height:1.6; opacity:.85; }
-.hm-rb-go{ align-self:center; font-size:13px; color:#2B79D0; white-space:nowrap; }
+.hm-rb-txt b{ font-size:13px; }
+.hm-rb-txt small{ font-size:12px; line-height:1.5; opacity:.85; }
+.hm-rb-go{ align-self:center; font-size:12px; color:#2B79D0; white-space:nowrap; }
 .hm-rb-empty{
-    display:flex; flex-direction:column; align-items:flex-start; gap:6px; font-size:13.5px; opacity:.8;
-    padding:16px; border:1px dashed var(--hm-line, #DCE6F3); border-radius:14px;
+    display:flex; flex-direction:column; align-items:flex-start; gap:6px; font-size:12.5px; opacity:.8;
+    padding:12px; border:1px dashed var(--hm-line, #DCE6F3); border-radius:14px;
 }
 .hm-rb-empty a{ color:#2B79D0; text-decoration:none; }
 
@@ -80,3 +75,18 @@ html.cm-shell .hm-rb-mic .assistant-mic-btn:hover{ box-shadow:0 0 0 10px rgba(21
 [data-theme="dark"] .hm-rb-empty a, [data-theme="darkgray"] .hm-rb-empty a{ color:#F5C542; }
 [data-theme="dark"] .hm-rb-ic, [data-theme="darkgray"] .hm-rb-ic{ color:#FCA5A5; background:rgba(248,113,113,.15); }
 [data-theme="dark"] .hm-rb-os_drop .hm-rb-ic, [data-theme="darkgray"] .hm-rb-os_drop .hm-rb-ic{ color:#FCD34D; background:rgba(252,211,77,.14); }
+
+/* the chat, docked in the page (assets/js/assistant-chat.js builds it as a sheet) */
+html.cm-shell #cmAssistantChat.ac-docked{
+    position:static; inset:auto; z-index:auto; height:100%;
+    display:flex; background:none; animation:none;
+}
+html.cm-shell #cmAssistantChat.ac-docked .ac-sheet,
+html.cm-shell #cmAssistantChat.ac-docked .ac-sheet.ac-full{
+    max-width:none; height:100%; border-radius:16px; padding:0 0 10px; animation:none;
+    border:1px solid var(--hm-line, #DCE6F3);
+}
+html.cm-shell .ac-docked :is(.ac-grab, .ac-close, .ac-robot){ display:none; }
+html.cm-shell .ac-docked .ac-top{ cursor:default; touch-action:auto; pointer-events:none; }
+html.cm-shell .ac-docked .ac-top button{ pointer-events:auto; }
+html.cm-shell .ac-docked .ac-head{ padding:12px 16px; }
