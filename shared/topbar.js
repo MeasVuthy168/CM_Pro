@@ -180,6 +180,8 @@ window.initTopbar = function(config={}){
         const brandEl = document.getElementById("topbarBrand");
 
         if(logoEl.parentNode) logoEl.parentNode.classList.toggle("topbar-home", home);
+        const barEl = logoEl.closest(".topbar");
+        if(barEl) barEl.classList.toggle("topbar-is-home", home);
         if(brandEl) brandEl.hidden = !home;
 
     }
