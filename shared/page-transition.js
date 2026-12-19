@@ -15,6 +15,66 @@
 // listener must be registered on the new page before its first frame.
 // =========================
 
+
+// =========================
+// BOTTOM NAV AUTO-HIDE (phones)
+// Scrolling the page (or a page-sized scroll box, e.g. a table) down
+// slides the floating bottom nav away; scrolling up brings it back, and
+// so does reaching the top. Pages with a fixed layout opt out with
+// <body data-nav-static>. Pages that dock a status bar on the nav read
+// window.cmNavSpace() (0 while hidden) and refit on "cm-navtoggle".
+// =========================
+(function () {
+    var root = document.documentElement;
+    var hidden = false, acc = 0;
+    var last = new WeakMap(), okCache = new WeakMap();
+    function navEl() { return document.querySelector(".bottom-nav"); }
+    function restSpace() {
+        var n = navEl(); if (!n) return 0;
+        var cs = getComputedStyle(n);
+        if (cs.display === "none" || cs.position !== "fixed") return 0;
+        return Math.round((parseFloat(cs.bottom) || 0) + n.offsetHeight);
+    }
+    window.cmNavSpace = function () { return hidden ? 0 : restSpace(); };
+    function set(h) {
+        if (h === hidden) return;
+        hidden = h; acc = 0;
+        root.classList.toggle("cm-nav-hide", h);
+        try { window.dispatchEvent(new Event("cm-navtoggle")); } catch (e) {}
+    }
+    window.cmNavShow = function () { set(false); };
+    function pageLevel(el) {
+        if (el === document.body || el === root || el === document.scrollingElement) return true;
+        if (okCache.has(el)) return okCache.get(el);
+        var ok = el.clientHeight >= window.innerHeight * 0.45;
+        // boxes inside sheets, menus, popups, the chat (fixed) don't count
+        for (var e = el; ok && e && e !== document.body; e = e.parentElement) {
+            if (getComputedStyle(e).position === "fixed") ok = false;
+        }
+        okCache.set(el, ok);
+        return ok;
+    }
+    document.addEventListener("scroll", function (ev) {
+        if (root.classList.contains("cm-shell")) return;
+        if (!document.body || document.body.hasAttribute("data-nav-static")) return;
+        if (!navEl()) return;
+        var el = ev.target === document ? (document.scrollingElement || root) : ev.target;
+        if (!(el instanceof Element) || !pageLevel(el)) return;
+        var top = el.scrollTop, max = el.scrollHeight - el.clientHeight;
+        var prev = last.has(el) ? last.get(el) : top;
+        last.set(el, top);
+        if (top <= 0) { set(false); return; }
+        if (top > max + 1) return;            // iOS bounce at the end
+        var d = top - prev;
+        if (!d) return;                        // sideways scroll
+        if ((d > 0) !== (acc > 0)) acc = 0;
+        acc += d;
+        if (acc > 12 && top > 56) set(true);
+        else if (acc < -12) set(false);
+    }, { capture: true, passive: true });
+    window.addEventListener("pageshow", function () { set(false); });
+})();
+
 (function () {
 
     // Phone full width: one shared stylesheet that gives every page the

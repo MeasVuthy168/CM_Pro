@@ -430,7 +430,7 @@
     function bottomH() {
         const nav = document.querySelector(".bottom-nav");
         const navR = nav && getComputedStyle(nav).position === "fixed" && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect() : null;
-        const navH = navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0;
+        const navH = window.cmNavSpace ? window.cmNavSpace() : (navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0);
         document.documentElement.style.setProperty("--sc-nav-h", Math.round(navH) + "px");
         const st = document.getElementById("scStatus");
         const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
@@ -475,7 +475,7 @@
     // the first render: measure again on load and (once a frame) on scroll.
     let fitQueued = false;
     const fitSoon = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitTable(); }); };
-    ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, fitSoon));
+    ["resize", "orientationchange", "load", "cm-navtoggle"].forEach(ev => window.addEventListener(ev, fitSoon));
     // what sits above the table changes height (ribbon collapsed, filter
     // chips, the tip): fit again
     if (window.ResizeObserver) {

@@ -195,3 +195,35 @@ html:not(.cm-shell) .bottom-nav-item.active::after{
 html:not(.cm-shell) .bottom-nav-item.active img{
     filter:brightness(0) saturate(100%) invert(79%) sepia(66%) saturate(1200%) hue-rotate(358deg) brightness(103%) drop-shadow(0 0 6px rgba(255,215,0,.6));
 }
+
+/* =========================
+   Auto-hide (phones) — shared/page-transition.js puts .cm-nav-hide on
+   <html> while the page scrolls down. Status bars docked on the nav
+   slide down with it.
+========================= */
+
+html:not(.cm-shell) .bottom-nav{
+    transition:transform .25s ease, visibility 0s linear 0s;
+}
+
+html.cm-nav-hide:not(.cm-shell) .bottom-nav{
+    transform:translateY(calc(100% + 24px));
+    visibility:hidden;
+    transition:transform .25s ease, visibility 0s linear .25s;
+}
+
+html:not(.cm-shell) #agStatus,
+html:not(.cm-shell) #cpStatus,
+html:not(.cm-shell) #scStatus,
+html:not(.cm-shell) #mdStatus,
+html:not(.cm-shell) #oaStatus,
+html:not(.cm-shell) #rrStatus{
+    transition:bottom .25s ease;
+}
+
+@media (prefers-reduced-motion: reduce){
+    html:not(.cm-shell) .bottom-nav,
+    html.cm-nav-hide:not(.cm-shell) .bottom-nav,
+    html:not(.cm-shell) #agStatus, html:not(.cm-shell) #cpStatus, html:not(.cm-shell) #scStatus,
+    html:not(.cm-shell) #mdStatus, html:not(.cm-shell) #oaStatus, html:not(.cm-shell) #rrStatus{ transition:none; }
+}

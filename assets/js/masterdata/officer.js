@@ -977,7 +977,7 @@ document.getElementById("mdRbClearSort").addEventListener("click", () => { mdSta
 function mdFitGrid() {
     const nav = document.querySelector(".bottom-nav");
     // space from the nav top to the screen bottom (the phone nav floats above it)
-    const navH = nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
+    const navH = window.cmNavSpace ? window.cmNavSpace() : nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
     const st = document.getElementById("mdStatus");
     const stH = st && !st.hidden ? Math.round(st.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);
@@ -991,6 +991,7 @@ function mdFitGrid() {
     wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - bbH - 10)}px`;
 }
 window.addEventListener("resize", mdFitGrid);
+window.addEventListener("cm-navtoggle", mdFitGrid); // bottom nav auto-hid / came back
 new MutationObserver(mdFitGrid).observe(document.getElementById("bottomnav-container"), { childList: true });
 if (window.ResizeObserver) new ResizeObserver(mdFitGrid).observe(document.querySelector(".md-toolbar"));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(mdFitGrid);

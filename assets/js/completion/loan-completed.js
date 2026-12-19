@@ -735,7 +735,7 @@
   function fitTable() {
     const nav = document.querySelector(".bottom-nav");
     // space from the nav top to the screen bottom (the phone nav floats above it)
-    const navH = nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
+    const navH = window.cmNavSpace ? window.cmNavSpace() : nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
     const stH = Math.round(el.status.getBoundingClientRect().height);
     document.documentElement.style.setProperty("--cp-nav-h", `${navH}px`);
     document.documentElement.style.setProperty("--cp-bottom", `${navH + stH}px`);
@@ -745,6 +745,7 @@
     el.wrap.style.height = `${Math.max(240, window.innerHeight - top - navH - stH - listH - 14)}px`;
   }
   window.addEventListener("resize", fitTable);
+  window.addEventListener("cm-navtoggle", fitTable); // bottom nav auto-hid / came back
   new MutationObserver(fitTable).observe($("bottomnav-container"), { childList: true });
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(fitTable);
