@@ -36,7 +36,6 @@ rel="stylesheet"
 href="../../assets/css/masterdata/location.css">
 
 <link rel="stylesheet" href="/CM_Pro/shared/xl-grid.css">
-<link rel="stylesheet" href="../../assets/css/ribbon.css">
 
 <link
 rel="stylesheet"
@@ -90,6 +89,10 @@ No Internet Connection
   </a>
 </section>
 
+<!-- Everything but the summary: one column on phones, the right side on
+     computers (the summary + tools on the left; accblocking.js abPlace) -->
+<div class="ab-main">
+
 <!-- Add CIFs (Admin / User / Managers) -->
 <section class="ab-add" id="abAdd" hidden>
   <label class="ab-add-label" for="abCifs" data-i18n="masterdata.ab.cifLabel">CIF</label>
@@ -120,7 +123,9 @@ No Internet Connection
 </table>
 </div>
 
-<!-- Ribbon-only commands (computers), moved into the ribbon by accblocking.js -->
+</div>
+
+<!-- Grid view commands (computers): also in the table's right-click menu -->
 <div id="abRbHold" hidden>
 <button type="button" id="abRbHeadings" aria-pressed="true"><span class="lg-tick" aria-hidden="true"></span><span data-i18n="grid.headings">Headings</span></button>
 <button type="button" id="abRbResetWidths"><span data-i18n="grid.resetWidths">Reset widths</span></button>
@@ -270,14 +275,12 @@ No Internet Connection
 <script src="/CM_Pro/shared/i18n/common.js"></script>
 <script src="/CM_Pro/shared/i18n/core.js"></script>
 <script src="/CM_Pro/shared/i18n/masterdata.js"></script>
-<script src="/CM_Pro/shared/i18n/ribbon.js"></script>
 <script src="/CM_Pro/shared/i18n/grid.js"></script>
 <script src="/CM_Pro/shared/loading.js"></script>
 <script src="/CM_Pro/assets/js/global-splash.js"></script>
 <script src="/CM_Pro/assets/js/toast.js"></script>
 <script src="/CM_Pro/assets/js/notification-badge.js"></script>
 
-<script src="/CM_Pro/shared/ribbon.js"></script>
 <script src="/CM_Pro/shared/xl-grid.js"></script>
 <script src="../../assets/js/creditreport/cr-colfilter.js"></script>
 <script src="../../assets/js/masterdata/accblocking.js"></script>
