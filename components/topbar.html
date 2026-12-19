@@ -1,5 +1,20 @@
 <div class="topbar">
 
+    <!-- home only: blue and gold light waves behind the bar (owner 19/12/2026) -->
+    <svg class="topbar-wave" viewBox="0 0 430 130" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="tbwBlue" x1="0" x2="1"><stop offset="0" stop-color="#1E5BFF" stop-opacity="0"/><stop offset=".45" stop-color="#3D8BFF" stop-opacity=".9"/><stop offset="1" stop-color="#7FB6FF" stop-opacity=".2"/></linearGradient>
+            <linearGradient id="tbwGold" x1="0" x2="1"><stop offset="0" stop-color="#FFD700" stop-opacity="0"/><stop offset=".55" stop-color="#FFD700"/><stop offset="1" stop-color="#FFD700" stop-opacity="0"/></linearGradient>
+            <linearGradient id="tbwFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A64D8" stop-opacity=".35"/><stop offset="1" stop-color="#2A64D8" stop-opacity="0"/></linearGradient>
+            <filter id="tbwBlur"><feGaussianBlur stdDeviation="2.5"/></filter>
+        </defs>
+        <path d="M0 0H430V18C330 30 260 70 190 96C120 120 50 126 0 120Z" fill="url(#tbwFill)"/>
+        <path class="topbar-wave-blue" d="M0 116C70 124 140 112 200 92C270 68 330 30 430 14" fill="none" stroke="url(#tbwBlue)" stroke-width="5" filter="url(#tbwBlur)"/>
+        <path class="topbar-wave-blue" d="M0 116C70 124 140 112 200 92C270 68 330 30 430 14" fill="none" stroke="url(#tbwBlue)" stroke-width="1.5"/>
+        <path d="M0 126C90 130 170 118 240 96C300 76 360 52 430 44" fill="none" stroke="url(#tbwGold)" stroke-width="2"/>
+        <path class="topbar-wave-spark" d="M0 126C90 130 170 118 240 96C300 76 360 52 430 44" fill="none" stroke="#FFF3B0" stroke-width="2.5" stroke-linecap="round" pathLength="100"/>
+    </svg>
+
     <!-- LEFT -->
 
     <div class="topbar-left">
@@ -19,8 +34,8 @@
             alt="Logo"
         >
 
-        <!-- app name beside the logo on the home screen (owner 19/12/2026) -->
-        <span class="topbar-brand" id="topbarBrand" style="display:none;">CM_Pro<small data-i18n="shell.tagline">ប្រព័ន្ធគ្រប់គ្រងឥណទាន</small></span>
+        <!-- home only: the app name and tagline beside the logo, after a divider (owner 19/12/2026) -->
+        <span class="topbar-brand" id="topbarBrand" hidden><span class="topbar-brand-name"><span class="topbar-brand-cm">CM</span> <span class="topbar-brand-pro">Pro</span></span><span class="topbar-brand-tag" data-i18n="shell.tagline">Credit Management System</span></span>
 
     </div>
 

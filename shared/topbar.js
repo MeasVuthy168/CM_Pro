@@ -172,12 +172,17 @@ window.initTopbar = function(config={}){
 
     }
 
-    // the app name beside the logo where the title bar has no title (home)
-    const brandEl = document.getElementById("topbarBrand");
+    // home: a bigger logo, "CM Pro" in gold beside it and the tagline
+    // under it, softly animated (owner 19/12/2026, topbar.css .topbar-home)
+    if(logoEl){
 
-    if(brandEl){
+        const home = !!(showLogo && dashboardMode);
+        const brandEl = document.getElementById("topbarBrand");
 
-        brandEl.style.display = showLogo && dashboardMode ? "flex" : "none";
+        if(logoEl.parentNode) logoEl.parentNode.classList.toggle("topbar-home", home);
+        const barEl = logoEl.closest(".topbar");
+        if(barEl) barEl.classList.toggle("topbar-is-home", home);
+        if(brandEl) brandEl.hidden = !home;
 
     }
 

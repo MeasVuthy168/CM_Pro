@@ -1,6 +1,8 @@
 :root{--dash-page-bg:#F5F7FA}
 .dashboard-container{--dash-page-bg:#F5F7FA;background:var(--dash-page-bg);color:#0E1B3C}
 [data-theme="dark"] .dashboard-container{--dash-page-bg:#0B1220;background:var(--dash-page-bg);color:#E5EDF9}
+/* phones, dark: a soft blue glow under the home top bar (owner 19/12/2026) */
+html:not(.cm-shell)[data-theme="dark"] .dashboard-container{background:radial-gradient(120% 60% at 50% 0%, #142B5C 0%, #0A1534 55%, #070E22 100%)}
 
 /* =========================
    Dashboard Layout

@@ -10,7 +10,7 @@ CMI18n.register({
   "nav.setting": { km: "ការកំណត់", en: "Settings" },
   "nav.notification": { km: "ការជូនដំណឹង", en: "Notifications" },
   // the computer layout: header + left menu (shared/pc-shell.js)
-  "shell.tagline": { km: "ប្រព័ន្ធគ្រប់គ្រងឥណទាន", en: "Credit management system" },
+  "shell.tagline": { km: "ប្រព័ន្ធគ្រប់គ្រងឥណទាន", en: "Credit Management System" },
   "shell.secDaily": { km: "ការងារប្រចាំថ្ងៃ", en: "Daily work" },
   "shell.secData": { km: "ទិន្នន័យ និងរបាយការណ៍", en: "Data and reports" },
   "shell.secTools": { km: "ឧបករណ៍", en: "Tools" },
