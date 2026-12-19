@@ -5097,6 +5097,16 @@ body:not(.arr-view-card) #summaryRow{ display:none; }
 .rb-min-btn:hover{ background:rgba(212,175,55,.18); border-color:var(--arr-border); color:var(--arr-text); }
 .rb-min-btn svg{ transition:transform .15s; }
 .arr-ribbon.rb-min .rb-min-btn svg{ transform:rotate(180deg); }
+/* named (owner 19/12/2026, as assets/css/ribbon.css): «⌄ បើកម៉ឺនុយពេញ» */
+.rb-min-btn{ width:auto; min-width:26px; gap:6px; padding:0 10px; flex:0 0 auto; white-space:nowrap; font:700 12.5px 'KRASAR',sans-serif; }
+@media (max-width:1279px){ .rb-min-lbl{ display:none; } .rb-min-btn{ padding:0 6px; } }
+.arr-ribbon.rb-min .rb-min-btn{ border-color:var(--rb-xl-blue); color:var(--rb-xl-blue); background:rgba(43,121,208,.10); }
+.arr-ribbon.rb-min .rb-min-btn:hover{ background:rgba(43,121,208,.18); color:var(--rb-xl-blue); }
+.arr-ribbon.rb-min .rb-tab::after{
+    content:""; display:inline-block; width:5px; height:5px; margin:0 0 3px 6px; vertical-align:middle;
+    border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:rotate(45deg); opacity:.55;
+}
+.arr-ribbon.rb-min.rb-open .rb-tab.on::after{ transform:rotate(-135deg); margin-bottom:-1px; }
 .rb-panel{ display:flex; align-items:stretch; padding:6px 4px 2px; overflow-x:auto; scrollbar-width:thin; }
 .rb-panel[hidden]{ display:none; }
 .rb-group{ display:flex; flex-direction:column; flex:0 0 auto; padding:0 10px; border-right:1px solid var(--arr-border); }
@@ -5225,6 +5235,10 @@ body.rb-dragging .rb-qat{ outline:1px dashed var(--arr-gold); outline-offset:-2p
 .rb-qa :is(.ui-ico, .arx-btn-ico){ width:17px; height:17px; color:var(--rb-xl-blue); display:inline-flex; }
 .rb-qa .arx-btn-ico svg{ width:17px; height:17px; }
 .rb-qa > svg{ width:16px; height:16px; color:var(--rb-xl-blue); }
+.rb-qa:has(.rb-qa-lbl){ width:auto; min-width:28px; gap:5px; padding:0 8px; }
+.rb-qa-lbl{ font:600 12.5px 'KRASAR',sans-serif; white-space:nowrap; }
+.rb-qat-icons .rb-qa-lbl{ display:none; }
+.rb-qat-icons .rb-qa:has(.rb-qa-lbl){ width:28px; padding:0; }
 .rb-qa .ag-tick{
     display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; box-sizing:border-box;
     border:1.5px solid var(--arr-text-muted); border-radius:3px; background:var(--rb-xl-bg);
