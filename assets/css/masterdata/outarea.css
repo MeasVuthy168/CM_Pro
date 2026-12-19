@@ -518,3 +518,26 @@ body.oa-area.cm-rb-on .oa-page .oa-sticky-tools{ display:contents; }
 .oa-branch-side .oa-filter-chip span{ opacity:.65; }
 .oa-branch-side .oa-filter-chip.active{ background:rgba(212,175,55,.18); color:#B8860B; box-shadow:inset 3px 0 0 #D4AF37; font-weight:700; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .oa-branch-side .oa-filter-chip.active{ color:#FFD700; background:rgba(212,175,55,.18); }
+
+/* Computers: the edit panel takes Spot Check's edit-panel sizes (owner
+   19/12/2026): title 16px, labels 12px, fields 14px in 40px boxes,
+   buttons 40px. Phones and the Daily Arrears pop-up keep theirs. */
+body.oa-split #outAreaDetailScreen .oa-hero-name{ font-size:16px; font-weight:700; }
+body.oa-split #outAreaDetailScreen .oa-hero-sub{ font-size:12px; }
+body.oa-split #outAreaDetailScreen .oa-hero-sub .arr-day-badge{ font-size:11px; padding:1px 7px; }
+body.oa-split #outAreaDetailScreen .oa-info{ padding:0 10px; margin-bottom:10px; border-radius:12px; }
+body.oa-split #outAreaDetailScreen .oa-info-row{ gap:10px; padding:7px 0; }
+body.oa-split #outAreaDetailScreen .oa-info-ico{ width:26px; height:26px; border-radius:7px; font-size:13px; }
+body.oa-split #outAreaDetailScreen .oa-info-label{ font-size:11px; }
+body.oa-split #outAreaDetailScreen .oa-info-value{ font-size:13px; }
+body.oa-split #outAreaDetailScreen .oa-form .reason-group{ margin-bottom:10px; }
+body.oa-split #outAreaDetailScreen .oa-form label{ font-size:12px; font-weight:400; margin-bottom:4px; }
+body.oa-split #outAreaCard .oa-form select{ height:40px; min-height:40px; border-radius:10px; font-size:14px; font-weight:400; padding:0 10px; }
+body.oa-split #outAreaDetailScreen .oa-move{ padding:8px 10px; border-radius:10px; }
+body.oa-split #outAreaDetailScreen .oa-move-side{ font-size:11px; }
+body.oa-split #outAreaDetailScreen .oa-move-side strong{ font-size:13px; }
+body.oa-split #outAreaDetailScreen .oa-move-label{ font-size:11px; }
+body.oa-split #outAreaDetailScreen .oa-move-arrow{ font-size:16px; }
+body.oa-split #outAreaDetailScreen .oa-meta{ font-size:11.5px; }
+body.oa-split #outAreaCard .oa-actions button{ height:40px; border-radius:10px; font-size:14px; font-weight:600; }
+body.oa-split #outAreaDetailScreen .oa-actions{ gap:8px; padding:10px 14px; }
