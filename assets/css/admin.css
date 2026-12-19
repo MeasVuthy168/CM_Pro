@@ -2138,3 +2138,21 @@ input.sa-date {
   .adm-tool-desc { display: none; }
 }
 
+/* ---------- View as PC (viewpc.html, owner 19/12/2026) ---------- */
+.vp-card { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
+.vp-row { display: flex; align-items: center; gap: 12px; }
+.vp-ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(43,121,208,.12); flex: none; }
+.vp-ico .adm-ico { width: 22px; height: 22px; }
+.vp-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.vp-txt small, .vp-notes { color: var(--adm-text-muted); font-size: 0.82rem; }
+#vpSwitch:not(.adm-toggle-on) { background-color: #9CA3AF; }
+.vp-widths { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vp-lbl { width: 100%; font-weight: 700; font-size: 0.88rem; }
+.vp-w { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--adm-border); border-radius: 999px; cursor: pointer; font-size: 0.88rem; }
+.vp-w:has(input:checked) { border-color: #2B79D0; background: rgba(43,121,208,.12); font-weight: 700; }
+.vp-w input { margin: 0; }
+.vp-now { padding: 10px 12px; border-radius: 8px; background: rgba(127,127,127,.10); font-size: 0.9rem; }
+.vp-now.vp-now-on { background: rgba(22,163,74,.12); color: var(--adm-ok); font-weight: 700; }
+.vp-actions { display: flex; }
+.vp-actions a { text-decoration: none; }
+.vp-notes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }

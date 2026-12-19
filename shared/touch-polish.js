@@ -1,5 +1,66 @@
 // shared/touch-polish.js
 //
+// =========================================================
+// VIEW AS PC (owner 19/12/2026) — Admin › «បង្ហាញជា PC» saves
+// localStorage cm_view_pc = "1366" | "1600" | "1920" on this device.
+// While it is set, a phone shows the computer layout:
+//  · the viewport becomes that many px wide (zoomed out, pinch works);
+//  · "is this a computer?" — (hover:hover) / (pointer:fine) in
+//    matchMedia() and in the CSS @media rules — answers yes.
+// Runs first, in <head>, so every page's own check sees it. Nothing
+// changes on a real computer or when the key is not set.
+// =========================================================
+(function () {
+    let w = 0;
+    try { w = parseInt(localStorage.getItem("cm_view_pc") || "", 10) || 0; } catch (e) { w = 0; }
+    if (w < 1024 || w > 2560) return;
+    const real = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+    if (real) return;   // a computer already
+    window.CM_VIEW_PC = w;
+    document.documentElement.classList.add("cm-view-pc");
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (vp) vp.setAttribute("content", `width=${w}`);
+    // the touch-only tests turn false, the mouse ones true
+    const fix = q => String(q)
+        .replace(/\(\s*(hover\s*:\s*hover|pointer\s*:\s*fine|any-hover\s*:\s*hover|any-pointer\s*:\s*fine)\s*\)/gi, "(min-width:0px)")
+        .replace(/\(\s*(hover\s*:\s*none|pointer\s*:\s*coarse|any-hover\s*:\s*none|any-pointer\s*:\s*coarse)\s*\)/gi, "(max-width:0px)");
+    const mm = window.matchMedia.bind(window);
+    window.matchMedia = q => mm(fix(q));
+    const touched = /hover|pointer/i;
+    const fixSheet = sh => {
+        let rules;
+        try { rules = sh.cssRules; } catch (e) { return; }   // another origin
+        if (!rules) return;
+        for (const r of rules) {
+            if (r.media && r.conditionText !== undefined && touched.test(r.media.mediaText)) {
+                const t = fix(r.media.mediaText);
+                if (t !== r.media.mediaText) { try { r.media.mediaText = t; } catch (e) { /* keep */ } }
+            }
+            if (r.cssRules) fixSheet(r);
+            if (r.styleSheet) fixSheet(r.styleSheet);   // @import
+        }
+    };
+    const done = new WeakSet();
+    const fixAll = () => {
+        for (const sh of document.styleSheets) {
+            if (done.has(sh)) continue;
+            try { if (!sh.cssRules) continue; } catch (e) { continue; }
+            done.add(sh); fixSheet(sh);
+        }
+    };
+    // stylesheets arrive while the page loads, and later (pc-shell.css)
+    new MutationObserver(ms => {
+        ms.forEach(m => m.addedNodes.forEach(n => {
+            if (n.nodeName === "LINK") n.addEventListener("load", fixAll);
+            if (n.nodeName === "STYLE") fixAll();
+        }));
+        fixAll();
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener("DOMContentLoaded", fixAll);
+    window.addEventListener("load", fixAll);
+    fixAll();
+})();
+
 // Makes the PWA feel like a native app instead of a web page on
 // mobile: no long-press "peek" context menu (Copy link address /
 // Open in Chrome browser / Copy image / Download image) on links,
