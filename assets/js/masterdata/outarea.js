@@ -397,9 +397,13 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
         const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
         document.documentElement.style.setProperty("--oa-bottom", `${Math.round(navH + stH)}px`);
         // computers too (owner 16/12/2026, like Spot Check): the page does not scroll
-        if (!wrap || wrap.hidden) { if (wrap) wrap.style.maxHeight = ""; return; }
+        if (!wrap || wrap.hidden) { if (wrap) wrap.style.maxHeight = wrap.style.height = ""; return; }
         const top = wrap.getBoundingClientRect().top + window.scrollY;
-        wrap.style.maxHeight = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;
+        const h = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;
+        wrap.style.maxHeight = h;
+        // computers: the box reaches the status bar even with a few rows, so the
+        // horizontal scroll bar always sits right above it (owner 19/12/2026)
+        wrap.style.height = document.body.classList.contains("cm-rb-on") ? h : "";
     }
     window.oaFit = oaFit;
     ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, () => requestAnimationFrame(oaFit)));

@@ -5304,6 +5304,22 @@ body.rb-dragging .rb-qat{ outline:1px dashed var(--arr-gold); outline-offset:-2p
 .oa-table tr.oa-picked td{ background:#fbecc0 !important; }
 .oa-table tr.oa-picked td.cp-no{ color:#0E1B3C; font-weight:800; }
 .oa-table tr.oa-picked td.cp-no::before{ content:"✓ "; }
+/* Dark themes: Daily Arrears' dark cells (owner 19/12/2026) — the rows
+   stayed white before. Opaque fills so the frozen No / Name columns hide
+   the rows scrolling under them. Light and gold keep the white rows. */
+[data-theme="dark"]{ --oa-cell:#131C2E; --oa-cell-zebra:#18223A; --oa-cell-line:#223055; --oa-cell-text:#EAF0FF; --oa-cell-muted:#8FA0C7; }
+[data-theme="darkgray"]{ --oa-cell:#363A41; --oa-cell-zebra:#3C4048; --oa-cell-line:#474C55; --oa-cell-text:#F0F1F3; --oa-cell-muted:#A9AEB6; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table-wrap{ background:var(--oa-cell); border-color:var(--oa-cell-line); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table{ background:var(--oa-cell); color:var(--oa-cell-text); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table td{ background:var(--oa-cell); color:var(--oa-cell-text); border-color:var(--oa-cell-line); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table tbody tr:nth-child(even) td{ background:var(--oa-cell-zebra); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table tbody tr:nth-child(even){ --oa-row:var(--oa-cell-zebra); }  /* frozen cells (xl-grid.js bg) */
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table tbody tr:hover td{ background:linear-gradient(rgba(212,175,55,.14), rgba(212,175,55,.14)), var(--oa-cell); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table td.cp-no{ color:var(--oa-cell-muted); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table .cr-name-col{ box-shadow:2px 0 0 var(--oa-cell-line); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table tr.oa-row-paidoff td.cr-name-col{ color:#4ADE80; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table tr.oa-picked td{ background:linear-gradient(rgba(212,175,55,.3), rgba(212,175,55,.3)), var(--oa-cell) !important; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .oa-table tr.oa-picked td.cp-no{ color:#FFD700; }
 .oa-clean-how{ display:block; margin-top:2px; opacity:.8; }
 .outarea-bulk-cancel-btn{
     flex-shrink:0; margin-left:auto; padding:8px 12px; border-radius:8px; border:1px solid var(--arr-border, #e2e6ed);

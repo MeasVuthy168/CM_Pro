@@ -596,8 +596,9 @@
                 store: { headings: "oa_grid_headings", widths: "oa_col_widths", freeze: "oa_grid_freeze" },
                 freeze0: { cols: 2, rows: 0 },
                 headingsDefault: false,
-                bg: "#fff",
-                line: "#c9cfda",
+                // white in the light themes, dark cells in the dark ones (arrears.css)
+                bg: "var(--oa-row, var(--oa-cell, #fff))",
+                line: "var(--oa-cell-line, #c9cfda)",
                 wrap: document.getElementById("oaTableWrap"),
                 onLayout: st => { if (host.onGridLayout) host.onGridLayout(st); },
                 t: (k, v) => (v ? tf(k, v) : t(k)),

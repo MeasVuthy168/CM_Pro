@@ -138,3 +138,8 @@
 .md-go-arrears img{ width:26px; height:26px; flex:none; object-fit:contain; background:#fff; border-radius:8px; padding:2px; }
 .md-go-arrears .md-go-chev{ margin-left:auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:#D4AF37; color:#0E1B3C; font-size:20px; line-height:1; padding-bottom:2px; }
 .md-go-arrears:active{ transform:scale(.98); background:rgba(255,255,255,.16); }
+
+/* computers: the shell header + tab strip (88px) sit above the page, so a
+   100vh floor made every page scroll 88px — a second scroll bar and a gap
+   under the status bar (owner 19/12/2026). The floor is the space below. */
+html.cm-shell body.cm-rb-on .page-container{ min-height:calc(100vh - var(--topbar-h)); }

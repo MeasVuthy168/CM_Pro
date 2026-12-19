@@ -449,12 +449,17 @@
         const sc = document.scrollingElement;
         if (sc && sc.scrollTop) sc.scrollTop = 0;
         const h = window.innerHeight - wrap.getBoundingClientRect().top - below - 8;
-        wrap.style.maxHeight = Math.max(200, Math.round(h)) + "px";
+        // a fixed height, not just a cap: the box reaches the status bar
+        // even with a few rows, so the horizontal scrollbar always sits
+        // right above it (like Daily Arrears, owner 19/12/2026)
+        wrap.style.maxHeight = wrap.style.height = Math.max(200, Math.round(h)) + "px";
     }
     function fitTable() {
         if (document.body.classList.contains("cm-rb-on")) { fitPc(); return; }
         const main = document.querySelector(".sc-main");
         if (main && main.style.paddingBottom) main.style.paddingBottom = "";
+        const wrap0 = document.getElementById("scTableWrap");
+        if (wrap0 && wrap0.style.height) wrap0.style.height = "";
         const bar = pinBar();
         const top = document.querySelector(".topbar");
         const topH = top && getComputedStyle(top).position === "fixed" ? top.getBoundingClientRect().bottom : 0;

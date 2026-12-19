@@ -883,8 +883,9 @@ function ensureGrid() {
         store: { headings: "rr_grid_headings", widths: "rr_col_widths", freeze: "rr_grid_freeze" },
         freeze0: { cols: 2, rows: 0 },
         headingsDefault: false,
-        bg: "#fff",
-        line: "#c9cfda",
+        // white in the light themes, dark cells in the dark ones (arrears.css)
+        bg: "var(--oa-row, var(--oa-cell, #fff))",
+        line: "var(--oa-cell-line, #c9cfda)",
         wrap: $("rrTableWrap"),
         onLayout: st => { if (window.rrPaintViewBtns) window.rrPaintViewBtns(st); },
         t: (k, v) => (v ? tf(k, v) : t(k)),
@@ -1365,7 +1366,11 @@ function rrFit() {
     // computers too: the table ends above the bottom nav (the page doesn't scroll)
     if (!wrap || wrap.hidden) return;
     const top = wrap.getBoundingClientRect().top + window.scrollY;
-    wrap.style.maxHeight = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;
+    const h = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;
+    wrap.style.maxHeight = h;
+    // computers: the box reaches the status bar even with a few rows, so the
+    // horizontal scroll bar always sits right above it (owner 19/12/2026)
+    wrap.style.height = document.body.classList.contains("cm-rb-on") ? h : "";
 }
 
 // ========================================

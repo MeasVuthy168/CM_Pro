@@ -1748,3 +1748,30 @@ html.cm-shell .sc-overlay { z-index: 1250; }
 .sc-loan-opt small { font-size: 11.5px; color: var(--sc-text-muted); }
 .sc-loan-opt-amt { flex: none; display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
 .sc-loan-opt-amt b { font-size: 13.5px; }
+
+/* =========================================================
+   Dark themes: the cells take Daily Arrears' dark colours (owner,
+   19/12/2026) — they stayed white before. Opaque fills: the frozen
+   # / Name cells must hide the rows scrolling under them. The light
+   and gold themes keep the white rows.
+   ========================================================= */
+[data-theme="dark"] { --sc-cell: #131C2E; --sc-cell-zebra: #18223A; --sc-cell-line: #223055; --sc-cell-text: #EAF0FF; --sc-cell-muted: #8FA0C7; }
+[data-theme="darkgray"] { --sc-cell: #363A41; --sc-cell-zebra: #3C4048; --sc-cell-line: #474C55; --sc-cell-text: #F0F1F3; --sc-cell-muted: #A9AEB6; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table-wrap,
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table { background: var(--sc-cell); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody td,
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody .sc-col-no,
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody .sc-col-key,
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody .sc-col-act {
+  background: var(--sc-cell); color: var(--sc-cell-text); border-color: var(--sc-cell-line);
+}
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody tr:nth-child(even) td { background: var(--sc-cell-zebra); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody tr:nth-child(even){ --sc-row:var(--sc-cell-zebra); }  /* frozen cells (xl-grid.js bg) */
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody tr:hover td { background: linear-gradient(rgba(212,175,55,.14), rgba(212,175,55,.14)), var(--sc-cell); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-col-no { color: var(--sc-cell-muted); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table tbody tr.sc-sel td { background: linear-gradient(rgba(212,175,55,.3), rgba(212,175,55,.3)), var(--sc-cell) !important; color: var(--sc-cell-text); }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table td.sc-td-risk { color: #FF8A8A; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-chip-good { color: #4ADE80; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-chip-warn { color: #FBBF24; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-chip-bad { color: #FCA5A5; }
+:is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-col-key { box-shadow: 2px 0 4px rgba(0,0,0,.4); }
