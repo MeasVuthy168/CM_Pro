@@ -1939,6 +1939,7 @@ function scOpenForm(rec) {
   scSwitchTab("tab1");
   scNbcosLookupToken++; // invalidate any in-flight lookup from a previous open
   scSetCifStatus(null, "");
+  scHideLoanPick();
 
   if (rec) {
     scEditingCIF = rec.cif;
@@ -2060,6 +2061,12 @@ function scValidateForm() {
   if (cycleEl.value.trim() && !(Number.isInteger(cycle) && cycle >= 1 && cycle <= 20)) {
     cycleEl.classList.add("sc-field-error");
     cycleBad = true;
+    ok = false;
+  }
+
+  // a CIF with several contracts: one must be picked
+  if (scLoanPickPending()) {
+    document.getElementById("scLoanPick").classList.add("sc-field-error");
     ok = false;
   }
 
@@ -2314,14 +2321,76 @@ function scSetCifStatus(state, text) {
 // ---------------------------------------------------------
 // Autofill Section I from nbcos on CIF entry (Add New only —
 // never overwrites an already-loaded record while editing)
+// Section I from one nbcos row (null clears it).
+function scFillFromNbcos(values) {
+    const v = values || [];
+    const at = (idx) => (v[idx] != null ? String(v[idx]).trim() : "");
+
+    document.getElementById("txtBranch").value = at(SC_NBCOS_MAP.branch);
+    document.getElementById("txtLoanID").value = at(SC_NBCOS_MAP.loanId);
+    document.getElementById("txtCustomerName").value = at(SC_NBCOS_MAP.customerName);
+    document.getElementById("txtDisbursementDate").value = scStoredToIso(at(SC_NBCOS_MAP.disbursementDate));
+    document.getElementById("txtMaturityDate").value = scStoredToIso(at(SC_NBCOS_MAP.maturityDate));
+    document.getElementById("txtLoanSize").value = scFormatAmount(at(SC_NBCOS_MAP.loanSize));
+    document.getElementById("txtOutstanding").value = scFormatAmount(at(SC_NBCOS_MAP.outstanding));
+    document.getElementById("txtLoanType").value = at(SC_NBCOS_MAP.loanType);
+    document.getElementById("txtCreditOfficer").value = at(SC_NBCOS_MAP.creditOfficer);
+
+    const currency = at(SC_NBCOS_MAP.currency);
+    const currencyEl = document.getElementById("txtCurrency");
+    if ([...currencyEl.options].some((o) => o.value === currency)) {
+      currencyEl.value = currency;
+    }
+
+    document.getElementById("txtInterestRate").value = scFormatRate(at(SC_NBCOS_MAP.interestRate));
+    document.getElementById("txtTerm").value = scFormatTerm(at(SC_NBCOS_MAP.term));
+
+  scSyncFormView();
+}
+
+// The CIF's contracts as cards (newest disbursement first); a tap fills
+// Section I from that one. scLoanPickRows: the rows on show (null = none).
+let scLoanPickRows = null;
+function scLoanDisbKey(v) {
+  const iso = scStoredToIso(String(v[SC_NBCOS_MAP.disbursementDate] ?? "").trim());
+  return iso || "";
+}
+function scShowLoanPick(loans) {
+  const box = document.getElementById("scLoanPick");
+  scLoanPickRows = loans.slice().sort((a, b) => scLoanDisbKey(b).localeCompare(scLoanDisbKey(a)));
+  const at = (v, k) => (v[SC_NBCOS_MAP[k]] != null ? String(v[SC_NBCOS_MAP[k]]).trim() : "");
+  box.innerHTML = `<div class="sc-loan-pick-head">${scEscapeHtml(scT("spotcheck.cif.pickTitle", { n: scLoanPickRows.length }))}</div>` +
+    scLoanPickRows.map((v, i) => {
+      const disb = scLoanDisbKey(v);
+      const ccy = at(v, "currency");
+      return `<button type="button" class="sc-loan-opt" data-loan="${i}" aria-pressed="false">
+        <span class="sc-loan-opt-dot" aria-hidden="true"></span>
+        <span class="sc-loan-opt-main"><b>${scEscapeHtml(at(v, "loanId") || "-")}</b><small>${scEscapeHtml([at(v, "loanType"), disb ? scIsoToStored(disb) : ""].filter(Boolean).join(" · "))}</small></span>
+        <span class="sc-loan-opt-amt"><b>${scEscapeHtml(scFormatAmount(at(v, "loanSize")))}${ccy ? ` ${scEscapeHtml(ccy)}` : ""}</b><small>${scEscapeHtml(scT("spotcheck.cif.pickOs", { os: scFormatAmount(at(v, "outstanding")) }))}</small></span>
+      </button>`;
+    }).join("");
+  box.hidden = false;
+  box.classList.remove("sc-field-error");
+}
+function scHideLoanPick() {
+  const box = document.getElementById("scLoanPick");
+  scLoanPickRows = null;
+  box.hidden = true;
+  box.innerHTML = "";
+}
+// A pick is still owed (Save waits for it).
+const scLoanPickPending = () => !!scLoanPickRows && !document.querySelector("#scLoanPick .sc-loan-opt[aria-pressed='true']");
+
 // ---------------------------------------------------------
 async function scAutofillFromNbcos(cif) {
   if (!cif || scEditingCIF) {
     scSetCifStatus(null, "");
+    scHideLoanPick();
     return;
   }
 
   const myToken = ++scNbcosLookupToken;
+  scHideLoanPick();
   scSetCifStatus("loading", scT("spotcheck.cif.loading"));
 
   try {
@@ -2356,28 +2425,15 @@ async function scAutofillFromNbcos(cif) {
       return;
     }
 
-    const v = data.values;
-    const at = (idx) => (v[idx] != null ? String(v[idx]).trim() : "");
-
-    document.getElementById("txtBranch").value = at(SC_NBCOS_MAP.branch);
-    document.getElementById("txtLoanID").value = at(SC_NBCOS_MAP.loanId);
-    document.getElementById("txtCustomerName").value = at(SC_NBCOS_MAP.customerName);
-    document.getElementById("txtDisbursementDate").value = scStoredToIso(at(SC_NBCOS_MAP.disbursementDate));
-    document.getElementById("txtMaturityDate").value = scStoredToIso(at(SC_NBCOS_MAP.maturityDate));
-    document.getElementById("txtLoanSize").value = scFormatAmount(at(SC_NBCOS_MAP.loanSize));
-    document.getElementById("txtOutstanding").value = scFormatAmount(at(SC_NBCOS_MAP.outstanding));
-    document.getElementById("txtLoanType").value = at(SC_NBCOS_MAP.loanType);
-    document.getElementById("txtCreditOfficer").value = at(SC_NBCOS_MAP.creditOfficer);
-
-    const currency = at(SC_NBCOS_MAP.currency);
-    const currencyEl = document.getElementById("txtCurrency");
-    if ([...currencyEl.options].some((o) => o.value === currency)) {
-      currencyEl.value = currency;
+    // Several contracts for this CIF: the user picks one (nothing filled until then).
+    const loans = Array.isArray(data.loans) && data.loans.length ? data.loans : [data.values];
+    if (loans.length > 1) {
+      scFillFromNbcos(null);
+      scShowLoanPick(loans);
+      scSetCifStatus("found", scT("spotcheck.cif.pickLoan", { n: loans.length }));
+      return;
     }
-
-    document.getElementById("txtInterestRate").value = scFormatRate(at(SC_NBCOS_MAP.interestRate));
-    document.getElementById("txtTerm").value = scFormatTerm(at(SC_NBCOS_MAP.term));
-
+    scFillFromNbcos(loans[0]);
     scSyncFormView();
     scSetCifStatus("found", scT("spotcheck.cif.found"));
     setTimeout(() => {
@@ -2605,6 +2661,17 @@ function scBindEvents() {
       return;
     }
     scAutofillFromNbcos(cif);
+  });
+
+  document.getElementById("scLoanPick").addEventListener("click", (e) => {
+    const b = e.target.closest(".sc-loan-opt");
+    if (!b || !scLoanPickRows) return;
+    const v = scLoanPickRows[Number(b.dataset.loan)];
+    if (!v) return;
+    document.querySelectorAll("#scLoanPick .sc-loan-opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.getElementById("scLoanPick").classList.remove("sc-field-error");
+    scFillFromNbcos(v);
+    scUpdateTabBadges();
   });
 
   document.getElementById("txtSpotCheckDate").addEventListener("change", (e) => {
