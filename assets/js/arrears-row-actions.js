@@ -4,19 +4,17 @@
 // with the loan's details (CO Response, product, occupation, ministry
 // too) and its Reason Arrear form, saved as on Work to complete
 // (18/12/2026; it used to offer Reason Arrear / Account Blocking).
-// Long press starts multi-select: the bar at the bottom opens Reason
-// Arrear for the picked loans (‹ › limited to them) or adds all their
-// CIFs to the blocking list. Account Blocking is admin-only, but every
-// role sees it — it just stays dimmed and explains itself on tap
-// instead of opening, for anyone but admin.
-// Uses arrears.js globals: currentRows, openWorkFor, tbodyArrears,
-// arrCifTable.
+// Long press starts multi-select: the bar docked at the bottom opens the
+// same sheet with one Reason Arrear form for all the picked loans (an
+// empty box keeps each loan's own value). (19/12/2026: its Account
+// Blocking button and totals went; the top Account Blocking link stays.)
+// Uses arrears.js globals: currentRows, allRows, tbodyArrears,
+// arrCifTable, applyPendingReasonsToRows, renderTable.
 // ========================================
 
 (function () {
     const tr = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const ACTIONS = ["Block", "Unblock", "Update", "Update&Unblock"];
     const ACT_CLASS = { "Block": "block", "Unblock": "unblock", "Update": "update", "Update&Unblock": "updunblock" };
     const BLOCK_ROLES = ["admin"];
     const ROW_SEL = "#tbodyArrears tr[data-index], tr.arr-cif-ld[data-index]";
@@ -37,7 +35,6 @@
                 blockAllowed = !!data.canEdit;
                 setBlocked(data.rows);
                 if (sel) mark();
-                if (pickRow) paintBlockOpt();
                 paintTopBlockBtn();
             }
         })
@@ -54,6 +51,13 @@
     host.innerHTML = `
 <div class="arx-dim" id="arxPick" hidden>
   <div class="arx-sheet" role="dialog" aria-modal="true" aria-labelledby="arxPickTitle">
+    <div class="arx-bulk" id="arxBulk" hidden>
+      <div class="arx-head">
+        <div class="arx-pick-who"><div class="arx-title" id="arxBulkTitle">-</div><div class="arx-sub" data-arx-t="arrears.act.bulkHint"></div></div>
+        <button type="button" class="arx-x" data-arx-close aria-label="Close">×</button>
+      </div>
+      <div class="arx-bulk-list" id="arxBulkList"></div>
+    </div>
     <div class="arx-info">
       <div class="arx-sum">
         <div class="arx-head">
@@ -94,44 +98,14 @@
     </div>
   </div>
 </div>
-<div class="arx-dim" id="arxBlock" hidden>
-  <div class="arx-sheet" role="dialog" aria-modal="true" aria-labelledby="arxBlockTitle">
-    <div class="arx-head">
-      <div><div class="arx-title" id="arxBlockTitle" data-arx-t="arrears.act.blockTitle"></div><div class="arx-sub" id="arxBlockSub">-</div></div>
-      <button type="button" class="arx-x" data-arx-close aria-label="Close">×</button>
-    </div>
-    <div class="arx-label" data-arx-t="arrears.act.action"></div>
-    <div class="arx-acts" id="arxActs" role="radiogroup"></div>
-    <div class="arx-btns">
-      <a class="arx-link" href="/CM_Pro/pages/masterdata/accblocking.html" data-arx-t="arrears.act.openList"></a>
-      <button type="button" class="arx-primary" id="arxBlockGo" data-arx-t="arrears.act.add"></button>
-    </div>
-  </div>
-</div>
-<div class="arx-dim" id="arxDone" hidden>
-  <div class="arx-sheet arx-done" role="dialog" aria-modal="true" aria-labelledby="arxDoneTitle">
-    <div class="arx-done-ico" aria-hidden="true">✓</div>
-    <div class="arx-title" id="arxDoneTitle" data-arx-t="arrears.act.doneTitle"></div>
-    <div class="arx-done-lines" id="arxDoneLines"></div>
-    <div class="arx-done-btns">
-      <a class="arx-primary arx-done-open" href="/CM_Pro/pages/masterdata/accblocking.html" data-arx-t="arrears.act.openBlocking"></a>
-      <button type="button" class="arx-done-stay" data-arx-close data-arx-t="arrears.act.stay"></button>
-    </div>
-  </div>
-</div>
 <div class="arx-selbar" id="arxSelBar" hidden>
-  <div class="arx-selbar-top">
-    <span class="arx-seln-wrap"><span class="arx-seln" id="arxSelN">0</span><span class="arx-seltot" id="arxSelTot"></span></span>
-    <span class="arx-selbar-tools">
-      <button type="button" class="arx-selbtn arx-selbtn-all" id="arxSelAll"></button>
-      <button type="button" class="arx-selbtn" id="arxSelCancel" data-arx-t="common.cancel"></button>
-    </span>
-  </div>
-  <div class="arx-selbar-acts">
-    <button type="button" class="arx-selbtn arx-selbtn-main" id="arxSelReason" data-arx-t="arrears.act.reason"></button>
-    <button type="button" class="arx-selbtn arx-selbtn-block" id="arxSelBlock" data-arx-t="arrears.act.block"></button>
-  </div>
-</div>`;
+  <span class="arx-seln" id="arxSelN">0</span>
+  <span class="arx-selbar-tools">
+    <button type="button" class="arx-selbtn arx-selbtn-all" id="arxSelAll"></button>
+    <button type="button" class="arx-selbtn" id="arxSelCancel" data-arx-t="common.cancel"></button>
+    <button type="button" class="arx-selbtn arx-selbtn-main" id="arxSelReason"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5 4h10l4 4v12H5z M14 4v5h5 M8 13h8 M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-arx-t="arrears.act.reason"></span></button>
+  </span>
+</div></div>`;
     document.body.append(...host.children);
 
     function paintText() {
@@ -139,7 +113,7 @@
         document.querySelectorAll("[data-arx-ph]").forEach(el => { el.placeholder = tr(el.dataset.arxPh); });
     }
     paintText();
-    window.addEventListener("cm-language-changed", () => { paintText(); paintActions(); });
+    window.addEventListener("cm-language-changed", () => paintText);
 
     function openSheet(id) { document.getElementById(id).hidden = false; }
     function closeSheet(id) { document.getElementById(id).hidden = true; }
@@ -148,18 +122,16 @@
         if (!document.getElementById("arxPick").hidden && formDirty() && !window.confirm(tr("arrears.act.unsaved"))) return false;
         closeSheet("arxPick");
         pickRow = null;
+        if (bulkRows) { bulkRows = null; setBulk(false); mark(); }   // back to the selection bar
         return true;
     }
-    ["arxPick", "arxBlock", "arxDone"].forEach(id => {
-        const el = document.getElementById(id);
-        el.addEventListener("click", e => {
-            if (e.target === el || e.target.closest("[data-arx-close]")) id === "arxPick" ? closePick() : closeSheet(id);
-        });
+    const pickEl = document.getElementById("arxPick");
+    pickEl.addEventListener("click", e => {
+        if (e.target === pickEl || e.target.closest("[data-arx-close]")) closePick();
     });
     document.addEventListener("keydown", e => {
         if (e.key !== "Escape") return;
         if (document.getElementById("mapBackdrop")?.classList.contains("show")) return;   // Esc closes the map first
-        ["arxBlock", "arxDone"].forEach(closeSheet);
         closePick();
     });
 
@@ -173,6 +145,7 @@
         if (pickRow && !closePick()) return;   // unsaved edits on another loan: kept unless the person says drop them
         pickRow = row;
         pickNav = navRows || null;
+        setBulk(false);
         paintPick(row);
         fillForm(row);
         openSheet("arxPick");
@@ -244,10 +217,6 @@
         idsBox.hidden = !ids;
     }
 
-    // Account Blocking left this sheet (18/12/2026); the multi-select
-    // bar still has it.
-    function paintBlockOpt() {}
-
     // ---------- Reason Arrear, in the sheet itself ----------
     // The same fields and the same Save as Master Data > Work to complete:
     // Save writes the local draft (ReasonKit.setPending), "Submit all" on
@@ -260,7 +229,9 @@
     let baseline = null;
     let gpsEdited = false;
 
-    const dmyToIso = v => { const m = String(v || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+    // The row's promise date may still be the upload's own format until a
+    // reload overlays it: formatRowDateDMY (arrears.js) reads any of them.
+    const dmyToIso = v => { const m = String(typeof formatRowDateDMY === "function" ? formatRowDateDMY(v) : v || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
     function tidyGps(text) {
         const v = String(text || "").trim();
         const g = ReasonKit.parseGps(v);
@@ -291,10 +262,18 @@
     }
     function paintGpsOpen() { fEl("arxGpsOpen").style.display = ReasonKit.parseGps(gpsEl.value) ? "" : "none"; }
 
+    // The five parts as the table shows them (arrears.js setReasonParts
+    // splits the saved texts into rOccLoan..rSolution). Not partsOf() on
+    // { aj, ak, purpose }: a purpose key makes it read the parts and drop
+    // the texts.
+    function rowParts(r) {
+        if (typeof r.rOccLoan !== "string") return ReasonKit.partsOf({ aj: r.ajReason || "", ak: r.akSolution || "" });
+        return { occupationLoan: r.rOccLoan || "", occupationNow: r.rOccNow || "", purpose: r.rPurpose || "", reason: r.rReason || "", solution: r.rSolution || "" };
+    }
+
     function fillForm(row) {
         const pending = row.concate ? ReasonKit.getPending()[row.concate] : null;
-        const src = pending || { aj: row.ajReason || "", ak: row.akSolution || "", purpose: row.rPurpose || "" };
-        const p = ReasonKit.partsOf(src);
+        const p = pending ? ReasonKit.partsOf(pending) : rowParts(row);
         ReasonKit.PARTS.forEach(k => { partEls[k].value = p[k] || ""; });
         if (!partEls.purpose.value.trim()) partEls.purpose.value = ReasonKit.purposeForProduct(row.product);
         alEl.value = pending ? String(pending.al || "").slice(0, 10) : dmyToIso(row.alFollowup);
@@ -312,6 +291,47 @@
         baseline = formValues();
         gpsEdited = false;
         fEl("arxFormSave").disabled = !row.concate;
+    }
+
+    // A loan's Reason Arrear as it stands: its unsent draft, else the table's.
+    function currentOf(r) {
+        const pending = r.concate ? ReasonKit.getPending()[r.concate] : null;
+        const p = pending ? ReasonKit.partsOf(pending) : rowParts(r);
+        const iso = dmyToIso(r.alFollowup);
+        return {
+            ...p,
+            al: pending ? String(pending.al || "") : (iso ? `${iso}T00:00:00.000Z` : ""),
+            gps: pending ? String(pending.gps || "") : String(r.gps || "")
+        };
+    }
+
+    // ---------- several loans: one form for all of them ----------
+    let bulkRows = null;
+    function setBulk(on) {
+        fEl("arxBulk").hidden = !on;
+        document.querySelector("#arxPick .arx-info").hidden = on;
+        document.body.classList.toggle("arx-bulk-open", on);
+    }
+    function openBulk(rows) {
+        if (pickRow && !closePick()) return;
+        bulkRows = rows;
+        pickRow = rows[0];
+        setBulk(true);
+        fEl("arxBulkTitle").textContent = tr("arrears.act.bulkTitle", { n: rows.length.toLocaleString() });
+        fEl("arxBulkList").innerHTML = rows.map(r => `<div class="arx-bulk-row"><b>${esc(r.customer || "-")}</b><span>${esc(r.loanNumber || "")}</span><span class="arx-bulk-day">${esc(r.day || "")}</span></div>`).join("");
+        ReasonKit.PARTS.forEach(k => { partEls[k].value = ""; });
+        alEl.value = "";
+        gpsEl.value = "";
+        setGpsHint("", "");
+        paintGpsOpen();
+        fEl("arxApplyAllWrap").hidden = true;
+        fEl("arxDraftNote").hidden = true;
+        fEl("arxFormSave").disabled = !rows.some(r => r.concate);
+        baseline = formValues();
+        gpsEdited = false;
+        fEl("arxSelBar").hidden = true;
+        openSheet("arxPick");
+        document.querySelector("#arxPick .arx-sheet").scrollTop = 0;
     }
 
     // Answers used on other loans, as on Work to complete.
@@ -392,14 +412,29 @@
             gpsEl.focus();
             return;
         }
-        const targets = fEl("arxApplyAll").checked && !fEl("arxApplyAllWrap").hidden ? siblingsOf(row) : [row];
-        targets.forEach(r => ReasonKit.setPending(r.concate, v, v.al, v.gps));
+        let targets;
+        if (bulkRows) {
+            // Several loans: only the boxes filled in replace; an empty box
+            // keeps each loan's own value (owner, 19/12/2026).
+            targets = bulkRows.filter(r => r.concate);
+            const filled = [...ReasonKit.PARTS, "al", "gps"].filter(k => v[k] !== "");
+            if (!filled.length) { toast(tr("arrears.act.bulkEmpty"), "warning"); return; }
+            targets.forEach(r => {
+                const cur = currentOf(r);
+                filled.forEach(k => { cur[k] = v[k]; });
+                ReasonKit.setPending(r.concate, cur, cur.al, cur.gps);
+            });
+        } else {
+            targets = fEl("arxApplyAll").checked && !fEl("arxApplyAllWrap").hidden ? siblingsOf(row) : [row];
+            targets.forEach(r => ReasonKit.setPending(r.concate, v, v.al, v.gps));
+        }
         // the rows show the draft at once, as after a reload
         if (typeof applyPendingReasonsToRows === "function") applyPendingReasonsToRows(targets);
         baseline = formValues();
         gpsEdited = false;
         closeSheet("arxPick");
         pickRow = null;
+        if (bulkRows) { bulkRows = null; setBulk(false); endSelect(); }
         if (typeof renderTable === "function") {
             const sc = [...document.querySelectorAll(".table-wrapper, .arr-table-wrap, #arrTableWrap")].map(el => [el, el.scrollTop, el.scrollLeft]);
             renderTable(currentRows);
@@ -441,67 +476,6 @@
     });
 
 
-    // ---------- add CIFs to the blocking list ----------
-    let blockCifs = [];
-    let blockAction = "Block";
-
-    function paintActions() {
-        document.getElementById("arxActs").innerHTML = ACTIONS.map(a => `
-            <button type="button" role="radio" class="arx-act arx-act-${ACT_CLASS[a]}${a === blockAction ? " on" : ""}" aria-checked="${a === blockAction}" data-act="${esc(a)}">
-                <b>${esc(a)}</b><small>${esc(tr(`arrears.act.a.${ACT_CLASS[a]}`))}</small>
-            </button>`).join("");
-    }
-    document.getElementById("arxActs").addEventListener("click", e => {
-        const b = e.target.closest("[data-act]");
-        if (!b) return;
-        blockAction = b.dataset.act;
-        paintActions();
-    });
-
-    function openBlock(rows) {
-        blockCifs = [...new Set(rows.map(r => String(r.cif || "").trim()).filter(Boolean))];
-        if (!blockCifs.length) { toast(tr("arrears.act.noCif"), "warning"); return; }
-        document.getElementById("arxBlockSub").textContent = blockCifs.length === 1
-            ? `CIF ${blockCifs[0]}${rows[0]?.customer ? ` · ${rows[0].customer}` : ""}`
-            : tr("arrears.act.cifN", { n: blockCifs.length });
-        paintActions();
-        openSheet("arxBlock");
-    }
-
-    document.getElementById("arxBlockGo").addEventListener("click", async () => {
-        if (!blockCifs.length) return;
-        const btn = document.getElementById("arxBlockGo");
-        btn.disabled = true;
-        if (typeof showAppLoading === "function") showAppLoading(tr("arrears.act.saving"));
-        try {
-            const res = await fetch(`${API.BASE_URL}/api/accblocking/add`, {
-                method: "POST",
-                headers: { Authorization: `Bearer ${API.getToken()}`, "Content-Type": "application/json" },
-                body: JSON.stringify({ cifs: blockCifs, action: blockAction })
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.ok) throw new Error(data.message || tr("arrears.act.failed"));
-            closeSheet("arxBlock");
-            setBlocked(data.rows);
-            endSelect();
-            // Done: open the blocking list, or stay on Daily Arrears.
-            const lines = [];
-            if (data.added) lines.push([tr("arrears.act.doneAddedN", { n: data.added, action: blockAction }), ""]);
-            if (data.updated) lines.push([tr("arrears.act.updatedN", { n: data.updated }), ""]);
-            if (!lines.length) lines.push([tr("arrears.act.saved"), ""]);
-            if (data.notFound && data.notFound.length) lines.push([tr("arrears.act.notFoundN", { cifs: data.notFound.join(", ") }), "warn"]);
-            if (data.full) lines.push([tr("arrears.act.full"), "warn"]);
-            document.getElementById("arxDoneLines").innerHTML = lines
-                .map(([text, kind]) => `<div class="arx-done-line${kind ? ` arx-done-${kind}` : ""}">${esc(text)}</div>`).join("");
-            openSheet("arxDone");
-        } catch (err) {
-            toast(err.message, "error");
-        } finally {
-            btn.disabled = false;
-            if (typeof hideAppLoading === "function") hideAppLoading();
-        }
-    });
-
     // ---------- long press: multi-select ----------
     let sel = null;          // Set of currentRows indexes
     let timer = null;
@@ -520,48 +494,27 @@
             el.classList.toggle("arx-sel", on);
         });
         const bar = document.getElementById("arxSelBar");
-        bar.hidden = !sel;
+        bar.hidden = !sel || !!bulkRows;
         if (!sel) return;
+        // Docked above the status bar (PC) or the bottom tabs (phone).
+        const status = document.getElementById("agStatus");
+        const sb = status && getComputedStyle(status).display !== "none" ? status.getBoundingClientRect() : null;
         const nav = document.querySelector(".bottom-nav");
-        bar.style.bottom = `${(nav ? nav.getBoundingClientRect().height : 0) + 10}px`;
+        bar.style.left = sb ? `${Math.round(sb.left)}px` : "0px";
+        bar.style.bottom = `${Math.round(sb ? window.innerHeight - sb.top : (nav ? nav.getBoundingClientRect().height : 0))}px`;
         const rows = selectedRows();
         document.getElementById("arxSelN").textContent = tr("arrears.act.selectedN", { n: rows.length });
-        paintTotals(rows);
         // Select all = every row on screen now (the current filters / search).
         const total = currentRows.length;
         const allOn = rows.length >= total;
         const allBtn = document.getElementById("arxSelAll");
         allBtn.textContent = allOn ? tr("arrears.act.unselectAll") : tr("arrears.act.selectAll", { n: total.toLocaleString() });
         allBtn.classList.toggle("on", allOn);
-        document.getElementById("arxSelReason").disabled = !rows.length;
-        const blockBtn = document.getElementById("arxSelBlock");
-        blockBtn.hidden = false;
-        blockBtn.classList.toggle("arx-role-blocked", !canBlock());
-        blockBtn.disabled = canBlock() && !rows.some(r => String(r.cif || "").trim());
-    }
-
-    // Totals of the picked loans, per currency (USD and KHR never added
-    // together): Arreas and Balance, as the table shows them.
-    function paintTotals(rows) {
-        const num = v => parseFloat(String(v ?? "").replace(/,/g, "")) || 0;
-        const by = new Map();
-        rows.forEach(r => {
-            const k = String(r.ccy || "").trim().toUpperCase();
-            const t = by.get(k) || { arreas: 0, balance: 0 };
-            t.arreas += num(r.arreas);
-            t.balance += num(r.balance);
-            by.set(k, t);
-        });
-        const f = x => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const keys = [...by.keys()].sort((a, b) => (a === "USD" ? -1 : b === "USD" ? 1 : a.localeCompare(b)));
-        document.getElementById("arxSelTot").innerHTML = keys.map(k => {
-            const t = by.get(k);
-            return `<span class="arx-seltot-line">${k ? `<i>${esc(k)}</i> ` : ""}<span class="nw">${esc(tr("arrears.act.totArrears"))} <b class="${t.arreas > 0 ? "bad" : ""}">${f(t.arreas)}</b></span> · <span class="nw">${esc(tr("arrears.act.totBalance"))} <b>${f(t.balance)}</b></span></span>`;
-        }).join("");
+        document.getElementById("arxSelReason").disabled = !rows.some(r => r.concate);
     }
 
     function toggle(idx) {
-        if (!sel || idx < 0) return;
+        if (!sel || idx < 0 || bulkRows) return;   // the bulk form works on the loans it opened with
         if (sel.has(idx)) sel.delete(idx); else sel.add(idx);
         if (!sel.size) sel = null;
         mark();
@@ -704,15 +657,9 @@
     });
     document.getElementById("arxSelReason").addEventListener("click", () => {
         const rows = selectedRows();
-        if (!rows.length) return;
-        endSelect();
-        openWorkFor(rows[0], rows);
+        if (rows.length) openBulk(rows);
     });
-    document.getElementById("arxSelBlock").addEventListener("click", () => {
-        if (!canBlock()) { toast(tr("arrears.act.blockAdminOnly"), "warning"); return; }
-        const rows = selectedRows();
-        if (rows.length) openBlock(rows);
-    });
+    window.addEventListener("resize", () => { if (sel) mark(); });
 
     // ---------- Account Blocking button (left of Work to complete) ----------
     // Shown to every role; dimmed and non-navigating for anyone who isn't
