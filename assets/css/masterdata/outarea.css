@@ -233,7 +233,9 @@ body.oa-area .oa-page .oa-sticky-tools{ position:static; box-shadow:none; }
     --rb-text:var(--arr-text, #1C2333); --rb-muted:var(--arr-text-muted, #6B7280);
     max-width:1240px; margin:0 auto 10px;
 }
-body.oa-detail-on #oaRibbon{ display:none; }
+/* phones / one screen at a time: the ribbon steps aside for the edit
+   screen; side by side (body.oa-split, computers) it stays, like Spot Check */
+body.oa-detail-on:not(.oa-split) #oaRibbon{ display:none; }
 .oa-rb-lbl{ display:none; }
 .cm-ribbon .oa-rb-lbl{ display:inline; }
 .cm-ribbon .oa-pg-lbl{ display:none; }
