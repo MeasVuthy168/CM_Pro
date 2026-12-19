@@ -61,7 +61,20 @@
         setVar("--arr-top", `${topH}px`);
         setVar("--arr-bottom", `${navH}px`);
         const hbarRoom = phone.matches ? 0 : HBAR_H;
-        setVar("--arr-box-h", `${Math.max(220, window.innerHeight - topH - barH - navH - hbarRoom - 30)}px`);
+        // Where the table box's top lands once the bar is pinned: measured
+        // from the sentinel (it scrolls with the page, unlike the sticky
+        // bar), so ribbon height, gaps and borders are all counted. The box
+        // then ends just above the scrollbar + status bar.
+        let boxTop = topH + barH + 30;
+        const box = activeBox();
+        if (box && box.getBoundingClientRect().height > 0) {
+            const mt = parseFloat(getComputedStyle(bar).marginTop) || 0;
+            boxTop = topH + (box.getBoundingClientRect().top - sentinel.getBoundingClientRect().top) - mt;
+            // the LD card's own padding under the box
+            const card = box.closest(".table-card");
+            if (card) boxTop += Math.max(0, card.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom);
+        }
+        setVar("--arr-box-h", `${Math.max(220, Math.round(window.innerHeight - boxTop - navH - hbarRoom - 6))}px`);
         fitPageEnd();
         paintBar();
     }
@@ -237,7 +250,22 @@
     const ro = new ResizeObserver(measure);
     [bar, ldBox, cifBox, document.getElementById("agStatus")].forEach(el => el && ro.observe(el));
     window.addEventListener("resize", measure);
-    const pagePaint = () => { if (!phone.matches) paintBar(); };
+    // Table view: never let the page scroll past pinning the bar (the
+    // space under the table can't always be trimmed enough — other
+    // content may make the page longer), or the header row slides under
+    // the bar and an empty gap opens above the status bar.
+    let clampQueued = false;
+    function clampPage() {
+        clampQueued = false;
+        if (!activeBox() || !bar.isConnected) return;
+        const sc = scroller();
+        const over = topH - (sentinel.getBoundingClientRect().top + (parseFloat(getComputedStyle(bar).marginTop) || 0));
+        if (over > 1) sc.scrollTop = Math.max(0, sc.scrollTop - over);
+    }
+    const pagePaint = () => {
+        if (!phone.matches) paintBar();
+        if (!clampQueued) { clampQueued = true; requestAnimationFrame(clampPage); }
+    };
     document.body.addEventListener("scroll", pagePaint, { passive: true });
     window.addEventListener("scroll", pagePaint, { passive: true });
     // View / LD-CIF switches and the injected bottom bar change what's measured.
