@@ -172,12 +172,11 @@ window.initTopbar = function(config={}){
 
     }
 
-    // the app name beside the logo where the title bar has no title (home)
-    const brandEl = document.getElementById("topbarBrand");
+    // home: a bigger logo with a gold ring, no text beside it
+    // (owner 19/12/2026, assets/css/topbar.css .topbar-logo-home)
+    if(logoEl){
 
-    if(brandEl){
-
-        brandEl.style.display = showLogo && dashboardMode ? "flex" : "none";
+        logoEl.classList.toggle("topbar-logo-home", !!(showLogo && dashboardMode));
 
     }
 

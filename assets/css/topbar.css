@@ -414,9 +414,9 @@
 
 }
 
-/* the app name beside the CM PRO logo on the home screen (owner 19/12/2026) */
-.topbar-brand{
-    display:flex; flex-direction:column; justify-content:center; min-width:0;
-    color:#FFD700; font-size:18px; font-weight:800; line-height:1.15; white-space:nowrap;
+/* home: the CM PRO logo bigger, with a gold ring, and no text beside it
+   (owner 19/12/2026; shared/topbar.js sets the class in dashboard mode) */
+.topbar-logo.topbar-logo-home{
+    height:76px; border-radius:50%;
+    box-shadow:0 0 0 3px #D4AF37, 0 0 16px rgba(212,175,55,.45);
 }
-.topbar-brand small{ color:rgba(255,255,255,.85); font-size:11.5px; font-weight:500; }
