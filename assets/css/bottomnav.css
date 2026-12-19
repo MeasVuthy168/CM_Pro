@@ -120,3 +120,78 @@
     font-weight:bold;
 
 }
+
+/* =========================
+   Floating nav (phones) — same glass + gold glow line as the
+   9 module cards. 8px + 66px stays inside --bottomnav-h (78px),
+   so page padding that reserves the nav height still fits.
+========================= */
+
+html:not(.cm-shell) .bottom-nav{
+    left:12px;
+    right:12px;
+    width:auto;
+    bottom:8px;
+    height:66px;
+    border-radius:26px;
+    overflow:hidden;
+    justify-content:stretch;
+    background:linear-gradient(160deg, rgba(52,98,190,.95) 0%, rgba(18,36,80,.98) 55%, rgba(10,20,50,1) 100%);
+    border:1px solid rgba(120,170,255,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 10px 24px rgba(0,0,0,.35);
+}
+
+html:not(.cm-shell) .bottom-nav::before{
+    content:"";
+    position:absolute;
+    left:10%;
+    right:10%;
+    bottom:0;
+    height:3px;
+    border-radius:3px;
+    z-index:2;
+    pointer-events:none;
+    background:linear-gradient(90deg, transparent, #FFD700, transparent);
+    box-shadow:0 0 14px 3px rgba(255,215,0,.55);
+}
+
+html:not(.cm-shell) #cmTabInd{ display:none !important; }
+
+html:not(.cm-shell) .bottom-nav-item{
+    flex:1;
+    position:relative;
+    height:100%;
+    font-size:12.5px;
+    font-weight:600;
+}
+
+html:not(.cm-shell) .bottom-nav-item:hover{ transform:none; }
+
+html:not(.cm-shell) .bottom-nav-item img{ width:26px; height:26px; }
+
+html:not(.cm-shell) .bottom-nav-item + .bottom-nav-item::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:16px;
+    bottom:16px;
+    width:1px;
+    background:linear-gradient(transparent, rgba(232,185,35,.7), transparent);
+}
+
+html:not(.cm-shell) .bottom-nav-item.active::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:70px;
+    height:50px;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    pointer-events:none;
+    background:radial-gradient(ellipse, rgba(255,215,0,.20), rgba(255,215,0,0) 70%);
+}
+
+html:not(.cm-shell) .bottom-nav-item.active img{
+    filter:brightness(0) saturate(100%) invert(79%) sepia(66%) saturate(1200%) hue-rotate(358deg) brightness(103%) drop-shadow(0 0 6px rgba(255,215,0,.6));
+}
