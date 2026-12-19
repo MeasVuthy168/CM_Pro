@@ -611,6 +611,17 @@ function scVisibleCols() {
 // hold picks (the bar below) and opens the same menu.
 let scTblWrap = null, scTblBody = null, scGrid = null;   // (window.scGrid: spotcheck-list.js)
 const scFine = () => !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
+// Computers: the Edit panel sits on the right above the status bar, like
+// Daily Arrears' customer panel, and the table beside it stays usable
+// (spotcheck.css, same media query).
+const SC_SIDE_MQ = "(hover:hover) and (pointer:fine) and (min-width:1024px)";
+const scSidePanel = () => !!(window.matchMedia && matchMedia(SC_SIDE_MQ).matches);
+function scFitSidePanel() {
+  const st = document.getElementById("scStatus");
+  const h = st && st.offsetHeight ? Math.round(window.innerHeight - st.getBoundingClientRect().top) : 0;
+  document.documentElement.style.setProperty("--sc-panel-bottom", `${Math.max(0, h)}px`);
+}
+window.addEventListener("resize", () => { if (!document.getElementById("formOverlay")?.hidden) scFitSidePanel(); });
 function scGridCols() { return scVisibleCols(); }   // the columns between No and Actions
 function scGridPicked() {
   const sel = window.SCList && SCList.selected();
@@ -678,6 +689,14 @@ function scEnsureTable() {
     const exp = e.target.closest(".sc-export-btn");
     if (exp) { e.stopPropagation(); scExportForm(rec, exp); return; }
     if (e.target.closest("[data-stop]")) return;
+    // Edit panel open beside the table: a click on another row opens that
+    // customer in it (unsaved changes asked first).
+    if (scSidePanel() && !document.getElementById("formOverlay").hidden) {
+      if (rec.cif === scEditingCIF) return;
+      if (window.SCList && SCList.isDirty() && !window.confirm(scT("spotcheck.sel.unsaved"))) return;
+      scOpenForm(rec);
+      return;
+    }
     if (scGrid && (e.pointerType === "mouse" || (!e.pointerType && scFine()))) return;
     scOpenDetail(rec);   // phones: a sheet with every field first (owner, 12/2026)
   });
@@ -1996,7 +2015,8 @@ function scOpenForm(rec) {
   scUpdateTabBadges();
   if (window.SCList) SCList.formOpened(rec);
   overlay.hidden = false;
-  document.body.style.overflow = "hidden";
+  if (scSidePanel()) scFitSidePanel();
+  else document.body.style.overflow = "hidden";
 }
 
 // ✕ / Cancel / Esc: ask before throwing away unsaved changes.
