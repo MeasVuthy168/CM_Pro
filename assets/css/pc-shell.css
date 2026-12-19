@@ -172,3 +172,5 @@ html.cm-shell:has(body:is(.arr-fullscreen, .cp-full, .sc-full)) :is(.cm-sh-tabs,
 html.cm-shell :is(#agStatus, #rrStatus, #oaStatus, #cpStatus, #scStatus, #mdStatus, #wkStatus, #abStatus, #lgStatus, #cstStatus, #voiceSnackbar){ left:var(--cm-sl) !important; transition:left .18s ease; }
 /* the header shows the user: no photo / name in the title bar */
 html.cm-shell .topbar :is(.topbar-user-box, #topbarUserBox){ display:none !important; }
+/* the phone bottom bar's gold tab marker (shared/page-transition.js) has no bar to sit on here */
+html.cm-shell #cmTabInd{ display:none !important; }

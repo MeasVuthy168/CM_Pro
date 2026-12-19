@@ -1,62 +1,82 @@
 /* =========================================================
-   home-pc.css — computers (html.cm-shell): the home page as an
-   intranet dashboard (home-pc.js). Phones: the welcome line and the
-   notifications box are hidden, the rest is as before.
+   home-pc.css — computers (html.cm-shell): the home page is the
+   robot only (home-pc.js). Left: greeting, robot, mic, questions.
+   Right: the robot's alerts, one card each.
+   Phones: .hm-rb is hidden, the rest is as before.
    ========================================================= */
-.hm-welcome, .hm-notif{ display:none; }
+.hm-rb{ display:none; }
 
 html.cm-shell .dashboard-container{
-    height:auto; min-height:0; overflow:visible;
-    display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:"hello hello" "tiles tiles" "asst notif";
-    align-content:start; align-items:start; gap:14px;
-    padding:16px 16px 24px;
+    height:calc(100vh - var(--topbar-h, 88px)); min-height:0; overflow:hidden;
+    display:block; box-sizing:border-box; padding:24px;
 }
 /* the home page has no title of its own: no empty title bar */
 html.cm-shell body:has(.dashboard-container) .topbar{ display:none !important; }
-html.cm-shell .hm-welcome{ display:block; grid-area:hello; }
-.hm-hi{ font-size:20px; font-weight:700; }
+html.cm-shell .dashboard-grid,
+html.cm-shell .assistant-box{ display:none !important; }
+
+html.cm-shell .hm-rb{
+    display:grid; grid-template-columns:420px minmax(0, 1fr); gap:24px;
+    height:100%; min-height:0;
+}
+
+/* left: the robot */
+.hm-rb-left{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; padding:24px; text-align:center; min-height:0; overflow:auto;
+    background:var(--asst-card-bg, #fff); border:1px solid var(--hm-line, #DCE6F3); border-radius:18px;
+}
+.hm-hi{ font-size:24px; font-weight:800; }
 .hm-hi b{ color:#0D2D5C; }
-[data-theme="dark"] .hm-hi b, [data-theme="darkgray"] .hm-hi b{ color:#F5C542; }
-.hm-sub{ font-size:12.5px; opacity:.7; margin-top:2px; }
+.hm-sub{ font-size:13.5px; opacity:.72; }
+html.cm-shell .hm-rb-bot .assistant-icon-wrap,
+html.cm-shell .hm-rb-bot .assistant-icon{ width:200px; height:226px; }
+html.cm-shell .hm-rb-bot .assistant-icon{ cursor:pointer; }
+html.cm-shell .hm-rb-mic .assistant-mic-btn{
+    position:static; width:60px; height:60px; border-radius:50%;
+    background:#D4AF37; color:#0E1B3C; box-shadow:0 0 0 8px rgba(212,175,55,.16);
+    display:grid; place-items:center; cursor:pointer;
+}
+html.cm-shell .hm-rb-mic .assistant-mic-btn svg{ width:24px; height:24px; }
+html.cm-shell .hm-rb-mic .assistant-mic-btn:hover{ box-shadow:0 0 0 10px rgba(212,175,55,.24); }
+.hm-rb-chips{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.hm-rb-chip{
+    font:inherit; font-size:13px; padding:7px 14px; border-radius:18px; cursor:pointer;
+    border:1px solid var(--hm-line, #DCE6F3); background:var(--hm-chip, #F4F7FC); color:inherit;
+}
+.hm-rb-chip:hover{ border-color:#D4AF37; }
 
-/* the 9 modules in one row */
-html.cm-shell .dashboard-grid{
-    grid-area:tiles; grid-template-columns:repeat(9, minmax(0, 1fr));
-    gap:10px; padding:0; overflow:visible; max-width:none; width:100%; margin:0;
+/* right: the alerts */
+.hm-rb-right{ display:flex; flex-direction:column; gap:12px; min-height:0; }
+.hm-rb-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.hm-rb-head h2{ margin:0; font-size:16px; font-weight:800; color:#0D2D5C; }
+.hm-rb-date{ font-size:12.5px; opacity:.7; }
+.hm-rb-list{ display:flex; flex-direction:column; gap:10px; overflow:auto; min-height:0; }
+.hm-rb-card{
+    display:flex; align-items:flex-start; gap:12px; padding:14px 16px; color:inherit; text-decoration:none;
+    background:var(--asst-card-bg, #fff); border:1px solid var(--hm-line, #DCE6F3); border-radius:14px;
 }
-html.cm-shell .dashboard-card{
-    aspect-ratio:auto; height:118px; border-radius:14px; padding:12px 6px;
-    box-shadow:none; gap:6px;
+.hm-rb-card:hover{ border-color:#D4AF37; }
+.hm-rb-ic{
+    flex:0 0 34px; height:34px; border-radius:10px; display:grid; place-items:center; font-weight:800;
+    background:rgba(220,38,38,.12); color:#DC2626;
 }
-html.cm-shell .dashboard-card:hover{ transform:translateY(-2px); box-shadow:0 6px 16px rgba(14,27,60,.12); }
-html.cm-shell .dashboard-card-icon{ width:44px; height:44px; max-width:44px; max-height:44px; margin:0; }
-html.cm-shell .dashboard-card-title{ min-height:0; font-size:12.5px; line-height:1.3; }
+.hm-rb-os_drop .hm-rb-ic{ background:rgba(217,119,6,.14); color:#D97706; }
+.hm-rb-txt{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 auto; }
+.hm-rb-txt b{ font-size:14.5px; }
+.hm-rb-txt small{ font-size:13px; line-height:1.6; opacity:.85; }
+.hm-rb-go{ align-self:center; font-size:13px; color:#2B79D0; white-space:nowrap; }
+.hm-rb-empty{
+    display:flex; flex-direction:column; align-items:flex-start; gap:6px; font-size:13.5px; opacity:.8;
+    padding:16px; border:1px dashed var(--hm-line, #DCE6F3); border-radius:14px;
+}
+.hm-rb-empty a{ color:#2B79D0; text-decoration:none; }
 
-/* assistant (left) and the latest notifications (right) */
-html.cm-shell .assistant-box{ grid-area:asst; margin:0; border-radius:14px; box-shadow:none; min-height:150px; }
-html.cm-shell .hm-notif{
-    display:flex; flex-direction:column; grid-area:notif;
-    background:var(--asst-card-bg, #fff); border:1px solid var(--asst-border, #DCE6F3);
-    border-radius:14px; padding:12px 14px; min-height:150px;
-}
-.hm-notif-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
-.hm-notif-head h2{ margin:0; font-size:14px; font-weight:700; }
-.hm-notif-all{ font-size:12px; color:#2B79D0; text-decoration:none; }
-.hm-notif-all:hover{ text-decoration:underline; }
-.hm-notif-list{ list-style:none; margin:0; padding:0; }
-.hm-notif-item{
-    display:flex; align-items:flex-start; gap:8px; padding:7px 4px;
-    border-top:1px solid rgba(127,144,181,.25); color:inherit; text-decoration:none;
-}
-.hm-notif-list li:first-child .hm-notif-item{ border-top:0; }
-.hm-notif-item:hover{ background:rgba(43,121,208,.07); }
-.hm-dot{ width:7px; height:7px; border-radius:50%; margin-top:6px; flex:0 0 7px; background:transparent; }
-.hm-notif-item.is-unread .hm-dot{ background:#2B79D0; }
-.hm-notif-item.is-unread .hm-notif-title{ font-weight:700; }
-.hm-notif-txt{ display:flex; flex-direction:column; min-width:0; flex:1 1 auto; }
-.hm-notif-title, .hm-notif-msg{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hm-notif-title{ font-size:12.5px; }
-.hm-notif-msg{ font-size:11.5px; opacity:.7; }
-.hm-notif-time{ font-size:11px; opacity:.65; white-space:nowrap; }
-.hm-notif-empty{ font-size:12.5px; opacity:.7; padding:10px 4px; }
+[data-theme="dark"]{ --hm-line:#223055; --hm-chip:#18223A; }
+[data-theme="darkgray"]{ --hm-line:#474C55; --hm-chip:#3C4048; }
+[data-theme="dark"] .hm-hi b, [data-theme="darkgray"] .hm-hi b,
+[data-theme="dark"] .hm-rb-head h2, [data-theme="darkgray"] .hm-rb-head h2,
+[data-theme="dark"] .hm-rb-go, [data-theme="darkgray"] .hm-rb-go,
+[data-theme="dark"] .hm-rb-empty a, [data-theme="darkgray"] .hm-rb-empty a{ color:#F5C542; }
+[data-theme="dark"] .hm-rb-ic, [data-theme="darkgray"] .hm-rb-ic{ color:#FCA5A5; background:rgba(248,113,113,.15); }
+[data-theme="dark"] .hm-rb-os_drop .hm-rb-ic, [data-theme="darkgray"] .hm-rb-os_drop .hm-rb-ic{ color:#FCD34D; background:rgba(252,211,77,.14); }

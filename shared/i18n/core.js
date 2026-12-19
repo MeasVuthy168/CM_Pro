@@ -49,11 +49,11 @@ CMI18n.register({
   "home.pc.morning": { km: "អរុណសួស្ដី", en: "Good morning" },
   "home.pc.afternoon": { km: "ទិវាសួស្ដី", en: "Good afternoon" },
   "home.pc.evening": { km: "សាយណ្ហសួស្ដី", en: "Good evening" },
-  "home.pc.pick": { km: "ជ្រើសម៉ូឌុលខាងក្រោម ឬសួរជំនួយការ។", en: "Pick a module below, or ask the assistant." },
-  "home.pc.latest": { km: "ការជូនដំណឹងចុងក្រោយ", en: "Latest notifications" },
+  "home.pc.robotSub": { km: "ខ្ញុំជាជំនួយការ CM Pro — សួរខ្ញុំអំពីឥណទានបាន។", en: "I'm the CM Pro assistant — ask me about your loans." },
+  "home.pc.details": { km: "មើលលម្អិត ›", en: "Details ›" },
+  "home.pc.noAlerts": { km: "មិនមានចំណុចត្រូវយកចិត្តទុកដាក់ទេ។", en: "Nothing needs attention." },
+  "home.pc.alertsFailed": { km: "មិនអាចផ្ទុកចំណុចត្រូវយកចិត្តទុកដាក់បានទេ។", en: "Could not load the alerts." },
   "home.pc.seeAll": { km: "មើលទាំងអស់ ›", en: "See all ›" },
-  "home.pc.noNotif": { km: "គ្មានការជូនដំណឹងទេ។", en: "No notifications." },
-  "home.pc.notifFailed": { km: "មិនអាចផ្ទុកការជូនដំណឹងបានទេ។", en: "Could not load the notifications." },
 
   // Hubs on computers (assets/js/hub-pc.js)
   "hub.pc.name": { km: "ឈ្មោះ", en: "Name" },
