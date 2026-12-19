@@ -5417,3 +5417,26 @@ body .lg-ctx{ z-index:2100; }
 }
 .oa-pop-menu-dd button:hover, .oa-pop-menu-dd button:active{ background:rgba(212,175,55,.2); }
 .oa-pop-menu-dd .oa-menu-ico{ display:inline-flex; width:20px; color:#D4AF37; }
+
+/* =========================================================
+   Computers (owner 19/12/2026): the pop-ups cover the whole screen from
+   the top, over the PC header (z 1200) and side menu, like List
+   Officer's Edit panel. Work to complete (ការងារត្រូវបំពេញ) and
+   NoCoRespone slide in from the right at full height; the small ones
+   (Views, Columns) stay centred. The map (opened on top) and the column
+   filter (2000) stay above them.
+========================================================= */
+html.cm-shell .reason-backdrop{ z-index:1250; }
+html.cm-shell .map-backdrop{ z-index:1260; }
+html.cm-shell #noReasonBackdrop,
+html.cm-shell #outAreaBackdrop{ justify-content:flex-end; align-items:stretch; padding:0; background:rgba(10,20,40,.45); }
+html.cm-shell #noReasonBackdrop > .reason-card,
+html.cm-shell #outAreaBackdrop > #outAreaCard{
+    height:100%; max-height:none; margin:0; border-radius:0; border-width:0 0 0 1px;
+    box-shadow:-10px 0 30px rgba(0,0,0,.25); animation:arr-side-in .22s ease;
+}
+html.cm-shell #noReasonBackdrop > .reason-card{ width:560px; max-width:100%; }
+@keyframes arr-side-in{ from{ transform:translateX(100%); } to{ transform:translateX(0); } }
+@media (prefers-reduced-motion: reduce){
+    html.cm-shell #noReasonBackdrop > .reason-card, html.cm-shell #outAreaBackdrop > #outAreaCard{ animation:none; }
+}

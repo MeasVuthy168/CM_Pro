@@ -1703,3 +1703,8 @@ body.sc-full .sc-head-card { margin-top: -8px; }
 .sc-fsheet-clear{ margin-right:12px; font-size:13px; }
 .sc-fsheet-x{ width:34px; height:34px; flex:none; border:none; border-radius:50%; background:rgba(26,46,87,.08); color:var(--sc-text); font-size:14px; cursor:pointer; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .sc-fsheet-x{ background:rgba(255,255,255,.1); }
+
+/* Computers (owner 19/12/2026): the slide-over panel (and the centred
+   confirms) cover the whole screen from the top, over the PC header
+   (z 1200) like List Officer's Edit panel; column filters (1300) stay above. */
+html.cm-shell .sc-overlay { z-index: 1250; }
