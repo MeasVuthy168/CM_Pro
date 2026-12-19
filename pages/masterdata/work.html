@@ -185,12 +185,20 @@ No Internet Connection
       <button type="button" id="btnWkBack" class="oa-back-link"><span class="oa-back-arrow" aria-hidden="true">←</span> <span data-i18n="work.backToList">បញ្ជីការងារ</span> <span id="wkNavPos"></span></button>
     </div>
 
-    <div class="oa-hero">
-      <div class="oa-hero-name" id="wkName">-</div>
-      <div class="oa-hero-sub" id="wkSub">-</div>
+    <!-- the loan in one card, as on Daily Arrears; details fold under one line -->
+    <div class="arx-card wk-card">
+      <div class="arx-card-top">
+        <div class="arx-card-who"><div class="oa-hero-name" id="wkName">-</div><div class="oa-hero-sub" id="wkSub">-</div></div>
+        <div class="arx-card-amt" id="wkAmt"></div>
+      </div>
+      <div class="arx-card-tags"><span id="wkTags"></span><span class="wk-status-chip" id="wkStatusChip"></span></div>
+      <div class="arx-fold" id="wkFold">
+        <span class="arx-fold-sum" id="wkFoldSum"></span>
+        <span class="arx-fold-title" data-i18n="work.infoTitle">ព័ត៌មានអតិថិជន</span>
+        <button type="button" class="arx-fold-btn" id="wkFoldBtn" aria-controls="wkInfo"></button>
+      </div>
+      <dl class="arx-kv" id="wkInfo"></dl>
     </div>
-
-    <div class="oa-info" id="wkInfo"></div>
 
     <!-- Reason Arrear layout v2: five fields (the workbook's AJ..AN) -->
     <div class="reason-group">
@@ -240,7 +248,6 @@ No Internet Connection
       <span id="reasonApplyAllText"></span>
     </label>
 
-    <div class="reason-meta" id="reasonMeta"></div>
     <div class="reason-pending-note" id="reasonPendingNote"></div>
 
     <div class="wk-required-hint" id="wkRequiredHint" hidden></div>
