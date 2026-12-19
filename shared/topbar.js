@@ -172,6 +172,15 @@ window.initTopbar = function(config={}){
 
     }
 
+    // the app name beside the logo where the title bar has no title (home)
+    const brandEl = document.getElementById("topbarBrand");
+
+    if(brandEl){
+
+        brandEl.style.display = showLogo && dashboardMode ? "flex" : "none";
+
+    }
+
     // =========================
     // PROFILE
     // =========================
