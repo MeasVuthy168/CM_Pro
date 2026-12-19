@@ -3845,7 +3845,18 @@ tr.arr-cif-ld[data-index]{
 .arx-card-tags .arr-day-badge{ padding:1px 8px; font-size:12px; }
 #arxPick .arx-card-tags .wk-status-chip{ margin-top:0; }
 .arx-kv{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:7px 14px; margin:12px -14px 0; padding:12px 14px 0; border-top:1px solid var(--arr-border); font-size:14px; }
-.arx-kv:empty{ display:none; }
+.arx-kv:empty, .arx-kv.arx-kv-closed{ display:none; }
+.arx-fold{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px -14px 0; padding:10px 14px 0; border-top:1px solid var(--arr-border); font-size:14px; }
+.arx-fold-sum{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--arr-text-muted); }
+.arx-fold-tel .arx-wk-tel{ color:#2563EB; font-weight:700; }
+[data-theme="dark"] .arx-fold-tel .arx-wk-tel, [data-theme="darkgray"] .arx-fold-tel .arx-wk-tel{ color:#93C5FD; }
+.arx-fold[hidden]{ display:none; }
+.arx-fold-title{ display:none; font-weight:700; color:var(--arr-text); }
+.arx-fold-open .arx-fold-sum{ display:none; }
+.arx-fold-open .arx-fold-title{ display:inline; }
+.arx-fold-btn{ flex:0 0 auto; margin-left:auto; padding:4px 0 4px 8px; border:0; background:transparent; color:#2563EB; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; }
+[data-theme="dark"] .arx-fold-btn, [data-theme="darkgray"] .arx-fold-btn{ color:#93C5FD; }
+.arx-fold + .arx-kv{ margin-top:8px; border-top:0; padding-top:4px; }
 .arx-kv dt{ color:var(--arr-text-muted); font-size:12.5px; white-space:nowrap; padding-top:1px; }
 .arx-kv dd{ margin:0; font-weight:600; text-align:right; overflow-wrap:anywhere; }
 .arx-kv .arx-wk-tel{ color:#2563EB; }
@@ -3855,8 +3866,6 @@ tr.arr-cif-ld[data-index]{
 .arx-clear-wrap{ position:relative; min-width:0; max-width:100%; }
 .arx-clear-wrap > input, .arx-clear-wrap > textarea{ padding-right:44px !important; }
 .arx-clear{ position:absolute; top:6px; right:6px; width:32px; height:32px; border:0; border-radius:50%; background:rgba(127,127,127,.16); color:var(--arr-text-muted); font-size:20px; line-height:1; display:grid; place-items:center; cursor:pointer; padding:0 0 2px; }
-.arx-meta{ margin:4px 0 8px; font-size:12.5px; color:var(--arr-text-muted); }
-.arx-meta:empty{ display:none; }
 .arx-clear:hover, .arx-clear:active{ background:rgba(220,38,38,.14); color:#dc2626; }
 .arx-clear-wrap > input:placeholder-shown ~ .arx-clear, .arx-clear-wrap > textarea:placeholder-shown ~ .arx-clear, .arx-clear-wrap.arx-empty > .arx-clear{ display:none; }
 /* the GPS map picker opens over the sheet */

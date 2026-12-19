@@ -59,6 +59,11 @@
           <div class="arx-card-amt" id="arxPickAmt"></div>
         </div>
         <div class="arx-card-tags"><span id="arxPickTags"></span><span class="wk-status-chip" id="arxStatus" hidden></span></div>
+        <div class="arx-fold" id="arxFold">
+          <span class="arx-fold-sum" id="arxFoldSum"></span>
+          <span class="arx-fold-title" data-arx-t="arrears.act.wInfoTitle"></span>
+          <button type="button" class="arx-fold-btn" id="arxFoldBtn" aria-controls="arxWkInfo"></button>
+        </div>
         <dl class="arx-kv" id="arxWkInfo"></dl>
       </div>
     </div>
@@ -80,7 +85,6 @@
         <div class="reason-gps-hint" id="arxGpsHint"></div>
       </div>
       <label class="reason-apply-all arx-apply-all" id="arxApplyAllWrap" hidden><input type="checkbox" id="arxApplyAll"> <span id="arxApplyAllText"></span></label>
-      <div class="reason-meta arx-meta" id="arxMeta"></div>
     </form>
     <div class="arx-foot">
       <button type="button" class="arx-foot-nav" id="arxPrev" aria-label="Previous">‹</button>
@@ -155,6 +159,24 @@
         return clean(value) ? `<dt>${esc(label)}</dt><dd>${html || esc(clean(value))}</dd>` : "";
     }
 
+    // The details fold under one line (phone · officer response); open or
+    // closed is remembered on this device for the next loan.
+    const FOLD_KEY = "arx_details_open";
+    const foldOpen = () => { try { return localStorage.getItem(FOLD_KEY) === "1"; } catch (e) { return false; } };
+    function setFold(open) {
+        const info = document.getElementById("arxWkInfo");
+        info.classList.toggle("arx-kv-closed", !open);
+        document.getElementById("arxFold").classList.toggle("arx-fold-open", open);
+        const btn = document.getElementById("arxFoldBtn");
+        btn.textContent = `${tr(open ? "arrears.act.wLess" : "arrears.act.wMore")} ${open ? "▴" : "▾"}`;
+        btn.setAttribute("aria-expanded", String(open));
+    }
+    document.getElementById("arxFoldBtn").addEventListener("click", () => {
+        const open = !foldOpen();
+        try { localStorage.setItem(FOLD_KEY, open ? "1" : "0"); } catch (e) {}
+        setFold(open);
+    });
+
     // One card: the loan's header and its details as label–value rows.
     function paintPick(row) {
         document.getElementById("arxPickTitle").textContent = row.customer || "-";
@@ -185,6 +207,10 @@
                 kvRow(tr("arrears.act.wOfficerResponse"), row.coResponse);
         };
         paint(officer);
+        const sum = document.getElementById("arxFoldSum");
+        sum.innerHTML = [tel ? `<span class="arx-fold-tel">📞 ${tel}</span>` : "", clean(row.coResponse) ? esc(clean(row.coResponse)) : ""].filter(Boolean).join(" · ");
+        setFold(foldOpen());
+        document.getElementById("arxFold").hidden = !info.innerHTML.trim();
         // the officer's List Staff name, as "Name-ID"
         if (officer) submitterLabel(officer).then(label => { if (pickRow === row && label !== officer) paint(label); });
     }
@@ -263,7 +289,6 @@
         fEl("arxApplyAllText").textContent = tr("arrears.applyAllLd").replace("{n}", n.toLocaleString());
         fEl("arxApplyAll").checked = n > 1 && typeof arrGroupMode !== "undefined" && arrGroupMode === "cif";
         syncDateClear();
-        paintMeta(row);
         baseline = formValues();
         gpsEdited = false;
         refreshActions();
@@ -284,20 +309,12 @@
         return staffP;
     }
     // "05210" -> "Meas Vuthy-05210" once List Staff has answered; a name stays as it is.
+    const staffLabels = new Map();
     async function submitterLabel(by) {
         const id = String(by || "").trim();
         if (!/^\d+$/.test(id)) return id;
         const name = (await staffNames()).get(id.replace(/^0+(?=.)/, ""));
         return name ? `${name}-${id}` : id;
-    }
-    function paintMeta(row) {
-        const el = fEl("arxMeta");
-        const by = String(row.user || "").trim();
-        const at = row.dateBackup ? (typeof formatRowDateTime12h === "function" ? formatRowDateTime12h(row.dateBackup) : row.dateBackup) : "";
-        el.textContent = by ? tr("arrears.act.wLastUpdated", { by, at }).trim() : "";
-        if (by) submitterLabel(by).then(label => {
-            if (pickRow === row && label !== by) el.textContent = tr("arrears.act.wLastUpdated", { by: label, at }).trim();
-        });
     }
 
     // ---------- Save / Submit / ‹ ›, as on Work to complete ----------
@@ -356,7 +373,14 @@
         else if (stored) {
             cls = "done";
             const at = row.dateBackup ? (typeof formatRowDateTime12h === "function" ? formatRowDateTime12h(row.dateBackup) : row.dateBackup) : "";
-            text = tr("arrears.act.wStSubmitted", { at }).trim();
+            const by = String(row.user || "").trim();
+            const label = by ? (staffLabels.get(by) || by) : "";
+            text = by ? tr("arrears.act.wStSubmittedBy", { by: label, at }).trim() : tr("arrears.act.wStSubmitted", { at }).trim();
+            // the staff ID becomes "Name-ID" once List Staff answers
+            if (by && !staffLabels.has(by)) submitterLabel(by).then(l => {
+                staffLabels.set(by, l);
+                if (pickRow === row && l !== by && chip.classList.contains("wk-st-done")) chip.textContent = tr("arrears.act.wStSubmittedBy", { by: l, at }).trim();
+            });
         } else { cls = "empty"; text = tr("arrears.act.wStEmpty"); }
         chip.className = `wk-status-chip wk-st-${cls}`;
         chip.textContent = text;
