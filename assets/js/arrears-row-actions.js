@@ -5,9 +5,9 @@
 // too) and its Reason Arrear form, saved as on Work to complete
 // (18/12/2026; it used to offer Reason Arrear / Account Blocking).
 // Long press starts multi-select: the bar docked at the bottom opens the
-// same sheet with one Reason Arrear form for all the picked loans (an
-// empty box keeps each loan's own value). (19/12/2026: its Account
-// Blocking button and totals went; the top Account Blocking link stays.)
+// same sheet on the first picked loan, ‹ › walking only the picked ones.
+// (19/12/2026: its Account Blocking button and totals went; the top
+// Account Blocking link stays.)
 // Uses arrears.js globals: currentRows, allRows, tbodyArrears,
 // arrCifTable, applyPendingReasonsToRows, renderTable.
 // ========================================
@@ -51,13 +51,6 @@
     host.innerHTML = `
 <div class="arx-dim" id="arxPick" hidden>
   <div class="arx-sheet" role="dialog" aria-modal="true" aria-labelledby="arxPickTitle">
-    <div class="arx-bulk" id="arxBulk" hidden>
-      <div class="arx-head">
-        <div class="arx-pick-who"><div class="arx-title" id="arxBulkTitle">-</div><div class="arx-sub" data-arx-t="arrears.act.bulkHint"></div></div>
-        <button type="button" class="arx-x" data-arx-close aria-label="Close">×</button>
-      </div>
-      <div class="arx-bulk-list" id="arxBulkList"></div>
-    </div>
     <div class="arx-info arx-wk">
       <button type="button" class="arx-wk-back" data-arx-close><span class="arx-wk-arrow" aria-hidden="true">←</span> <span data-arx-t="arrears.act.wBack"></span> <span id="arxNavPos"></span></button>
       <div class="arx-wk-name" id="arxPickTitle">-</div>
@@ -83,10 +76,10 @@
         <div class="reason-gps-hint" id="arxGpsHint"></div>
       </div>
       <label class="reason-apply-all arx-apply-all" id="arxApplyAllWrap" hidden><input type="checkbox" id="arxApplyAll"> <span id="arxApplyAllText"></span></label>
+      <div class="reason-meta arx-meta" id="arxMeta"></div>
     </form>
     <div class="arx-foot">
       <button type="button" class="arx-foot-nav" id="arxPrev" aria-label="Previous">‹</button>
-      <button type="button" class="arx-foot-cancel" id="arxFormCancel" data-arx-t="common.cancel"></button>
       <button type="button" class="arx-foot-save" id="arxFormSave"><span class="arx-btn-text"></span></button>
       <button type="button" class="arx-foot-submit" id="arxSubmit"><span class="arx-btn-text"></span></button>
       <button type="button" class="arx-foot-nav" id="arxNext" aria-label="Next">›</button>
@@ -117,7 +110,6 @@
         if (!document.getElementById("arxPick").hidden && formDirty() && !window.confirm(tr("arrears.act.unsaved"))) return false;
         closeSheet("arxPick");
         pickRow = null;
-        if (bulkRows) { bulkRows = null; setBulk(false); mark(); }   // back to the selection bar
         return true;
     }
     const pickEl = document.getElementById("arxPick");
@@ -143,7 +135,6 @@
     }
     function openRow(row) {
         pickRow = row;
-        setBulk(false);
         paintPick(row);
         fillForm(row);
         openSheet("arxPick");
@@ -258,9 +249,41 @@
         fEl("arxApplyAllText").textContent = tr("arrears.applyAllLd").replace("{n}", n.toLocaleString());
         fEl("arxApplyAll").checked = n > 1 && typeof arrGroupMode !== "undefined" && arrGroupMode === "cif";
         syncDateClear();
+        paintMeta(row);
         baseline = formValues();
         gpsEdited = false;
         refreshActions();
+    }
+
+    // "Last submitted by Name-ID date" under the form, as on Work to complete:
+    // the row's User / DateBackUp (the saved record's uploadedBy / uploadedAt).
+    let staffP = null;
+    function staffNames() {
+        if (!staffP) {
+            staffP = fetch(`${API.BASE_URL}/api/creditofficer/list`, { headers: { Authorization: `Bearer ${API.getToken()}` } })
+                .then(res => res.json())
+                .then(data => new Map(((data && data.items) || [])
+                    .map(o => [String(o.officerId || "").trim().replace(/^0+(?=.)/, ""), String(o.name || "").trim()])
+                    .filter(([id, name]) => id && name)))
+                .catch(() => { staffP = null; return new Map(); });
+        }
+        return staffP;
+    }
+    // "05210" -> "Meas Vuthy-05210" once List Staff has answered; a name stays as it is.
+    async function submitterLabel(by) {
+        const id = String(by || "").trim();
+        if (!/^\d+$/.test(id)) return id;
+        const name = (await staffNames()).get(id.replace(/^0+(?=.)/, ""));
+        return name ? `${name}-${id}` : id;
+    }
+    function paintMeta(row) {
+        const el = fEl("arxMeta");
+        const by = String(row.user || "").trim();
+        const at = row.dateBackup ? (typeof formatRowDateTime12h === "function" ? formatRowDateTime12h(row.dateBackup) : row.dateBackup) : "";
+        el.textContent = by ? tr("arrears.act.wLastUpdated", { by, at }).trim() : "";
+        if (by) submitterLabel(by).then(label => {
+            if (pickRow === row && label !== by) el.textContent = tr("arrears.act.wLastUpdated", { by: label, at }).trim();
+        });
     }
 
     // ---------- Save / Submit / ‹ ›, as on Work to complete ----------
@@ -283,7 +306,7 @@
     function setBtnText(btn, text) { btn.querySelector(".arx-btn-text").textContent = text; }
     function refreshActions() {
         const row = pickRow;
-        if (!row || bulkRows) return;
+        if (!row) return;
         const save = fEl("arxFormSave"), submit = fEl("arxSubmit");
         const pending = !!(row.concate && ReasonKit.getPending()[row.concate]);
         const changed = formDirty() || autoFill;
@@ -361,51 +384,6 @@
     });
     ["input", "change"].forEach(ev => fEl("arxForm").addEventListener(ev, () => { syncDateClear(); refreshActions(); }));
 
-    // A loan's Reason Arrear as it stands: its unsent draft, else the table's.
-    function currentOf(r) {
-        const pending = r.concate ? ReasonKit.getPending()[r.concate] : null;
-        const p = pending ? ReasonKit.partsOf(pending) : rowParts(r);
-        const iso = dmyToIso(r.alFollowup);
-        return {
-            ...p,
-            al: pending ? String(pending.al || "") : (iso ? `${iso}T00:00:00.000Z` : ""),
-            gps: pending ? String(pending.gps || "") : String(r.gps || "")
-        };
-    }
-
-    // ---------- several loans: one form for all of them ----------
-    let bulkRows = null;
-    function setBulk(on) {
-        fEl("arxBulk").hidden = !on;
-        document.querySelector("#arxPick .arx-info").hidden = on;
-        document.body.classList.toggle("arx-bulk-open", on);
-        document.querySelector("#arxPick .arx-sheet").classList.toggle("arx-is-bulk", on);
-    }
-    function openBulk(rows) {
-        if (pickRow && !closePick()) return;
-        bulkRows = rows;
-        pickRow = rows[0];
-        setBulk(true);
-        fEl("arxBulkTitle").textContent = tr("arrears.act.bulkTitle", { n: rows.length.toLocaleString() });
-        fEl("arxBulkList").innerHTML = rows.map(r => `<div class="arx-bulk-row"><b>${esc(r.customer || "-")}</b><span>${esc(r.loanNumber || "")}</span><span class="arx-bulk-day">${esc(r.day || "")}</span></div>`).join("");
-        ReasonKit.PARTS.forEach(k => { partEls[k].value = ""; });
-        alEl.value = "";
-        gpsEl.value = "";
-        setGpsHint("", "");
-        paintGpsOpen();
-        fEl("arxApplyAllWrap").hidden = true;
-        syncDateClear();
-        const save = fEl("arxFormSave");
-        save.disabled = !rows.some(r => r.concate);
-        save.classList.remove("arx-done");
-        setBtnText(save, tr("common.save"));
-        baseline = formValues();
-        gpsEdited = false;
-        fEl("arxSelBar").hidden = true;
-        openSheet("arxPick");
-        document.querySelector("#arxPick .arx-sheet").scrollTop = 0;
-    }
-
     // Answers used on other loans, as on Work to complete.
     const PART_FIELD = { occupationLoan: "rOccLoan", occupationNow: "rOccNow", purpose: "rPurpose", reason: "rReason", solution: "rSolution" };
     const sugCache = {};
@@ -473,7 +451,6 @@
         if (g) ReasonKit.openInMaps(g.lat, g.lng);
     });
 
-    fEl("arxFormCancel").addEventListener("click", closePick);
     fEl("arxForm").addEventListener("submit", e => e.preventDefault());
     // Writes the form as drafts (ReasonKit.setPending, as Work to
     // complete's Save). Returns the rows saved, or null when it can't.
@@ -486,22 +463,8 @@
             gpsEl.focus();
             return null;
         }
-        let targets;
-        if (bulkRows) {
-            // Several loans: only the boxes filled in replace; an empty box
-            // keeps each loan's own value (owner, 19/12/2026).
-            targets = bulkRows.filter(r => r.concate);
-            const filled = [...ReasonKit.PARTS, "al", "gps"].filter(k => v[k] !== "");
-            if (!filled.length) { toast(tr("arrears.act.bulkEmpty"), "warning"); return null; }
-            targets.forEach(r => {
-                const cur = currentOf(r);
-                filled.forEach(k => { cur[k] = v[k]; });
-                ReasonKit.setPending(r.concate, cur, cur.al, cur.gps);
-            });
-        } else {
-            targets = fEl("arxApplyAll").checked && !fEl("arxApplyAllWrap").hidden ? siblingsOf(row) : [row];
-            targets.forEach(r => ReasonKit.setPending(r.concate, v, v.al, v.gps));
-        }
+        const targets = fEl("arxApplyAll").checked && !fEl("arxApplyAllWrap").hidden ? siblingsOf(row) : [row];
+        targets.forEach(r => ReasonKit.setPending(r.concate, v, v.al, v.gps));
         // the rows show the draft at once, as after a reload
         if (typeof applyPendingReasonsToRows === "function") applyPendingReasonsToRows(targets);
         baseline = formValues();
@@ -520,15 +483,6 @@
     fEl("arxFormSave").addEventListener("click", () => {
         const targets = saveForm();
         if (!targets) return;
-        if (bulkRows) {
-            closeSheet("arxPick");
-            pickRow = null;
-            bulkRows = null;
-            setBulk(false);
-            endSelect();
-            toast(tr("arrears.act.savedDraftN", { n: targets.length }), "success", 3200);
-            return;
-        }
         toast(targets.length > 1 ? tr("arrears.act.wSavedToastN", { n: targets.length }) : tr("arrears.act.wSavedToast"), "success", 3200);
         // computers: the table shows it, and the sheet moves on (as Work to complete)
         if (isPc()) {
@@ -582,7 +536,7 @@
             el.classList.toggle("arx-sel", on);
         });
         const bar = document.getElementById("arxSelBar");
-        bar.hidden = !sel || !!bulkRows;
+        bar.hidden = !sel;
         if (!sel) return;
         // Docked above the status bar (PC) or the bottom tabs (phone).
         const status = document.getElementById("agStatus");
@@ -602,7 +556,7 @@
     }
 
     function toggle(idx) {
-        if (!sel || idx < 0 || bulkRows) return;   // the bulk form works on the loans it opened with
+        if (!sel || idx < 0) return;
         if (sel.has(idx)) sel.delete(idx); else sel.add(idx);
         if (!sel.size) sel = null;
         mark();
@@ -745,7 +699,12 @@
     });
     document.getElementById("arxSelReason").addEventListener("click", () => {
         const rows = selectedRows();
-        if (rows.length) openBulk(rows);
+        // the first picked loan in the sheet; ‹ › walk only the picked ones
+        const nav = rows.filter(r => r.concate);
+        if (!nav.length || (pickRow && !closePick())) return;
+        endSelect();
+        pickNav = nav;
+        openRow(nav[0]);
     });
     window.addEventListener("resize", () => { if (sel) mark(); });
 
