@@ -1347,7 +1347,7 @@ $("btnRrOpenWork").addEventListener("click", openPicked);
     });
 
 
-    ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, () => requestAnimationFrame(rrFit)));
+    ["resize", "orientationchange", "load", "cm-navtoggle"].forEach(ev => window.addEventListener(ev, () => requestAnimationFrame(rrFit)));
     const bn = $("bottomnav-container");
     if (bn) new MutationObserver(() => requestAnimationFrame(rrFit)).observe(bn, { childList: true });
 })();
@@ -1358,7 +1358,7 @@ function rrFit() {
     const wrap = $("rrTableWrap");
     const nav = document.querySelector(".bottom-nav");
     const navR = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect() : null;
-    const navH = navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0;
+    const navH = window.cmNavSpace ? window.cmNavSpace() : (navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0);
     document.documentElement.style.setProperty("--oa-nav-h", `${Math.round(navH)}px`);
     const st = $("rrStatus");
     const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;

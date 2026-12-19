@@ -391,7 +391,7 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
         const wrap = $("oaTableWrap");
         const nav = document.querySelector(".bottom-nav");
         const navR = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect() : null;
-        const navH = navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0;
+        const navH = window.cmNavSpace ? window.cmNavSpace() : (navR && navR.height && navR.top < window.innerHeight ? window.innerHeight - navR.top : 0);
         document.documentElement.style.setProperty("--oa-nav-h", `${Math.round(navH)}px`);
         const st = $("oaStatus");
         const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
@@ -414,7 +414,7 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
         wrap.style.height = document.body.classList.contains("cm-rb-on") ? h : "";
     }
     window.oaFit = oaFit;
-    ["resize", "orientationchange", "load"].forEach(ev => window.addEventListener(ev, () => requestAnimationFrame(oaFit)));
+    ["resize", "orientationchange", "load", "cm-navtoggle"].forEach(ev => window.addEventListener(ev, () => requestAnimationFrame(oaFit)));
     const bn = $("bottomnav-container");
     if (bn) new MutationObserver(() => requestAnimationFrame(oaFit)).observe(bn, { childList: true });
 })();

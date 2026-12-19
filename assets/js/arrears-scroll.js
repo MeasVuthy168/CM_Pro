@@ -52,7 +52,7 @@
             if (r.height > 0 && r.top < 2 + topH) topH = Math.max(topH, Math.round(r.bottom));
         });
         // space from the nav top to the screen bottom (the phone nav floats above it)
-        const navOnly = nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
+        const navOnly = window.cmNavSpace ? window.cmNavSpace() : nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
         // The Excel status bar (arrears-grid.js, computers) sits on the nav:
         // the scrollbar and the table end above both.
         const status = document.getElementById("agStatus");
@@ -251,6 +251,7 @@
     const ro = new ResizeObserver(measure);
     [bar, ldBox, cifBox, document.getElementById("agStatus")].forEach(el => el && ro.observe(el));
     window.addEventListener("resize", measure);
+    window.addEventListener("cm-navtoggle", measure); // bottom nav auto-hid / came back
     // Table view: never let the page scroll past pinning the bar (the
     // space under the table can't always be trimmed enough — other
     // content may make the page longer), or the header row slides under
