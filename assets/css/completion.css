@@ -424,3 +424,8 @@ body:not(.cm-rb-on) .cp-quick::-webkit-scrollbar { display: none; }
 /* Phones (owner 17/12/2026): like Out-of-area / List Officer, the gold
    underline marks the main figure — the loans shown. */
 body:not(.cm-rb-on) .cp-status .cp-st-count { box-shadow: inset 0 -2px 0 #D4AF37; border-radius: 0 0 6px 6px; }
+
+/* computers: the shell header + tab strip (88px) sit above the page, so a
+   100vh floor made every page scroll 88px — a second scroll bar and a gap
+   under the status bar (owner 19/12/2026). The floor is the space below. */
+html.cm-shell body.cm-rb-on .page-container{ min-height:calc(100vh - var(--topbar-h)); }

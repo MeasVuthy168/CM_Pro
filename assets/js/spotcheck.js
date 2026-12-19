@@ -747,8 +747,10 @@ function scEnsureTable() {
       ownFreeze: true,
       headingsDefault: false,
       onLayout: scPaintViewBtns,
-      bg: "#fff",          // the table stays white in every theme (spotcheck.css)
-      line: "#c9cfda",
+      // white in the light themes, Daily Arrears' dark cells in the dark ones
+      // (spotcheck.css: --sc-row follows the zebra rows)
+      bg: "var(--sc-row, var(--sc-cell, #fff))",
+      line: "var(--sc-cell-line, #c9cfda)",
       wrap,
       t, toast: (msg, type) => scNotify(msg, type),
     });
