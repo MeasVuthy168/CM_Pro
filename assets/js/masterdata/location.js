@@ -988,7 +988,8 @@ document.getElementById("mdRbClearSort").addEventListener("click", () => { mdSta
 // The status bar sits on the bottom nav; the table fills the screen down to it.
 function mdFitGrid() {
     const nav = document.querySelector(".bottom-nav");
-    const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+    // space from the nav top to the screen bottom (the phone nav floats above it)
+    const navH = nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
     const st = document.getElementById("mdStatus");
     const stH = st && !st.hidden ? Math.round(st.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty("--md-nav-h", `${navH}px`);

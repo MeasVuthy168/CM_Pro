@@ -51,7 +51,8 @@
             const r = el.getBoundingClientRect();
             if (r.height > 0 && r.top < 2 + topH) topH = Math.max(topH, Math.round(r.bottom));
         });
-        const navOnly = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+        // space from the nav top to the screen bottom (the phone nav floats above it)
+        const navOnly = nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
         // The Excel status bar (arrears-grid.js, computers) sits on the nav:
         // the scrollbar and the table end above both.
         const status = document.getElementById("agStatus");

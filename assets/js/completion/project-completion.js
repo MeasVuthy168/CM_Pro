@@ -665,7 +665,8 @@
   // down to it (its own scroll, header stuck at the top).
   function fitTable() {
     const nav = document.querySelector(".bottom-nav");
-    const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+    // space from the nav top to the screen bottom (the phone nav floats above it)
+    const navH = nav ? (r => r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0)(nav.getBoundingClientRect()) : 0;
     const stH = Math.round(el.status.getBoundingClientRect().height);
     document.documentElement.style.setProperty("--cp-nav-h", `${navH}px`);
     document.documentElement.style.setProperty("--cp-bottom", `${navH + stH}px`);
