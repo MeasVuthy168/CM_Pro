@@ -654,10 +654,10 @@ transform:rotate(360deg);
 }
 
 /* ==========================================
-   COMPUTERS (owner 18/12/2026): CIF, date and Search on the ribbon's
-   tab line (Excel / PDF under File); the summary with a chart of the 12
-   months on the left, the monthly table on the right.
-   (body.cm-rb-on = shared/ribbon.js placed the ribbon.)
+   COMPUTERS (owner 18/12/2026; no ribbon since 19/12/2026): a big search
+   bar on top (CIF, date, Search, Excel / PDF); the summary with a chart of
+   the 12 months on the left, the monthly table on the right.
+   (body.cm-rb-on = set by tvrPlace in turnover.js.)
    Chart colours checked with the dataviz validator (light and dark).
 ========================================== */
 :root{ --tvr-bar:#2B79D0; --tvr-bar-avg:#B8901E; --tvr-bar-h:150px; --tvr-x-h:22px; }
@@ -668,24 +668,23 @@ body.cm-rb-on .page-container{
     max-width:none; padding:8px 8px 16px !important;
     display:grid; grid-template-columns:minmax(360px, 38%) minmax(0, 1fr); gap:8px; align-items:start; align-content:start;
 }
-body.cm-rb-on #tvrRibbon, body.cm-rb-on #tvrEmpty{ grid-column:1 / -1; }
-body.cm-rb-on #tvrRibbon{ margin-bottom:0; }
-#tvrRibbon{
-    --rb-bg:var(--tvr-card-bg, #fff); --rb-page:var(--tvr-page-bg, #F5F7FA); --rb-border:var(--tvr-border, #E2E6ED);
-    --rb-text:var(--tvr-text, #1C2333); --rb-muted:var(--tvr-text-muted, #6B7280);
+body.cm-rb-on .form-card, body.cm-rb-on #tvrEmpty{ grid-column:1 / -1; }
+/* the search: one big bar across the top (owner 19/12/2026) */
+body.cm-rb-on .form-card{
+    display:flex; align-items:flex-end; gap:14px; margin:0; padding:14px 16px; border-radius:10px; box-shadow:none;
 }
-/* the search: one row on the tab line */
-.rb-search .form-card{ display:flex; align-items:center; gap:6px; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
-.rb-search .form-grid{ display:flex; gap:6px; }
-.rb-search .form-group{ flex-direction:row; align-items:center; gap:6px; }
-.rb-search .form-group label{ margin:0; font-size:12px; white-space:nowrap; }
-.rb-search .tvr-input-wrap{ width:200px; }
-.rb-search .form-group input{ height:30px; min-height:0; padding-top:0; padding-bottom:0; border-radius:6px; font-size:13px; }
-.rb-search #preparedDate{ width:150px; }
-.rb-search .tvr-search-btn{ width:auto; height:30px; margin:0; padding:0 14px; border-radius:6px; font-size:12.5px; }
-/* Excel / PDF as ribbon commands */
-#tvrRibbon .tvr-export{ width:auto; height:auto; min-height:0; padding:4px 8px; border:1px solid transparent; border-radius:6px; background:none; box-shadow:none; color:var(--rb-text); font-size:12px; font-weight:500; }
-#tvrRibbon .tvr-export .tvr-file-badge{ display:none; }
+body.cm-rb-on .form-grid{ display:flex; gap:14px; }
+body.cm-rb-on .form-group label{ font-size:13.5px; color:var(--tvr-text); margin-bottom:6px; }
+body.cm-rb-on .tvr-input-wrap{ width:340px; }
+body.cm-rb-on #preparedDate{ width:240px; }
+body.cm-rb-on .form-group input{ height:50px; border-width:1.5px; border-radius:10px; font-size:18px; }
+body.cm-rb-on .tvr-input-wrap input{ padding-left:44px; }
+body.cm-rb-on .tvr-input-ico{ left:14px; width:20px; height:20px; }
+body.cm-rb-on .tvr-search-btn{ width:auto; height:50px; margin:0; padding:0 28px; border-radius:10px; font-size:17px; }
+body.cm-rb-on .tvr-search-btn .ui-ico{ width:20px; height:20px; }
+/* Excel / PDF at the bar's right end */
+.tvr-pc-exp{ display:flex; gap:10px; margin-left:auto; }
+body.cm-rb-on .tvr-pc-exp .tvr-export{ flex:none; width:auto; height:44px; padding:0 16px; border-radius:10px; font-size:14px; }
 body.cm-rb-on .tvr-summary .button-row{ display:none; }
 
 body.cm-rb-on .tvr-summary, body.cm-rb-on .table-card{ margin:0; border-radius:8px; box-shadow:none; }
