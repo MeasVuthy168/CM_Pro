@@ -465,6 +465,9 @@ const SC_COLS = [
   { key: "loanId", label: "spotcheck.colLoanId", type: "text" },
   { key: "creditOfficer", label: "spotcheck.colOfficer", type: "text" },
   { key: "cycle", label: "spotcheck.colCycle", type: "number" },
+  // the amounts, with the loan's currency (owner 19/12/2026)
+  { key: "loanSize", label: "spotcheck.colLoanSize", type: "amount" },
+  { key: "outstanding", label: "spotcheck.colOutstanding", type: "amount" },
   { key: "branch", label: "spotcheck.colBranch", type: "text" },
   { key: "loanType", label: "spotcheck.colLoanType", type: "text" },
   { key: "disbursementDate", label: "spotcheck.colBookDate", type: "date" },
@@ -476,6 +479,15 @@ const scColType = (key) => (SC_COLS.find((c) => c.key === key) || {}).type || "t
 function scColText(rec, key) {
   const v = rec[key];
   if (scColType(key) === "date") return v ? scDisplayDate(v) : "";
+  if (scColType(key) === "amount") {
+    const a = String(v == null ? "" : v).trim();
+    if (!a) return "";
+    const ccy = String(rec.currency || "").trim();
+    const n = Number(a.replace(/,/g, ""));
+    // riel has no cents; other currencies keep two decimals
+    const num = Number.isFinite(n) && /^KHR$/i.test(ccy) ? Math.round(n).toLocaleString("en-US") : scFormatAmount(a);
+    return ccy ? `${num} ${ccy}` : num;
+  }
   if (key === "creditOfficer") return scOfficerLabel(v);
   return String(v == null ? "" : v).trim();
 }
@@ -484,7 +496,7 @@ function scColSorter({ key, dir }) {
   const type = scColType(key);
   const val = (rec) => {
     if (type === "date") return scStoredToIso(rec[key]) || "";
-    if (type === "number") { const n = parseFloat(String(rec[key] ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : ""; }
+    if (type === "number" || type === "amount") { const n = parseFloat(String(rec[key] ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : ""; }
     return scColText(rec, key);
   };
   return (a, b) => {
@@ -862,6 +874,7 @@ function scBuildTable(rows) {
     if (c.key === "conclusion" && rec.conclusion) return `<td class="sc-td-long${scIsRisk(rec) ? " sc-td-risk" : ""}" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
     if (c.key === SC_FROZEN_COL) return `<td class="sc-col-key" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
     if (c.key === "creditOfficer" && text !== rec.creditOfficer) return `<td class="sc-td-long" title="${scEscapeHtml(rec.creditOfficer)}">${scEscapeHtml(text)}</td>`;
+    if (c.type === "amount") return `<td class="sc-td-num">${scEscapeHtml(text)}</td>`;
     if (SC_LONG_COLS.has(c.key)) return `<td class="sc-td-long" title="${scEscapeHtml(text)}">${scEscapeHtml(text)}</td>`;
     return `<td>${scEscapeHtml(text)}</td>`;
   };

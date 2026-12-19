@@ -1775,3 +1775,6 @@ html.cm-shell .sc-overlay { z-index: 1250; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-chip-warn { color: #FBBF24; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-chip-bad { color: #FCA5A5; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .sc-table .sc-col-key { box-shadow: 2px 0 4px rgba(0,0,0,.4); }
+
+/* amount columns (loan size, outstanding): right-aligned like a ledger */
+.sc-table td.sc-td-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

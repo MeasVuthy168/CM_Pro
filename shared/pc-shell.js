@@ -209,6 +209,36 @@
         filterMenu(sb.querySelector(".cm-sh-q").value);
     }
 
+    // The user's photo (owner 19/12/2026): the on-device copy
+    // (config/session.js) first, else the one the page's hidden title bar
+    // loads (shared/topbar.js); the first letter of the name until then.
+    function photoSrc() {
+        let name = "";
+        try { name = JSON.parse(localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser") || "{}").username || ""; } catch (e) { name = ""; }
+        let src = "";
+        try { src = (name && localStorage.getItem("cm_user_photo_" + name)) || ""; } catch (e) { src = ""; }
+        const tb = document.getElementById("topbarProfile");
+        if (!src && tb && tb.complete && tb.naturalWidth && !/profile\.jpg$/.test(tb.src)) src = tb.src;
+        return src;
+    }
+    function paintAvatar(u) {
+        const av = hd.querySelector(".cm-sh-av");
+        const src = photoSrc();
+        const cur = av.querySelector("img");
+        if (src) {
+            if (!cur || cur.getAttribute("src") !== src) av.innerHTML = `<img src="${esc(src)}" alt="">`;
+            av.classList.add("has-photo");
+        } else {
+            av.classList.remove("has-photo");
+            av.textContent = (u.name || "?").trim().charAt(0).toUpperCase();
+        }
+        const tb = document.getElementById("topbarProfile");
+        if (tb && !tb.dataset.shWatch) {
+            tb.dataset.shWatch = "1";
+            tb.addEventListener("load", () => paintAvatar(user()));
+        }
+    }
+
     function renderHead() {
         const u = user();
         const n = unread(u);
@@ -219,7 +249,7 @@
         hd.querySelector(".cm-sh-bell").innerHTML = svg("bell") + (n ? `<b class="cm-sh-bd">${n > 99 ? "99+" : n}</b>` : "");
         hd.querySelector(".cm-sh-bell").title = tr("nav.notification");
         hd.querySelector(".cm-sh-uname").textContent = u.name || "-";
-        hd.querySelector(".cm-sh-av").textContent = (u.name || "?").trim().charAt(0).toUpperCase();
+        paintAvatar(u);
         hd.querySelector(".cm-sh-lang").innerHTML = (cur.flagIcon ? `<img src="${cur.flagIcon}" alt="">` : "") + `<span>${esc(cur.id === "km" ? "ខ្មែរ" : "EN")}</span>`;
         hd.querySelector(".cm-sh-umenu").innerHTML = `
             <a href="${P}pages/settings/account.html">${svg("user")}<span>${esc(tr("shell.account", "គណនី"))}</span></a>
@@ -244,7 +274,7 @@
         hd = document.createElement("header");
         hd.className = "cm-sh-hd";
         hd.innerHTML = `
-            <a class="cm-sh-brand" href="${P}index.html"><img src="${P}assets/images/acleda-logo-whiteBG.png" alt=""><span class="cm-sh-app">CM_Pro<small data-sh-t="shell.tagline">ប្រព័ន្ធគ្រប់គ្រងឥណទាន</small></span></a>
+            <a class="cm-sh-brand" href="${P}index.html"><img src="${P}assets/images/icon-192.png" alt="CM Pro"><span class="cm-sh-app">CM_Pro<small data-sh-t="shell.tagline">ប្រព័ន្ធគ្រប់គ្រងឥណទាន</small></span></a>
             <div class="cm-sh-date"></div>
             <div class="cm-sh-right">
                 <a class="cm-sh-bell" href="${P}pages/notifications/index.html"></a>

@@ -699,6 +699,8 @@ CMI18n.register({
   "spotcheck.colOfficer": { km: "មន្ត្រីឥណទាន", en: "Credit officer" },
   "spotcheck.colLoanType": { km: "ប្រភេទឥណទាន", en: "Loan type" },
   "spotcheck.colCycle": { km: "វដ្ត", en: "Cycle" },
+  "spotcheck.colLoanSize": { km: "ទំហំឥណទាន", en: "Loan size" },
+  "spotcheck.colOutstanding": { km: "សមតុល្យនៅសល់", en: "Outstanding" },
   "spotcheck.colRepayment": { km: "ប្រវត្តិសងប្រាក់", en: "Repayment" },
   "spotcheck.colConclusion": { km: "សន្និដ្ឋាន", en: "Conclusion" },
   "spotcheck.colCheckDate": { km: "ថ្ងៃត្រួតពិនិត្យ", en: "Check date" },
