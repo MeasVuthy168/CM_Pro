@@ -90,6 +90,46 @@ document
 .onclick = searchTurnover;
 
 // ========================================
+// CONTRACT LINES
+// A CIF with several lines (column D): the user picks one, then its
+// 12 months show. tvrLine: the picked line for tvrLineCif.
+// ========================================
+let tvrLine = "";
+let tvrLineCif = "";
+
+function tvrResetLine(){
+    tvrLine = "";
+    tvrLineCif = "";
+    const box = document.getElementById("tvrLinePick");
+    box.hidden = true;
+    box.innerHTML = "";
+}
+
+function tvrShowLines(lines, picked){
+    const box = document.getElementById("tvrLinePick");
+    box.innerHTML =
+        `<div class="tvr-line-head">${escapeHtml(tr_("turnover.pickLine","This CIF has {n} contracts — pick one").replace("{n}", lines.length))}</div>` +
+        lines.map(l => {
+            const v = l.values || [];
+            const od = parseFloat(v[10]);
+            return `<button type="button" class="tvr-line-opt" data-line="${escapeHtml(l.lineNumber)}" aria-pressed="${l.lineNumber === picked}">
+                <span class="tvr-line-dot" aria-hidden="true"></span>
+                <span class="tvr-line-main"><b>${escapeHtml(l.lineNumber || "-")}</b><small>${escapeHtml(l.accountNo ? tr_("turnover.lineAccount","Account {a}").replace("{a}", l.accountNo) : "")}</small></span>
+                <span class="tvr-line-side"><b>${escapeHtml(tr_("turnover.lineMonths","{n}/12 months").replace("{n}", l.months))}</b>${Number.isFinite(od) ? `<small>${escapeHtml(tr_("turnover.lineOD","Current OD {v}").replace("{v}", formatNumber(od)))}</small>` : ""}</span>
+            </button>`;
+        }).join("");
+    box.hidden = false;
+}
+
+document.getElementById("tvrLinePick").addEventListener("click", e => {
+    const b = e.target.closest(".tvr-line-opt");
+    if(!b) return;
+    tvrLine = b.dataset.line;
+    tvrLineCif = document.getElementById("inputCIF").value.trim();
+    searchTurnover();
+});
+
+// ========================================
 // SEARCH
 // ========================================
 async function searchTurnover(){
@@ -141,7 +181,9 @@ async function searchTurnover(){
 
                     cif: cif,
 
-                    reportDates: reportDates
+                    reportDates: reportDates,
+
+                    lineNumber: tvrLineCif === cif ? tvrLine : ""
 
                 }
 
@@ -159,7 +201,23 @@ async function searchTurnover(){
 
         }
 
+        // several contract lines and none picked yet: pick first
+        const lines = Array.isArray(result.lines) ? result.lines : [];
+        if(tvrLineCif !== cif){ tvrLine = ""; tvrLineCif = cif; }
+        if(lines.length > 1){
+            tvrShowLines(lines, tvrLine);
+            if(!tvrLine){
+                clearTable();
+                document.getElementById("tvrEmpty").hidden = true;
+                return;
+            }
+        }else{
+            document.getElementById("tvrLinePick").hidden = true;
+        }
+
         renderTable(result.items || []);
+
+        if(tvrLine) document.getElementById("tvrSumCif").textContent = `${cif} · ${tvrLine}`;
 
     }
 
@@ -859,6 +917,8 @@ function(){
 
 document.getElementById("btnClearCIF").hidden=this.value==="";
 
+if(this.value.trim()!==tvrLineCif) tvrResetLine();
+
 if(this.value.trim()===""){
 
 clearTable();
@@ -886,6 +946,8 @@ const input=document.getElementById("inputCIF");
 input.value="";
 
 this.hidden=true;
+
+tvrResetLine();
 
 clearTable();
 
