@@ -1519,3 +1519,11 @@ body.notif-view-reason .nt-side-head{ display:none; }
 /* the list: wider cards, no bottom-nav space */
 body.cm-rb-on .notify-list{ padding:0 0 16px; }
 body.cm-rb-on .reason-feed{ padding-left:0; padding-right:0; }
+
+/* Phones: keep the end of the page (and the empty state) above the
+   floating bottom nav; short phones get a smaller empty robot. */
+html:not(.cm-shell) .page-container{ padding-bottom:calc(var(--bottomnav-h, 78px) + 12px); }
+@media (max-height:700px){
+    html:not(.cm-shell) .empty-box{ padding:12px 30px; }
+    html:not(.cm-shell) .empty-img{ width:72px; margin-bottom:8px; }
+}
