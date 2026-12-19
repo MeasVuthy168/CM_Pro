@@ -397,6 +397,12 @@ document.getElementById("btnOaRefresh")?.addEventListener("click", () => {
         const stH = st && getComputedStyle(st).display !== "none" ? st.getBoundingClientRect().height : 0;
         document.documentElement.style.setProperty("--oa-bottom", `${Math.round(navH + stH)}px`);
         // computers too (owner 16/12/2026, like Spot Check): the page does not scroll
+        // computers: the edit panel beside the list reaches the status bar too
+        const det = $("outAreaDetailScreen");
+        if (det) {
+            const on = document.body.classList.contains("oa-split") && det.style.display !== "none";
+            det.style.height = on ? `${Math.max(240, Math.round(window.innerHeight - det.getBoundingClientRect().top - navH - stH - 10))}px` : "";
+        }
         if (!wrap || wrap.hidden) { if (wrap) wrap.style.maxHeight = wrap.style.height = ""; return; }
         const top = wrap.getBoundingClientRect().top + window.scrollY;
         const h = `${Math.max(240, Math.round(window.innerHeight - top - navH - stH - 10))}px`;

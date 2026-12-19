@@ -407,3 +407,38 @@ body.oa-area:not(.rr-area):not(.cm-rb-on) #outAreaCard .oa-table-wrap{
 :is([data-theme="dark"],[data-theme="darkgray"]) .oa-dbadge.is-due{ background:rgba(248,113,113,.18); color:#FCA5A5; }
 :is([data-theme="dark"],[data-theme="darkgray"]) .oa-dbadge.is-soon{ background:rgba(250,204,21,.16); color:#FDE68A; }
 body.cm-rb-on .oa-dbadge{ display:none; }
+
+/* ===========================================================
+   Computers: the list + the edit panel side by side (owner 19/12/2026,
+   design 2). outarea-editor.js puts body.oa-split on; outarea.js oaFit
+   sizes the panel down to the status bar.
+   =========================================================== */
+.oa-detail-ph{ display:none; }
+body.oa-split #outAreaCard.oa-page{ display:grid; grid-template-columns:minmax(0, 1fr) 360px; gap:12px; align-items:start; }
+body.oa-split #outAreaListScreen{ min-width:0; }
+body.oa-split #outAreaDetailScreen{
+    position:relative; box-sizing:border-box; overflow:auto; overscroll-behavior:contain;
+    border:1px solid var(--md-border, #c9cfda); border-radius:12px; background:var(--md-card-bg, #fff);
+    padding:12px 14px; margin-top:6px;
+}
+body.oa-split #outAreaDetailScreen .oa-detail-header{ display:none; }
+body.oa-split #outAreaDetailScreen.oa-detail-empty > :not(.oa-detail-ph){ display:none !important; }
+body.oa-split #outAreaDetailScreen.oa-detail-empty .oa-detail-ph{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; height:100%;
+    text-align:center; padding:20px; color:var(--md-text-muted, #64748b);
+}
+.oa-detail-ph b{ font-size:15px; color:var(--md-text, #1A2E57); }
+.oa-detail-ph small{ font-size:12.5px; line-height:1.6; max-width:260px; }
+.oa-detail-ph-ico{ width:52px; height:52px; display:grid; place-items:center; border-radius:14px; background:rgba(212,175,55,.16); color:#D4AF37; font-size:24px; }
+body.oa-split #outAreaDetailScreen .oa-hero{ margin-top:0; }
+body.oa-split #outAreaDetailScreen .oa-actions{ position:sticky; bottom:-12px; margin:12px -14px -12px; padding:10px 14px; background:inherit; border-top:1px solid var(--md-border, #e2e6ed); }
+/* the loan open in the panel */
+body.oa-split .oa-table tbody tr.oa-cur td{ background:linear-gradient(rgba(212,175,55,.22), rgba(212,175,55,.22)), var(--oa-cell, #fff) !important; }
+body.oa-split .oa-table tbody tr.oa-cur td.cp-no{ box-shadow:inset 4px 0 0 #D4AF37; color:#B8860B; font-weight:800; }
+:is([data-theme="dark"],[data-theme="darkgray"]) body.oa-split .oa-table tbody tr.oa-cur td.cp-no{ color:#FFD700; }
+/* all done: a way to the edited loans */
+.oa-empty-go{
+    margin-top:10px; padding:8px 14px; border-radius:10px; border:1px solid rgba(212,175,55,.55);
+    background:transparent; color:#D4AF37; font-family:'KRASAR',sans-serif; font-size:13px; font-weight:700; cursor:pointer;
+}
+.oa-empty-go:hover{ background:rgba(212,175,55,.12); }
