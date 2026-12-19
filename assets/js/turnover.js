@@ -1424,8 +1424,8 @@ this.value=this.value.trim();
 );
 
 // ========================================
-// COMPUTERS (owner 18/12/2026): CIF + date + Search in the ribbon (Excel
-// and PDF under File); the summary with a chart of the 12 months on the
+// COMPUTERS (owner 18/12/2026, no ribbon since 19/12/2026): a big search
+// bar on top with Excel / PDF (tvrPlace below); the summary with a chart of the 12 months on the
 // left and the monthly table on the right. Phones keep the page as is.
 // ========================================
 function tvrIsPc(){ return document.body.classList.contains("cm-rb-on"); }
@@ -1482,32 +1482,29 @@ function tvrPaintChart(){
     plot.addEventListener("pointerleave",()=>{ tip.hidden=true; plot.querySelectorAll(".tvr-col.on").forEach(c=>c.classList.remove("on")); });
 })();
 
-const TVR_XL={
-    btnExcel:'<rect x="2.5" y="2.5" width="11" height="15" rx="1" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M5 6.5h6M5 9.5h6M5 12.5h4" stroke="currentColor" opacity=".45"/><rect x="9" y="8" width="9" height="9" rx="1.5" fill="#1E7B45"/><path d="M11.4 10.4l4 4M15.4 10.4l-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
-    btnPDF:'<path d="M4.5 2.5h8l3.5 3.5v11.5h-11.5z" fill="var(--rb-xl-bg)" stroke="currentColor"/><path d="M12.5 2.5V6H16" fill="none" stroke="currentColor"/><rect x="2" y="9" width="11" height="6" rx="1" fill="#D93025"/><text x="7.5" y="13.6" text-anchor="middle" font-size="4.6" font-weight="700" font-family="Arial,sans-serif" fill="#fff">PDF</text>'
-};
-if(window.CMRibbon){
-    Object.entries(TVR_XL).forEach(([id,svg])=>{
-        const b=document.getElementById(id);
-        if(b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin",`<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
-    });
-    CMRibbon.create({
-        id:"tvrRibbon",
-        host:document.querySelector(".page-container"),
-        storageKey:"tvr_ribbon",
-        qatKey:"tvr_ribbon_qat",
-        qatDefaults:[],
-        qatVersion:"1",
-        tabs:[
-            { id:"file", key:"ribbon.file", groups:[
-                { key:"ribbon.gExport", els:()=>[document.getElementById("btnExcel"),document.getElementById("btnPDF")] }
-            ] }
-        ],
-        search:()=>document.querySelector(".form-card"),
-        tips:{ btnExcel:"turnover.excelBtn", btnPDF:"turnover.pdfBtn" },
-        onPlace:()=>{ tvrPaintChart(); }
-    });
-}
+// Computers (owner 19/12/2026): no ribbon — the search card is one big
+// bar across the top (CIF, date, Search) with Excel / PDF on its right;
+// the summary + chart and the table below. The PC styles hang on
+// body.cm-rb-on (turnover.css), set here.
+(function tvrPlace(){
+    const Q="(hover:hover) and (pointer:fine) and (min-width:1024px)";
+    const mq=window.matchMedia ? matchMedia(Q) : { matches:false };
+    const card=document.querySelector(".form-card");
+    const row=document.querySelector(".tvr-summary .button-row");
+    if(!card || !row) return;
+    const exp=document.createElement("div");
+    exp.className="tvr-pc-exp";
+    const place=()=>{
+        const pc=!!mq.matches;
+        document.body.classList.toggle("cm-rb-on",pc);
+        const btns=[document.getElementById("btnExcel"),document.getElementById("btnPDF")];
+        if(pc){ card.appendChild(exp); btns.forEach(b=>b && exp.appendChild(b)); }
+        else { btns.forEach(b=>b && row.appendChild(b)); exp.remove(); }
+        tvrPaintChart();
+    };
+    place();
+    if(mq.addEventListener) mq.addEventListener("change",place);
+})();
 
 // ========================================
 // PAGE READY
