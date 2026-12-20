@@ -192,7 +192,7 @@
     function renderSide() {
         const u = user();
         const n = unread(u);
-        const link = (it, sub) => `<a class="cm-sh-it${sub ? " cm-sh-sub" : ""}${isOn(it) ? " on" : ""}" href="${P}${it.href}" title="${esc(tr(it.key, it.fb))}"${isOn(it) ? ' aria-current="page"' : ""}>${sub ? "" : svg(it.ico)}<span class="cm-sh-tx">${esc(tr(it.key, it.fb))}</span>${it.badge && n ? `<b class="cm-sh-bd">${n > 99 ? "99+" : n}</b>` : ""}</a>`;
+        const link = (it, sub) => `<a class="cm-sh-it${sub ? " cm-sh-sub" : ""}${isOn(it) ? " on" : ""}" href="${P}${it.href}" title="${esc(tr(it.key, it.fb))}"${isOn(it) ? ' aria-current="page"' : ""}>${sub ? "" : svg(it.ico)}<span class="cm-sh-tx">${esc(tr(it.key, it.fb))}</span>${it.badge && n ? `<b class="cm-sh-bd">${n > 999 ? "+999" : n}</b>` : ""}</a>`;
         const html = menu(u).map(it => {
             if (it.nomenu) return "";
             if (it.sec) return `<div class="cm-sh-sec"><span>${esc(tr(it.sec, it.fb))}</span></div>`;
@@ -246,7 +246,7 @@
         const langs = window.CMLanguage ? CMLanguage.list() : [];
         const cur = langs.find(l => l.id === lang) || {};
         hd.querySelector(".cm-sh-date").textContent = khDate();
-        hd.querySelector(".cm-sh-bell").innerHTML = svg("bell") + (n ? `<b class="cm-sh-bd">${n > 99 ? "99+" : n}</b>` : "");
+        hd.querySelector(".cm-sh-bell").innerHTML = svg("bell") + (n ? `<b class="cm-sh-bd">${n > 999 ? "+999" : n}</b>` : "");
         hd.querySelector(".cm-sh-bell").title = tr("nav.notification");
         hd.querySelector(".cm-sh-uname").textContent = u.name || "-";
         paintAvatar(u);

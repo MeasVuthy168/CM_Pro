@@ -1653,7 +1653,7 @@ function updateBadgeDisplay(count){
     if(count>0){
 
         notifyBadgeEl.style.display="flex";
-        notifyBadgeEl.innerText=count>99 ? "99+" : count;
+        notifyBadgeEl.innerText=count>999 ? "+999" : count;
 
     }else{
 

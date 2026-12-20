@@ -95,8 +95,8 @@ async function loadNotificationBadge(force){
 
             badge.innerText =
 
-                count > 99
-                ? "99+"
+                count > 999
+                ? "+999"
                 : count;
 
         }else{
