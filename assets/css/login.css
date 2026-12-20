@@ -1148,3 +1148,14 @@ body{ align-items:flex-start; }
     [data-theme="dark"] .lg-split,
     [data-theme="darkgray"] .lg-split{ border:1px solid #223055; box-shadow:0 30px 70px rgba(0,0,0,.45); }
 }
+
+/* PC: version · release date · internal use, under the card (like AutoOffice) */
+.lg-foot{ display:none; }
+@media (min-width:1024px) and (min-height:600px){
+    body{ flex-direction:column; }
+    .lg-split{ margin:auto auto 0; }
+    .lg-foot{ display:block; margin:20px auto auto; text-align:center; font-size:12.5px; line-height:1.75; color:#7A8496; }
+    .lg-foot div:empty{ display:none; }
+    [data-theme="dark"] .lg-foot,
+    [data-theme="darkgray"] .lg-foot{ color:#7F8DAE; }
+}
