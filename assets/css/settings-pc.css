@@ -5,22 +5,49 @@
 .stp-left, .stp-pane, .stp-sec{ display:contents; }
 .stp-nav{ display:none; }
 
-.stp-sub, .stp-acts{ display:none; }
+.stp-sub, .stp-acts, .stp-acct{ display:none; }
+.stp-main{ display:contents; }
 
 /* S3 (owner 20/12/2026): banner + tabs across, one column below */
 html.cm-shell .setting-page{
   --stp-hover:rgba(26,46,87,.06);
   --stp-accent:#B8860B;
   --stp-line:#E2E6ED;
-  display:block;
-  max-width:960px;
+  display:grid;
+  grid-template-columns:340px minmax(0,1fr);
+  gap:24px;
+  align-items:start;
+  max-width:1360px;
   min-height:auto;
   padding:22px 32px 48px;
 }
 html.cm-shell[data-theme="dark"] .setting-page,
 html.cm-shell[data-theme="darkgray"] .setting-page{ --stp-hover:rgba(255,255,255,.06); --stp-accent:#FFD24A; --stp-line:#223055; }
 
+html.cm-shell .stp-main{ display:block; min-width:0; }
 html.cm-shell .stp-left{ display:block; }
+
+/* the account column (as on «គណនីរបស់ខ្ញុំ») */
+html.cm-shell .stp-acct{
+  display:block; position:sticky; top:16px; margin-top:44px; padding:0 20px 14px; border-radius:22px; color:#fff;
+  background:linear-gradient(160deg, rgba(52,98,190,.95) 0%, rgba(18,36,80,.98) 55%, rgba(10,20,50,1) 100%);
+  border:1.5px solid #E8B923; box-shadow:0 0 18px rgba(255,200,0,.2), 0 10px 24px rgba(0,0,0,.25);
+}
+html.cm-shell .sa-photo{ display:flex; justify-content:center; margin-top:-44px; }
+html.cm-shell .sa-photo img{ width:96px; height:96px; border-radius:50%; object-fit:cover; border:3px solid #E8B923; box-shadow:0 0 16px rgba(255,200,0,.45); background:radial-gradient(circle at 35% 30%,#3C78E0,#0E2A66); }
+html.cm-shell .sa-name{ text-align:center; font-size:21px; font-weight:800; margin-top:8px; overflow-wrap:anywhere; }
+html.cm-shell .sa-kh{ text-align:center; color:#CFE0FF; font-size:14.5px; }
+html.cm-shell .sa-kh:empty{ display:none; }
+html.cm-shell .sa-chip{ display:flex; justify-content:center; margin-top:8px; }
+html.cm-shell .sa-chip[hidden]{ display:none; }
+html.cm-shell .sa-chip span{ padding:4px 14px; border-radius:999px; background:rgba(255,215,0,.14); border:1px solid rgba(255,215,0,.5); color:#FFD24A; font-size:12.5px; font-weight:700; text-align:center; }
+html.cm-shell .sa-line{ height:2px; margin:14px 0 10px; border-radius:2px; background:linear-gradient(90deg,transparent,#FFD700,transparent); box-shadow:0 0 8px rgba(255,215,0,.45); }
+html.cm-shell .sa-sec{ font-size:12.5px; font-weight:700; color:#9FB6E6; margin:0 0 4px; }
+html.cm-shell .sa-row{ display:flex; gap:10px; padding:7px 0; font-size:14px; }
+html.cm-shell .sa-row span{ width:118px; flex:none; color:#9FB6E6; }
+html.cm-shell .sa-row b{ flex:1; min-width:0; color:#FFD700; font-weight:700; overflow-wrap:anywhere; }
+html.cm-shell .sa-row b.ok{ color:#6EE7A6; }
+html.cm-shell .sa-row b.off{ color:#9FB6E6; font-weight:500; }
 html.cm-shell .stp-pane{ display:block; min-width:0; margin-top:16px; }
 html.cm-shell .stp-sec{ display:block; }
 html.cm-shell .stp-sec:not(.stp-sel){ display:none !important; }
