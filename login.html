@@ -318,6 +318,12 @@ id="statusBox"
 
 <div id="pinSetupOverlay" class="pin-overlay" hidden>
 
+<!-- PC (≥1024px): the same split card as the login and PIN screens
+     (owner 20/12/2026, S1). On a phone these wrappers are display:contents. -->
+<div class="pin-split">
+<div class="pin-art" aria-hidden="true"><div class="lg-bot" id="pinSetupRobotSlot"></div></div>
+<div class="pin-side">
+
 <div class="pin-overlay-inner">
 
 <div class="pin-setup-head">
@@ -392,6 +398,14 @@ Enable
 
 <button type="button" class="pin-pw-btn pin-setup-skip" id="pinSetupSkipBtn"><span data-i18n="login.pinSetup.skip">រំលងឥឡូវនេះ</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 
+</div>
+
+</div>
+</div>
+<div class="lg-foot pin-foot">
+<div class="lg-foot-ver"></div>
+<div class="lg-foot-date"></div>
+<div data-i18n="login.footer">សម្រាប់ប្រើប្រាស់ផ្ទៃក្នុង · ACLEDA Bank Svay Rieng Branch</div>
 </div>
 
 </div>
