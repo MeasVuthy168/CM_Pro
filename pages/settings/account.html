@@ -300,13 +300,22 @@ html:not(.cm-shell) .photo{ width:104px; height:104px; }
 html:not(.cm-shell) .acct-head-main{ flex:1; min-width:0; }
 html:not(.cm-shell) .name{ text-align:left; margin:0 0 4px; font-size:22px; line-height:1.3; overflow-wrap:anywhere; }
 html:not(.cm-shell) .acct-kh{ text-align:left; margin:0 0 2px; }
-html:not(.cm-shell) .acct-chip{ justify-content:flex-start; margin-top:6px; }
-@media (max-width:360px){ html:not(.cm-shell) .photo{ width:88px; height:88px; } html:not(.cm-shell) .name{ font-size:19px; } }
+/* Job title: one line of gold text with a slow shine (P1). */
+html:not(.cm-shell) .acct-chip{ display:block; margin-top:2px; min-width:0; }
+html:not(.cm-shell) .acct-chip span{ display:block; padding:0; border:0; border-radius:0; background-color:transparent;
+    font-size:13px; font-weight:700; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    background-image:linear-gradient(90deg,#E8B923 0%,#FFE680 45%,#FFF6C8 50%,#FFE680 55%,#E8B923 100%);
+    background-size:250% 100%; background-position:0 0;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:acctShine 3.2s ease-in-out infinite; }
+html:not(.cm-shell) .acct-chip[hidden]{ display:none; }
+@keyframes acctShine{ 0%{ background-position:100% 0; } 60%,100%{ background-position:0 0; } }
+@media (prefers-reduced-motion:reduce){ html:not(.cm-shell) .acct-chip span{ animation:none; } }
+@media (max-width:390px){ html:not(.cm-shell) .photo{ width:84px; height:84px; } html:not(.cm-shell) .acct-head{ gap:12px; } html:not(.cm-shell) .name{ font-size:20px; } }
 @media (max-width:360px){ html:not(.cm-shell) .label{ width:96px; font-size:14px; } }
 
 html:not(.cm-shell) .row[data-ic="employeeId"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M4 5h16v14H4z%22/%3E%3Ccircle cx=%229%22 cy=%2211%22 r=%222%22/%3E%3Cpath d=%22M14 10h4M14 13h3%22/%3E%3C/svg%3E"); }
 html:not(.cm-shell) .row[data-ic="role"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z%22/%3E%3C/svg%3E"); }
-html:not(.cm-shell) .row[data-ic="position"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x=%223%22 y=%227%22 width=%2218%22 height=%2213%22 rx=%222%22/%3E%3Cpath d=%22M9 7V5h6v2%22/%3E%3C/svg%3E"); }
 html:not(.cm-shell) .row[data-ic="branch"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6%22/%3E%3C/svg%3E"); }
 html:not(.cm-shell) .row[data-ic="phone"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2%22/%3E%3C/svg%3E"); }
 html:not(.cm-shell) .row[data-ic="lastLogin"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M12 7v5l3 2%22/%3E%3C/svg%3E"); }
@@ -393,24 +402,6 @@ class="value">
 
 <div
 id="role"
-class="value">
-
--
-
-</div>
-
-</div>
-
-<div class="row" id="positionRow" data-ic="position" hidden>
-
-<div class="label" data-i18n="settings.account.position">
-
-Position:
-
-</div>
-
-<div
-id="position"
 class="value">
 
 -
@@ -612,6 +603,20 @@ function renderSecurity(user){
 
 }
 
+// Phones: keep the job title on one line — shrink the text a little
+// (down to 10.5px) when it is long; ellipsis covers anything longer.
+function fitChip(){
+    const el = document.getElementById("roleChipText");
+    if(!el || document.documentElement.classList.contains("cm-shell")) return;
+    el.style.fontSize = "";
+    let f = parseFloat(getComputedStyle(el).fontSize) || 13;
+    while(el.scrollWidth > el.clientWidth + 1 && f > 10.5){
+        f -= 0.5;
+        el.style.fontSize = f + "px";
+    }
+}
+window.addEventListener("resize", () => fitChip());
+
 function renderAccount(user){
 
     const t = (key) => window.CMI18n ? CMI18n.t(key) : key;
@@ -654,13 +659,10 @@ function renderAccount(user){
     const chipText = (user.staff && user.staff.position) || (roleKey ? roleWord : "");
     document.getElementById("roleChip").hidden = !chipText;
     document.getElementById("roleChipText").innerText = chipText || "";
+    fitChip();
 
     renderSecurity(user);
 
-    // Position (job title) comes from List Staff (Username = Staff ID).
-    const position = user.staff && user.staff.position;
-    document.getElementById("positionRow").hidden = !position;
-    document.getElementById("position").innerText = position || "-";
 
     document.getElementById("branch").innerText =
 
