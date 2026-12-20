@@ -208,6 +208,14 @@ submitBtn.addEventListener("click", async () => {
             throw new Error(data.message || t("settings.account.changePasswordFailed"));
         }
 
+        // The server ends every session signed in with the old password
+        // (other phones, PCs, Excel) and sends this device a new token —
+        // keep it where the old one was, so this device stays signed in.
+        if (data.token) {
+            if (localStorage.getItem("token")) localStorage.setItem("token", data.token);
+            else sessionStorage.setItem("token", data.token);
+        }
+
         notify(t("settings.account.changePasswordSuccess"), "success");
 
         setTimeout(() => {
