@@ -33,10 +33,9 @@
   if (wide.addEventListener) wide.addEventListener("change", start);
   else if (wide.addListener) wide.addListener(start);
 
-  // Under the card: the web app's version (SW_VERSION in service-worker.js,
-  // bumped on every release) and its release date (that file's
-  // Last-Modified, i.e. when GitHub Pages published it). The service
-  // worker never caches its own file, so this is always the live one.
+  // Under the card: the real app version (the latest SVG_CreditMonitoring
+  // upload, e.g. 8.1.5) and the date it was released, from the backend's
+  // public endpoint (no sign-in needed; only those two fields).
   const t = (k, v) => { const s = window.CMI18n ? CMI18n.t(k) : k; return s.replace(/\{(\w+)\}/g, (_, n) => (v && v[n] != null ? v[n] : "")); };
   let info = null;
   function paintFoot() {
@@ -47,12 +46,14 @@
   }
   async function loadFoot() {
     try {
-      const r = await fetch("/CM_Pro/service-worker.js", { cache: "no-store" });
+      if (!window.API || !API.BASE_URL) return;
+      const r = await fetch(`${API.BASE_URL}/api/app/version/public`);
       if (!r.ok) return;
-      const m = (await r.text()).match(/SW_VERSION\s*=\s*["']v?([\w.-]+)["']/);
-      const lm = new Date(r.headers.get("Last-Modified") || "");
+      const d = await r.json();
+      if (!d || !d.ok || !d.hasVersion) return;
+      const at = new Date(d.releasedAt || "");
       const pad = n => String(n).padStart(2, "0");
-      info = { v: m ? m[1] : "", d: isNaN(lm.getTime()) ? "" : `${pad(lm.getDate())}/${pad(lm.getMonth() + 1)}/${lm.getFullYear()}` };
+      info = { v: d.version || "", d: isNaN(at.getTime()) ? "" : `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}` };
       paintFoot();
     } catch (e) { /* the internal-use line alone is fine */ }
   }
