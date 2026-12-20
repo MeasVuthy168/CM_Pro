@@ -599,6 +599,14 @@ function completeLogin(data,knownPassword){
 
     localStorage.setItem("token",data.token);
 
+    // ===== FRESH PC TABS (owner 20/12/2026) =====
+    // A new sign-in starts with only the Home tab and every menu group
+    // closed (shared/pc-shell.js), like a bank intranet — and the next
+    // person on a shared computer never sees the last user's pages.
+    // Unlocking the app lock (PIN/fingerprint on config/session.js)
+    // is not a sign-in and keeps them.
+    try { localStorage.removeItem("cm_shell_tabs"); localStorage.removeItem("cm_shell_open"); } catch {}
+
     // ===== USER DATA =====
 
     const userData=data.user || data.data || data;
