@@ -366,13 +366,64 @@ document.addEventListener("visibilitychange",function(){
 // NOTIFICATION SWITCH
 // =========================
 
+// Settings → Notification (owner 20/12/2026): an accordion with three
+// switches. "All" is this phone's push (as before) plus the person's own
+// switch on the server; Reason Arrear / System turn off just those pushes
+// (server: /api/notifications/prefs). Off = no push; the list still has them.
 async function initNotificationSwitch(){
 
     const toggle=document.getElementById("notifyToggle");
+    const reasonT=document.getElementById("notifyReasonToggle");
+    const systemT=document.getElementById("notifySystemToggle");
+    const row=document.getElementById("notifyRow");
+    const box=document.getElementById("notifyOptions");
+    const chevron=document.getElementById("notifyChevron");
+    const summary=document.getElementById("notifySummary");
 
     if(!toggle) return;
 
-    toggle.checked=await PushNotification.isEnabled();
+    const tr=(k,fb)=>(window.CMI18n&&CMI18n.t)?CMI18n.t(k):fb;
+    const token=()=>localStorage.getItem("token")||sessionStorage.getItem("token")||"";
+    let prefs={all:true,reasonArrear:true,system:true};
+
+    function paint(){
+        const allOn=toggle.checked;
+        [reasonT,systemT].forEach(t=>{ t.disabled=!allOn; t.closest(".notify-opt").classList.toggle("is-off",!allOn); });
+        if(summary){
+            summary.textContent=!allOn ? tr("settings.notify.off","Off")
+                : (reasonT.checked&&systemT.checked ? tr("settings.notify.on","On") : tr("settings.notify.some","Partly on"));
+        }
+    }
+
+    async function save(patch){
+        try{
+            const res=await fetch(`${API.BASE_URL}/api/notifications/prefs`,{
+                method:"POST",
+                headers:{"Content-Type":"application/json",Authorization:`Bearer ${token()}`},
+                body:JSON.stringify(patch)
+            });
+            const data=await res.json();
+            if(data&&data.ok&&data.prefs) prefs=data.prefs;
+        }catch(e){ console.error("notification prefs save",e); }
+    }
+
+    row.addEventListener("click",()=>{
+        const isOpen=box.classList.toggle("open");
+        chevron.classList.toggle("open",isOpen);
+    });
+
+    try{
+        const res=await fetch(`${API.BASE_URL}/api/notifications/prefs`,{headers:{Authorization:`Bearer ${token()}`}});
+        const data=await res.json();
+        if(data&&data.ok&&data.prefs) prefs=data.prefs;
+    }catch(e){ /* keep the defaults */ }
+
+    let deviceOn=false;
+    try{ deviceOn=await PushNotification.isEnabled(); }catch(e){}
+    toggle.checked=deviceOn&&prefs.all!==false;
+    reasonT.checked=prefs.reasonArrear!==false;
+    systemT.checked=prefs.system!==false;
+    paint();
 
     toggle.onchange=async function(){
 
@@ -380,15 +431,24 @@ async function initNotificationSwitch(){
 
             localStorage.setItem("notificationEnabled","true");
 
-            await PushNotification.enable();
+            const ok=await PushNotification.enable();
+            if(ok===false){ this.checked=false; paint(); return; }
+            await save({all:true});
 
         }else{
 
             await PushNotification.disable();
+            await save({all:false});
 
         }
+        paint();
 
     };
+
+    reasonT.onchange=async function(){ paint(); await save({reasonArrear:this.checked}); };
+    systemT.onchange=async function(){ paint(); await save({system:this.checked}); };
+
+    window.addEventListener("cm-language-changed",paint);
 
 }
 

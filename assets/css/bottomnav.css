@@ -93,23 +93,31 @@
 
 }
 
+/* A pill that grows with the number (100…999, then +999), not a fixed
+   circle (owner 20/12/2026, badge B2). */
 .notification-badge{
 
     position:absolute;
 
-    top:-6px;
-    right:-8px;
+    top:-10px;
+    left:calc(100% - 12px);
 
-    background:red;
+    min-width:22px;
+    height:22px;
+    padding:0 7px;
+    box-sizing:border-box;
+
+    background:linear-gradient(180deg,#FF5A5A,#E0262B);
+
+    box-shadow:0 2px 6px rgba(224,38,43,.55);
 
     color:white;
 
-    width:18px;
-    height:18px;
+    border-radius:999px;
 
-    border-radius:50%;
-
-    font-size:11px;
+    font-size:12px;
+    line-height:1;
+    white-space:nowrap;
 
     display:flex;
 
@@ -117,7 +125,9 @@
 
     justify-content:center;
 
-    font-weight:bold;
+    font-weight:800;
+
+    z-index:3;
 
 }
 
@@ -134,7 +144,6 @@ html:not(.cm-shell) .bottom-nav{
     bottom:8px;
     height:66px;
     border-radius:26px;
-    overflow:hidden;
     justify-content:stretch;
     background:linear-gradient(160deg, rgba(52,98,190,.95) 0%, rgba(18,36,80,.98) 55%, rgba(10,20,50,1) 100%);
     border:1px solid rgba(120,170,255,.35);

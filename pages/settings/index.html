@@ -101,17 +101,39 @@ No Internet Connection
 </div>
 <div id="languageOptions" class="acc-options"></div>
 
-<div class="setting-item">
+<div class="setting-item setting-item-notify" id="notifyRow">
 <div class="setting-left">
 <img src="/CM_Pro/assets/icons/setting/bell.png" class="setting-icon">
-<span data-i18n="settings.notification">ការជូនដំណឹង</span>
+<div class="setting-text">
+<span class="setting-title" data-i18n="settings.notification">ការជូនដំណឹង</span>
+<span class="setting-subtitle" id="notifySummary"></span>
 </div>
-<div class="notify-right">
-<label class="switch">
-<input id="notifyToggle" type="checkbox">
-<span class="slider round"></span>
-</label>
 </div>
+<span class="setting-arrow acc-chevron" id="notifyChevron">›</span>
+</div>
+<div id="notifyOptions" class="acc-options notify-options">
+<div class="notify-opt">
+<div class="notify-opt-text">
+<span class="notify-opt-title" data-i18n="settings.notify.all">ការជូនដំណឹងទាំងអស់</span>
+<span class="notify-opt-sub" data-i18n="settings.notify.allSub">បិទ = មិនមាន push លើទូរស័ព្ទទាល់តែសោះ</span>
+</div>
+<label class="switch"><input id="notifyToggle" type="checkbox"><span class="slider round"></span></label>
+</div>
+<div class="notify-opt notify-opt-child">
+<div class="notify-opt-text">
+<span class="notify-opt-title">Reason Arrear</span>
+<span class="notify-opt-sub" data-i18n="settings.notify.reasonSub">ដាក់ស្នើ / រង់ចាំអនុម័ត / អនុម័ត</span>
+</div>
+<label class="switch"><input id="notifyReasonToggle" type="checkbox"><span class="slider round"></span></label>
+</div>
+<div class="notify-opt notify-opt-child">
+<div class="notify-opt-text">
+<span class="notify-opt-title" data-i18n="settings.notify.system">ប្រព័ន្ធ</span>
+<span class="notify-opt-sub" data-i18n="settings.notify.systemSub">Server, ទំហំផ្ទុក, Upload, សម្អាតទិន្នន័យ</span>
+</div>
+<label class="switch"><input id="notifySystemToggle" type="checkbox"><span class="slider round"></span></label>
+</div>
+<div class="notify-opt-note" data-i18n="settings.notify.note">បិទ = ឈប់តែ push លើទូរស័ព្ទ។ ការជូនដំណឹងនៅតែមានក្នុងបញ្ជី។</div>
 </div>
 
 </div>

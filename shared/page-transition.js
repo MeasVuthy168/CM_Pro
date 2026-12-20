@@ -295,7 +295,7 @@
         var raw = key ? localStorage.getItem(key) : null;
         if (raw === null) return;
         var n = Number(raw) || 0;
-        var text = n > 99 ? "99+" : String(n);
+        var text = n > 999 ? "+999" : String(n);   // owner 20/12/2026: 100…999 in full
         var els = document.querySelectorAll("#notificationBadge");
         for (var i = 0; i < els.length; i++) {
             var el = els[i];
