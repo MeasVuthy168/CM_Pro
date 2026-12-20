@@ -10,7 +10,7 @@ html.cm-shell .setting-page{
   --stp-accent:#B8860B;
   --stp-line:#E2E6ED;
   display:grid;
-  grid-template-columns:340px minmax(0,1fr);
+  grid-template-columns:350px minmax(0,1fr);
   gap:24px;
   align-items:start;
   max-width:1360px;
@@ -27,25 +27,28 @@ html.cm-shell .setting-page > .profile-card{ display:none; }
 
 /* the account column (as on «គណនីរបស់ខ្ញុំ») */
 html.cm-shell .stp-acct{
-  display:block !important; position:relative; margin-top:44px; padding:0 20px 14px; border-radius:22px; color:#fff;
+  display:block !important; position:relative; padding:18px 18px 14px; border-radius:22px; color:#fff;
   background:linear-gradient(160deg, rgba(52,98,190,.95) 0%, rgba(18,36,80,.98) 55%, rgba(10,20,50,1) 100%);
   border:1.5px solid #E8B923; box-shadow:0 0 18px rgba(255,200,0,.2), 0 10px 24px rgba(0,0,0,.25);
 }
-html.cm-shell .sa-photo{ display:flex; justify-content:center; margin-top:-44px; }
-html.cm-shell .sa-photo img{ width:96px; height:96px; border-radius:50%; object-fit:cover; border:3px solid #E8B923; box-shadow:0 0 16px rgba(255,200,0,.45); background:radial-gradient(circle at 35% 30%,#3C78E0,#0E2A66); }
-html.cm-shell .sa-name{ text-align:center; font-size:21px; font-weight:800; margin-top:8px; overflow-wrap:anywhere; }
-html.cm-shell .sa-kh{ text-align:center; color:#CFE0FF; font-size:14.5px; }
+/* head as on the phone: photo left, name / Khmer name / position right */
+html.cm-shell .sa-head{ display:flex; align-items:center; gap:14px; }
+html.cm-shell .sa-photo{ flex:none; }
+html.cm-shell .sa-photo img{ display:block; width:80px; height:80px; border-radius:50%; object-fit:cover; border:3px solid #E8B923; box-shadow:0 0 14px rgba(255,200,0,.4); background:radial-gradient(circle at 35% 30%,#3C78E0,#0E2A66); }
+html.cm-shell .sa-hm{ flex:1; min-width:0; }
+html.cm-shell .sa-name{ font-size:19px; font-weight:800; line-height:1.3; overflow-wrap:anywhere; }
+html.cm-shell .sa-kh{ color:#CFE0FF; font-size:14px; margin-top:2px; }
 html.cm-shell .sa-kh:empty{ display:none; }
-html.cm-shell .sa-chip{ display:flex; justify-content:center; margin-top:8px; }
+html.cm-shell .sa-chip{ margin-top:4px; }
 html.cm-shell .sa-chip[hidden]{ display:none; }
-html.cm-shell .sa-chip span{ padding:4px 14px; border-radius:999px; background:rgba(255,215,0,.14); border:1px solid rgba(255,215,0,.5); color:#FFD24A; font-size:12.5px; font-weight:700; text-align:center; }
-html.cm-shell .sa-line{ height:2px; margin:12px 0 8px; border-radius:2px; background:linear-gradient(90deg,transparent,#FFD700,transparent); box-shadow:0 0 8px rgba(255,215,0,.45); }
-html.cm-shell .sa-sec{ font-size:12.5px; font-weight:700; color:#9FB6E6; margin:0 0 4px; }
-html.cm-shell .sa-row{ display:flex; gap:10px; padding:5px 0; font-size:13.5px; }
-html.cm-shell .sa-row span{ width:118px; flex:none; color:#9FB6E6; }
+html.cm-shell .sa-chip span{ color:#FFD24A; font-size:13px; font-weight:600; line-height:1.35; }
+html.cm-shell .sa-line{ height:2px; margin:14px 0 8px; border-radius:2px; background:linear-gradient(90deg,transparent,#FFD700,transparent); box-shadow:0 0 8px rgba(255,215,0,.45); }
+/* ID · role · branch · phone with icon boxes */
+html.cm-shell .sa-row{ display:flex; align-items:center; gap:10px; padding:5px 0; font-size:14px; }
+html.cm-shell .sa-ri{ display:inline-flex; align-items:center; justify-content:center; flex:none; width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,.1); color:#FFD24A; }
+html.cm-shell .sa-ri svg{ width:17px; height:17px; }
+html.cm-shell .sa-row span{ width:96px; flex:none; color:#9FB6E6; }
 html.cm-shell .sa-row b{ flex:1; min-width:0; color:#FFD700; font-weight:700; overflow-wrap:anywhere; }
-html.cm-shell .sa-row b.ok{ color:#6EE7A6; }
-html.cm-shell .sa-row b.off{ color:#9FB6E6; font-weight:500; }
 html.cm-shell .stp-pane{ display:block; min-width:0; margin-top:14px; }
 html.cm-shell .stp-sec{ display:block; }
 html.cm-shell .stp-sec:not(.stp-sel){ display:none !important; }
@@ -70,9 +73,9 @@ html.cm-shell .stp-item.stp-out:hover{ background:rgba(255,90,90,.14); }
 html.cm-shell .stp-pane #logoutBtn{ display:none; }
 
 /* the title over the right side */
-html.cm-shell .stp-head{ display:flex !important; align-items:center; gap:12px; margin:6px 0 0; font-size:26px; font-weight:800; color:var(--set-text); }
+html.cm-shell .stp-head{ display:flex !important; align-items:center; gap:12px; margin:2px 0 0; font-size:19px; font-weight:700; color:var(--set-text); }
 html.cm-shell .stp-head .stp-ic{ color:var(--stp-accent); }
-html.cm-shell .stp-head .stp-ic svg{ width:28px; height:28px; }
+html.cm-shell .stp-head .stp-ic svg{ width:21px; height:21px; }
 
 /* the chosen section's list (its label is the title already) */
 html.cm-shell .stp-pane .setting-section-label{ display:none; }

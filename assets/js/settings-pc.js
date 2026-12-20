@@ -29,6 +29,9 @@
     out: S('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'),
     mail: S('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
     user: S('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'),
+    idc: S('<path d="M4 5h16v14H4z"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 13h3"/>'),
+    shield: S('<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z"/>'),
+    bank: S('<path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/>'),
     tag: S('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>'),
     tg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.2 3.2 2.7 10.6c-1 .4-1 1 .1 1.3l4.8 1.5 1.9 6c.2.7.5.8 1 .4l2.7-2.1 4.7 3.5c.7.5 1.2.3 1.4-.6l2.8-13.3c.3-1.2-.3-1.7-1.9-1.1zM8.6 13l9-5.7c.4-.3.8-.1.5.2L10.5 15l-.3 3.2-1.6-5.2z"/></svg>'
   };
@@ -191,7 +194,9 @@
   function buildAccount() {
     const box = document.createElement("aside");
     box.className = "stp-acct";
-    box.innerHTML = `<div class="sa-photo"><img alt="" id="saPhoto"></div><div class="sa-name"></div><div class="sa-kh"></div><div class="sa-chip"><span></span></div><div class="sa-line"></div><div class="sa-rows"></div><div class="sa-line"></div><div class="sa-sec"></div><div class="sa-rows2"></div>`;
+    // as on the phone's «គណនីរបស់ខ្ញុំ»: photo left, name / Khmer name /
+    // position right; then ID, role, branch and phone (owner 20/12/2026)
+    box.innerHTML = `<div class="sa-head"><div class="sa-photo"><img alt="" id="saPhoto"></div><div class="sa-hm"><div class="sa-name"></div><div class="sa-kh"></div><div class="sa-chip"><span></span></div></div></div><div class="sa-line"></div><div class="sa-rows"></div>`;
     const src = document.getElementById("settingPhoto");
     const img = box.querySelector("#saPhoto");
     const copy = () => { if (src && src.src) img.src = src.src; };
@@ -202,19 +207,6 @@
     }
     return box;
   }
-  const KM_M = ["មករា","កុម្ភៈ","មីនា","មេសា","ឧសភា","មិថុនា","កក្កដា","សីហា","កញ្ញា","តុលា","វិច្ឆិកា","ធ្នូ"];
-  const EN_M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  const lang = () => (window.CMLanguage && CMLanguage.get()) || "km";
-  const fmtDate = d => `${d.getDate()} ${(lang() === "en" ? EN_M : KM_M)[d.getMonth()]} ${d.getFullYear()}`;
-  function fmtWhen(d) {
-    const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-    const diff = Math.round((day0(new Date()) - day0(d)) / 864e5);
-    if (diff === 0) return `${tr("settings.account.today", "ថ្ងៃនេះ")} ${hm}`;
-    if (diff === 1) return `${tr("settings.account.yesterday", "ម្សិលមិញ")} ${hm}`;
-    return `${fmtDate(d)} ${hm}`;
-  }
-  const okDate = v => { if (!v) return null; const d = new Date(v); return isNaN(d.getTime()) ? null : d; };
   function paintAccount(u) {
     const box = page.querySelector(".stp-acct");
     if (!box || !u) return;
@@ -227,21 +219,12 @@
     const chip = st.position || role;
     box.querySelector(".sa-chip span").textContent = chip;
     box.querySelector(".sa-chip").hidden = !chip;
-    const row = (k, fb, v, cls) => v ? `<div class="sa-row"><span>${escH(tr(k, fb))}</span><b class="${cls || ""}">${escH(v)}</b></div>` : "";
+    const row = (ic, k, fb, v) => v ? `<div class="sa-row"><i class="sa-ri">${ic}</i><span>${escH(tr(k, fb))}</span><b>${escH(v)}</b></div>` : "";
     box.querySelector(".sa-rows").innerHTML =
-      row("settings.account.employeeId", "អត្តលេខ", u.employeeId || st.staffId || u.username) +
-      row("settings.account.role", "សិទ្ធិ (Role)", role) +
-      row("settings.account.branch", "សាខា", u.branch) +
-      row("settings.account.phone", "លេខទូរស័ព្ទ", u.phone);
-    const last = okDate(u.lastLoginAt), since = okDate(u.createdAt);
-    let fpOn = false;
-    try { fpOn = !!(u.username && localStorage.getItem("cm_webauthn_device_cred_" + u.username) && localStorage.getItem("cm_fp_login_disabled_" + u.username) !== "1"); } catch (e) {}
-    box.querySelector(".sa-rows2").innerHTML =
-      row("settings.account.lastLogin", "ចូលចុងក្រោយ", last && fmtWhen(last)) +
-      row("settings.account.memberSince", "សមាជិកតាំងពី", since && fmtDate(since)) +
-      (typeof u.hasPin === "boolean" ? row("settings.account.pinLabel", "លេខកូដ PIN", u.hasPin ? "✓ " + tr("settings.account.pinStatusSet", "បានកំណត់") : tr("settings.account.pinStatusNone", "មិនទាន់កំណត់"), u.hasPin ? "ok" : "off") : "") +
-      row("settings.account.fpLabel", "ស្នាមម្រាមដៃ", fpOn ? "✓ " + tr("settings.account.fpOnDevice", "បើកលើឧបករណ៍នេះ") : tr("settings.account.fpOffDevice", "មិនទាន់បើកលើឧបករណ៍នេះ"), fpOn ? "ok" : "off");
-    box.querySelector(".sa-sec").textContent = tr("settings.account.securitySection", "សុវត្ថិភាព និងសកម្មភាព");
+      row(IC.idc, "settings.account.employeeId", "អត្តលេខ", u.employeeId || st.staffId || u.username) +
+      row(IC.shield, "settings.account.role", "សិទ្ធិ (Role)", role) +
+      row(IC.bank, "settings.account.branch", "សាខា", u.branch && u.branch !== "-" ? u.branch : "") +
+      row(IC.ph, "settings.account.phone", "លេខទូរស័ព្ទ", u.phone && u.phone !== "-" ? u.phone : "");
   }
   let acctUser = {};
   try { acctUser = JSON.parse(localStorage.getItem("loggedInUser") || "{}"); } catch (e) { acctUser = {}; }
