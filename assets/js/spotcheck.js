@@ -1451,6 +1451,7 @@ function scLoadScript(url) {
     scScriptLoads[url] = new Promise((resolve, reject) => {
       const el = document.createElement("script");
       el.src = url;
+      if (window.cmSri) cmSri(el, el.src);
       el.onload = resolve;
       el.onerror = () => { delete scScriptLoads[url]; reject(new Error(`Could not load ${url}`)); };
       document.head.appendChild(el);

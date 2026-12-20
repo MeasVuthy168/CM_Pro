@@ -293,6 +293,7 @@ function mdLoadLib(name) {
         mdLibPromises[name] = new Promise((resolve, reject) => {
             const s = document.createElement("script");
             s.src = MD_LIBS[name];
+            if (window.cmSri) cmSri(s, s.src);
             s.onload = resolve;
             s.onerror = () => { delete mdLibPromises[name]; reject(new Error(`${name} failed to load`)); };
             document.head.appendChild(s);

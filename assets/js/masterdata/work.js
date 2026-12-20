@@ -1602,6 +1602,7 @@ async function wkExportExcel() {
             await new Promise((resolve, reject) => {
                 const sc = document.createElement("script");
                 sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+                if (window.cmSri) cmSri(sc, sc.src);
                 sc.onload = resolve; sc.onerror = reject;
                 document.head.appendChild(sc);
             });

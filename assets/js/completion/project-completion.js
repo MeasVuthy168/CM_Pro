@@ -218,6 +218,7 @@
       excelLib = new Promise((resolve, reject) => {
         const s = document.createElement("script");
         s.src = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+        if (window.cmSri) cmSri(s, s.src);
         s.onload = resolve;
         s.onerror = () => { excelLib = null; reject(new Error("ExcelJS failed to load")); };
         document.head.appendChild(s);

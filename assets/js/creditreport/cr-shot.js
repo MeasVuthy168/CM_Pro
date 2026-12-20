@@ -16,6 +16,7 @@ window.CRShot = (() => {
             libLoading = new Promise((resolve, reject) => {
                 const s = document.createElement("script");
                 s.src = LIB;
+                if (window.cmSri) cmSri(s, s.src);
                 s.onload = resolve;
                 s.onerror = () => { libLoading = null; reject(new Error("html2canvas failed to load")); };
                 document.head.appendChild(s);
