@@ -6,6 +6,7 @@
 (function () {
   "use strict";
   const slot = document.getElementById("loginRobotSlot");
+  const pinSlot = document.getElementById("pinRobotSlot"); // the PIN screen's card (P1)
   if (!slot || !window.matchMedia) return;
   const wide = matchMedia("(min-width:1024px) and (min-height:600px)");
   let started = false;
@@ -23,10 +24,14 @@
     try {
       if (!window.CMProRobotAnimator) await load("/CM_Pro/assets/js/robot-animator.js");
       if (!window.embedCMProRobot) await load("/CM_Pro/assets/js/robot-embed.js");
-      const robot = await window.embedCMProRobot(slot, { src: "/CM_Pro/assets/images/robot.svg" });
-      if (robot && robot.startWelcomeLoop) robot.startWelcomeLoop();
+      for (const s of [slot, pinSlot]) {
+        if (!s) continue;
+        const robot = await window.embedCMProRobot(s, { src: "/CM_Pro/assets/images/robot.svg" });
+        if (robot && robot.startWelcomeLoop) robot.startWelcomeLoop();
+      }
     } catch (e) {
       slot.hidden = true; // the picture alone is fine
+      if (pinSlot) pinSlot.hidden = true;
     }
   }
   start();
@@ -39,10 +44,9 @@
   const t = (k, v) => { const s = window.CMI18n ? CMI18n.t(k) : k; return s.replace(/\{(\w+)\}/g, (_, n) => (v && v[n] != null ? v[n] : "")); };
   let info = null;
   function paintFoot() {
-    const ver = document.getElementById("loginFootVer"), day = document.getElementById("loginFootDate");
-    if (!ver || !day || !info) return;
-    ver.textContent = info.v ? t("login.footVersion", { v: info.v }) : "";
-    day.textContent = info.d ? t("login.footReleased", { d: info.d }) : "";
+    if (!info) return;
+    document.querySelectorAll(".lg-foot-ver").forEach(el => { el.textContent = info.v ? t("login.footVersion", { v: info.v }) : ""; });
+    document.querySelectorAll(".lg-foot-date").forEach(el => { el.textContent = info.d ? t("login.footReleased", { d: info.d }) : ""; });
   }
   async function loadFoot() {
     try {
