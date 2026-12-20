@@ -69,6 +69,7 @@
             scripts[url] = new Promise((resolve, reject) => {
                 const s = document.createElement("script");
                 s.src = url;
+                if (window.cmSri) cmSri(s, s.src);
                 s.onload = resolve;
                 s.onerror = () => { delete scripts[url]; reject(new Error(`Could not load ${url}`)); };
                 document.head.appendChild(s);
