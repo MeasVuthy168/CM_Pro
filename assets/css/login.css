@@ -1170,3 +1170,36 @@ body{ align-items:flex-start; }
     .lg-bot{ width:124px; height:158px; bottom:8px; }
     .lg-foot{ margin-top:14px; font-size:12px; line-height:1.65; }
 }
+
+/* =========================
+   PIN screen – PC (owner 20/12/2026, P1): the same split card as the
+   login (picture + robot | PIN pad) with the version footer below.
+   Phones: the wrappers are display:contents and the picture hidden.
+========================= */
+.pin-split, .pin-side{ display:contents; }
+.pin-art{ display:none; }
+@media (min-width:1024px) and (min-height:600px){
+    #pinOverlay{ flex-direction:column; align-items:center; background:#0B1220; }
+    :root:not([data-theme="dark"]):not([data-theme="darkgray"]) #pinOverlay{ background:#F5F7FA; }
+    .pin-split{
+        display:grid; grid-template-columns:380px 430px; min-height:540px; flex-shrink:0; margin:auto auto 0;
+        border-radius:22px; overflow:hidden; border:1px solid #223055; box-shadow:0 30px 70px rgba(0,0,0,.45);
+    }
+    :root:not([data-theme="dark"]):not([data-theme="darkgray"]) .pin-split{ border-color:#E2E6ED; box-shadow:0 30px 70px rgba(14,27,60,.18); }
+    .pin-art{
+        display:block; position:relative;
+        background:#3F7FD0 url("../images/login-wallpaper.webp") center 42%/cover no-repeat;
+    }
+    .pin-art::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:38%; background:linear-gradient(180deg,rgba(14,27,60,0),rgba(14,27,60,.38)); pointer-events:none; }
+    .pin-side{ display:flex; align-items:center; justify-content:center; position:relative; padding:28px 30px 22px; background:#0E1B3C; }
+    :root:not([data-theme="dark"]):not([data-theme="darkgray"]) .pin-side{ background:#FFFFFF; }
+    .pin-side .pin-overlay-inner{ margin:0; }
+    .pin-side .pin-top-back{ top:14px; left:14px; }
+    .pin-side .pin-avatar{ width:64px; height:64px; margin:0 0 10px; }
+    .pin-side .pin-keypad{ gap:12px 26px; margin-top:18px; max-width:260px; }
+    .pin-side .pin-key{ width:60px; height:60px; font-size:24px; }
+    .pin-side .pin-key .ico{ width:24px; height:24px; }
+    .pin-side .pin-kbd-hint{ margin-top:10px; }
+    .pin-side .pin-links{ margin-top:12px; }
+    .pin-foot{ margin:14px auto auto; }
+}

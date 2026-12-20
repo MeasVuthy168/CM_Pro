@@ -238,8 +238,8 @@ id="statusBox"
 <!-- PC: version, release date and the internal-use line under the card
      (owner 20/12/2026, like AutoOffice). Filled by assets/js/login-pc.js. -->
 <div class="lg-foot" id="loginFoot">
-<div id="loginFootVer"></div>
-<div id="loginFootDate"></div>
+<div class="lg-foot-ver"></div>
+<div class="lg-foot-date"></div>
 <div data-i18n="login.footer">សម្រាប់ប្រើប្រាស់ផ្ទៃក្នុង · ACLEDA Bank Svay Rieng Branch</div>
 </div>
 
@@ -248,6 +248,13 @@ id="statusBox"
 <!-- ========================= -->
 
 <div id="pinOverlay" class="pin-overlay" hidden>
+
+<!-- PC (≥1024px): the same split card as the login — the branch picture
+     with the robot on the left, the PIN pad on the right (owner
+     20/12/2026, P1). On a phone these wrappers are display:contents. -->
+<div class="pin-split">
+<div class="pin-art" aria-hidden="true"><div class="lg-bot" id="pinRobotSlot"></div></div>
+<div class="pin-side">
 
 <!-- back to the password login (same action as "Use password" below) -->
 <button type="button" class="pin-top-back" id="pinTopBackBtn" aria-label="Back to login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -293,6 +300,14 @@ id="statusBox"
 <button type="button" class="pin-pw-btn" id="pinBackBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><span data-i18n="login.pin.usePassword">ប្រើពាក្យសម្ងាត់</span></button>
 </div>
 
+</div>
+
+</div>
+</div>
+<div class="lg-foot pin-foot">
+<div class="lg-foot-ver"></div>
+<div class="lg-foot-date"></div>
+<div data-i18n="login.footer">សម្រាប់ប្រើប្រាស់ផ្ទៃក្នុង · ACLEDA Bank Svay Rieng Branch</div>
 </div>
 
 </div>
