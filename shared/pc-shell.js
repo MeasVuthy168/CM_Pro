@@ -193,14 +193,25 @@
         const el = document.querySelector(".topbar .topbar-title");
         return ((el && el.textContent) || document.title || "").replace(/\s+/g, " ").trim();
     };
+    // Pages that share one tab: every Settings page (fingerprint, change
+    // password, change PIN, …) opens inside the «ការកំណត់» tab (owner
+    // 20/12/2026). The tab remembers the page last shown in it.
+    const TAB_GROUPS = { "pages/settings/": "pages/settings/index.html" };
+    const groupOfTab = p => { for (const g in TAB_GROUPS) if (p.startsWith(g)) return g; return p; };
+    const tabHome = p => TAB_GROUPS[groupOfTab(p)] || p;
+    const sameTab = (a, b) => groupOfTab(a) === groupOfTab(b);
     function noteThisPage() {
         if (here === "index.html" || here === "") return;
-        const a = readTabs();
-        let t = a.find(x => x.p === here);
+        let a = readTabs();
+        // fold tabs saved before grouping into one
+        const mine = a.filter(x => sameTab(x.p, here));
+        if (mine.length > 1) a = a.filter(x => !sameTab(x.p, here) || x === mine[0]);
+        let t = mine[0];
+        if (t && t.p !== here) { t.p = here; t.t = ""; }
         if (!t) {
             t = { p: here };
             a.push(t);
-            while (a.length > TABS_MAX) { const i = a.findIndex(x => x.p !== here); if (i < 0) break; a.splice(i, 1); }
+            while (a.length > TABS_MAX) { const i = a.findIndex(x => !sameTab(x.p, here)); if (i < 0) break; a.splice(i, 1); }
         }
         t.q = location.search || "";
         const tt = pageTitle();
@@ -211,11 +222,11 @@
         if (!tb) return;
         const u = user();
         const homeOn = here === "index.html" || here === "";
-        const label = t => { const e = entryOf(t.p, u); return (e && e.it && tr(e.it.key, e.it.fb || t.t)) || (t.p === here && pageTitle()) || t.t || t.p.split("/").pop(); };
-        const ico = t => { const e = entryOf(t.p, u); return (e && e.ico) || "chart"; };
+        const label = t => { const e = entryOf(tabHome(t.p), u); return (e && e.it && tr(e.it.key, e.it.fb || t.t)) || (t.p === here && pageTitle()) || t.t || t.p.split("/").pop(); };
+        const ico = t => { const e = entryOf(tabHome(t.p), u); return (e && e.ico) || "chart"; };
         tb.innerHTML = `<a class="cm-sh-tab${homeOn ? " on" : ""}" href="${P}index.html" title="${esc(tr("nav.home"))}">${svg("home")}<span class="cm-sh-tx">${esc(tr("nav.home"))}</span></a>` +
             readTabs().map(t => {
-                const on = t.p === here, l = label(t);
+                const on = sameTab(t.p, here), l = label(t);
                 return `<a class="cm-sh-tab${on ? " on" : ""}" href="${P}${esc(t.p)}${esc(t.q || "")}" data-p="${esc(t.p)}" title="${esc(l)}"${on ? ' aria-current="page"' : ""}>${svg(ico(t))}<span class="cm-sh-tx">${esc(l)}</span><button type="button" class="cm-sh-tabx" aria-label="${esc(tr("shell.closeTab", "បិទ"))}">✕</button></a>`;
             }).join("");
         const cur = tb.querySelector(".cm-sh-tab.on");
@@ -226,7 +237,7 @@
         if (i < 0) return;
         a.splice(i, 1);
         saveTabs(a);
-        if (p !== here) { renderTabs(); return; }
+        if (!sameTab(p, here)) { renderTabs(); return; }
         // closing the page shown: open its neighbour (or the home page)
         const n = a[i] || a[i - 1];
         location.href = n ? P + n.p + (n.q || "") : P + "index.html";
