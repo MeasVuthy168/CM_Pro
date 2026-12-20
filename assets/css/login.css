@@ -1179,8 +1179,9 @@ body{ align-items:flex-start; }
 .pin-split, .pin-side{ display:contents; }
 .pin-art{ display:none; }
 @media (min-width:1024px) and (min-height:600px){
-    #pinOverlay{ flex-direction:column; align-items:center; background:#0B1220; }
-    :root:not([data-theme="dark"]):not([data-theme="darkgray"]) #pinOverlay{ background:#F5F7FA; }
+    #pinOverlay, #pinSetupOverlay{ flex-direction:column; align-items:center; background:#0B1220; }
+    :root:not([data-theme="dark"]):not([data-theme="darkgray"]) #pinOverlay,
+    :root:not([data-theme="dark"]):not([data-theme="darkgray"]) #pinSetupOverlay{ background:#F5F7FA; }
     .pin-split{
         display:grid; grid-template-columns:380px 430px; min-height:540px; flex-shrink:0; margin:auto auto 0;
         border-radius:22px; overflow:hidden; border:1px solid #223055; box-shadow:0 30px 70px rgba(0,0,0,.45);
@@ -1202,4 +1203,8 @@ body{ align-items:flex-start; }
     .pin-side .pin-kbd-hint{ margin-top:10px; }
     .pin-side .pin-links{ margin-top:12px; }
     .pin-foot{ margin:14px auto auto; }
+    /* PIN setup (S1): same card, a slightly smaller head */
+    .pin-side .pin-setup-badge{ width:52px; height:52px; margin-bottom:8px; }
+    .pin-side .pin-setup-heading{ font-size:19px; }
+    .pin-side .pin-setup-skip{ margin-top:12px; }
 }

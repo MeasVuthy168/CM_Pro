@@ -7,6 +7,7 @@
   "use strict";
   const slot = document.getElementById("loginRobotSlot");
   const pinSlot = document.getElementById("pinRobotSlot"); // the PIN screen's card (P1)
+  const setupSlot = document.getElementById("pinSetupRobotSlot"); // the PIN setup card (S1)
   if (!slot || !window.matchMedia) return;
   const wide = matchMedia("(min-width:1024px) and (min-height:600px)");
   let started = false;
@@ -24,7 +25,7 @@
     try {
       if (!window.CMProRobotAnimator) await load("/CM_Pro/assets/js/robot-animator.js");
       if (!window.embedCMProRobot) await load("/CM_Pro/assets/js/robot-embed.js");
-      for (const s of [slot, pinSlot]) {
+      for (const s of [slot, pinSlot, setupSlot]) {
         if (!s) continue;
         const robot = await window.embedCMProRobot(s, { src: "/CM_Pro/assets/images/robot.svg" });
         if (robot && robot.startWelcomeLoop) robot.startWelcomeLoop();
@@ -32,6 +33,7 @@
     } catch (e) {
       slot.hidden = true; // the picture alone is fine
       if (pinSlot) pinSlot.hidden = true;
+      if (setupSlot) setupSlot.hidden = true;
     }
   }
   start();
