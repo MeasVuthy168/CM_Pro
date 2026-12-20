@@ -114,6 +114,11 @@ OK
 <button type="button" data-lang="en"><img src="/CM_Pro/assets/icons/flags/gb.png" alt="">EN</button>
 </div>
 
+<!-- PC (≥1024px): one wide card — the branch picture with the robot on
+     the left, this form on the right (owner 20/12/2026, L1). On a phone
+     .lg-split is display:contents and the picture is hidden. -->
+<div class="lg-split">
+<div class="lg-art" aria-hidden="true"><div class="lg-bot" id="loginRobotSlot"></div></div>
 <div class="login-card">
 
 <img
@@ -227,6 +232,7 @@ id="statusBox"
 
 </form>
 
+</div>
 </div>
 
 <!-- ========================= -->
@@ -379,6 +385,7 @@ Enable
 
 <script src="./assets/js/webauthn.js"></script>
 <script src="./assets/js/login.js"></script>
+<script src="./assets/js/login-pc.js"></script>
 
 </body>
 </html>
