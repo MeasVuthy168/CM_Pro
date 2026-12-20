@@ -264,6 +264,7 @@
       x.tabIndex = on ? 0 : -1;
     });
     secs.forEach(sc => sc.classList.toggle("stp-sel", sc === selSec));
+    if (side && b.dataset.stp !== "settings.account.sectionTitle") closeSide();
     paintHead(b);
     if (b.dataset.stp === "about" && !verDone) loadVersion();
     // which rows of the Preferences list show (CSS, computers only)
@@ -302,6 +303,85 @@
   // The admin block is shown/hidden by settings-admin.js (token role).
   const adm = document.getElementById("settingsAdminSection");
   if (adm) new MutationObserver(sync).observe(adm, { attributes: true, attributeFilter: ["hidden"] });
+
+  // ---- M2 (owner 20/12/2026): on a computer, Fingerprint / Change
+  // password / Manage PIN open in a third pane on the right instead of
+  // leaving the page. The page itself loads in a frame (it is narrow, so
+  // it shows its phone layout; its top and bottom bars are hidden).
+  const SIDE_PAGES = ["fingerprint.html", "change-password.html", "change-pin.html"];
+  const isPC = () => document.documentElement.classList.contains("cm-shell");
+  let side = null, sideRow = null;
+  const fileOf = path => String(path || "").split("?")[0].split("/").pop();
+  const rowFor = f => [...page.querySelectorAll(".stp-pane .setting-item[onclick]")].find(r => fileOf((r.getAttribute("onclick").match(/'([^']+)'/) || [])[1]) === f);
+  const titleFor = f => { const r = rowFor(f); const t = r && (r.querySelector(".setting-title") || r.querySelector(".setting-left [data-i18n]")); return t ? t.textContent.trim() : ""; };
+  const SIDE_IC = { "fingerprint.html": S('<path d="M12 11v3M8 13c0-2.2 1.8-4 4-4s4 1.8 4 4v1M5 12a7 7 0 0 1 14 0M9.5 20c.8-1.5 1-3 1-5M14 20.5c.6-1.6.9-3.4 1-5"/>'), "change-password.html": S('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'), "change-pin.html": S('<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>') };
+  const EMBED_CSS = "#topbar-container,#bottomnav-container,.bottom-nav{display:none!important}html,body{background:transparent!important}body,.wrapper{padding-top:0!important;padding-bottom:16px!important;min-height:0!important}";
+  function paintSide(f) {
+    if (!side) return;
+    side.querySelector(".stp-side-ic").innerHTML = SIDE_IC[f] || IC.sec;
+    side.querySelector(".stp-side-t").textContent = titleFor(f) || f;
+    if (sideRow) sideRow.classList.remove("stp-row-on");
+    sideRow = rowFor(f);
+    if (sideRow) sideRow.classList.add("stp-row-on");
+  }
+  function openSide(f) {
+    if (!side) {
+      side = document.createElement("aside");
+      side.className = "stp-side";
+      side.innerHTML = `<div class="stp-side-bar"><span class="stp-side-ic"></span><span class="stp-side-t"></span><button type="button" class="stp-side-x" aria-label="${escH(tr("shell.closeTab", "បិទ"))}">✕</button></div><iframe class="stp-side-f" title=""></iframe>`;
+      side.querySelector(".stp-side-x").addEventListener("click", closeSide);
+      const fr = side.querySelector("iframe");
+      fr.addEventListener("load", () => {
+        let w;
+        try { w = fr.contentWindow; void w.location.pathname; } catch (e) { return; }
+        if (!/^https?:$/.test(w.location.protocol)) return; // the empty frame before its page
+        const f2 = fileOf(w.location.pathname);
+        if (SIDE_PAGES.includes(f2)) {
+          try { const st = w.document.createElement("style"); st.textContent = EMBED_CSS; w.document.head.appendChild(st); } catch (e) {}
+          paintSide(f2);
+          fr.classList.add("on");
+        } else if (/\/pages\/settings\/(index\.html)?$/.test(w.location.pathname)) {
+          // the page saved and went back to Settings: show the fresh state
+          location.reload();
+        } else {
+          // e.g. the session ended: let the whole window go there
+          location.href = w.location.href;
+        }
+      });
+      page.appendChild(side);
+    }
+    const fr = side.querySelector("iframe");
+    fr.classList.remove("on");
+    fr.src = f;
+    page.classList.add("stp-3");
+    paintSide(f);
+  }
+  function closeSide() {
+    if (!side) return;
+    side.remove();
+    side = null;
+    page.classList.remove("stp-3");
+    if (sideRow) sideRow.classList.remove("stp-row-on");
+    sideRow = null;
+  }
+  // capture: runs before the rows' own onclick (which would leave the page)
+  page.addEventListener("click", e => {
+    if (!isPC()) return;
+    let f = null;
+    if (e.target.closest("#fpToggleLabel")) f = "fingerprint.html";
+    else {
+      const r = e.target.closest(".stp-pane .setting-item[onclick]");
+      const m = r && r.getAttribute("onclick").match(/'([^']+)'/);
+      if (m && SIDE_PAGES.includes(fileOf(m[1]))) f = fileOf(m[1]);
+    }
+    if (!f) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openSide(f);
+  }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && side) closeSide(); });
+  // leaving PC width closes it (the phone keeps its own pages)
+  if (window.matchMedia) { const mq = matchMedia("(min-width:1024px)"); const h = () => { if (!mq.matches) closeSide(); }; mq.addEventListener ? mq.addEventListener("change", h) : mq.addListener(h); }
 
   // the title over the right side: the chosen item's icon and name
   function paintHead(b) {
