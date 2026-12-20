@@ -1159,3 +1159,14 @@ body{ align-items:flex-start; }
     [data-theme="dark"] .lg-foot,
     [data-theme="darkgray"] .lg-foot{ color:#7F8DAE; }
 }
+
+/* PC: compact card that never gets squeezed (owner 20/12/2026 — at
+   125% zoom the card was cut at the bottom) */
+@media (min-width:1024px) and (min-height:600px){
+    .lg-split{ flex-shrink:0; grid-template-columns:380px 430px; min-height:540px; border-radius:22px; }
+    .lg-split .login-card{ padding:30px 40px; }
+    .lg-split .logo{ width:80px; margin-bottom:12px; }
+    .lg-split .subtitle{ margin-bottom:20px; }
+    .lg-bot{ width:124px; height:158px; bottom:8px; }
+    .lg-foot{ margin-top:14px; font-size:12px; line-height:1.65; }
+}
