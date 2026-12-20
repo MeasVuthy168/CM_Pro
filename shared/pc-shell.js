@@ -304,7 +304,6 @@
         paintAvatar(u);
         hd.querySelector(".cm-sh-lang").innerHTML = (cur.flagIcon ? `<img src="${cur.flagIcon}" alt="">` : "") + `<span>${esc(cur.id === "km" ? "ខ្មែរ" : "EN")}</span>`;
         hd.querySelector(".cm-sh-umenu").innerHTML = `
-            <a href="${P}pages/settings/account.html">${svg("user")}<span>${esc(tr("shell.account", "គណនី"))}</span></a>
             <a href="${P}pages/settings/index.html">${svg("gear")}<span>${esc(tr("nav.setting"))}</span></a>
             <button type="button" data-sh="logout">${svg("logout")}<span>${esc(tr("shell.logout", "ចាកចេញ"))}</span></button>`;
     }

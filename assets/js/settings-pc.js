@@ -91,8 +91,13 @@
     return b;
   });
 
-  page.prepend(left);
-  page.appendChild(pane);
+  // Computer: the account (as on «គណនីរបស់ខ្ញុំ») in a column on the
+  // left; the banner, tabs and lists on the right (owner 20/12/2026).
+  const main = document.createElement("div");
+  main.className = "stp-main";
+  main.append(left, pane);
+  page.prepend(main);
+  page.prepend(buildAccount());
 
   // Banner extras (shown on a computer only): job · role, and buttons.
   const info = card && card.querySelector(".profile-info");
@@ -103,7 +108,7 @@
     info.appendChild(sub);
     const acts = document.createElement("div");
     acts.className = "stp-acts";
-    acts.innerHTML = '<button type="button" class="stp-btn" data-act="acct"></button><button type="button" class="stp-btn stp-out" data-act="out"></button>';
+    acts.innerHTML = '<button type="button" class="stp-btn stp-out" data-act="out"></button>';
     card.insertBefore(acts, card.querySelector(".setting-arrow"));
     acts.addEventListener("click", e => {
       const btn = e.target.closest("[data-act]");
@@ -126,6 +131,86 @@
     if (o) o.textContent = tr("settings.logout", "ចាកចេញ");
   }
   paintBanner();
+
+  // ---- the account column ----
+  function buildAccount() {
+    const box = document.createElement("aside");
+    box.className = "stp-acct";
+    box.innerHTML = `<div class="sa-photo"><img alt="" id="saPhoto"></div><div class="sa-name"></div><div class="sa-kh"></div><div class="sa-chip"><span></span></div><div class="sa-line"></div><div class="sa-rows"></div><div class="sa-line"></div><div class="sa-sec"></div><div class="sa-rows2"></div>`;
+    const src = document.getElementById("settingPhoto");
+    const img = box.querySelector("#saPhoto");
+    const copy = () => { if (src && src.src) img.src = src.src; };
+    copy();
+    if (src) {
+      src.addEventListener("load", copy);
+      new MutationObserver(copy).observe(src, { attributes: true, attributeFilter: ["src"] });
+    }
+    return box;
+  }
+  const KM_M = ["មករា","កុម្ភៈ","មីនា","មេសា","ឧសភា","មិថុនា","កក្កដា","សីហា","កញ្ញា","តុលា","វិច្ឆិកា","ធ្នូ"];
+  const EN_M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const lang = () => (window.CMLanguage && CMLanguage.get()) || "km";
+  const fmtDate = d => `${d.getDate()} ${(lang() === "en" ? EN_M : KM_M)[d.getMonth()]} ${d.getFullYear()}`;
+  function fmtWhen(d) {
+    const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day0(new Date()) - day0(d)) / 864e5);
+    if (diff === 0) return `${tr("settings.account.today", "ថ្ងៃនេះ")} ${hm}`;
+    if (diff === 1) return `${tr("settings.account.yesterday", "ម្សិលមិញ")} ${hm}`;
+    return `${fmtDate(d)} ${hm}`;
+  }
+  const okDate = v => { if (!v) return null; const d = new Date(v); return isNaN(d.getTime()) ? null : d; };
+  const escH = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function paintAccount(u) {
+    const box = page.querySelector(".stp-acct");
+    if (!box || !u) return;
+    const RK = { admin: "admin", user: "user", viewer_staff: "viewerStaff", viewer_manager_a: "viewerManagerA", viewer_manager_b: "viewerManagerB", viewer_manager_c: "viewerManagerC" };
+    const role = RK[u.role] ? tr("settings.account.roleName." + RK[u.role], u.role) : (u.role || "");
+    const st = u.staff || {};
+    const name = u.fullname || u.username || "";
+    box.querySelector(".sa-name").textContent = name;
+    box.querySelector(".sa-kh").textContent = st.nameKh && st.nameKh !== name ? st.nameKh : "";
+    const chip = st.position || role;
+    box.querySelector(".sa-chip span").textContent = chip;
+    box.querySelector(".sa-chip").hidden = !chip;
+    const row = (k, fb, v, cls) => v ? `<div class="sa-row"><span>${escH(tr(k, fb))}</span><b class="${cls || ""}">${escH(v)}</b></div>` : "";
+    box.querySelector(".sa-rows").innerHTML =
+      row("settings.account.employeeId", "អត្តលេខ", u.employeeId || st.staffId || u.username) +
+      row("settings.account.role", "សិទ្ធិ (Role)", role) +
+      row("settings.account.branch", "សាខា", u.branch) +
+      row("settings.account.phone", "លេខទូរស័ព្ទ", u.phone);
+    const last = okDate(u.lastLoginAt), since = okDate(u.createdAt);
+    let fpOn = false;
+    try { fpOn = !!(u.username && localStorage.getItem("cm_webauthn_device_cred_" + u.username) && localStorage.getItem("cm_fp_login_disabled_" + u.username) !== "1"); } catch (e) {}
+    box.querySelector(".sa-rows2").innerHTML =
+      row("settings.account.lastLogin", "ចូលចុងក្រោយ", last && fmtWhen(last)) +
+      row("settings.account.memberSince", "សមាជិកតាំងពី", since && fmtDate(since)) +
+      (typeof u.hasPin === "boolean" ? row("settings.account.pinLabel", "លេខកូដ PIN", u.hasPin ? "✓ " + tr("settings.account.pinStatusSet", "បានកំណត់") : tr("settings.account.pinStatusNone", "មិនទាន់កំណត់"), u.hasPin ? "ok" : "off") : "") +
+      row("settings.account.fpLabel", "ស្នាមម្រាមដៃ", fpOn ? "✓ " + tr("settings.account.fpOnDevice", "បើកលើឧបករណ៍នេះ") : tr("settings.account.fpOffDevice", "មិនទាន់បើកលើឧបករណ៍នេះ"), fpOn ? "ok" : "off");
+    box.querySelector(".sa-sec").textContent = tr("settings.account.securitySection", "សុវត្ថិភាព និងសកម្មភាព");
+  }
+  let acctUser = {};
+  try { acctUser = JSON.parse(localStorage.getItem("loggedInUser") || "{}"); } catch (e) { acctUser = {}; }
+  paintAccount(acctUser);
+  // the live profile (phone, branch, last login, PIN) — computers only
+  if (window.matchMedia && matchMedia("(min-width:1024px)").matches) {
+    (async () => {
+      try {
+        const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+        if (!token || !window.API) return;
+        const r = await fetch(`${API.BASE_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!r.ok) return;
+        const d = await r.json();
+        if (d && d.ok && d.user) {
+          acctUser = d.user;
+          paintAccount(acctUser);
+          paintBanner();
+          try { localStorage.setItem("loggedInUser", JSON.stringify(d.user)); } catch (e) {}
+        }
+      } catch (e) { /* the cached copy stays */ }
+    })();
+  }
+  document.addEventListener("cm-language-changed", () => paintAccount(acctUser));
 
   const visible = () => items.filter((b, i) => !secsOfTab[i].hidden);
 
