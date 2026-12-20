@@ -999,4 +999,28 @@ window.addEventListener("load", () => {
 
 });
 
+// =========================================================
+// SESSION ENDED BY THE SERVER (security audit M1, 20/12/2026)
+// Changing the password (or an admin reset) ends every other session of
+// that account: the backend then answers 401 "Session ended — please
+// sign in again". Only that exact reply signs this device out — any
+// other 401 (a wrong old password, …) is left to the page as before.
+// =========================================================
+const CM_SESSION_ENDED = "Session ended — please sign in again";
+if (window.fetch && !window.fetch.__cmSessionEnded) {
+    const cmOrigFetch = window.fetch;
+    const cmFetch = async function () {
+        const res = await cmOrigFetch.apply(this, arguments);
+        if (res.status === 401 && window.API && API.BASE_URL && String(res.url || "").startsWith(API.BASE_URL)) {
+            try {
+                const d = await res.clone().json();
+                if (d && d.message === CM_SESSION_ENDED) cmClearAuthAndRedirect();
+            } catch { /* not JSON — not ours */ }
+        }
+        return res;
+    };
+    cmFetch.__cmSessionEnded = true;
+    window.fetch = cmFetch;
+}
+
 })();
