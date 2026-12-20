@@ -204,6 +204,9 @@ CMI18n.register({
   // Login page
   "login.title": { km: "ប្រព័ន្ធត្រួតពិនិត្យឥណទាន", en: "Credit Monitoring System" },
   "login.subtitle": { km: "សាខាខេត្តស្វាយរៀង", en: "Svay Rieng Branch" },
+  "login.footVersion": { km: "កំណែ {v}", en: "Version {v}" },
+  "login.footReleased": { km: "កាលបរិច្ឆេទចេញផ្សាយ៖ {d}", en: "Released date: {d}" },
+  "login.footer": { km: "សម្រាប់ប្រើប្រាស់ផ្ទៃក្នុង · ACLEDA Bank Svay Rieng Branch", en: "For internal use only · ACLEDA Bank Svay Rieng Branch" },
   "login.welcomeBack": { km: "សូមស្វាគមន៍មកវិញ", en: "Welcome back" },
   "login.or": { km: "ឬចូលដោយ", en: "or log in with" },
   "login.withBiometric": { km: "ស្នាមម្រាមដៃ / ផ្ទៃមុខ", en: "Fingerprint / Face" },
