@@ -16,6 +16,11 @@
     const OPEN_KEY = "cm_shell_open";
     const TABS_KEY = "cm_shell_tabs";
     const TABS_MAX = 8; // + the home tab, which stays
+    // «ប្រើញឹកញាប់» under Home (owner 20/12/2026): the 4 pages opened
+    // most in the last 30 days, kept on this computer per user; pages
+    // the user pins (right-click a menu item) stay first.
+    const FREQ_KEY = "cm_shell_freq:", PIN_KEY = "cm_shell_pins:";
+    const FREQ_N = 4, FREQ_DAYS = 30, FREQ_MAX = 400;
     const P = "/CM_Pro/";
     const tr = (k, fb) => {
         try { const v = window.CMI18n ? CMI18n.t(k) : k; return v && v !== k ? v : (fb || k); } catch (e) { return fb || k; }
@@ -53,6 +58,8 @@
         user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
         logout: '<path d="M14 4.5H6.5v15H14M10 12h10M17 8.5l3.5 3.5-3.5 3.5"/>',
         fold: '<path d="m14.5 6-6 6 6 6"/>',
+        star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+        pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5zM12 14v6"/>',
         chev: '<path d="m9 6 6 6-6 6"/>'
     };
     const svg = (k, cls) => `<svg class="${cls || "cm-sh-ic"}" viewBox="0 0 24 24" aria-hidden="true">${I[k] || ""}</svg>`;
@@ -104,6 +111,46 @@
             { href: "pages/settings/index.html", key: "nav.setting", ico: "gear", prefix: "pages/settings/", nomenu: true },
             u.role === "admin" && { href: "pages/admin/index.html", key: "shell.admin", fb: "Admin", ico: "shield", prefix: "pages/admin/" }
         ].filter(Boolean).map(it => (it.kids ? { ...it, kids: it.kids.filter(Boolean) } : it));
+    }
+
+    const isPinned = (u, href) => readPins(u).includes(href);
+    function readPins(u) { try { const a = JSON.parse(localStorage.getItem(PIN_KEY + (u.username || "")) || "[]"); return Array.isArray(a) ? a.slice(0, FREQ_N) : []; } catch (e) { return []; } }
+    function savePins(u, a) { try { localStorage.setItem(PIN_KEY + (u.username || ""), JSON.stringify(a.slice(0, FREQ_N))); } catch (e) { /* ignore */ } }
+    function readVisits(u) {
+        try { const a = JSON.parse(localStorage.getItem(FREQ_KEY + (u.username || "")) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    // every menu page (not Home, not the header ones) -> its item and icon
+    function menuPages(u) {
+        const m = new Map();
+        menu(u).forEach(it => {
+            if (it.sec || it.nomenu || it.href === "index.html") return;
+            if (!it.kids) { if (it.href) m.set(it.href, { it, ico: it.ico }); return; }
+            it.kids.forEach(k => { if (!k.hidden) m.set(k.href, { it: k, ico: it.ico }); });
+        });
+        return m;
+    }
+    function noteVisit(u) {
+        if (!u.username || !menuPages(u).has(here)) return;
+        const now = Date.now(), cut = now - FREQ_DAYS * 864e5;
+        const a = readVisits(u).filter(v => v && v.t > cut);
+        a.push({ p: here, t: now });
+        try { localStorage.setItem(FREQ_KEY + u.username, JSON.stringify(a.slice(-FREQ_MAX))); } catch (e) { /* ignore */ }
+    }
+    // pinned first, then the most opened (latest visit breaks a tie)
+    function frequent(u) {
+        const pages = menuPages(u);
+        const cut = Date.now() - FREQ_DAYS * 864e5;
+        const score = new Map();
+        readVisits(u).forEach(v => {
+            if (!v || v.t <= cut || !pages.has(v.p)) return;
+            const s = score.get(v.p) || { n: 0, t: 0 };
+            s.n++; s.t = Math.max(s.t, v.t);
+            score.set(v.p, s);
+        });
+        const pins = readPins(u).filter(h => pages.has(h));
+        const auto = [...score.entries()].filter(([h]) => !pins.includes(h))
+            .sort((a, b) => b[1].n - a[1].n || b[1].t - a[1].t).map(([h]) => h);
+        return [...pins, ...auto].slice(0, FREQ_N).map(h => ({ href: h, pin: pins.includes(h), ...pages.get(h) }));
     }
 
     // the page shown: its menu entry (credit report pages a hub links to
@@ -192,13 +239,18 @@
     function renderSide() {
         const u = user();
         const n = unread(u);
-        const link = (it, sub) => `<a class="cm-sh-it${sub ? " cm-sh-sub" : ""}${isOn(it) ? " on" : ""}" href="${P}${it.href}" title="${esc(tr(it.key, it.fb))}"${isOn(it) ? ' aria-current="page"' : ""}>${sub ? "" : svg(it.ico)}<span class="cm-sh-tx">${esc(tr(it.key, it.fb))}</span>${it.badge && n ? `<b class="cm-sh-bd">${n > 999 ? "+999" : n}</b>` : ""}</a>`;
+        const link = (it, sub) => `<a data-href="${esc(it.href)}" class="cm-sh-it${sub ? " cm-sh-sub" : ""}${isOn(it) ? " on" : ""}" href="${P}${it.href}" title="${esc(tr(it.key, it.fb))}"${isOn(it) ? ' aria-current="page"' : ""}>${sub ? "" : svg(it.ico)}<span class="cm-sh-tx">${esc(tr(it.key, it.fb))}</span>${it.badge && n ? `<b class="cm-sh-bd">${n > 999 ? "+999" : n}</b>` : ""}</a>`;
+        const fq = frequent(u);
+        const fqHtml = fq.length ? `<div class="cm-sh-fq"><div class="cm-sh-fqh"><svg class="cm-sh-ic" viewBox="0 0 24 24" aria-hidden="true">${I.star}</svg><span>${esc(tr("shell.frequent", "ប្រើញឹកញាប់"))}</span></div>` +
+            fq.map(f => { const on = f.href === here; return `<a class="cm-sh-it${on ? " on" : ""}" href="${P}${f.href}" data-href="${esc(f.href)}" title="${esc(tr(f.it.key, f.it.fb))}"${on ? ' aria-current="page"' : ""}>${svg(f.ico)}<span class="cm-sh-tx">${esc(tr(f.it.key, f.it.fb))}</span>${f.pin ? `<svg class="cm-sh-pin" viewBox="0 0 24 24" aria-label="${esc(tr("shell.pinned", "បានខ្ទាស់"))}">${I.pin}</svg>` : ""}</a>`; }).join("") + `</div>` : "";
         const html = menu(u).map(it => {
+            if (it.href === "index.html") return link(it) + fqHtml;
             if (it.nomenu) return "";
             if (it.sec) return `<div class="cm-sh-sec"><span>${esc(tr(it.sec, it.fb))}</span></div>`;
             if (!it.kids) return link(it);
             const inGroup = groupOf(it);
-            const open = openSet.has(it.id) || inGroup;
+            // groups stay closed until the user opens them with › (owner 20/12/2026)
+            const open = openSet.has(it.id);
             return `<div class="cm-sh-grp${open ? " open" : ""}${inGroup ? " in" : ""}" data-grp="${it.id}">
                 <button type="button" class="cm-sh-it cm-sh-gbtn" aria-expanded="${open}" title="${esc(tr(it.key))}">${svg(it.ico)}<span class="cm-sh-tx">${esc(tr(it.key))}</span>${svg("chev", "cm-sh-chev")}</button>
                 <div class="cm-sh-kids">${it.kids.filter(k => !k.hidden || isOn(k)).map(k => link(k, true)).join("")}</div></div>`;
@@ -260,14 +312,14 @@
     function filterMenu(q) {
         q = String(q || "").trim().toLowerCase();
         sb.classList.toggle("cm-sh-finding", !!q);
-        sb.querySelectorAll(".cm-sh-menu .cm-sh-it:not(.cm-sh-gbtn)").forEach(a => { a.hidden = !!q && !a.textContent.toLowerCase().includes(q); });
+        sb.querySelectorAll(".cm-sh-menu .cm-sh-it:not(.cm-sh-gbtn):not(.cm-sh-fq .cm-sh-it)").forEach(a => { a.hidden = !!q && !a.textContent.toLowerCase().includes(q); });
         sb.querySelectorAll(".cm-sh-grp").forEach(g => {
             const any = [...g.querySelectorAll(".cm-sh-kids .cm-sh-it")].some(a => !a.hidden);
             const self = g.querySelector(".cm-sh-gbtn").textContent.toLowerCase().includes(q);
             g.hidden = !!q && !any && !self;
             if (q && self) g.querySelectorAll(".cm-sh-kids .cm-sh-it").forEach(a => { a.hidden = false; });
         });
-        sb.querySelectorAll(".cm-sh-sec").forEach(s => { s.hidden = !!q; });
+        sb.querySelectorAll(".cm-sh-sec, .cm-sh-fq").forEach(s => { s.hidden = !!q; });
     }
 
     function build() {
@@ -324,9 +376,43 @@
             }
             if (e.target.closest(".cm-sh-foldbtn")) setFold(!document.documentElement.classList.contains("cm-shell-fold"));
         });
+        // right-click a page: pin it to «ប្រើញឹកញាប់» (or unpin it)
+        const pop = document.createElement("div");
+        pop.className = "cm-sh-pop";
+        pop.hidden = true;
+        document.body.appendChild(pop);
+        const closePop = () => { pop.hidden = true; };
+        sb.addEventListener("contextmenu", e => {
+            const a = e.target.closest("a.cm-sh-it[data-href]");
+            const u = user();
+            if (!a || !menuPages(u).has(a.dataset.href)) return;
+            e.preventDefault();
+            const h = a.dataset.href, pinned = isPinned(u, h), full = !pinned && readPins(u).length >= FREQ_N;
+            pop.innerHTML = full
+                ? `<div class="cm-sh-popnote">${esc(tr("shell.pinFull", "អាចខ្ទាស់បានតែ 4 ទំព័រ។ សូមដកខ្ទាស់ទំព័រមួយសិន។"))}</div>`
+                : `<button type="button" data-pin="${esc(h)}">${svg("pin")}<span>${esc(tr(pinned ? "shell.unpin" : "shell.pin", pinned ? "ដកចេញពីប្រើញឹកញាប់" : "ខ្ទាស់ទុកក្នុងប្រើញឹកញាប់"))}</span></button>`;
+            pop.hidden = false;
+            const r = pop.getBoundingClientRect();
+            pop.style.left = Math.min(e.clientX, innerWidth - r.width - 8) + "px";
+            pop.style.top = Math.min(e.clientY, innerHeight - r.height - 8) + "px";
+        });
+        pop.addEventListener("click", e => {
+            const b = e.target.closest("[data-pin]");
+            if (!b) return;
+            const u = user(), h = b.dataset.pin, a = readPins(u);
+            const i = a.indexOf(h);
+            if (i >= 0) a.splice(i, 1); else a.push(h);
+            savePins(u, a);
+            closePop();
+            renderSide();
+        });
+        document.addEventListener("click", e => { if (!pop.hidden && !e.target.closest(".cm-sh-pop")) closePop(); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
+        sb.addEventListener("scroll", closePop, true);
+        window.addEventListener("storage", e => { if (e.key && (e.key.startsWith(PIN_KEY) || e.key.startsWith(FREQ_KEY))) renderSide(); });
         sb.querySelector(".cm-sh-q").addEventListener("input", e => filterMenu(e.target.value));
         sb.querySelector(".cm-sh-q").addEventListener("keydown", e => {
-            if (e.key === "Enter") { const a = [...sb.querySelectorAll(".cm-sh-menu a.cm-sh-it")].find(x => !x.hidden && x.offsetParent); if (a) location.href = a.href; }
+            if (e.key === "Enter") { const a = [...sb.querySelectorAll(".cm-sh-menu a.cm-sh-it:not(.cm-sh-fq a)")].find(x => !x.hidden && x.offsetParent); if (a) location.href = a.href; }
             if (e.key === "Escape") { e.target.value = ""; filterMenu(""); }
         });
         hd.addEventListener("click", e => {
@@ -348,6 +434,7 @@
             cmBadge.set = function (c) { set.apply(this, arguments); if (hd) { renderHead(); renderSide(); } };
             cmBadge.__sh = true;
         }
+        noteVisit(user());
         paintText();
     }
 

@@ -90,6 +90,22 @@ html.cm-shell-fold .cm-sh-sb .cm-sh-it{ padding-left:17px; }
 html.cm-shell-fold .cm-sh-sb .cm-sh-it .cm-sh-bd{ position:absolute; left:32px; margin-top:-16px; }
 html.cm-shell-fold .cm-sh-sb .cm-sh-menu{ padding-top:8px; }
 html.cm-shell-fold .cm-sh-foldbtn .cm-sh-ic{ transform:rotate(180deg); }
+/* «ប្រើញឹកញាប់»: a gold-edged box under Home (owner 20/12/2026) */
+.cm-sh-fq{ margin:6px 10px 6px; padding:4px 0; border-radius:12px; background:rgba(255,215,0,.06); border:1px solid rgba(255,215,0,.28); overflow:hidden; }
+.cm-sh-fq[hidden]{ display:none; }
+.cm-sh-fqh{ display:flex; align-items:center; gap:7px; padding:5px 12px 4px; font-size:12px; font-weight:700; color:#FFD24A; white-space:nowrap; overflow:hidden; }
+.cm-sh-fqh .cm-sh-ic{ width:14px; height:14px; fill:#FFD24A; stroke:#FFD24A; }
+.cm-sh-fq .cm-sh-it{ min-height:34px; padding-left:12px; }
+.cm-sh-pin{ width:13px; height:13px; flex:none; fill:none; stroke:#FFD24A; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+html.cm-shell-fold .cm-sh-sb .cm-sh-fq{ margin:6px 6px; padding:2px 0; }
+html.cm-shell-fold .cm-sh-sb .cm-sh-fqh, html.cm-shell-fold .cm-sh-sb .cm-sh-pin{ display:none; }
+html.cm-shell-fold .cm-sh-sb .cm-sh-fq .cm-sh-it{ padding-left:13px; }
+.cm-sh-pop{ position:fixed; z-index:1400; min-width:210px; max-width:260px; padding:5px; border-radius:10px; background:#13203f; border:1px solid #2a3b63; box-shadow:0 10px 28px rgba(0,0,0,.4); color:#E6ECFA; font-size:13px; }
+.cm-sh-pop[hidden]{ display:none; }
+.cm-sh-pop button{ display:flex; align-items:center; gap:9px; width:100%; padding:8px 10px; border:none; border-radius:7px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.cm-sh-pop button:hover{ background:#1e3160; }
+.cm-sh-pop .cm-sh-ic{ color:#FFD24A; width:16px; height:16px; }
+.cm-sh-popnote{ padding:8px 10px; color:#c3cde4; font-size:12.5px; line-height:1.5; white-space:normal; }
 
 /* ---------- the tabs: the pages opened lately (one shown at a time) ----------
    Edge/Chrome style (owner, 18/12/2026): the strip is the header's navy,
