@@ -291,6 +291,17 @@ html:not(.cm-shell) .acct-sec{ color:#9FB6E6; }
 html:not(.cm-shell) .row{ gap:12px; margin-bottom:16px; }
 html:not(.cm-shell) .row::before{ content:""; width:32px; height:32px; border-radius:10px; flex:none;
     background:rgba(255,215,0,.12) var(--i) center/18px no-repeat; }
+/* Photo on the left, name block beside it; no empty band above. */
+html:not(.cm-shell) .wrapper{ padding-top:14px; }
+html:not(.cm-shell) .card{ padding-top:20px; }
+html:not(.cm-shell) .acct-head{ display:flex; align-items:center; gap:16px; }
+html:not(.cm-shell) .account-photo-header{ margin:0; flex:none; }
+html:not(.cm-shell) .photo{ width:104px; height:104px; }
+html:not(.cm-shell) .acct-head-main{ flex:1; min-width:0; }
+html:not(.cm-shell) .name{ text-align:left; margin:0 0 4px; font-size:22px; line-height:1.3; overflow-wrap:anywhere; }
+html:not(.cm-shell) .acct-kh{ text-align:left; margin:0 0 2px; }
+html:not(.cm-shell) .acct-chip{ justify-content:flex-start; margin-top:6px; }
+@media (max-width:360px){ html:not(.cm-shell) .photo{ width:88px; height:88px; } html:not(.cm-shell) .name{ font-size:19px; } }
 @media (max-width:360px){ html:not(.cm-shell) .label{ width:96px; font-size:14px; } }
 
 html:not(.cm-shell) .row[data-ic="employeeId"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M4 5h16v14H4z%22/%3E%3Ccircle cx=%229%22 cy=%2211%22 r=%222%22/%3E%3Cpath d=%22M14 10h4M14 13h3%22/%3E%3C/svg%3E"); }
@@ -322,6 +333,8 @@ html:not(.cm-shell) .row[data-ic="fp"]{ --i:url("data:image/svg+xml,%3Csvg xmlns
 
 <div class="card">
 
+<div class="acct-head">
+
 <div class="account-photo-header">
 
 <img
@@ -330,6 +343,8 @@ class="photo"
 src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%239AA5B1%22 d=%22M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z%22/%3E%3C/svg%3E">
 
 </div>
+
+<div class="acct-head-main">
 
 <div
 id="fullname"
@@ -343,6 +358,10 @@ Loading...
 <div id="fullnameKh" class="acct-kh" hidden></div>
 
 <div id="roleChip" class="acct-chip" hidden><span id="roleChipText"></span></div>
+
+</div>
+
+</div>
 
 <div class="line"></div>
 
@@ -655,6 +674,12 @@ function renderAccount(user){
         user.phoneNumber ||
         user.mobile ||
         "-";
+
+    // Hide rows that have nothing to show (e.g. admin has no branch).
+    ["branch","phone"].forEach(id => {
+        const el = document.getElementById(id);
+        el.closest(".row").hidden = !el.innerText.trim() || el.innerText.trim() === "-";
+    });
 
     if(user.username){
 
