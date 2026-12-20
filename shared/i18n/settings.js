@@ -48,6 +48,21 @@ CMI18n.register({
   "settings.account.branch": { km: "សាខា", en: "Branch" },
   "settings.account.phone": { km: "លេខទូរស័ព្ទ", en: "Phone Number" },
   "settings.account.unknown": { km: "មិនស្គាល់", en: "Unknown" },
+  "settings.account.securitySection": { km: "សុវត្ថិភាព និងសកម្មភាព", en: "Security & Activity" },
+  "settings.account.lastLogin": { km: "ចូលចុងក្រោយ", en: "Last login" },
+  "settings.account.memberSince": { km: "សមាជិកតាំងពី", en: "Member since" },
+  "settings.account.pinLabel": { km: "លេខកូដ PIN", en: "PIN" },
+  "settings.account.fpLabel": { km: "ស្នាមម្រាមដៃ", en: "Fingerprint" },
+  "settings.account.fpOnDevice": { km: "បើកលើឧបករណ៍នេះ", en: "On for this device" },
+  "settings.account.fpOffDevice": { km: "មិនទាន់បើកលើឧបករណ៍នេះ", en: "Off on this device" },
+  "settings.account.today": { km: "ថ្ងៃនេះ", en: "Today" },
+  "settings.account.yesterday": { km: "ម្សិលមិញ", en: "Yesterday" },
+  "settings.account.roleName.admin": { km: "អ្នកគ្រប់គ្រង", en: "Admin" },
+  "settings.account.roleName.user": { km: "អ្នកប្រើប្រាស់", en: "User" },
+  "settings.account.roleName.viewerStaff": { km: "បុគ្គលិក", en: "Staff" },
+  "settings.account.roleName.viewerManagerA": { km: "អ្នកគ្រប់គ្រង A", en: "Manager A" },
+  "settings.account.roleName.viewerManagerB": { km: "អ្នកគ្រប់គ្រង B", en: "Manager B" },
+  "settings.account.roleName.viewerManagerC": { km: "អ្នកគ្រប់គ្រង C", en: "Manager C" },
 
   // Settings main list — "Account" group (fingerprint toggle, change
   // password, change pin, sign out)

@@ -255,6 +255,53 @@ href="../../assets/css/main.css">
 
 }
 
+/* ---- Extra rows (all screens) ---- */
+.acct-kh{ text-align:center; font-size:15px; color:var(--acct-text-muted); margin-top:-6px; }
+.acct-chip{ display:flex; justify-content:center; margin-top:8px; }
+.acct-chip span{ padding:4px 14px; border-radius:999px; font-size:12.5px; font-weight:700;
+    background:rgba(212,175,55,.14); border:1px solid rgba(212,175,55,.55); color:#B8860B; }
+[data-theme="dark"] .acct-chip span{ color:#FFD24A; }
+.acct-sec{ font-size:12.5px; font-weight:700; color:var(--acct-text-muted); margin:0 0 14px; }
+.value.acct-ok{ color:#16A34A !important; }
+[data-theme="dark"] .value.acct-ok{ color:#6EE7A6 !important; }
+.value.acct-off{ color:var(--acct-text-muted) !important; font-weight:500; }
+.acct-sec[hidden], .acct-chip[hidden], .acct-kh[hidden], .line[hidden]{ display:none; }
+
+/* ---- Phones: navy glass card like the Home tiles (L2) ---- */
+html:not(.cm-shell) .wrapper{ padding:52px 14px calc(var(--bottomnav-h,78px) + 24px); }
+html:not(.cm-shell)[data-theme="light"] .wrapper{ background:#FFFFFF; }
+html:not(.cm-shell) .card{
+    min-height:0; justify-content:flex-start; padding:22px 20px 8px; color:#fff;
+    background:linear-gradient(160deg, rgba(52,98,190,.95) 0%, rgba(18,36,80,.98) 55%, rgba(10,20,50,1) 100%);
+    border:1.5px solid #E8B923;
+    box-shadow:0 0 0 1px rgba(255,215,0,.15), 0 0 22px rgba(255,200,0,.30), 0 12px 26px rgba(0,0,0,.30); }
+html:not(.cm-shell) .account-photo-header{ margin-top:-70px; }
+html:not(.cm-shell) .photo{ border:3px solid #E8B923; box-shadow:0 0 18px rgba(255,200,0,.45);
+    background:radial-gradient(circle at 35% 30%,#3C78E0,#0E2A66); }
+html:not(.cm-shell) .name{ color:#fff; margin-bottom:8px; }
+html:not(.cm-shell) .acct-kh{ color:#CFE0FF; }
+html:not(.cm-shell) .acct-chip span{ background:rgba(255,215,0,.14); border-color:rgba(255,215,0,.5); color:#FFD24A; }
+html:not(.cm-shell) .line{ background:linear-gradient(90deg,transparent,#FFD700,transparent);
+    box-shadow:0 0 10px rgba(255,215,0,.5); margin:16px 0 16px; }
+html:not(.cm-shell) .label{ width:118px; flex:none; color:#9FB6E6; }
+html:not(.cm-shell) .value{ color:#FFD700; min-width:0; overflow-wrap:anywhere; }
+html:not(.cm-shell) .value.acct-ok{ color:#6EE7A6 !important; }
+html:not(.cm-shell) .value.acct-off{ color:#9FB6E6 !important; }
+html:not(.cm-shell) .acct-sec{ color:#9FB6E6; }
+html:not(.cm-shell) .row{ gap:12px; margin-bottom:16px; }
+html:not(.cm-shell) .row::before{ content:""; width:32px; height:32px; border-radius:10px; flex:none;
+    background:rgba(255,215,0,.12) var(--i) center/18px no-repeat; }
+@media (max-width:360px){ html:not(.cm-shell) .label{ width:96px; font-size:14px; } }
+
+html:not(.cm-shell) .row[data-ic="employeeId"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M4 5h16v14H4z%22/%3E%3Ccircle cx=%229%22 cy=%2211%22 r=%222%22/%3E%3Cpath d=%22M14 10h4M14 13h3%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="role"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="position"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x=%223%22 y=%227%22 width=%2218%22 height=%2213%22 rx=%222%22/%3E%3Cpath d=%22M9 7V5h6v2%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="branch"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="phone"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="lastLogin"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M12 7v5l3 2%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="memberSince"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x=%223%22 y=%225%22 width=%2218%22 height=%2216%22 rx=%222%22/%3E%3Cpath d=%22M3 10h18M8 3v4M16 3v4%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="pin"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x=%224%22 y=%2210%22 width=%2216%22 height=%2211%22 rx=%222%22/%3E%3Cpath d=%22M8 10V7a4 4 0 0 1 8 0v3%22/%3E%3C/svg%3E"); }
+html:not(.cm-shell) .row[data-ic="fp"]{ --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD24A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M12 11v3M8 13c0-2.2 1.8-4 4-4s4 1.8 4 4v1M5 12a7 7 0 0 1 14 0M9.5 20c.8-1.5 1-3 1-5M14 20.5c.6-1.6.9-3.4 1-5%22/%3E%3C/svg%3E"); }
 </style>
 
 <!-- Hold the first paint until the whole page is parsed (its scripts,
@@ -293,9 +340,13 @@ Loading...
 
 </div>
 
+<div id="fullnameKh" class="acct-kh" hidden></div>
+
+<div id="roleChip" class="acct-chip" hidden><span id="roleChipText"></span></div>
+
 <div class="line"></div>
 
-<div class="row">
+<div class="row" data-ic="employeeId">
 
 <div class="label" data-i18n="settings.account.employeeId">
 
@@ -313,7 +364,7 @@ class="value">
 
 </div>
 
-<div class="row">
+<div class="row" data-ic="role">
 
 <div class="label" data-i18n="settings.account.role">
 
@@ -331,7 +382,7 @@ class="value">
 
 </div>
 
-<div class="row" id="positionRow" hidden>
+<div class="row" id="positionRow" data-ic="position" hidden>
 
 <div class="label" data-i18n="settings.account.position">
 
@@ -349,7 +400,7 @@ class="value">
 
 </div>
 
-<div class="row">
+<div class="row" data-ic="branch">
 
 <div class="label" data-i18n="settings.account.branch">
 
@@ -367,7 +418,7 @@ class="value">
 
 </div>
 
-<div class="row">
+<div class="row" data-ic="phone">
 
 <div class="label" data-i18n="settings.account.phone">
 
@@ -383,6 +434,30 @@ class="value">
 
 </div>
 
+</div>
+
+<div class="line" id="acctSecLine" hidden></div>
+
+<div class="acct-sec" id="acctSecTitle" data-i18n="settings.account.securitySection" hidden>សុវត្ថិភាព និងសកម្មភាព</div>
+
+<div class="row" id="lastLoginRow" data-ic="lastLogin" hidden>
+<div class="label" data-i18n="settings.account.lastLogin">ចូលចុងក្រោយ</div>
+<div id="lastLogin" class="value">-</div>
+</div>
+
+<div class="row" id="memberSinceRow" data-ic="memberSince" hidden>
+<div class="label" data-i18n="settings.account.memberSince">សមាជិកតាំងពី</div>
+<div id="memberSince" class="value">-</div>
+</div>
+
+<div class="row" id="pinRow" data-ic="pin" hidden>
+<div class="label" data-i18n="settings.account.pinLabel">លេខកូដ PIN</div>
+<div id="pinStatus" class="value">-</div>
+</div>
+
+<div class="row" id="fpRow" data-ic="fp" hidden>
+<div class="label" data-i18n="settings.account.fpLabel">ស្នាមម្រាមដៃ</div>
+<div id="fpStatus" class="value">-</div>
 </div>
 
 </div>
@@ -435,6 +510,89 @@ console.error(err);
 // employeeId/branch aren't in the User schema yet, so those
 // stay "-" until that data actually exists somewhere.
 
+const ROLE_KEYS = {
+    admin: "settings.account.roleName.admin",
+    user: "settings.account.roleName.user",
+    viewer_staff: "settings.account.roleName.viewerStaff",
+    viewer_manager_a: "settings.account.roleName.viewerManagerA",
+    viewer_manager_b: "settings.account.roleName.viewerManagerB",
+    viewer_manager_c: "settings.account.roleName.viewerManagerC"
+};
+
+const KM_MONTHS = ["មករា","កុម្ភៈ","មីនា","មេសា","ឧសភា","មិថុនា","កក្កដា","សីហា","កញ្ញា","តុលា","វិច្ឆិកា","ធ្នូ"];
+const EN_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function acctLang(){
+    return (window.CMLanguage && CMLanguage.get()) || localStorage.getItem("cm_language") || "km";
+}
+
+function fmtDate(d){
+    const m = (acctLang() === "en" ? EN_MONTHS : KM_MONTHS)[d.getMonth()];
+    return `${d.getDate()} ${m} ${d.getFullYear()}`;
+}
+
+function fmtWhen(d){
+    const t = (key) => window.CMI18n ? CMI18n.t(key) : key;
+    const hm = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    const day0 = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day0(new Date()) - day0(d)) / 86400000);
+    if(diff === 0) return `${t("settings.account.today")} ${hm}`;
+    if(diff === 1) return `${t("settings.account.yesterday")} ${hm}`;
+    return `${fmtDate(d)} ${hm}`;
+}
+
+function validDate(v){
+    if(!v) return null;
+    const d = new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+}
+
+// Last login, member since, PIN and this device's fingerprint/face.
+// Each row stays hidden until there is real data for it.
+function renderSecurity(user){
+
+    const t = (key) => window.CMI18n ? CMI18n.t(key) : key;
+    let any = false;
+    const show = (rowId, valueId, text, cls) => {
+        const row = document.getElementById(rowId);
+        row.hidden = text == null;
+        if(text == null) return;
+        any = true;
+        const el = document.getElementById(valueId);
+        el.innerText = text;
+        el.classList.remove("acct-ok","acct-off");
+        if(cls) el.classList.add(cls);
+    };
+
+    const last = validDate(user.lastLoginAt);
+    show("lastLoginRow", "lastLogin", last ? fmtWhen(last) : null);
+
+    const since = validDate(user.createdAt);
+    show("memberSinceRow", "memberSince", since ? fmtDate(since) : null);
+
+    if(typeof user.hasPin === "boolean"){
+        show("pinRow", "pinStatus",
+            user.hasPin ? "✓ " + t("settings.account.pinStatusSet") : t("settings.account.pinStatusNone"),
+            user.hasPin ? "acct-ok" : "acct-off");
+    }else{
+        show("pinRow", "pinStatus", null);
+    }
+
+    let fpOn = false;
+    try{
+        fpOn = !!(user.username &&
+            localStorage.getItem(`cm_webauthn_device_cred_${user.username}`) &&
+            localStorage.getItem(`cm_fp_login_disabled_${user.username}`) !== "1");
+    }catch(e){}
+    show("fpRow", "fpStatus",
+        fpOn ? "✓ " + t("settings.account.fpOnDevice") : t("settings.account.fpOffDevice"),
+        fpOn ? "acct-ok" : "acct-off");
+
+    document.getElementById("acctSecLine").hidden = !any;
+    document.getElementById("acctSecTitle").hidden = !any;
+
+}
+
 function renderAccount(user){
 
     const t = (key) => window.CMI18n ? CMI18n.t(key) : key;
@@ -463,10 +621,22 @@ function renderAccount(user){
         user.username ||
         "-";
 
-    document.getElementById("role").innerText =
+    const roleKey = ROLE_KEYS[user.role];
+    const roleWord = roleKey ? t(roleKey) : (user.role || t("dashboard.defaultUser"));
+    document.getElementById("role").innerText = roleWord;
 
-        user.role ||
-        t("dashboard.defaultUser");
+    // Khmer name (List Staff) under the name — only when it differs.
+    const nameKh = user.staff && user.staff.nameKh;
+    const khEl = document.getElementById("fullnameKh");
+    khEl.hidden = !nameKh || nameKh === fullnameEl.innerText.trim();
+    khEl.innerText = nameKh || "";
+
+    // Chip under the name: job title when known, else the role word.
+    const chipText = (user.staff && user.staff.position) || (roleKey ? roleWord : "");
+    document.getElementById("roleChip").hidden = !chipText;
+    document.getElementById("roleChipText").innerText = chipText || "";
+
+    renderSecurity(user);
 
     // Position (job title) comes from List Staff (Username = Staff ID).
     const position = user.staff && user.staff.position;
