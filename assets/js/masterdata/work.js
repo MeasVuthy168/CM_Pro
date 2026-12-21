@@ -1500,7 +1500,9 @@ function wkPanes() {
     const hero = document.querySelector(".oa-page-hero");
     const list = $("wkListScreen");
     if (!tools || !hero || !list) return;
-    if (wkIsPc()) { if (tools.parentElement !== hero) hero.appendChild(tools); }
+    // the branches sit above the tiles (owner 21/12/2026)
+    const tiles = hero.querySelector(".wk-tiles");
+    if (wkIsPc()) { if (tools.nextElementSibling !== tiles) hero.insertBefore(tools, tiles); }
     else if (tools.parentElement !== list) list.prepend(tools);
     const lbl = { ".wk-tiles": "work.pc.navTypes", "#wkBranchChips": "work.pc.navBranch", "#wkTeamChips": "work.pc.navTeam" };
     Object.entries(lbl).forEach(([sel, key]) => { const el = document.querySelector(sel); if (el) el.dataset.navLabel = t(key); });
