@@ -277,21 +277,28 @@ function renderResults(){
 
 function buildTable(items){
 
-    const rows=items.map((item,index)=>`
+    // Owner 21/12/2026 (design A): the name (Khmer over English) stays
+    // fixed on the left while the table scrolls; source, Contract LD and
+    // balance come right after it, so they show without scrolling.
+    const rows=items.map((item,index)=>{
+
+        const kh=item.khName || item.engName || "-";
+
+        const en=item.khName && item.engName ? item.engName : "";
+
+        return `
 
         <tr data-index="${index}">
 
-            <td><span class="cst-source ${sourceClass(item.source)}">${escapeHtml(item.source)}</span></td>
+            <td class="cst-td-name"><b>${escapeHtml(kh)}</b>${en ? `<small>${escapeHtml(en)}</small>` : ""}</td>
 
-            <td>${escapeHtml(item.cif)}</td>
+            <td><span class="cst-source ${sourceClass(item.source)}">${escapeHtml(item.source)}</span></td>
 
             <td>${escapeHtml(item.ld || "-")}</td>
 
-            <td>${escapeHtml(item.khName)}</td>
+            <td class="cst-num"><b>${escapeHtml(formatBalance(item.balance))}</b></td>
 
-            <td>${escapeHtml(item.engName)}</td>
-
-            <td class="cst-num">${escapeHtml(formatBalance(item.balance))}</td>
+            <td>${escapeHtml(item.cif)}</td>
 
             <td>${escapeHtml(item.telephone)}</td>
 
@@ -305,7 +312,9 @@ function buildTable(items){
 
         </tr>
 
-    `).join("");
+    `;
+
+    }).join("");
 
     return `
 
@@ -317,12 +326,11 @@ function buildTable(items){
 
                     <tr>
 
+                        <th class="cst-td-name">${escapeHtml(t("customers.colName"))}</th>
                         <th>${escapeHtml(t("customers.colSource"))}</th>
-                        <th>CIF</th>
                         <th>${escapeHtml(t("customers.pc360.contractLd"))}</th>
-                        <th>${escapeHtml(t("customers.khNameLabel"))}</th>
-                        <th>${escapeHtml(t("customers.colEnglishName"))}</th>
                         <th class="cst-num">${escapeHtml(t("customers.colBalance"))}</th>
+                        <th>CIF</th>
                         <th>${escapeHtml(t("customers.telephoneLabel"))}</th>
                         <th>${escapeHtml(t("customers.dobLabel"))}</th>
                         <th>${escapeHtml(t("customers.legalIdLabel"))}</th>
@@ -338,6 +346,8 @@ function buildTable(items){
             </table>
 
         </div>
+
+        <div class="cst-swipe-hint">${escapeHtml(t("customers.swipeHint"))}</div>
 
     `;
 

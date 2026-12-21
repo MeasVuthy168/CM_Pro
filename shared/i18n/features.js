@@ -483,6 +483,8 @@ CMI18n.register({
   "customers.coBorrowerLabel": { km: "អ្នករួមខ្ចី", en: "Co-Borrower" },
   "customers.colSource": { km: "ប្រភព", en: "Source" },
   "customers.colEnglishName": { km: "ឈ្មោះអង់គ្លេស", en: "English Name" },
+  "customers.colName": { km: "ឈ្មោះ", en: "Name" },
+  "customers.swipeHint": { km: "អូសឆ្វេង-ស្ដាំ ដើម្បីមើលបន្ថែម →", en: "Swipe left / right for more →" },
   "customers.colBalance": { km: "សមតុល្យ", en: "Balance" },
   "customers.pleaseSearch": { km: "សូមស្វែងរក", en: "Please search" },
   "customers.searchHint": { km: "ស្វែងរកក្នុងទិន្នន័យ OS, Payroll និង WO", en: "Searches Outstanding, Payroll and Write-off data" },
