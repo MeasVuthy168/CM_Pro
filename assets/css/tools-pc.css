@@ -88,3 +88,28 @@ html.cm-shell .page-container > #resultCard .export-btn:not(:disabled):hover{ ba
 html.cm-shell .page-container > #scheduleCard{ margin-top:0; border-radius:12px; }
 html.cm-shell .page-container > #scheduleCard .schedule-table th{ padding:7px 10px; }
 html.cm-shell .page-container > #scheduleCard .schedule-table td{ padding:6px 10px; }
+
+/* Retirement – PC sizes (owner, 21/12/2026): same layout, desktop
+   sizes like the Loan Calculator (phones unchanged). */
+html.cm-shell .page-container:has(> #resultCard[data-state]){ grid-template-columns:360px minmax(0,1fr); gap:16px 20px; padding:16px 24px 32px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .form-card{ padding:14px; border-radius:12px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .form-group{ margin-bottom:12px; gap:5px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .form-group:last-child{ margin-bottom:0; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .form-group label{ font-size:12.5px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .box{ height:38px; border-radius:8px; gap:8px; padding:0 10px; font-size:14px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .box-ico{ font-size:14px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .box input[type="date"]{ font-size:14px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .age-num{ height:36px; border-radius:8px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .age-step{ width:30px; font-size:16px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .age-step:hover{ background:rgba(127,127,127,.12); }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .age-num input{ width:36px; font-size:15px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .age-chip{ min-width:40px; height:26px; padding:0 10px; font-size:12.5px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .today-btn{ font-size:12.5px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) .units{ font-size:11.5px; }
+html.cm-shell .page-container:has(> #resultCard[data-state]) > .foot-note{ font-size:12.5px; padding:10px 12px; border-radius:10px; }
+html.cm-shell .page-container > #resultCard[data-state]{ margin-top:0; padding:14px 16px; border-radius:14px; }
+html.cm-shell .page-container > #resultCard[data-state] .months-big{ font-size:30px; }
+html.cm-shell .page-container > #resultCard[data-state] .copy-btn{ width:30px; height:30px; }
+html.cm-shell .page-container > #resultCard[data-state] .ymd-cell{ padding:6px 4px; border-radius:10px; }
+html.cm-shell .page-container > #resultCard[data-state] .ymd-cell b{ font-size:18px; }
+html.cm-shell .page-container > #resultCard[data-state] .desc{ font-size:13.5px; }
