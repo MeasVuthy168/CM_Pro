@@ -469,7 +469,7 @@ body.cm-rb-on .oa-page-hero .wk-tile-expired :is(.wk-tile-ico, b){ color:var(--w
 body.cm-rb-on .oa-page-hero .wk-tile-today :is(.wk-tile-ico, b){ color:var(--wk-blue); }
 
 /* the branches and CO / FSRO, as lists under the tiles */
-body.cm-rb-on .oa-page-hero .oa-sticky-tools{ display:block !important; position:static; margin:4px 0 0; padding:4px 0 0; border-top:1px solid var(--md-border, #E2E6ED); background:none; box-shadow:none; }
+body.cm-rb-on .oa-page-hero .oa-sticky-tools{ display:block !important; position:static; margin:0 0 4px; padding:0 0 4px; border-bottom:1px solid var(--md-border, #E2E6ED); background:none; box-shadow:none; }
 body.cm-rb-on .oa-page-hero #wkBranchChips{ display:flex; flex-direction:column; gap:1px; margin:0; padding:0; overflow:visible; }
 body.cm-rb-on .oa-page-hero #wkBranchChips:empty{ display:none; }
 body.cm-rb-on .oa-page-hero #wkBranchChips .oa-filter-chip{

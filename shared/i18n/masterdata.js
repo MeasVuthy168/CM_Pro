@@ -320,6 +320,8 @@ CMI18n.register({
   "work.pc.navTeam": { km: "ក្រុម", en: "Team" },
   "work.pc.pickHint": { km: "ជ្រើសអតិថិជនពីបញ្ជី ដើម្បីបំពេញ Reason Arrear", en: "Pick a client in the list to fill the Reason Arrear" },
   "work.pc.exportExcel": { km: "នាំចេញ Excel", en: "Export Excel" },
+  "work.pc.dailyArrears": { km: "ឥណទានយឺតយ៉ាវ", en: "Daily Arrears" },
+  "work.pc.records": { km: "Reason បានបញ្ចូល", en: "Submitted reasons" },
   "work.pc.gReport": { km: "របាយការណ៍", en: "Report" },
   "work.pc.gSubmit": { km: "ដាក់ស្នើ", en: "Submit" },
   "work.pc.stTotal": { km: "LD សរុប", en: "Total LD" },
