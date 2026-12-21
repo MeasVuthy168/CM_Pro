@@ -3,9 +3,8 @@
 // Mirrors the VBA UserForm's RunCombinedSearch — searches
 // OS + AccPayroll + WO via /api/customers/search.
 //
-// Results show as cards (default) or a full table, toggled like the
-// Spot Check page and remembered in localStorage ("cst_view").
-// Tapping a card/row opens a bottom sheet with the full Customer
+// Results show as a table (owner 21/12/2026: the card view was
+// removed). Tapping a row opens a bottom sheet with the full Customer
 // Information (same as the VBA listbox click).
 // ========================================
 
@@ -125,7 +124,6 @@ const sheet=document.getElementById("cstSheet");
 
 let lastResults=[];
 
-let cstViewMode=localStorage.getItem("cst_view")==="list" ? "list" : "card";
 
 function showState(which){
 
@@ -271,80 +269,9 @@ function renderResults(){
         return;
     }
 
-    applyViewModeButtons();
+    resultsBox.classList.add("cst-results-list");
 
-    resultsBox.classList.toggle("cst-results-list",cstViewMode==="list");
-
-    resultsBox.innerHTML=cstViewMode==="list"
-
-        ? buildTable(lastResults)
-
-        : lastResults.map(buildCard).join("");
-
-}
-
-function buildCard(item,index){
-
-    const name=item.khName || item.engName || "-";
-
-    const eng=item.khName && item.engName ? item.engName : "";
-
-    const phone=item.telephone ? `
-
-        <a class="cst-card-meta cst-card-phone" href="${escapeHtml(telLink(item.telephone))}" data-stop>
-
-            ${ico("phone")}<span>${escapeHtml(item.telephone)}</span>
-
-        </a>` : "";
-
-    // Contract LD (OS / WO only; Payroll has none)
-    const ld=item.ld ? `
-
-        <span class="cst-card-meta cst-card-ld">${ico("clipboard")}<span>${escapeHtml(item.ld)}</span></span>` : "";
-
-    const legal=item.legalId ? `
-
-        <span class="cst-card-meta">${ico("idcard")}<span>${escapeHtml(item.legalId)}</span></span>` : "";
-
-    const dob=item.dob ? `
-
-        <span class="cst-card-meta">${ico("calendar")}<span>${escapeHtml(item.dob)}</span></span>` : "";
-
-    const address=item.address ? `
-
-        <div class="cst-card-address">${ico("pin")}<span>${escapeHtml(item.address)}</span></div>` : "";
-
-    return `
-
-        <button type="button" class="cst-card" data-index="${index}">
-
-            <div class="cst-card-top">
-
-                <span class="cst-source ${sourceClass(item.source)}">${escapeHtml(item.source)}</span>
-
-                <span class="cst-card-cif">CIF ${escapeHtml(item.cif || "-")}</span>
-
-            </div>
-
-            <div class="cst-card-name">${escapeHtml(name)}</div>
-
-            ${eng ? `<div class="cst-card-eng">${escapeHtml(eng)}</div>` : ""}
-
-            <div class="cst-card-balance">
-
-                <span>${escapeHtml(t("customers.colBalance"))}</span>
-
-                <strong>${escapeHtml(formatBalance(item.balance))}</strong>
-
-            </div>
-
-            <div class="cst-card-metas">${ld}${phone}${legal}${dob}</div>
-
-            ${address}
-
-        </button>
-
-    `;
+    resultsBox.innerHTML=buildTable(lastResults);
 
 }
 
@@ -416,33 +343,6 @@ function buildTable(items){
 
 }
 
-// ========================================
-// VIEW TOGGLE (card / list) — same pattern as Spot Check
-// ========================================
-
-function applyViewModeButtons(){
-
-    document.getElementById("cstViewCardBtn").classList.toggle("active",cstViewMode==="card");
-
-    document.getElementById("cstViewListBtn").classList.toggle("active",cstViewMode==="list");
-
-}
-
-function setViewMode(mode){
-
-    if(mode===cstViewMode) return;
-
-    cstViewMode=mode;
-
-    try{ localStorage.setItem("cst_view",mode); }catch(e){}
-
-    renderResults();
-
-}
-
-document.getElementById("cstViewCardBtn").addEventListener("click",()=>setViewMode("card"));
-
-document.getElementById("cstViewListBtn").addEventListener("click",()=>setViewMode("list"));
 
 // ========================================
 // CARD / ROW TAP -> CUSTOMER INFORMATION SHEET
@@ -717,7 +617,6 @@ document.getElementById("cstPcCopy").addEventListener("click",cstCopyAll);
 // PAGE READY
 // ========================================
 
-applyViewModeButtons();
 
 // ?q=… — the Home assistant ("search customer 0012345") opens this page
 // with the keyword already filled in and searched.
