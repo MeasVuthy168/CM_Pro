@@ -90,3 +90,20 @@ html.cm-shell .ac-docked :is(.ac-grab, .ac-close, .ac-robot){ display:none; }
 html.cm-shell .ac-docked .ac-top{ cursor:default; touch-action:auto; pointer-events:none; }
 html.cm-shell .ac-docked .ac-top button{ pointer-events:auto; }
 html.cm-shell .ac-docked .ac-head{ padding:12px 16px; }
+
+/* Quick questions on PC (owner 21/12/2026, design B): no strip above the
+   input; in the message, each group is a row: name | its buttons,
+   wrapping so every button shows. */
+html.cm-shell .ac-docked .ac-quick{ display:none !important; }
+html.cm-shell .ac-docked .ac-quick + .ac-bar{ border-top:1px solid var(--hm-line, #E6EAF2); padding-top:10px; }
+html.cm-shell .ac-docked .ac-chip-group{
+    display:grid; grid-template-columns:150px minmax(0, 1fr); align-items:start;
+    border-top:1px solid var(--hm-line, #E6EAF2); padding:8px 0; margin:0;
+}
+html.cm-shell .ac-docked .ac-chip-group:first-of-type{ margin-top:12px; }
+html.cm-shell .ac-docked .ac-chip-group + .ac-chip-group{ margin-top:0; }
+html.cm-shell .ac-docked .ac-chip-label{ margin:6px 10px 0 0; font-size:12px; line-height:1.4; text-transform:none; letter-spacing:0; }
+html.cm-shell .ac-docked .ac-chip-group .ac-chips{
+    margin:0; padding:0; flex-wrap:wrap; overflow:visible; gap:7px;
+    -webkit-mask-image:none; mask-image:none;
+}
