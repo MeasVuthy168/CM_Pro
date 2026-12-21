@@ -1975,7 +1975,6 @@ window.addEventListener("pageshow",e=>{ if(e.persisted) loadNotifications(); });
 // a notification still opens it as before. Phones keep the page as is.
 // =========================================================
 (function(){
-    if(!window.CMRibbon) return;
     const side=document.getElementById("ntSide");
     const parts=["notifyViewTabs","notifyFilterTabs","notifyChips"].map(id=>document.getElementById(id)).filter(Boolean);
     const homes=parts.map(el=>{ const m=document.createComment("nt-home"); el.before(m); return m; });
@@ -2010,23 +2009,51 @@ window.addEventListener("pageshow",e=>{ if(e.persisted) loadNotifications(); });
         if(b && !b.querySelector(".rb-xl")) b.insertAdjacentHTML("afterbegin",`<span class="rb-xl" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20">${svg}</svg></span>`);
     });
     document.getElementById("ntRbRefresh").addEventListener("click",()=>loadNotifications());
-    CMRibbon.create({
-        id:"ntRibbon",
-        host:document.querySelector(".page-container"),
-        storageKey:"nt_ribbon",
-        qatKey:"nt_ribbon_qat",
-        qatDefaults:[],
-        qatVersion:"1",
-        tabs:[
-            { id:"home", key:"notifications.pc.home", groups:[
-                { key:"notifications.pc.gActions", els:()=>[document.getElementById("menuReadAll"),document.getElementById("menuDeleteAll")] },
-                { key:"ribbon.gUpdate", els:()=>[document.getElementById("ntRbRefresh")] }
-            ] }
-        ],
-        search:()=>document.querySelector(".notify-tools"),
-        tips:{ menuReadAll:"notifications.readAll", menuDeleteAll:"notifications.deleteAll", ntRbRefresh:"common.refresh" },
-        onPlace:pc=>placeSide(pc)
-    });
+    // No ribbon (owner 21/12/2026, design A): one slim header above the
+    // list: the view's title + count on the left; search, sort, Read all,
+    // Delete all and Refresh on the right.
+    const WIDE="(hover:hover) and (pointer:fine) and (min-width:1024px)";
+    const wide=window.matchMedia ? matchMedia(WIDE) : { matches:false };
+    const host=document.querySelector(".page-container");
+    const tools=document.querySelector(".notify-tools");
+    const cmds=["menuReadAll","menuDeleteAll","ntRbRefresh"].map(id=>document.getElementById(id));
+    const moved=[tools,...cmds].filter(Boolean);
+    const marks=moved.map(el=>{ const m=document.createComment("nt-head-home"); el.before(m); return m; });
+    const tips={ menuReadAll:"notifications.readAll", menuDeleteAll:"notifications.deleteAll", ntRbRefresh:"common.refresh" };
+    let head=null;
+    function paintHead(){
+        if(!head) return;
+        const reason=currentView==="reason";
+        const tab=document.querySelector(`.notify-view-tab[data-view="${reason?"reason":"notif"}"] span[data-i18n]`);
+        // set only on a change: the observer below sees our own writes
+        const set=(el,v)=>{ if(el.textContent!==v) el.textContent=v; };
+        set(head.querySelector(".nt-head-title"),tab ? tab.textContent : "");
+        const c=document.querySelector(reason ? '[data-vcount="reason"]' : '[data-count="all"]');
+        set(head.querySelector(".nt-head-count"),c ? c.textContent : "");
+        cmds.forEach(b=>{ if(b && b.title!==tr(tips[b.id])){ b.title=tr(tips[b.id]); b.setAttribute("aria-label",tr(tips[b.id])); } });
+    }
+    function place(){
+        const pc=!!wide.matches;
+        moved.forEach((el,i)=>marks[i].after(el));
+        if(head) head.remove();
+        document.body.classList.toggle("cm-rb-on",pc);
+        if(pc){
+            if(!head){
+                head=document.createElement("div");
+                head.id="ntHead";
+                head.className="nt-head";
+                head.innerHTML='<span class="nt-head-title"></span><span class="nt-head-count"></span><span class="nt-head-gap"></span>';
+                new MutationObserver(paintHead).observe(document.querySelector(".page-container"),{ subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["class"] });
+            }
+            host.insertBefore(head,host.firstChild);
+            moved.forEach(el=>head.appendChild(el));
+            paintHead();
+        }
+        placeSide(pc);
+    }
+    place();
+    if(wide.addEventListener) wide.addEventListener("change",place);
+    window.addEventListener("cm-language-changed",()=>setTimeout(paintHead,0));
 })();
 
 function toggleNotificationMenu(){

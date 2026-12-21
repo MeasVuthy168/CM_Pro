@@ -1471,22 +1471,32 @@ body.cm-rb-on .page-container{
     padding:8px 8px 0;
 }
 body.cm-rb-on .page-container > *{ grid-column:2; }
-body.cm-rb-on #ntRibbon{ grid-column:1 / -1; margin-bottom:8px; }
+body.cm-rb-on #ntHead{ grid-column:1 / -1; margin-bottom:8px; }
 body.cm-rb-on .nt-side{ grid-column:1; grid-row:2 / span 20; }
 body.cm-rb-on .pull-refresh-indicator{ display:none; }
-#ntRibbon{
-    --rb-bg:var(--notif-card-bg, #fff); --rb-page:var(--notif-page-bg, #F5F7FA); --rb-border:var(--notif-border, #E2E6ED);
-    --rb-text:var(--notif-text, #1C2333); --rb-muted:var(--notif-text-muted, #6B7280);
+/* the header above the list (owner 21/12/2026, design A; no ribbon):
+   title + count | search, sort, Read all, Delete all, Refresh */
+.nt-head{
+    --rb-xl-blue:#2B79D0; --rb-xl-bg:#FFFFFF;
+    display:flex; align-items:center; gap:8px; min-height:44px; padding:2px 2px 0;
 }
-/* Read all / Delete all from the ⋮ menu, as ribbon commands */
-#ntRibbon .notification-menu-item{
-    width:auto; height:auto; padding:4px 8px; border:1px solid transparent; border-radius:6px; background:none;
-    color:var(--rb-text); font-size:12px; font-weight:500;
+:is([data-theme="dark"],[data-theme="darkgray"]) .nt-head{ --rb-xl-blue:#6FB0F5; --rb-xl-bg:transparent; }
+.nt-head-title{ font-size:20px; font-weight:800; color:var(--notif-text); white-space:nowrap; }
+.nt-head-count{ min-width:22px; padding:1px 8px; border-radius:999px; background:var(--notif-gold); color:#0E1B3C; font-size:12.5px; font-weight:800; text-align:center; }
+.nt-head-count:empty{ display:none; }
+.nt-head-gap{ flex:1; }
+.nt-head .notify-tools{ padding:0; width:min(460px, 40vw); }
+.nt-head .notify-search input, .nt-head .notify-sort{ height:36px; border-radius:9px; font-size:13px; }
+.nt-head .notification-menu-item, .nt-head #ntRbRefresh{
+    display:inline-flex; align-items:center; gap:6px; width:auto; height:36px; padding:0 12px; margin:0;
+    border:1px solid var(--notif-border); border-radius:9px; background:var(--notif-card-bg);
+    color:var(--notif-text); font:inherit; font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer;
 }
-#ntRibbon .notification-menu-item > .nt-ico{ display:none; }
-/* search + sort on the tab line */
-.rb-search .notify-tools{ padding:0; width:420px; }
-.rb-search .notify-search input, .rb-search .notify-sort{ height:30px; border-radius:6px; font-size:12.5px; }
+.nt-head .notification-menu-item:hover, .nt-head #ntRbRefresh:hover{ border-color:var(--notif-gold); }
+.nt-head .notification-menu-item > .nt-ico{ display:none; }
+.nt-head #ntRbRefresh{ width:36px; padding:0; justify-content:center; }
+.nt-head #ntRbRefresh > span:not(.rb-xl){ display:none; }
+.nt-head .rb-xl{ display:inline-flex; }
 body.cm-rb-on #topbarActionBtn{ visibility:hidden; }
 
 /* the pane on the left: one line per filter, its count on the right */
