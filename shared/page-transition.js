@@ -106,6 +106,14 @@
         }
     }
 
+    var PC_MQ = "(hover:hover) and (pointer:fine) and (min-width:1024px)";
+    function isPC() {
+        try { return matchMedia(PC_MQ).matches; } catch (e) { return false; }
+    }
+    function calm() {
+        try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+    }
+
     var css = [
         "@view-transition { navigation: auto; }",
         "@media (prefers-reduced-motion: reduce) {",
@@ -135,6 +143,26 @@
         "  ::view-transition-old(cm-tabind), ::view-transition-new(cm-tabind) { animation: none; }",
         "  ::view-transition-old(cm-tabind) { opacity: 0; }",
         "}",
+        // ----- PC (mouse, wide screen): calm desktop navigation -----
+        // The header, sidebar and tab bar are the same on both pages, so
+        // the whole frame only crossfades (plus-lighter keeps identical
+        // pixels solid — the shell never moves). The page content itself
+        // then lifts in (forward) or eases in from the left (back) via
+        // html.cm-pc-fwd / html.cm-pc-back below.
+        "@media (hover:hover) and (pointer:fine) and (min-width:1024px) and (prefers-reduced-motion: no-preference) {",
+        "  ::view-transition-image-pair(root), html:active-view-transition-type(back)::view-transition-image-pair(root) { isolation: isolate; }",
+        "  ::view-transition-old(root), html:active-view-transition-type(back)::view-transition-old(root) { animation: 180ms ease both cmPtFadeOut; mix-blend-mode: plus-lighter; box-shadow: none; z-index: auto; }",
+        "  ::view-transition-new(root), html:active-view-transition-type(back)::view-transition-new(root) { animation: 180ms ease both cmPtFadeIn; mix-blend-mode: plus-lighter; box-shadow: none; z-index: auto; }",
+        "  html:active-view-transition-type(tab)::view-transition-old(root) { animation-duration: 120ms; }",
+        "  html:active-view-transition-type(tab)::view-transition-new(root) { animation-duration: 120ms; }",
+        "  html.cm-pc-fwd body > :not(.cm-sh-hd, .cm-sh-sb, .cm-sh-tabs, .cm-sh-tbact, .cm-sh-pop, #cmNavBar, #cmTabInd, .cm-pc-glide) { animation: cmPcLift 200ms cubic-bezier(.2,.8,.2,1) both; }",
+        "  html.cm-pc-back body > :not(.cm-sh-hd, .cm-sh-sb, .cm-sh-tabs, .cm-sh-tbact, .cm-sh-pop, #cmNavBar, #cmTabInd, .cm-pc-glide) { animation: cmPcBack 200ms cubic-bezier(.2,.8,.2,1) both; }",
+        "  .cm-pc-glide { position: fixed; z-index: 1450; background: #FFD700; box-shadow: 0 0 8px rgba(255,215,0,.5); pointer-events: none; transition: transform 260ms cubic-bezier(.3,1.15,.5,1), width 260ms cubic-bezier(.3,1.15,.5,1), height 260ms cubic-bezier(.3,1.15,.5,1), opacity 140ms ease; }",
+        "  html.cm-pc-gliding .cm-sh-it.on { border-left-color: transparent; }",
+        "  html.cm-pc-gliding .cm-sh-tab.on { box-shadow: 0 -1px 0 rgba(0,0,0,.04); }",
+        "}",
+        "@keyframes cmPcLift { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: none; } }",
+        "@keyframes cmPcBack { from { opacity: 0; translate: -8px 0; } to { opacity: 1; translate: none; } }",
         
         "#cmTabInd { position: fixed; z-index: 1000; height: 3px; width: 44px; border-radius: 0 0 4px 4px; background: #FFD700; box-shadow: 0 0 10px 1px rgba(255,215,0,.55); pointer-events: none; display: none; view-transition-name: cm-tabind; }",
         "@keyframes cmPtInRight { from { transform: translateX(100%); } to { transform: none; } }",
@@ -149,7 +177,9 @@
         "html.cm-pt-init *, html.cm-pt-init *::before, html.cm-pt-init *::after { transition: none !important; }",
         // Press feedback on anything tappable. :where() has no
         // specificity, so a component's own :active style still wins.
-        ":where(a[href], button, [role=button], .bottom-nav-item):active { opacity: .7; }",
+        "@media not all and (hover:hover) and (pointer:fine) and (min-width:1024px) { :where(a[href], button, [role=button], .bottom-nav-item):active { opacity: .7; } }",
+        // PC: a mouse press darkens slightly instead of going see-through.
+        "@media (hover:hover) and (pointer:fine) and (min-width:1024px) { :where(a[href], button, [role=button]):active { filter: brightness(.94); } }",
         // Thin loading bar, shown only when a page change is slow.
         "#cmNavBar { position: fixed; z-index: 2147483000; top: env(safe-area-inset-top, 0px); left: 0; height: 3px; width: 0; background: #FFD700; box-shadow: 0 0 8px rgba(255,215,0,.6); border-radius: 0 3px 3px 0; pointer-events: none; opacity: 0; }",
         "#cmNavBar.on { opacity: 1; width: 85%; transition: width 4s cubic-bezier(.1,.7,.2,1), opacity .15s; }"
@@ -527,7 +557,9 @@
                         { not: { href_matches: "/CM_Pro/pages/admin/*" } },
                         { not: { selector_matches: "[data-no-prerender]" } }
                     ] },
-                    eagerness: "conservative"
+                    // PC: start on mouse hover (~200ms), so the page is
+                    // usually ready by the click. Phones: on press.
+                    eagerness: isPC() ? "moderate" : "conservative"
                 }]
             });
             (document.head || root).appendChild(rules);
@@ -598,6 +630,73 @@
             return;
         }
         try { e.viewTransition.types.add(dir); } catch (err) {}
+        if (isPC() && !calm()) pcArrive(dir);
     });
+
+    // ----- PC: content lift + gliding gold indicator -----
+    // Where the active sidebar item / tab were on the page being left.
+    var GLIDE_KEY = "cm_pt_glide";
+    function rectOf(sel) {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return r.width && r.height ? { l: r.left, t: r.top, w: r.width, h: r.height } : null;
+    }
+    function saveGlide() {
+        if (!isPC()) return;
+        try {
+            sessionStorage.setItem(GLIDE_KEY, JSON.stringify({
+                it: rectOf(".cm-sh-it.on"), tab: rectOf(".cm-sh-tab.on")
+            }));
+        } catch (e) {}
+    }
+    window.addEventListener("pageswap", saveGlide);
+    window.addEventListener("pagehide", saveGlide);
+
+    function pcArrive(dir) {
+        var cls = dir === "back" ? "cm-pc-back" : dir === "forward" ? "cm-pc-fwd" : null;
+        if (cls) {
+            root.classList.add(cls);
+            setTimeout(function () { root.classList.remove(cls); }, 450);
+        }
+        var from = null;
+        try { from = JSON.parse(sessionStorage.getItem(GLIDE_KEY) || "null"); } catch (e) {}
+        try { sessionStorage.removeItem(GLIDE_KEY); } catch (e) {}
+        if (!from || (!from.it && !from.tab)) return;
+        // The shell is built a frame or two after the page appears.
+        var tries = 0;
+        (function wait() {
+            var it = rectOf(".cm-sh-it.on"), tab = rectOf(".cm-sh-tab.on");
+            if (!it && !tab && ++tries < 60) return requestAnimationFrame(wait);
+            var bars = [];
+            // sidebar: 3px bar on the left edge of the item
+            if (from.it && it && (from.it.t !== it.t || from.it.l !== it.l)) {
+                bars.push(glideBar({ l: from.it.l, t: from.it.t, w: 3, h: from.it.h }, { l: it.l, t: it.t, w: 3, h: it.h }));
+            }
+            // tab bar: 2px line on the top edge of the tab
+            if (from.tab && tab && (from.tab.l !== tab.l || from.tab.w !== tab.w)) {
+                bars.push(glideBar({ l: from.tab.l, t: from.tab.t, w: from.tab.w, h: 2 }, { l: tab.l, t: tab.t, w: tab.w, h: 2 }));
+            }
+            if (!bars.length) return;
+            root.classList.add("cm-pc-gliding");
+            setTimeout(function () {
+                root.classList.remove("cm-pc-gliding");
+                bars.forEach(function (b) { b.style.opacity = "0"; });
+            }, 280);
+            setTimeout(function () { bars.forEach(function (b) { b.remove(); }); }, 450);
+        })();
+    }
+    function glideBar(a, b) {
+        var el = document.createElement("div");
+        el.className = "cm-pc-glide";
+        el.setAttribute("aria-hidden", "true");
+        el.style.cssText = "left:0;top:0;width:" + a.w + "px;height:" + a.h + "px;transform:translate(" + a.l + "px," + a.t + "px)";
+        document.body.appendChild(el);
+        el.getBoundingClientRect();
+        el.style.width = b.w + "px";
+        el.style.height = b.h + "px";
+        el.style.transform = "translate(" + b.l + "px," + b.t + "px)";
+        return el;
+    }
 
 })();
