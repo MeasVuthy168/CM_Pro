@@ -409,6 +409,19 @@ min-height:100vh;
 .cst-num{ text-align:right !important; font-variant-numeric:tabular-nums; }
 .cst-td-wrap{ white-space:normal; min-width:200px; }
 
+/* Name column fixed on the left (owner 21/12/2026, design A). A sticky
+   cell needs its own solid background; the row tints are repeated on it. */
+.cst-table{ border-collapse:separate; border-spacing:0; }
+.cst-table .cst-td-name{ position:sticky; left:0; z-index:1; background:var(--cst-card-bg); box-shadow:6px 0 8px -6px rgba(0,0,0,.45); min-width:96px; max-width:140px; }
+.cst-table thead th.cst-td-name{ z-index:3; background:#1A2E57; }
+.cst-table tbody tr:nth-child(even) .cst-td-name{ background-image:linear-gradient(rgba(26,46,87,.03),rgba(26,46,87,.03)); }
+[data-theme="dark"] .cst-table tbody tr:nth-child(even) .cst-td-name{ background-image:linear-gradient(rgba(255,255,255,.03),rgba(255,255,255,.03)); }
+.cst-table tbody tr.is-selected .cst-td-name{ background-image:linear-gradient(rgba(212,175,55,.16),rgba(212,175,55,.16)); }
+.cst-td-name b, .cst-td-name small{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cst-td-name b{ display:block; font-weight:700; }
+.cst-td-name small{ display:block; font-size:11px; color:var(--cst-text-muted); }
+.cst-swipe-hint{ font-size:11.5px; color:var(--cst-text-muted); text-align:right; padding:6px 4px 0; }
+
 /* ==========================================
    EMPTY / NO RESULT / ERROR STATES
 ========================================== */

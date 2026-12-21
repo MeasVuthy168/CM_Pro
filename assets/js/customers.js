@@ -3,9 +3,8 @@
 // Mirrors the VBA UserForm's RunCombinedSearch — searches
 // OS + AccPayroll + WO via /api/customers/search.
 //
-// Results show as cards (default) or a full table, toggled like the
-// Spot Check page and remembered in localStorage ("cst_view").
-// Tapping a card/row opens a bottom sheet with the full Customer
+// Results show as a table (owner 21/12/2026: the card view was
+// removed). Tapping a row opens a bottom sheet with the full Customer
 // Information (same as the VBA listbox click).
 // ========================================
 
@@ -125,7 +124,6 @@ const sheet=document.getElementById("cstSheet");
 
 let lastResults=[];
 
-let cstViewMode=localStorage.getItem("cst_view")==="list" ? "list" : "card";
 
 function showState(which){
 
@@ -271,93 +269,36 @@ function renderResults(){
         return;
     }
 
-    applyViewModeButtons();
+    resultsBox.classList.add("cst-results-list");
 
-    resultsBox.classList.toggle("cst-results-list",cstViewMode==="list");
-
-    resultsBox.innerHTML=cstViewMode==="list"
-
-        ? buildTable(lastResults)
-
-        : lastResults.map(buildCard).join("");
-
-}
-
-function buildCard(item,index){
-
-    const name=item.khName || item.engName || "-";
-
-    const eng=item.khName && item.engName ? item.engName : "";
-
-    const phone=item.telephone ? `
-
-        <a class="cst-card-meta cst-card-phone" href="${escapeHtml(telLink(item.telephone))}" data-stop>
-
-            ${ico("phone")}<span>${escapeHtml(item.telephone)}</span>
-
-        </a>` : "";
-
-    const legal=item.legalId ? `
-
-        <span class="cst-card-meta">${ico("idcard")}<span>${escapeHtml(item.legalId)}</span></span>` : "";
-
-    const dob=item.dob ? `
-
-        <span class="cst-card-meta">${ico("calendar")}<span>${escapeHtml(item.dob)}</span></span>` : "";
-
-    const address=item.address ? `
-
-        <div class="cst-card-address">${ico("pin")}<span>${escapeHtml(item.address)}</span></div>` : "";
-
-    return `
-
-        <button type="button" class="cst-card" data-index="${index}">
-
-            <div class="cst-card-top">
-
-                <span class="cst-source ${sourceClass(item.source)}">${escapeHtml(item.source)}</span>
-
-                <span class="cst-card-cif">CIF ${escapeHtml(item.cif || "-")}</span>
-
-            </div>
-
-            <div class="cst-card-name">${escapeHtml(name)}</div>
-
-            ${eng ? `<div class="cst-card-eng">${escapeHtml(eng)}</div>` : ""}
-
-            <div class="cst-card-balance">
-
-                <span>${escapeHtml(t("customers.colBalance"))}</span>
-
-                <strong>${escapeHtml(formatBalance(item.balance))}</strong>
-
-            </div>
-
-            <div class="cst-card-metas">${phone}${legal}${dob}</div>
-
-            ${address}
-
-        </button>
-
-    `;
+    resultsBox.innerHTML=buildTable(lastResults);
 
 }
 
 function buildTable(items){
 
-    const rows=items.map((item,index)=>`
+    // Owner 21/12/2026 (design A): the name (Khmer over English) stays
+    // fixed on the left while the table scrolls; source, Contract LD and
+    // balance come right after it, so they show without scrolling.
+    const rows=items.map((item,index)=>{
+
+        const kh=item.khName || item.engName || "-";
+
+        const en=item.khName && item.engName ? item.engName : "";
+
+        return `
 
         <tr data-index="${index}">
 
+            <td class="cst-td-name"><b>${escapeHtml(kh)}</b>${en ? `<small>${escapeHtml(en)}</small>` : ""}</td>
+
             <td><span class="cst-source ${sourceClass(item.source)}">${escapeHtml(item.source)}</span></td>
 
+            <td>${escapeHtml(item.ld || "-")}</td>
+
+            <td class="cst-num"><b>${escapeHtml(formatBalance(item.balance))}</b></td>
+
             <td>${escapeHtml(item.cif)}</td>
-
-            <td>${escapeHtml(item.khName)}</td>
-
-            <td>${escapeHtml(item.engName)}</td>
-
-            <td class="cst-num">${escapeHtml(formatBalance(item.balance))}</td>
 
             <td>${escapeHtml(item.telephone)}</td>
 
@@ -371,7 +312,9 @@ function buildTable(items){
 
         </tr>
 
-    `).join("");
+    `;
+
+    }).join("");
 
     return `
 
@@ -383,11 +326,11 @@ function buildTable(items){
 
                     <tr>
 
+                        <th class="cst-td-name">${escapeHtml(t("customers.colName"))}</th>
                         <th>${escapeHtml(t("customers.colSource"))}</th>
-                        <th>CIF</th>
-                        <th>${escapeHtml(t("customers.khNameLabel"))}</th>
-                        <th>${escapeHtml(t("customers.colEnglishName"))}</th>
+                        <th>${escapeHtml(t("customers.pc360.contractLd"))}</th>
                         <th class="cst-num">${escapeHtml(t("customers.colBalance"))}</th>
+                        <th>CIF</th>
                         <th>${escapeHtml(t("customers.telephoneLabel"))}</th>
                         <th>${escapeHtml(t("customers.dobLabel"))}</th>
                         <th>${escapeHtml(t("customers.legalIdLabel"))}</th>
@@ -404,37 +347,12 @@ function buildTable(items){
 
         </div>
 
+        <div class="cst-swipe-hint">${escapeHtml(t("customers.swipeHint"))}</div>
+
     `;
 
 }
 
-// ========================================
-// VIEW TOGGLE (card / list) — same pattern as Spot Check
-// ========================================
-
-function applyViewModeButtons(){
-
-    document.getElementById("cstViewCardBtn").classList.toggle("active",cstViewMode==="card");
-
-    document.getElementById("cstViewListBtn").classList.toggle("active",cstViewMode==="list");
-
-}
-
-function setViewMode(mode){
-
-    if(mode===cstViewMode) return;
-
-    cstViewMode=mode;
-
-    try{ localStorage.setItem("cst_view",mode); }catch(e){}
-
-    renderResults();
-
-}
-
-document.getElementById("cstViewCardBtn").addEventListener("click",()=>setViewMode("card"));
-
-document.getElementById("cstViewListBtn").addEventListener("click",()=>setViewMode("list"));
 
 // ========================================
 // CARD / ROW TAP -> CUSTOMER INFORMATION SHEET
@@ -510,6 +428,8 @@ function openSheet(item){
     document.getElementById("cstSheetRows").innerHTML=
 
         sheetRow("idcard","",item.cif,copyBtn)+
+
+        (item.ld ? sheetRow("clipboard","customers.pc360.contractLd",item.ld) : "")+
 
         sheetRow("idcard","customers.legalIdLabel",item.legalId)+
 
@@ -642,6 +562,7 @@ if(cstPcMq.addEventListener) cstPcMq.addEventListener("change",cstApplyPc);
 const CST_COLS=[
     ["source","customers.colSource"],
     ["cif","CIF"],
+    ["ld","customers.pc360.contractLd"],
     ["khName","customers.khNameLabel"],
     ["engName","customers.colEnglishName"],
     ["balance","customers.colBalance"],
@@ -706,7 +627,6 @@ document.getElementById("cstPcCopy").addEventListener("click",cstCopyAll);
 // PAGE READY
 // ========================================
 
-applyViewModeButtons();
 
 // ?q=… — the Home assistant ("search customer 0012345") opens this page
 // with the keyword already filled in and searched.
