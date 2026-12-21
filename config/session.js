@@ -433,6 +433,29 @@ function cmInjectStyles() {
 :root:not([data-theme="dark"]):not([data-theme="darkgray"]) .cm-lock-key-back{background:transparent;box-shadow:none;border:none;color:#0E1B3C;}
 :root:not([data-theme="dark"]):not([data-theme="darkgray"]) .cm-lock-fp-btn{border-color:#D4AF37;color:#B8860B;}
 :root:not([data-theme="dark"]):not([data-theme="darkgray"]) .cm-lock-link{color:#1A2E57;}
+.cm-lock-split,.cm-lock-side{display:contents;}
+.cm-lock-art,.cm-lock-foot{display:none;}
+@media (min-width:1024px) and (min-height:600px){
+#cmLockOverlay{background:#0B1220;}
+.cm-lock-split{display:grid;grid-template-columns:380px 430px;min-height:540px;flex-shrink:0;margin:auto auto 0;border-radius:22px;overflow:hidden;border:1px solid #223055;box-shadow:0 30px 70px rgba(0,0,0,.45);}
+.cm-lock-art{display:block;position:relative;background:#3F7FD0 url("/CM_Pro/assets/images/login-wallpaper.webp") center 42%/cover no-repeat;}
+.cm-lock-art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(180deg,rgba(14,27,60,0),rgba(14,27,60,.38));pointer-events:none;}
+.cm-lock-bot{position:absolute;left:50%;bottom:8px;z-index:1;width:124px;height:158px;transform:translateX(-50%);}
+.cm-lock-bot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35));}
+.cm-lock-side{display:flex;align-items:center;justify-content:center;padding:28px 30px 22px;background:#0E1B3C;}
+.cm-lock-side .cm-lock-photo{width:64px;height:64px;margin-bottom:10px;}
+.cm-lock-side .cm-lock-title{margin-bottom:18px;}
+.cm-lock-side .cm-lock-keypad{gap:12px 26px;max-width:260px;margin-top:8px;}
+.cm-lock-side .cm-lock-key,.cm-lock-side .cm-lock-fp-btn{width:60px;height:60px;font-size:24px;}
+.cm-lock-side .cm-lock-key-back svg{width:24px;height:24px;}
+.cm-lock-side .cm-lock-links{margin-top:16px;}
+.cm-lock-foot{display:block;margin:14px auto auto;text-align:center;font-size:12px;line-height:1.65;color:#7F8DAE;}
+.cm-lock-foot div:empty{display:none;}
+:root:not([data-theme="dark"]):not([data-theme="darkgray"]) #cmLockOverlay{background:#F5F7FA;}
+:root:not([data-theme="dark"]):not([data-theme="darkgray"]) .cm-lock-split{border-color:#E2E6ED;box-shadow:0 30px 70px rgba(14,27,60,.18);}
+:root:not([data-theme="dark"]):not([data-theme="darkgray"]) .cm-lock-side{background:#FFFFFF;}
+:root:not([data-theme="dark"]):not([data-theme="darkgray"]) .cm-lock-foot{color:#7A8496;}
+}
 `;
     document.head.appendChild(style);
 
@@ -620,7 +643,13 @@ function cmBuildLockOverlay() {
 
     const el = document.createElement("div");
     el.id = "cmLockOverlay";
+    // PC (>=1024px, owner 21/12/2026): the same split card as the login
+    // PIN screen: branch picture + robot | PIN pad, version line below.
+    // On a phone the wrappers are display:contents and the picture hidden.
     el.innerHTML = `
+        <div class="cm-lock-split">
+        <div class="cm-lock-art" aria-hidden="true"><div class="cm-lock-bot" id="cmLockRobotSlot"></div></div>
+        <div class="cm-lock-side">
         <div class="cm-lock-inner">
             <img class="cm-lock-photo" id="cmLockPhoto" style="display:none;" alt="">
             <div class="cm-lock-greeting" id="cmLockGreeting"></div>
@@ -662,6 +691,13 @@ function cmBuildLockOverlay() {
                 <span class="cm-lock-link" id="cmLockForgot"></span>
                 <span class="cm-lock-link" id="cmLockLogout"></span>
             </div>
+        </div>
+        </div>
+        </div>
+        <div class="cm-lock-foot">
+            <div class="cm-lock-foot-ver"></div>
+            <div class="cm-lock-foot-date"></div>
+            <div class="cm-lock-foot-note"></div>
         </div>
     `;
 
@@ -786,10 +822,46 @@ function cmBuildLockOverlay() {
         location.replace("/CM_Pro/index.html");
     });
 
+    cmLockPcExtras(el);
+
     if (immediateBlock) immediateBlock.remove();
 
     return el;
 
+}
+
+// PC only: the robot on the picture and the version line under the card
+// (same sources as login-pc.js). Phones load nothing extra.
+function cmLockPcExtras(el) {
+    if (!window.matchMedia || !matchMedia("(min-width:1024px) and (min-height:600px)").matches) return;
+    el.querySelector(".cm-lock-foot-note").innerText = t("login.footer");
+    const load = src => new Promise((ok, no) => {
+        const s = document.createElement("script");
+        s.src = src; s.onload = ok; s.onerror = no;
+        document.head.appendChild(s);
+    });
+    (async () => {
+        try {
+            if (!window.CMProRobotAnimator) await load("/CM_Pro/assets/js/robot-animator.js");
+            if (!window.embedCMProRobot) await load("/CM_Pro/assets/js/robot-embed.js");
+            const robot = await window.embedCMProRobot(el.querySelector("#cmLockRobotSlot"), { src: "/CM_Pro/assets/images/robot.svg" });
+            if (robot && robot.startWelcomeLoop) robot.startWelcomeLoop();
+        } catch { /* the picture alone is fine */ }
+    })();
+    (async () => {
+        try {
+            if (!window.API || !API.BASE_URL) return;
+            const r = await fetch(`${API.BASE_URL}/api/app/version/public`);
+            if (!r.ok) return;
+            const d = await r.json();
+            if (!d || !d.ok || !d.hasVersion) return;
+            const at = new Date(d.releasedAt || "");
+            const pad = n => String(n).padStart(2, "0");
+            if (d.version) el.querySelector(".cm-lock-foot-ver").innerText = t("login.footVersion", { v: d.version });
+            if (!isNaN(at.getTime())) el.querySelector(".cm-lock-foot-date").innerText =
+                t("login.footReleased", { d: `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}` });
+        } catch { /* the internal-use line alone is fine */ }
+    })();
 }
 
 function cmShowLock(stepUp) {
