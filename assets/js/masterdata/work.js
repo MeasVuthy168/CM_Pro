@@ -1503,8 +1503,16 @@ function wkPanes() {
 }
 document.addEventListener("cm-language-changed", wkPanes);
 
-// ‹ › and "next client" walk the list on screen
-function navList() { return wkShown; }
+// ‹ › and "next client" walk the list on screen. Computers, Officers
+// view (owner 21/12/2026): only the open client's officer — Mao Boramy
+// with 8 LD walks 1 / 8, not every officer's loans.
+function navList() {
+    if (wkGrouped() && wkRow) {
+        const k = wkOgKey(wkRow);
+        return wkShown.filter(r => wkOgKey(r) === k);
+    }
+    return wkShown;
+}
 
 // Excel: the loans on screen, these columns [key, label key (or the label)]
 const WK_COLS = [
@@ -1594,7 +1602,7 @@ $("wkList").addEventListener("keydown", e => {
 });
 
 async function wkExportExcel() {
-    const rows = navList().map(r => WK_COLS.map(([key]) => (key === "arreas" ? (parseFloat(String(r.arreas ?? "").replace(/,/g, "")) || "") : wkCellText(r, key))));
+    const rows = wkShown.map(r => WK_COLS.map(([key]) => (key === "arreas" ? (parseFloat(String(r.arreas ?? "").replace(/,/g, "")) || "") : wkCellText(r, key))));
     if (!rows.length) return notify(t("work.pc.nothingToExport"), "warning");
     try {
         if (typeof showAppLoading === "function") showAppLoading(t("common.loading"));
