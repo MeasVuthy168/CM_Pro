@@ -1122,6 +1122,9 @@ async function submitAll() {
 
 function backToList() {
     wkRow = null;
+    // back to the list: every officer folded again (owner 21/12/2026)
+    wkOgOpen.clear();
+    wkOgAutoFor = null;
     wkBaseline = null;
     showScreen(false);
     renderChips();
@@ -1485,6 +1488,7 @@ function wkIsPc() { return document.body.classList.contains("cm-rb-on"); }   // 
 const wkGrouped = () => wkIsPc() && wkView === "officer" && wkShowFilters && !wkFocus;
 const wkOgKey = r => String(r.coResponse || "").trim() || "-";
 const wkOgOpen = new Set();   // the officer groups opened
+let wkOgAutoFor = null;       // the client whose group paintCur last opened
 let wkScopedNow = [];         // the rows the tiles count (for an officer's % filled)
 
 // Computers (owner, 18/12/2026): Outlook-style panes. The branches and
@@ -1562,7 +1566,11 @@ function repaintGrid() {
 // the client in the editor, marked in the list
 function paintCur() {
     if (!wkIsPc()) return;
-    if (wkGrouped() && wkRow && wkShown.includes(wkRow) && !wkOgOpen.has(wkOgKey(wkRow))) {
+    // Opens the group of a client newly put in the editor, once: a group
+    // folded by hand stays folded (owner 21/12/2026).
+    const fresh = wkRow !== wkOgAutoFor;
+    wkOgAutoFor = wkRow;
+    if (fresh && wkGrouped() && wkRow && wkShown.includes(wkRow) && !wkOgOpen.has(wkOgKey(wkRow))) {
         const had = $("wkList").contains(document.activeElement);
         wkOgOpen.add(wkOgKey(wkRow));
         paintCards();
