@@ -103,8 +103,8 @@
             </div>
             <div class="c3-two">
                 <section class="c3-card"><h3>${esc(tr("customers.pc360.recordsTitle"))}</h3>
-                    <table class="c3-tb"><thead><tr><th>${esc(tr("customers.colSource"))}</th><th>${esc(tr("customers.legalIdLabel"))}</th><th>${esc(tr("customers.coBorrowerLabel"))}</th><th class="r">${esc(tr("customers.colBalance"))}</th></tr></thead>
-                    <tbody>${g.rows.map(r => `<tr><td><span class="cst-source ${srcCls(r.source)}">${esc(r.source)}</span></td><td>${esc(r.legalId || "-")}</td><td>${esc(r.coBorrower || "-")}</td><td class="r">${esc(bal(r.balance))}</td></tr>`).join("")}</tbody></table>
+                    <table class="c3-tb"><thead><tr><th>${esc(tr("customers.colSource"))}</th><th>${esc(tr("customers.pc360.contractLd"))}</th><th>${esc(tr("customers.legalIdLabel"))}</th><th>${esc(tr("customers.coBorrowerLabel"))}</th><th class="r">${esc(tr("customers.colBalance"))}</th></tr></thead>
+                    <tbody>${g.rows.map(r => `<tr><td><span class="cst-source ${srcCls(r.source)}">${esc(r.source)}</span></td><td class="c3-ld">${esc(r.ld || "-")}</td><td>${esc(r.legalId || "-")}</td><td>${esc(r.coBorrower || "-")}</td><td class="r">${esc(bal(r.balance))}</td></tr>`).join("")}</tbody></table>
                 </section>
                 <section class="c3-card"><h3>${esc(tr("customers.pc360.contact"))}</h3>
                     <div class="c3-kv">

@@ -717,6 +717,7 @@ body.cst-pc-on .cst-pc > .c3{
 .c3-tb th{ padding:7px 8px; text-align:left; font-size:12px; font-weight:600; color:var(--cst-text-muted); border-bottom:1px solid var(--cst-border); }
 .c3-tb td{ padding:8px; border-bottom:1px solid var(--cst-border); }
 .c3-tb tr:last-child td{ border-bottom:0; }
+.c3-tb .c3-ld{ font-variant-numeric:tabular-nums; white-space:nowrap; letter-spacing:.2px; }
 .c3-tb .r{ text-align:right; font-variant-numeric:tabular-nums; }
 .c3-kv{ display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:8px 12px; align-items:center; font-size:13px; }
 .c3-k{ color:var(--cst-text-muted); font-size:12px; white-space:nowrap; }

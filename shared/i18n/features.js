@@ -459,6 +459,7 @@ CMI18n.register({
   "customers.pc360.customers": { km: "អតិថិជន", en: "Customers" },
   "customers.pc360.records": { km: "{n} កំណត់ត្រា", en: "{n} records" },
   "customers.pc360.recordsTitle": { km: "កំណត់ត្រា", en: "Records" },
+  "customers.pc360.contractLd": { km: "Contract LD", en: "Contract LD" },
   "customers.pc360.contact": { km: "ព័ត៌មានទំនាក់ទំនង", en: "Contact" },
   "customers.pc360.pick": { km: "ជ្រើសអតិថិជនពីបញ្ជីខាងឆ្វេង", en: "Pick a customer on the left" },
   "customers.pc360.copy": { km: "ចម្លង", en: "Copy" },
