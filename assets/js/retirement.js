@@ -2,9 +2,39 @@
 // Date defaults
 // =========================
 
+// Today on this device's clock (toISOString() is UTC, so from 00:00 to
+// 07:00 in Cambodia it gave yesterday).
+function localToday(){
+
+    const d=new Date();
+
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+}
+
+// Date of birth (owner, 21/12/2026): empty at first — no made-up
+// default — and remembered only in this browser tab (sessionStorage,
+// gone when the tab closes), so it's still there after visiting
+// another page.
+const RET_DOB_KEY="cm_ret_dob";
+
+function saveDob(){
+
+    try{
+
+        const v=document.getElementById("dob").value;
+
+        if(/^\d{4}-\d{2}-\d{2}$/.test(v)) sessionStorage.setItem(RET_DOB_KEY,v);
+
+        else sessionStorage.removeItem(RET_DOB_KEY);
+
+    }catch(e){}
+
+}
+
 function initDates(){
 
-    const todayStr=new Date().toISOString().split("T")[0];
+    const todayStr=localToday();
 
     const dobEl=document.getElementById("dob");
 
@@ -12,7 +42,15 @@ function initDates(){
 
     dobEl.max=todayStr;
 
-    if(!dobEl.value) dobEl.value="1989-09-14";
+    if(!dobEl.value){
+
+        let saved="";
+
+        try{ saved=sessionStorage.getItem(RET_DOB_KEY)||""; }catch(e){}
+
+        if(/^\d{4}-\d{2}-\d{2}$/.test(saved) && saved<=todayStr) dobEl.value=saved;
+
+    }
 
     if(!curEl.value) curEl.value=todayStr;
 
@@ -322,9 +360,11 @@ window.addEventListener("DOMContentLoaded",()=>{
 
     });
 
+    ["change","input"].forEach(ev=>document.getElementById("dob").addEventListener(ev,saveDob));
+
     document.getElementById("btnToday").addEventListener("click",()=>{
 
-        document.getElementById("currentDate").value=new Date().toISOString().split("T")[0];
+        document.getElementById("currentDate").value=localToday();
 
         calculateMonthsLeft();
 
