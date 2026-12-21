@@ -297,6 +297,11 @@ function buildCard(item,index){
 
         </a>` : "";
 
+    // Contract LD (OS / WO only; Payroll has none)
+    const ld=item.ld ? `
+
+        <span class="cst-card-meta cst-card-ld">${ico("clipboard")}<span>${escapeHtml(item.ld)}</span></span>` : "";
+
     const legal=item.legalId ? `
 
         <span class="cst-card-meta">${ico("idcard")}<span>${escapeHtml(item.legalId)}</span></span>` : "";
@@ -333,7 +338,7 @@ function buildCard(item,index){
 
             </div>
 
-            <div class="cst-card-metas">${phone}${legal}${dob}</div>
+            <div class="cst-card-metas">${ld}${phone}${legal}${dob}</div>
 
             ${address}
 
@@ -352,6 +357,8 @@ function buildTable(items){
             <td><span class="cst-source ${sourceClass(item.source)}">${escapeHtml(item.source)}</span></td>
 
             <td>${escapeHtml(item.cif)}</td>
+
+            <td>${escapeHtml(item.ld || "-")}</td>
 
             <td>${escapeHtml(item.khName)}</td>
 
@@ -385,6 +392,7 @@ function buildTable(items){
 
                         <th>${escapeHtml(t("customers.colSource"))}</th>
                         <th>CIF</th>
+                        <th>${escapeHtml(t("customers.pc360.contractLd"))}</th>
                         <th>${escapeHtml(t("customers.khNameLabel"))}</th>
                         <th>${escapeHtml(t("customers.colEnglishName"))}</th>
                         <th class="cst-num">${escapeHtml(t("customers.colBalance"))}</th>
@@ -510,6 +518,8 @@ function openSheet(item){
     document.getElementById("cstSheetRows").innerHTML=
 
         sheetRow("idcard","",item.cif,copyBtn)+
+
+        (item.ld ? sheetRow("clipboard","customers.pc360.contractLd",item.ld) : "")+
 
         sheetRow("idcard","customers.legalIdLabel",item.legalId)+
 
@@ -642,6 +652,7 @@ if(cstPcMq.addEventListener) cstPcMq.addEventListener("change",cstApplyPc);
 const CST_COLS=[
     ["source","customers.colSource"],
     ["cif","CIF"],
+    ["ld","customers.pc360.contractLd"],
     ["khName","customers.khNameLabel"],
     ["engName","customers.colEnglishName"],
     ["balance","customers.colBalance"],
