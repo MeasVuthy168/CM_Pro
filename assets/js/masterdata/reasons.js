@@ -269,10 +269,13 @@ async function load({ opening = false } = {}) {
         if (rrMeta.total > rrAll.length) notify(tf("rr.cutoff", { n: rrAll.length.toLocaleString(), total: rrMeta.total.toLocaleString() }), "warning");
     } catch (err) {
         console.error("[reasons] load failed:", err);
-        notify(t("rr.loadFailed"), "error");
+        // "Database busy, try again at HH:MM" while the server pauses the
+        // read (shared/i18n.js), else the usual message.
+        const failMsg = (window.CMI18n && CMI18n.dbBusyMessage(err)) || t("rr.loadFailed");
+        notify(failMsg, "error");
         if (!cached && !rrAll.length) {
             $("rrTableWrap").hidden = true;
-            $("rrList").innerHTML = `<div class="oa-empty">${escapeHtml(t("rr.loadFailed"))}</div>`;
+            $("rrList").innerHTML = `<div class="oa-empty">${escapeHtml(failMsg)}</div>`;
         }
     } finally {
         rrBusy = false;
