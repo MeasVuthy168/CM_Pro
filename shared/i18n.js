@@ -119,5 +119,30 @@
     document.addEventListener("DOMContentLoaded", watchForDynamicContent);
   }
 
-  window.CMI18n = { register, t, apply, lang: currentLang };
+  // "Database is busy" (CM-backend lib/read-backoff.js, 23/12/2026): while
+  // a big read is paused after the database timed out, the server answers
+  // "Database is busy (slow); this data will be read again after HH:MM
+  // (Cambodia time)." serverMessage(msg, fallback) turns that into the
+  // page language with the time; any other message comes back as is, or
+  // fallback when there is none. Lives here so every page has it.
+  register({
+    "common.dbBusy": { km: "Database កំពុងរវល់ សូមសាកម្ដងទៀតម៉ោង {time}", en: "The database is busy — please try again at {time}" },
+    "common.dbBusyNoTime": { km: "Database កំពុងរវល់ សូមសាកម្ដងទៀតបន្តិចទៀត", en: "The database is busy — please try again shortly" }
+  });
+
+  function dbBusyMessage(msg) {
+    const s = String((msg && msg.message) || msg || "");
+    if (!/^Database is busy/i.test(s)) return "";
+    const m = s.match(/after (\d{1,2}:\d{2})/);
+    return m ? t("common.dbBusy", { time: m[1] }) : t("common.dbBusyNoTime");
+  }
+
+  function serverMessage(msg, fallback) {
+    const busy = dbBusyMessage(msg);
+    if (busy) return busy;
+    const s = (msg && msg.message) || msg;
+    return s ? String(s) : (fallback || "");
+  }
+
+  window.CMI18n = { register, t, apply, lang: currentLang, dbBusyMessage, serverMessage };
 })();

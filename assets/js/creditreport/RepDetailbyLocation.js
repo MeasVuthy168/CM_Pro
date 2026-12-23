@@ -903,6 +903,9 @@ function crHideLoading() {
     if (typeof hideAppLoading === "function") hideAppLoading();
 }
 function crShowEmpty(msg) {
+    // "Database busy, try again at HH:MM" in the page language while the
+    // server pauses a timed-out read (shared/i18n.js serverMessage).
+    if (window.CMI18n && CMI18n.serverMessage) msg = CMI18n.serverMessage(msg, msg);
     const el = document.getElementById("crEmptyMsg");
     el.textContent = msg;
     el.style.display = "block";

@@ -404,7 +404,10 @@ async function wkLoad({ fresh = false } = {}) {
         useRows(data.rows || []);
     } catch (err) {
         console.error("[work] load failed:", err);
-        $("wkList").innerHTML = `<div class="oa-page-state">${escapeHtml(t("masterdata.outArea.loadFailed"))}<br><button type="button" id="btnWkRetry">${escapeHtml(t("masterdata.outArea.retry"))}</button></div>`;
+        // "Database busy, try again at HH:MM" while the server pauses the
+        // read (shared/i18n.js serverMessage), else the usual message.
+        const failMsg = (window.CMI18n && CMI18n.dbBusyMessage(err)) || t("masterdata.outArea.loadFailed");
+        $("wkList").innerHTML = `<div class="oa-page-state">${escapeHtml(failMsg)}<br><button type="button" id="btnWkRetry">${escapeHtml(t("masterdata.outArea.retry"))}</button></div>`;
         $("btnWkRetry")?.addEventListener("click", wkLoad);
     } finally {
         if (typeof hideAppLoading === "function") hideAppLoading();
