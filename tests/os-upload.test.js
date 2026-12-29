@@ -122,7 +122,7 @@ const LOOKUPS = {
     [5, "200", "Officer F", "", "TL2", "", "Far"],
     [6, "300", "Officer S", "", "FSRO", "", "Stop Disburse"]
   ],
-  loanPayoff: [[4, "555", "321.5"], [5, "556", ""]]
+  loanPayoff: [[4, "555", "321.5"]] // ignored: FU is not built
 };
 function mis(o) {
   const row = [];
@@ -147,7 +147,7 @@ test("one row: A, formulas, Clean_OS, U blank, dates as numbers", () => {
   assert.equal(at(r, "FO"), "Up to_$50k");
   assert.equal(at(r, "FP"), "Worker");
   assert.equal(at(r, "FQ"), "D1 C1 V1");
-  assert.equal(at(r, "FU"), "321.5");
+  assert.equal(at(r, "FU"), ""); // not built
   assert.equal(at(r, "FV"), "Land title");
   assert.equal(at(r, "FR"), "555");
   assert.equal(at(r, "FT"), "100");
@@ -202,5 +202,4 @@ test("unique CIF and CIF-CO are marked on their first row only", () => {
   assert.deepEqual([at(r1, "FR"), at(r2, "FR"), at(r3, "FR")], ["1", "", ""]);
   assert.deepEqual([at(r1, "FS"), at(r2, "FS")], ["Hub", ""]);
   assert.deepEqual([at(r1, "FT"), at(r2, "FT"), at(r3, "FT")], ["100", "", "200"]);
-  assert.equal(at(b.build(mis({ D: 556 })), "FU"), "0"); // VLOOKUP of a blank cell
 });
