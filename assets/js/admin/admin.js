@@ -15,9 +15,27 @@
   const API_BASE = (window.API && window.API.BASE_URL) || "";
   const t = (key, vars) => (window.CMI18n ? CMI18n.t(key, vars) : key);
 
-  const RENDER_FREE_GB = 5; // 🔧 adjust if you change Render plans
-  const POLL_MS = 10000; // live refresh every 10s
-  const MAX_SPARKLINE_POINTS = 60; // ~10 min of history at 10s intervals
+  const RENDER_FREE_GB = 5; // fallback until GET /api/admin/render-usage sends planGb
+  // 30 s (was 10 s, owner 29/12/2026): the history behind it only changes
+  // every 2 min, and the server now caches it until then.
+  const POLL_MS = 30000;
+  const MAX_SPARKLINE_POINTS = 40; // ~20 min of history at 30s intervals
+
+  // Khmer in Chart.js legends/axes: canvas text needs the page's Khmer font.
+  if (typeof Chart !== "undefined") {
+    Chart.defaults.font.family = '"Krasar", "Khmer OS", system-ui, sans-serif';
+  }
+
+  // Cambodia (UTC+7) date key, as the server stores bandwidth days.
+  const cambodiaToday = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+
+  // Render's monthly plan spread over this month's days, in MB.
+  function dailyShare() {
+    const gb = Number(state.planGb) || RENDER_FREE_GB;
+    const k = new Date(Date.now() + 7 * 3600 * 1000);
+    const days = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() + 1, 0)).getUTCDate();
+    return { gb, days, mb: (gb * 1024) / days };
+  }
 
   const state = {
     range: 1, // days
@@ -25,6 +43,7 @@
     sparkline: [], // [{t, mbPerMin}]
     timer: null,
     fetching: false,
+    planGb: null, // from render-usage
     disabledRoutes: new Set(), // "METHOD /path" — loaded once, updated instantly on toggle
     routeAllowedRoles: new Map() // "METHOD /path" -> array of role strings, only present when restricted
   };
@@ -117,9 +136,12 @@
   }
 
   function pushSparklinePoint(data) {
+    // "live" holds everything since the last flush (up to ~2 min), so the
+    // rate is that over the time since windowStartedAt.
     const liveBytes = (data.live || []).reduce((s, r) => s + r.bytes, 0);
-    const mbPerPoll = liveBytes / 1024 / 1024;
-    const mbPerMin = (mbPerPoll / (POLL_MS / 1000)) * 60;
+    const started = Date.parse(data.windowStartedAt);
+    const sec = Number.isFinite(started) ? Math.max(10, (Date.now() - started) / 1000) : POLL_MS / 1000;
+    const mbPerMin = (liveBytes / 1024 / 1024 / sec) * 60;
     state.sparkline.push({ t: new Date(), mbPerMin });
     if (state.sparkline.length > MAX_SPARKLINE_POINTS) state.sparkline.shift();
   }
@@ -139,20 +161,21 @@
   }
 
   function renderKpis(data) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = cambodiaToday();
     const todayRow = (data.dailyTotals || []).find((d) => d.date === today);
     const liveBytesToday =
       (data.live || []).reduce((s, r) => s + r.bytes, 0) / 1024 / 1024;
     const todayMb = (todayRow ? todayRow.mb : 0) + liveBytesToday;
     state.todayMb = todayMb;
-    const todayGb = todayMb / 1024;
-    const pct = Math.min(100, (todayGb / RENDER_FREE_GB) * 100);
+    const share = dailyShare();
+    const pctReal = (todayMb / share.mb) * 100; // may pass 100: a heavy day
+    const pct = Math.min(100, pctReal); // the bar
 
     el.kpiTodayGb.textContent = fmtMb(todayMb);
-    el.kpiTodayPct.textContent = t("admin.bandwidth.pctOfFreeTier", { pct: pct < 0.1 && pct > 0 ? "<0.1" : pct.toFixed(0), gb: RENDER_FREE_GB });
+    el.kpiTodayPct.textContent = t("admin.bandwidth.pctOfDailyShare", { pct: pctReal < 0.1 && pctReal > 0 ? "<0.1" : pctReal.toFixed(0), mb: fmtMb(share.mb), gb: share.gb, days: share.days });
     el.kpiTodayBar.style.width = `${Math.max(pct, todayMb > 0 ? 0.5 : 0)}%`;
-    el.kpiTodayBar.classList.toggle("adm-bar-warn", pct >= 70 && pct < 100);
-    el.kpiTodayBar.classList.toggle("adm-bar-danger", pct >= 100);
+    el.kpiTodayBar.classList.toggle("adm-bar-warn", pctReal >= 70 && pctReal < 100);
+    el.kpiTodayBar.classList.toggle("adm-bar-danger", pctReal >= 100);
 
     const lastPoint = state.sparkline[state.sparkline.length - 1];
     el.kpiLiveRate.textContent = lastPoint ? `${fmtMb(lastPoint.mbPerMin)}/min` : "—";
@@ -204,10 +227,10 @@
   const thresholdLinePlugin = {
     id: "admThresholdLine",
     afterDraw(chart) {
-      const gbLimit = chart.options.plugins?.admThreshold?.gb;
-      if (!gbLimit) return;
+      const mbLimit = chart.options.plugins?.admThreshold?.mb;
+      if (!mbLimit) return;
       const { ctx, chartArea, scales } = chart;
-      const y = scales.y.getPixelForValue(gbLimit * 1024); // dailyTotals are in MB
+      const y = scales.y.getPixelForValue(mbLimit); // dailyTotals are in MB
       if (y < chartArea.top || y > chartArea.bottom) return;
 
       const colors = admThemeColors();
@@ -224,7 +247,7 @@
       ctx.fillStyle = colors.bar2;
       ctx.font = "11px 'Krasar', sans-serif";
       ctx.textAlign = "right";
-      ctx.fillText(t("admin.bandwidth.freeTierLimitLabel", { gb: gbLimit }), chartArea.right, y - 4);
+      ctx.fillText(t("admin.bandwidth.dailyShareLabel", { mb: fmtMb(mbLimit) }), chartArea.right, y - 4);
       ctx.restore();
     }
   };
@@ -266,7 +289,7 @@
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
-            admThreshold: { gb: RENDER_FREE_GB }
+            admThreshold: { mb: dailyShare().mb }
           },
           scales: {
             y: {
@@ -285,6 +308,7 @@
     } else {
       dailyChart.data.labels = labels;
       dailyChart.data.datasets[0].data = values;
+      dailyChart.options.plugins.admThreshold.mb = dailyShare().mb;
       dailyChart.update("none");
     }
   }
@@ -465,6 +489,7 @@
       const data = await res.json();
       if (!data.ok) throw new Error(data.message);
       state.disabledRoutes = new Set((data.routes || []).map(r => `${r.method} ${r.path}`));
+      renderDisabledList();
     } catch (e) {
       console.error("loadDisabledRoutes failed:", e);
     }
@@ -569,11 +594,35 @@
 
       btn.setAttribute("aria-checked", String(!newDisabled));
       btn.classList.toggle("adm-toggle-on", !newDisabled);
+      renderDisabledList();
+      if (state.lastPayload && btn.closest("#admDisabledList")) renderTable(state.lastPayload.topRoutes || []);
       AdminUI.toast(newDisabled ? t("admin.bandwidth.routeDisabled", { key }) : t("admin.bandwidth.routeEnabled", { key }), "success");
     } catch (e) {
       console.error("toggleRoute failed:", e);
       AdminUI.toast(t("admin.bandwidth.couldNotReachServerShort"), "error");
     }
+  }
+
+  // Routes currently switched off (kill switch) — listed even when nobody
+  // calls them, so they can be turned back on (owner, 29/12/2026).
+  function renderDisabledList() {
+    const box = document.getElementById("admDisabledList");
+    if (!box) return;
+    const keys = [...state.disabledRoutes].sort();
+    box.hidden = keys.length === 0;
+    document.getElementById("admDisabledListTitle").textContent = t("admin.bandwidth.disabledListTitle", { n: keys.length });
+    const ul = document.getElementById("admDisabledListRows");
+    ul.innerHTML = "";
+    keys.forEach(key => {
+      const i = key.indexOf(" ");
+      const method = key.slice(0, i), path = key.slice(i + 1);
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="adm-route-chip">${escapeHtml(key)}</span>
+        <button type="button" class="adm-toggle-switch" data-method="${escapeHtml(method)}" data-path="${escapeHtml(path)}" role="switch" aria-checked="false"><span class="adm-toggle-knob"></span></button>`;
+      const b = li.querySelector(".adm-toggle-switch");
+      b.addEventListener("click", () => toggleRoute(b, method, path));
+      ul.appendChild(li);
+    });
   }
 
   function escapeHtml(s) {
@@ -596,6 +645,8 @@
   el.refreshBtn?.addEventListener("click", () => {
     fetchStats();
     if (document.getElementById("admRenderUsageCard")) fetchRenderUsage();
+    if (document.getElementById("admAtlasNetCard")) fetchAtlasNetwork();
+    fetchStorage();
     if (window.AdmMemory) window.AdmMemory.load();
   });
 
@@ -605,6 +656,10 @@
     } else {
       fetchStats();
       state.timer = setInterval(fetchStats, POLL_MS);
+      // The slow cards skip their timers while hidden; catch up now.
+      if (document.getElementById("admRenderUsageCard")) fetchRenderUsage();
+      if (document.getElementById("admAtlasNetCard")) fetchAtlasNetwork();
+      fetchStorage();
     }
   });
 
@@ -625,7 +680,7 @@
 
     if (document.getElementById("admRenderUsageCard")) {
       fetchRenderUsage();
-      setInterval(fetchRenderUsage, 5 * 60 * 1000); // Render's data is hourly-resolution — no need to poll fast
+      setInterval(() => { if (!document.hidden) fetchRenderUsage(); }, 5 * 60 * 1000); // Render's data is hourly-resolution
 
       const debugBtn = document.getElementById("admRenderDebugBtn");
       debugBtn?.addEventListener("click", fetchRenderDebug);
@@ -633,7 +688,22 @@
 
     if (document.getElementById("admAtlasNetCard")) {
       fetchAtlasNetwork();
-      setInterval(fetchAtlasNetwork, 15 * 60 * 1000); // server caches 15 min; Atlas data is hourly
+      setInterval(() => { if (!document.hidden) fetchAtlasNetwork(); }, 15 * 60 * 1000); // server caches 15 min; Atlas data is hourly
+    }
+
+    fetchStorage();
+    setInterval(() => { if (!document.hidden) fetchStorage(); }, 15 * 60 * 1000); // server caches 5 min
+  }
+
+  // ---------- Atlas storage (free cluster: 512 MB) — for the summary tile ----------
+  async function fetchStorage() {
+    if (!document.getElementById("admSumStorage")) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/mongo-usage`, { headers: authHeaders() });
+      const data = await res.json();
+      if (res.ok && data.ok) document.dispatchEvent(new CustomEvent("adm-storage", { detail: data }));
+    } catch (e) {
+      console.error("mongo-usage fetch failed:", e);
     }
   }
 
@@ -664,6 +734,7 @@
       const res = await fetch(`${API_BASE}/api/admin/atlas-network`, { headers: authHeaders() });
       const data = await res.json();
       if (!data.ok) return showSetup(t("admin.bandwidth.atlasNetError", { message: data.message || res.status }));
+      document.dispatchEvent(new CustomEvent("adm-atlas-network", { detail: data }));
       if (!data.configured) return showSetup("");
 
       loadingEl.hidden = true;
@@ -733,6 +804,10 @@
       }
 
       document.dispatchEvent(new CustomEvent("adm-render-usage", { detail: data }));
+      if (Number(data.planGb) > 0 && Number(data.planGb) !== state.planGb) {
+        state.planGb = Number(data.planGb);
+        if (state.lastPayload) renderAll(state.lastPayload);
+      }
       loadingEl.hidden = true;
       setupEl.hidden = true;
       bodyEl.hidden = false;
