@@ -412,6 +412,7 @@
     const d = e.data || {};
     switch (d.code) {
       case "busy": return tr("osUpload.busy", { by: d.by || "-", rows: fmt(d.rows) });
+      case "space": return tr("osUpload.noSpace", { used: d.usedMb, plan: d.planMb, short: d.shortMb });
       case "check-count": return tr("osUpload.chkFailCount", { got: fmt(d.got), want: fmt(d.want) });
       case "check-blank-key": return tr("osUpload.chkFailBlank", { n: fmt(d.got) });
       case "check-dup-key": return tr("osUpload.chkFailDup", { n: fmt(d.got) });

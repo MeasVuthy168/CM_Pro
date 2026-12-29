@@ -798,4 +798,5 @@ CMI18n.register({
   "osUpload.chkFailBlank": { km: "{n} ជួរគ្មាន LD-CIF (column A)។ OS ក្នុង CM នៅដដែល។", en: "{n} rows have no LD-CIF (column A). The OS in CM is as it was." },
   "osUpload.chkFailDup": { km: "{n} LD-CIF ស្ទួន។ OS ក្នុង CM នៅដដែល។", en: "{n} LD-CIF appear more than once. The OS in CM is as it was." },
   "osUpload.chkFailRows": { km: "ការ upload ត្រូវបានរំខាន (ឧ. យូរពេក ឬបាន upload ពីកន្លែងផ្សេង)។ OS ក្នុង CM នៅដដែល។ សូម upload ម្ដងទៀត។", en: "The upload was interrupted (e.g. it took too long or another upload started). The OS in CM is as it was. Please upload again." },
+  "osUpload.noSpace": { km: "Atlas មិនមានកន្លែងគ្រប់គ្រាន់សម្រាប់ upload ទេ (ប្រើ {used} / {plan} MB ខ្វះប្រហែល {short} MB)។ OS ក្នុង CM នៅដដែល។ សូមសម្អាតទិន្នន័យចាស់ ឬ upload ដោយ Excel។", en: "Atlas has no room for the upload ({used} / {plan} MB used, about {short} MB short). The OS in CM is as it was. Please clean up old data, or upload with Excel." },
 });
