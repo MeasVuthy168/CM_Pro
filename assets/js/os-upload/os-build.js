@@ -8,7 +8,8 @@
 //   FillBlankCellsInColumnAA_FAST                  -> rules.coBlankValue / coMergeFrom -> coMergeTo
 //   A  = E & "-" & D
 //   FK / FL / FN  Fill_OS_FK_FL_FN_ByVBA           -> same dictionary logic
-//   FM, FO, FP, FQ, FU, FV formulas                -> same results (VLOOKUP ignores case)
+//   FM, FO, FP, FQ, FV formulas                    -> same results (VLOOKUP ignores case)
+//   FU (Loan Payoff Report)                        -> not built (owner): left blank
 //   U  (ACL_Merchants days to maturity)            -> not built (owner): left blank
 //   FR/FS, FT  CopyUniqueCIF_FAST / UniqueCIF_CO   -> first time each CIF (and CIF-CO) appears
 //   Clean_OS                                       -> only KEEP_COLS keep their values
@@ -173,7 +174,6 @@
       wrongC: new Map(), wrongD: new Map(),
       addrF: new Map(), addrG: new Map(), addrK: new Map(), addrI2000: new Map(),
       coJ_B: new Map(), coC_B: new Map(), coE_B: new Map(), coG_C: new Map(), coE_C: new Map(),
-      payoff: new Map(),
       mergeFrom: new Set((rules.coMergeFrom || []).map(Number).filter(Number.isFinite)),
       addressBranches: new Set((rules.addressBranches || []).map(String))
     };
@@ -214,12 +214,6 @@
       if (kC) { first(L.coG_C, kC, G); first(L.coE_C, kC, E); }
     }
 
-    // FU: VLOOKUP(D, 'Loan Payoff Report'!$L$4:$AF$5000, 16) — the server
-    // sends only rows 4..5000. A blank AA comes back from VLOOKUP as 0.
-    for (const r of lookups.loanPayoff || []) {
-      const k = String(r[1] ?? "");
-      if (k !== "") first(L.payoff, lc(k), r[2] === "" || r[2] == null ? "0" : r[2]);
-    }
     return L;
   }
 
@@ -235,7 +229,7 @@
     const L = prepare(lookups);
     const seenCif = new Set();
     const seenCifCo = new Set();
-    const stats = { rows: 0, fkBlank: 0, flNoCo: 0, fqOther: 0, fmOther: 0, fuFound: 0, aaBlank: 0, aaMerged: 0, dateText: 0 };
+    const stats = { rows: 0, fkBlank: 0, flNoCo: 0, fqOther: 0, fmOther: 0, aaBlank: 0, aaMerged: 0, dateText: 0 };
 
     function build(mis) {
       stats.rows++;
@@ -314,8 +308,7 @@
         : excelEqText(os[C.R], "KHR") && excelEqZero(os[C.AQ]) && excelEqText(os[C.BJ], "Personal") ? "Gov" : "-";
       const fq = lc(s(C.AF) + " " + s(C.AG) + " " + s(C.AH));
       os[C.FQ] = L.addrI2000.has(fq) ? L.addrI2000.get(fq) : "Other Address";
-      const d = os[C.D];
-      os[C.FU] = !isBlank(d) && L.payoff.has(lc(vbCStr(d))) ? L.payoff.get(lc(vbCStr(d))) : "";
+      os[C.FU] = ""; // not built (owner, 29/12/2026)
       const cp = os[C.CP];
       os[C.FV] = !isBlank(cp) && L.collaterals.has(lc(vbCStr(cp))) ? L.collaterals.get(lc(vbCStr(cp))) : "";
       os[C.U] = ""; // not built (owner, 29/12/2026)
@@ -333,7 +326,6 @@
       if (fl === "NoCoRespone") stats.flNoCo++;
       if (os[C.FQ] === "Other Address") stats.fqOther++;
       if (os[C.FM] === "Other Product") stats.fmOther++;
-      if (os[C.FU] !== "") stats.fuFound++;
 
       // ----- Clean_OS, CStr, trailing blanks -----
       const out = new Array(OS_COLS);

@@ -53,8 +53,6 @@ body.osu-page { background: var(--md-page-bg); color: var(--md-text); }
 .osu-drop input { font: inherit; font-size: .84rem; max-width: 100%; }
 .osu-drop-main { font-weight: 600; }
 .osu-drop-sub { font-size: .82rem; color: var(--md-text-muted); word-break: break-all; }
-.osu-warn { margin: 10px 0 0; font-size: .82rem; font-weight: 600; color: #b45309; }
-[data-theme="dark"] .osu-warn { color: #fbbf24; }
 .osu-note { margin: 10px 0 0; font-size: .8rem; color: var(--md-text-muted); }
 
 .osu-progress { margin-top: 12px; }

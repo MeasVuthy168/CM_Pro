@@ -64,8 +64,6 @@
       setLookupLine("address", fmt((d.address || []).length));
       setLookupLine("wrong", fmt((d.wrongAddress || []).length));
       setLookupLine("co", fmt((d.creditOfficer || []).length));
-      setLookupLine("payoff", fmt((d.loanPayoff || []).length));
-      $("osuLkWarn").hidden = (d.loanPayoff || []).length > 0;
       setLookupLine("settings", s.version ? "v" + s.version : tr("osUpload.notSaved"));
       const ready = !!s.version && (s.branches || []).length > 0;
       $("osuLkState").textContent = ready ? tr("osUpload.lkReady") : tr("osUpload.lkNoSettings");
@@ -128,7 +126,6 @@
         [tr("osUpload.stFkBlank"), stats.fkBlank],
         [tr("osUpload.stFqOther"), stats.fqOther],
         [tr("osUpload.stFmOther"), stats.fmOther],
-        [tr("osUpload.stFuFound"), stats.fuFound],
         [tr("osUpload.stAaBlank"), stats.aaBlank],
         [tr("osUpload.stAaMerged"), stats.aaMerged]
       ];
