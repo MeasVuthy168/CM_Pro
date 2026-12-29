@@ -408,3 +408,19 @@ details.adm-tracking-note[open] > summary { margin-bottom: 8px; }
   .adm-table th { font-size: .66rem; }
   .adm-table-card { padding-left: 10px !important; padding-right: 10px !important; }
 }
+
+/* ---------- Atlas network card (last 7 days, 10 GB in / 10 GB out) ---------- */
+.adm-atlas-card { margin-top: 16px; }
+.adm-atlas-row { margin-bottom: 12px; }
+.adm-atlas-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--adm-text-muted);
+  margin-bottom: 6px;
+}
+.adm-atlas-row-head strong { color: var(--adm-navy-900); font-size: 0.95rem; }
+[data-theme="dark"] .adm-atlas-row-head strong { color: var(--adm-gold-300); }
+.adm-atlas-card [hidden] { display: none !important; }

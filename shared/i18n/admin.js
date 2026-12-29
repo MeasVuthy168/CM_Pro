@@ -639,6 +639,18 @@ CMI18n.register({
     km: "ការប្រើប្រាស់ Render មិនទាន់ត្រូវបានភ្ជាប់ទេ។ សូមបញ្ចូលអថេរបរិស្ថាន <code>RENDER_API_KEY</code> និង <code>RENDER_SERVICE_ID</code> នៅលើ Render ដើម្បីបង្ហាញបណ្ដាញពិតប្រាកដទូទាំងគណនីរបស់អ្នកនៅទីនេះ (ផ្គូផ្គងនឹង dashboard ផ្ទាល់ខ្លួនរបស់ Render ដូចគ្នាបេះបិទ)។",
     en: "Render usage isn't connected yet. Add <code>RENDER_API_KEY</code> and <code>RENDER_SERVICE_ID</code> environment variables on Render to show your real account-wide bandwidth here (matches Render's own dashboard exactly)."
   },
+  "admin.bandwidth.atlasNetTitle": { km: "Network Atlas · 7 ថ្ងៃចុងក្រោយ", en: "Atlas Network · Last 7 Days" },
+  "admin.bandwidth.atlasNetLive": { km: "ផ្ទាល់ពី Atlas API", en: "Live from Atlas API" },
+  "admin.bandwidth.atlasNetLoading": { km: "កំពុងផ្ទុក network Atlas…", en: "Loading Atlas network…" },
+  "admin.bandwidth.atlasNetOut": { km: "ចេញ (Atlas → server)", en: "Out (Atlas → server)" },
+  "admin.bandwidth.atlasNetIn": { km: "ចូល (server → Atlas)", en: "In (server → Atlas)" },
+  "admin.bandwidth.atlasNetSub": { km: "កំណត់ {limit} GB ចូល និង {limit} GB ចេញ ក្នុង 7 ថ្ងៃរំកិល — លើសនេះ Atlas បន្ថយល្បឿន។ ធ្វើបច្ចុប្បន្នភាព {time}", en: "Limit {limit} GB in and {limit} GB out per rolling 7 days — over it Atlas throttles. Updated {time}" },
+  "admin.bandwidth.atlasNetDayRow": { km: "ចេញ {out} · ចូល {in}", en: "Out {out} · In {in}" },
+  "admin.bandwidth.atlasNetNotConnected": {
+    km: "Network Atlas មិនទាន់ភ្ជាប់ទេ។ សូមបញ្ចូល <code>ATLAS_CLIENT_ID</code>, <code>ATLAS_CLIENT_SECRET</code> និង <code>ATLAS_PROJECT_ID</code> នៅលើ Render (Service Account Atlas សិទ្ធិ Read Only)។",
+    en: "Atlas network isn't connected yet. Add <code>ATLAS_CLIENT_ID</code>, <code>ATLAS_CLIENT_SECRET</code> and <code>ATLAS_PROJECT_ID</code> on Render (a read-only Atlas Service Account)."
+  },
+  "admin.bandwidth.atlasNetError": { km: "មិនអាចអាន Atlas API បានទេ: {message}", en: "Could not read the Atlas API: {message}" },
   "admin.bandwidth.showRawResponse": { km: "បង្ហាញ response ដើម (debug)", en: "Show raw response (debug)" },
   "admin.bandwidth.loadingRawResponse": { km: "កំពុងផ្ទុក response ដើម…", en: "Loading raw response…" },
   "admin.bandwidth.rawResponseLoaded": { km: "Response ដើមបានផ្ទុករួចរាល់ ↓ (ចុចប្រអប់ដើម្បីជ្រើសទាំងអស់ រួចចម្លង)", en: "Raw response loaded ↓ (tap box to select all, then copy)" },
