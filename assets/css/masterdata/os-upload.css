@@ -98,6 +98,17 @@ body.osu-page { background: var(--md-page-bg); color: var(--md-text); }
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
 }
 .osu-btn.primary { background: var(--md-navy); border-color: var(--md-navy); color: #fff; }
+.osu-btn.danger { background: #b42318; border-color: #b42318; color: #fff; }
+.osu-btn.danger:disabled { background: transparent; border-color: var(--md-line, #d0d5dd); color: inherit; }
+[data-theme="dark"] .osu-btn.danger:not(:disabled) { background: #dc2626; border-color: #dc2626; }
+.osu-confirm { margin-top: 14px; padding: 14px; border: 1px solid #f04438; border-radius: 12px; background: #fff5f4; }
+[data-theme="dark"] .osu-confirm { background: rgba(240, 68, 56, .08); border-color: rgba(248, 113, 113, .5); }
+.osu-confirm-title { display: block; font-size: 1rem; margin-bottom: 8px; }
+.osu-confirm-list { margin: 0 0 8px; padding-left: 18px; }
+.osu-confirm-list li { margin: 3px 0; }
+.osu-confirm-warn { margin: 6px 0 10px; font-size: .86rem; }
+.osu-pin { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.osu-pin input { width: 160px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--md-line, #d0d5dd); background: transparent; color: inherit; font-size: 1rem; letter-spacing: .2em; }
 [data-theme="dark"] .osu-btn.primary { background: var(--md-gold); border-color: var(--md-gold); color: #0b1220; }
 .osu-btn.ghost { background: transparent; }
 .osu-btn:disabled { opacity: .5; cursor: not-allowed; }

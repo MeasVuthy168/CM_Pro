@@ -63,14 +63,14 @@ No Internet Connection
   <div class="osu-hero-top">
     <div>
       <div class="osu-hero-title"><span data-i18n="osUpload.heroTitle">Upload OS ពីឯកសារ MIS</span> <span class="osu-badge" data-i18n="osUpload.badgeTest">សាកល្បង</span></div>
-      <div class="osu-hero-sub" data-i18n="osUpload.heroSub">ជំហាន ②៖ CM គណនា OS ដូច Excel ហើយប្រៀបធៀបជាមួយ OS ដែល Excel upload ចុងក្រោយ។ មិនសរសេរអ្វីចូល CM ទេ។</div>
+      <div class="osu-hero-sub" data-i18n="osUpload.heroSub">CM អានឯកសារ MIS គណនា OS ដូច Excel ប្រៀបធៀបជាមួយ OS ក្នុង CM ហើយ upload OS ថ្មីចូល CM។</div>
     </div>
     <button type="button" id="osuBtnReload" class="osu-btn ghost"><span class="ui-ico ui-ico-refresh" aria-hidden="true"></span><span data-i18n="common.refresh">ផ្ទុកឡើងវិញ</span></button>
   </div>
   <ol class="osu-steps">
-    <li data-i18n="osUpload.step1">Upload OS ដោយ Excel ដូចធម្មតា</li>
-    <li data-i18n="osUpload.step2">ជ្រើសឯកសារ MIS ដដែល (.xlsx) នៅទីនេះ</li>
-    <li data-i18n="osUpload.step3">ចុច «សាកល្បងប្រៀបធៀប» ហើយផ្ញើ screenshot លទ្ធផល</li>
+    <li data-i18n="osUpload.step1">ជ្រើសឯកសារ MIS (.xlsx) នៅទីនេះ</li>
+    <li data-i18n="osUpload.step2">ចុច «សាកល្បងប្រៀបធៀប» ហើយពិនិត្យលទ្ធផល</li>
+    <li data-i18n="osUpload.step3">ចុច «Upload ពិត» ហើយវាយ PIN</li>
   </ol>
 </section>
 
@@ -119,8 +119,25 @@ No Internet Connection
   <div class="osu-actions">
     <button type="button" id="osuBtnRun" class="osu-btn primary" disabled data-i18n="osUpload.run">សាកល្បងប្រៀបធៀប</button>
     <button type="button" id="osuBtnCancel" class="osu-btn ghost" hidden data-i18n="osUpload.cancel">បោះបង់</button>
-    <button type="button" class="osu-btn" disabled data-i18n="osUpload.realUpload">Upload ពិត (ជំហាន ③)</button>
+    <button type="button" id="osuBtnUpload" class="osu-btn danger" disabled data-i18n="osUpload.realUpload">Upload ពិត</button>
   </div>
+  <p class="osu-note" id="osuUploadHint" data-i18n="osUpload.uploadHint">«Upload ពិត» បើកបាន បន្ទាប់ពីឯកសារត្រឹមត្រូវ ហើយបានសាកល្បងប្រៀបធៀបរួច។</p>
+
+  <div id="osuConfirm" class="osu-confirm" hidden>
+    <b class="osu-confirm-title" data-i18n="osUpload.confirmTitle">បញ្ជាក់ការ Upload OS</b>
+    <ul id="osuConfirmList" class="osu-confirm-list"></ul>
+    <p class="osu-confirm-warn" data-i18n="osUpload.confirmWarn">OS ទាំងអស់ក្នុង CM នឹងត្រូវជំនួសដោយ OS ពីឯកសារនេះ។ OS ចាស់មិនត្រូវបានប៉ះទេ រហូតដល់ជួរទាំងអស់ត្រូវបានផ្ញើ និងពិនិត្យរួច។</p>
+    <label class="osu-pin">
+      <span data-i18n="osUpload.pinLabel">PIN របស់អ្នក</span>
+      <input type="password" id="osuPin" inputmode="numeric" autocomplete="off" maxlength="12">
+    </label>
+    <div id="osuConfirmError" class="osu-error" role="alert" hidden></div>
+    <div class="osu-actions">
+      <button type="button" id="osuBtnConfirm" class="osu-btn danger" data-i18n="osUpload.confirmGo">Upload ឥឡូវ</button>
+      <button type="button" id="osuBtnConfirmNo" class="osu-btn ghost" data-i18n="osUpload.cancel">បោះបង់</button>
+    </div>
+  </div>
+  <div id="osuDone" class="osu-verdict ok" hidden></div>
   <p class="osu-note" data-i18n="osUpload.bandwidth">ការសាកល្បងម្ដងៗ អាន OS ទាំងអស់ពី database ម្ដង។ សូមកុំធ្វើញឹកញាប់ពេក។</p>
 
   <div id="osuResult" hidden>
