@@ -73,7 +73,7 @@
       });
       if (s[name].length > spec.max) errs.push({ table: name, row: null, field: null, code: "tooMany" });
     }
-    for (const f of ["coBlankValue", "coMergeTo"]) if (!clean(s.rules[f])) errs.push({ table: "rules", row: null, field: f, code: "required" });
+    for (const f of ["coBlankValue", "coMergeTo", "hubBranch"]) if (!clean(s.rules[f])) errs.push({ table: "rules", row: null, field: f, code: "required" });
     const names = new Set(s.branches.map(b => clean(b.branch)));
     for (const b of s.rules.addressBranches) if (!names.has(b)) errs.push({ table: "rules", row: null, field: "addressBranches", code: "unknownBranch", value: b });
     if (s.rules.coMergeFrom.includes(clean(s.rules.coMergeTo))) errs.push({ table: "rules", row: null, field: "coMergeFrom", code: "mergeIntoSelf" });
@@ -136,8 +136,13 @@
     $("ossRuleBlank").value = draft.rules.coBlankValue || "";
     $("ossRuleFrom").value = (draft.rules.coMergeFrom || []).join(", ");
     $("ossRuleTo").value = draft.rules.coMergeTo || "";
+    $("ossRuleHub").value = draft.rules.hubBranch || "";
+    $("ossRuleAddrK").value = (draft.rules.addressKBranches || []).join(", ");
+    $("ossRuleCoJ").value = (draft.rules.officerJBranches || []).join(", ");
     renderAddressChecks();
   }
+  // Branch names hold spaces, so these lists are split on commas only.
+  const nameList = v => String(v || "").split(",").map(clean).filter(Boolean);
 
   function renderAddressChecks() {
     const box = $("ossRuleAddr");
@@ -176,7 +181,9 @@
     for (const [name, spec] of Object.entries(TABLES)) out[name] = s[name].map(r => spec.fields.map(f => clean(r[f])));
     out.rules = {
       coBlankValue: clean(s.rules.coBlankValue), coMergeTo: clean(s.rules.coMergeTo),
-      coMergeFrom: s.rules.coMergeFrom.map(clean), addressBranches: [...s.rules.addressBranches].sort()
+      coMergeFrom: s.rules.coMergeFrom.map(clean), addressBranches: [...s.rules.addressBranches].sort(),
+      hubBranch: clean(s.rules.hubBranch), addressKBranches: (s.rules.addressKBranches || []).map(clean),
+      officerJBranches: (s.rules.officerJBranches || []).map(clean)
     };
     return JSON.stringify(out);
   }
@@ -189,7 +196,7 @@
     const shown = errs.length ? errs : serverErrors;
     for (const e of shown) {
       if (e.table === "rules") {
-        const id = { coBlankValue: "ossRuleBlank", coMergeFrom: "ossRuleFrom", coMergeTo: "ossRuleTo" }[e.field];
+        const id = { coBlankValue: "ossRuleBlank", coMergeFrom: "ossRuleFrom", coMergeTo: "ossRuleTo", hubBranch: "ossRuleHub", addressKBranches: "ossRuleAddrK", officerJBranches: "ossRuleCoJ" }[e.field];
         if (id) $(id).classList.add("oss-bad");
       } else if (e.row) {
         const inp = document.querySelector(`.oss-table input[data-table="${e.table}"][data-row="${e.row - 1}"][data-field="${e.field}"]`);
@@ -264,7 +271,10 @@
     out.rules = {
       coBlankValue: clean(r.coBlankValue), coMergeTo: clean(r.coMergeTo),
       coMergeFrom: Array.isArray(r.coMergeFrom) ? r.coMergeFrom.map(clean).filter(Boolean) : [],
-      addressBranches: Array.isArray(r.addressBranches) ? r.addressBranches.map(clean).filter(Boolean) : []
+      addressBranches: Array.isArray(r.addressBranches) ? r.addressBranches.map(clean).filter(Boolean) : [],
+      hubBranch: clean(r.hubBranch),
+      addressKBranches: Array.isArray(r.addressKBranches) ? r.addressKBranches.map(clean).filter(Boolean) : [],
+      officerJBranches: Array.isArray(r.officerJBranches) ? r.officerJBranches.map(clean).filter(Boolean) : []
     };
     return out;
   }
@@ -275,7 +285,10 @@
     s.rules = {
       coBlankValue: clean(draft.rules.coBlankValue), coMergeTo: clean(draft.rules.coMergeTo),
       coMergeFrom: draft.rules.coMergeFrom.map(clean).filter(Boolean),
-      addressBranches: draft.rules.addressBranches.slice()
+      addressBranches: draft.rules.addressBranches.slice(),
+      hubBranch: clean(draft.rules.hubBranch),
+      addressKBranches: (draft.rules.addressKBranches || []).map(clean).filter(Boolean),
+      officerJBranches: (draft.rules.officerJBranches || []).map(clean).filter(Boolean)
     };
     return s;
   }
@@ -464,6 +477,9 @@
     } else if (el.id === "ossRuleBlank") draft.rules.coBlankValue = el.value;
     else if (el.id === "ossRuleTo") draft.rules.coMergeTo = el.value;
     else if (el.id === "ossRuleFrom") draft.rules.coMergeFrom = el.value.split(/[,\s]+/).map(clean).filter(Boolean);
+    else if (el.id === "ossRuleHub") draft.rules.hubBranch = el.value;
+    else if (el.id === "ossRuleAddrK") draft.rules.addressKBranches = nameList(el.value);
+    else if (el.id === "ossRuleCoJ") draft.rules.officerJBranches = nameList(el.value);
     else return;
     serverErrors = [];
     refreshState();
