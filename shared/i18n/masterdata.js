@@ -769,6 +769,11 @@ CMI18n.register({
   "osUpload.thValue": { km: "តម្លៃខុស", en: "Values differ" },
   "osUpload.thDate": { km: "ទម្រង់កាលបរិច្ឆេទ", en: "Date format" },
   "osUpload.thNumber": { km: "ទម្រង់លេខ", en: "Number format" },
-  "osUpload.thRow": { km: "ជួរ", en: "Row" },
-  "osUpload.samples": { km: "ឧទាហរណ៍ជួរដែលខុស (20 ដំបូង)", en: "Rows that differ (first 20)" },
+  "osUpload.thRow": { km: "ជួរក្នុងឯកសារ", en: "Row in the file" },
+  "osUpload.samples": { km: "ឧទាហរណ៍ក្រឡាដែលខុស (មួយក្នុងមួយ column, ច្រើនបំផុត 20)", en: "Cells that differ (one per column, up to 20)" },
+  "osUpload.tMoved": { km: "ជួរនៅទីតាំងផ្សេងពី Excel", en: "Rows in another position than Excel" },
+  "osUpload.tDup": { km: "LD-CIF ស្ទួនក្នុង CM", en: "LD-CIF stored more than once" },
+  "osUpload.thExcelRow": { km: "ជួរក្នុង Excel", en: "Row in Excel" },
+  "osUpload.lkNoPayoff": { km: "Loan Payoff Report ក្នុង CM ទទេ ដូច្នេះ FU (Amount_Paid_Old) នឹងទទេ។", en: "Loan Payoff Report is empty in CM, so FU (Amount_Paid_Old) will be blank." },
+  "osUpload.orderNote": { km: "ជួរត្រូវបានផ្គូផ្គងតាម LD-CIF (column A)។ FR/FS/FT សម្គាល់ជួរ «ដំបូង» របស់ CIF នីមួយៗ ដូច្នេះវាអាចខុសនៅពេលលំដាប់ជួរខុសពី Excel។", en: "Rows are matched by LD-CIF (column A). FR/FS/FT mark each CIF's “first” row, so they can differ when the row order differs from Excel." },
 });

@@ -65,6 +65,7 @@
       setLookupLine("wrong", fmt((d.wrongAddress || []).length));
       setLookupLine("co", fmt((d.creditOfficer || []).length));
       setLookupLine("payoff", fmt((d.loanPayoff || []).length));
+      $("osuLkWarn").hidden = (d.loanPayoff || []).length > 0;
       setLookupLine("settings", s.version ? "v" + s.version : tr("osUpload.notSaved"));
       const ready = !!s.version && (s.branches || []).length > 0;
       $("osuLkState").textContent = ready ? tr("osUpload.lkReady") : tr("osUpload.lkNoSettings");
@@ -198,14 +199,17 @@
 
   // ---------- step 3: compare ----------
   function mergeInto(total, part) {
-    for (const k of ["rows", "equal", "formatOnly", "differ", "missing"]) total[k] += part[k] || 0;
+    for (const k of ["rows", "equal", "formatOnly", "differ", "missing", "moved", "dupKeys"]) total[k] += part[k] || 0;
     for (const [c, v] of Object.entries(part.cols || {})) {
       const slot = total.cols[c] || (total.cols[c] = { value: 0, dateFormat: 0, numberFormat: 0 });
       slot.value += v.value || 0;
       slot.dateFormat += v.dateFormat || 0;
       slot.numberFormat += v.numberFormat || 0;
     }
-    for (const s of part.samples || []) if (total.samples.length < MAX_SAMPLES) total.samples.push(s);
+    // One example per column, so the list shows as many columns as it can.
+    for (const s of part.samples || []) {
+      if (total.samples.length < MAX_SAMPLES && !total.samples.some(x => x.col === s.col)) total.samples.push(s);
+    }
   }
 
   async function runDryRun() {
@@ -216,7 +220,7 @@
     showError("");
     $("osuResult").hidden = true;
     const rows = state.built.rows;
-    const total = { rows: 0, equal: 0, formatOnly: 0, differ: 0, missing: 0, cols: {}, samples: [] };
+    const total = { rows: 0, equal: 0, formatOnly: 0, differ: 0, missing: 0, moved: 0, dupKeys: 0, cols: {}, samples: [] };
     try {
       for (let i = 0; i < rows.length; i += CHUNK) {
         if (state.cancel) throw Object.assign(new Error("cancel"), { cancel: true });
@@ -262,8 +266,10 @@
       ["warn", tr("osUpload.tFormat"), total.formatOnly],
       [total.differ ? "bad" : "ok", tr("osUpload.tDiffer"), total.differ],
       [total.missing ? "bad" : "ok", tr("osUpload.tMissing"), total.missing],
-      [extra ? "bad" : "ok", tr("osUpload.tExtra"), extra]
+      [extra ? "bad" : "ok", tr("osUpload.tExtra"), extra],
+      [total.moved ? "warn" : "ok", tr("osUpload.tMoved"), total.moved]
     ];
+    if (total.dupKeys) tiles.push(["warn", tr("osUpload.tDup"), total.dupKeys]);
     const box = $("osuTiles");
     box.replaceChildren();
     for (const [cls, label, v] of tiles) {
@@ -295,6 +301,8 @@
       const rowEl = el("tr");
       rowEl.append(
         el("td", "osu-num", String(s.rowIndex)),
+        el("td", "osu-num", s.excelRow ? String(s.excelRow) : "-"),
+        el("td", "osu-mono", s.key || ""),
         el("td", "osu-mono", OsBuild.colName(s.col) + " · " + OsBuild.osHeader(s.col)),
         el("td", "osu-val", s.excel === "" ? tr("osUpload.blank") : s.excel),
         el("td", "osu-val", s.cm === "" ? tr("osUpload.blank") : s.cm)

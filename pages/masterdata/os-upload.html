@@ -88,6 +88,7 @@ No Internet Connection
     <div><span>Credit Officer</span><b id="osuLk-co">-</b></div>
     <div><span>Loan Payoff Report</span><b id="osuLk-payoff">-</b></div>
   </div>
+  <p id="osuLkWarn" class="osu-warn" hidden data-i18n="osUpload.lkNoPayoff">Loan Payoff Report ក្នុង CM ទទេ ដូច្នេះ FU (Amount_Paid_Old) នឹងទទេ។</p>
 </section>
 
 <section class="osu-card">
@@ -128,6 +129,7 @@ No Internet Connection
     <div id="osuVerdict" class="osu-verdict"></div>
     <div id="osuTiles" class="osu-tiles"></div>
     <p class="osu-note" data-i18n="osUpload.formatNote">«ខុសតែទម្រង់» = តម្លៃដូចគ្នា ប៉ុន្តែសរសេរខុសគ្នា ឧ. DISBURSE/MATURITY ដែល CM ផ្ញើជាលេខកាលបរិច្ឆេទ (តាមការសម្រេច)។ Column U មិនត្រូវបានប្រៀបធៀបទេ។</p>
+    <p class="osu-note" data-i18n="osUpload.orderNote">ជួរត្រូវបានផ្គូផ្គងតាម LD-CIF (column A)។ FR/FS/FT សម្គាល់ជួរ «ដំបូង» របស់ CIF នីមួយៗ ដូច្នេះវាអាចខុសនៅពេលលំដាប់ជួរខុសពី Excel។</p>
     <h3 class="osu-h3" data-i18n="osUpload.byCol">តាម column</h3>
     <div id="osuColEmpty" class="osu-note" data-i18n="osUpload.noColDiff">គ្មាន column ណាខុសទេ។</div>
     <div class="osu-table-wrap">
@@ -143,11 +145,13 @@ No Internet Connection
       </table>
     </div>
     <div id="osuSampleCard" hidden>
-      <h3 class="osu-h3" data-i18n="osUpload.samples">ឧទាហរណ៍ជួរដែលខុស (20 ដំបូង)</h3>
+      <h3 class="osu-h3" data-i18n="osUpload.samples">ឧទាហរណ៍ក្រឡាដែលខុស (មួយក្នុងមួយ column, ច្រើនបំផុត 20)</h3>
       <div class="osu-table-wrap">
         <table class="osu-table">
           <thead><tr>
-            <th data-i18n="osUpload.thRow">ជួរ</th>
+            <th data-i18n="osUpload.thRow">ជួរក្នុងឯកសារ</th>
+            <th data-i18n="osUpload.thExcelRow">ជួរក្នុង Excel</th>
+            <th>LD-CIF</th>
             <th data-i18n="osUpload.thCol">Column</th>
             <th>Excel</th>
             <th>CM</th>
