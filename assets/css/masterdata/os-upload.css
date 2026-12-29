@@ -117,7 +117,9 @@ body.osu-page { background: var(--md-page-bg); color: var(--md-text); }
 .osu-table tr.bad td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
 .osu-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .osu-mono { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
-.osu-val { word-break: break-word; max-width: 320px; }
+.osu-val { word-break: break-word; max-width: 320px; white-space: pre-wrap; }
+.osu-missing { margin: 0; padding-left: 18px; font-size: .84rem; columns: 2; }
+.osu-missing li { margin: 2px 0; }
 
 @media (max-width: 760px) {
   .osu-lk { grid-template-columns: 1fr 1fr; }

@@ -197,11 +197,10 @@
   // ---------- step 3: compare ----------
   function mergeInto(total, part) {
     for (const k of ["rows", "equal", "formatOnly", "differ", "missing", "moved", "dupKeys"]) total[k] += part[k] || 0;
+    for (const m of part.missingKeys || []) if (total.missingKeys.length < 10) total.missingKeys.push(m);
     for (const [c, v] of Object.entries(part.cols || {})) {
-      const slot = total.cols[c] || (total.cols[c] = { value: 0, dateFormat: 0, numberFormat: 0 });
-      slot.value += v.value || 0;
-      slot.dateFormat += v.dateFormat || 0;
-      slot.numberFormat += v.numberFormat || 0;
+      const slot = total.cols[c] || (total.cols[c] = { value: 0, dateFormat: 0, numberFormat: 0, rounding: 0, spaceFormat: 0 });
+      for (const k of Object.keys(slot)) slot[k] += v[k] || 0;
     }
     // One example per column, so the list shows as many columns as it can.
     for (const s of part.samples || []) {
@@ -217,7 +216,7 @@
     showError("");
     $("osuResult").hidden = true;
     const rows = state.built.rows;
-    const total = { rows: 0, equal: 0, formatOnly: 0, differ: 0, missing: 0, moved: 0, dupKeys: 0, cols: {}, samples: [] };
+    const total = { rows: 0, equal: 0, formatOnly: 0, differ: 0, missing: 0, moved: 0, dupKeys: 0, cols: {}, samples: [], missingKeys: [] };
     try {
       for (let i = 0; i < rows.length; i += CHUNK) {
         if (state.cancel) throw Object.assign(new Error("cancel"), { cancel: true });
@@ -230,6 +229,7 @@
       }
       $("osuProgress").hidden = true;
       showResult(total);
+      showMissing(total);
       logResult(total);
     } catch (e) {
       $("osuProgress").hidden = true;
@@ -286,7 +286,9 @@
         el("td", "", OsBuild.osHeader(+c)),
         el("td", "osu-num", v.value ? fmt(v.value) : "-"),
         el("td", "osu-num", v.dateFormat ? fmt(v.dateFormat) : "-"),
-        el("td", "osu-num", v.numberFormat ? fmt(v.numberFormat) : "-")
+        el("td", "osu-num", v.numberFormat ? fmt(v.numberFormat) : "-"),
+        el("td", "osu-num", v.rounding ? fmt(v.rounding) : "-"),
+        el("td", "osu-num", v.spaceFormat ? fmt(v.spaceFormat) : "-")
       );
       body.append(rowEl);
     }
@@ -301,10 +303,24 @@
         el("td", "osu-num", s.excelRow ? String(s.excelRow) : "-"),
         el("td", "osu-mono", s.key || ""),
         el("td", "osu-mono", OsBuild.colName(s.col) + " · " + OsBuild.osHeader(s.col)),
-        el("td", "osu-val", s.excel === "" ? tr("osUpload.blank") : s.excel),
-        el("td", "osu-val", s.cm === "" ? tr("osUpload.blank") : s.cm)
+        el("td", "osu-val", s.excel === "" ? tr("osUpload.blank") : showSpaces(s.excel)),
+        el("td", "osu-val", s.cm === "" ? tr("osUpload.blank") : showSpaces(s.cm))
       );
       sb.append(rowEl);
+    }
+  }
+
+  // Spaces made visible: "·" a space, "⍽" a no-break space.
+  const showSpaces = v => String(v).replace(/ /g, "·").replace(/\u00a0/g, "⍽");
+
+  function showMissing(total) {
+    const box = $("osuMissing");
+    box.replaceChildren();
+    $("osuMissingCard").hidden = total.missingKeys.length === 0;
+    for (const m of total.missingKeys) {
+      const li = el("li");
+      li.append(el("span", "osu-num", String(m.rowIndex)), el("span", "osu-mono", " " + m.key));
+      box.append(li);
     }
   }
 

@@ -126,7 +126,7 @@ No Internet Connection
   <div id="osuResult" hidden>
     <div id="osuVerdict" class="osu-verdict"></div>
     <div id="osuTiles" class="osu-tiles"></div>
-    <p class="osu-note" data-i18n="osUpload.formatNote">«ខុសតែទម្រង់» = តម្លៃដូចគ្នា ប៉ុន្តែសរសេរខុសគ្នា ឧ. DISBURSE/MATURITY ដែល CM ផ្ញើជាលេខកាលបរិច្ឆេទ (តាមការសម្រេច)។ Column U និង FU មិនត្រូវបានប្រៀបធៀបទេ។</p>
+    <p class="osu-note" data-i18n="osUpload.formatNote">«ខុសតែទម្រង់» = តម្លៃដូចគ្នា ប៉ុន្តែសរសេរខុសគ្នា៖ កាលបរិច្ឆេទ (លេខ/អក្សរ), លេខ (012345/12345), ខ្ទង់ទី 15 នៃលេខ, ឬដកឃ្លា។ Column U និង FU មិនត្រូវបានប្រៀបធៀបទេ។</p>
     <p class="osu-note" data-i18n="osUpload.orderNote">ជួរត្រូវបានផ្គូផ្គងតាម LD-CIF (column A)។ FR/FS/FT សម្គាល់ជួរ «ដំបូង» របស់ CIF នីមួយៗ ដូច្នេះវាអាចខុសនៅពេលលំដាប់ជួរខុសពី Excel។</p>
     <h3 class="osu-h3" data-i18n="osUpload.byCol">តាម column</h3>
     <div id="osuColEmpty" class="osu-note" data-i18n="osUpload.noColDiff">គ្មាន column ណាខុសទេ។</div>
@@ -138,12 +138,19 @@ No Internet Connection
           <th data-i18n="osUpload.thValue">តម្លៃខុស</th>
           <th data-i18n="osUpload.thDate">ទម្រង់កាលបរិច្ឆេទ</th>
           <th data-i18n="osUpload.thNumber">ទម្រង់លេខ</th>
+          <th data-i18n="osUpload.thRounding">ខ្ទង់ទី 15</th>
+          <th data-i18n="osUpload.thSpace">ដកឃ្លា</th>
         </tr></thead>
         <tbody id="osuColRows"></tbody>
       </table>
     </div>
+    <div id="osuMissingCard" hidden>
+      <h3 class="osu-h3" data-i18n="osUpload.missingTitle">LD-CIF ក្នុងឯកសារ ដែលរកមិនឃើញក្នុង CM (10 ដំបូង)</h3>
+      <ul id="osuMissing" class="osu-missing"></ul>
+    </div>
     <div id="osuSampleCard" hidden>
       <h3 class="osu-h3" data-i18n="osUpload.samples">ឧទាហរណ៍ក្រឡាដែលខុស (មួយក្នុងមួយ column, ច្រើនបំផុត 20)</h3>
+      <p class="osu-note" data-i18n="osUpload.spaceNote">«·» = ដកឃ្លា, «⍽» = ដកឃ្លាមិនបំបែក (no-break space)</p>
       <div class="osu-table-wrap">
         <table class="osu-table">
           <thead><tr>

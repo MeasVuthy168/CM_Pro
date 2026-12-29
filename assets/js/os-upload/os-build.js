@@ -218,12 +218,20 @@
   }
 
   // ---------- one OS row ----------
+  // FillBlankCellsInColumnAA_FAST writes the whole column back with
+  // .Value2 = array, and Excel then reads every text that looks like a
+  // number as a number ("012345" -> 12345). Owner's first run: 2,194 CO
+  // codes differed only so, and 233 FL/FN with them.
+  const NUMERIC_TEXT = /^\s*-?(\d+\.?\d*|\.\d+)\s*$/;
   function normAA(v, L) {
-    if (isBlank(v)) return String(L.rules.coBlankValue ?? "");
-    const n = typeof v === "number" ? v : (String(v).trim() === "" ? NaN : Number(String(v).trim()));
-    if (Number.isFinite(n) && L.mergeFrom.has(n)) return String(L.rules.coMergeTo ?? "");
-    return v;
+    if (isBlank(v)) return Number(L.rules.coBlankValue) || String(L.rules.coBlankValue ?? "");
+    const n = typeof v === "number" ? v : NUMERIC_TEXT.test(String(v)) ? Number(String(v)) : NaN;
+    if (Number.isFinite(n) && L.mergeFrom.has(n)) return Number(L.rules.coMergeTo) || String(L.rules.coMergeTo ?? "");
+    return Number.isFinite(n) ? n : v;
   }
+  // VLOOKUP of an empty cell looks up 0 (owner's first run: blank
+  // T24_TYPE_COLLATERAL -> the "0" row of Setting Up, 9,032 loans).
+  const lookupKey = v => (isBlank(v) ? "0" : lc(vbCStr(v)));
 
   function createBuilder(lookups) {
     const L = prepare(lookups);
@@ -239,7 +247,7 @@
       const aaIn = os[C.AA];
       os[C.AA] = normAA(aaIn, L);
       if (isBlank(aaIn)) stats.aaBlank++;
-      else if (os[C.AA] !== aaIn) stats.aaMerged++;
+      else if (vbCStr(os[C.AA]) !== vbCStr(aaIn) && Number(os[C.AA]) !== Number(aaIn)) stats.aaMerged++;
 
       for (const c of [C.S, C.T]) {
         if (typeof os[c] === "string" && os[c] !== "") {
@@ -301,7 +309,7 @@
 
       // ----- formulas -----
       const bi = os[C.BI];
-      os[C.FM] = !isBlank(bi) && L.products.has(lc(vbCStr(bi))) ? L.products.get(lc(vbCStr(bi))) : "Other Product";
+      os[C.FM] = L.products.has(lookupKey(bi)) ? L.products.get(lookupKey(bi)) : "Other Product";
       os[C.FO] = excelLeNum(os[C.K], 50000) && excelLeNum(os[C.N], 50000) ? "Up to_$50k" : "Exceeds_$50k";
       os[C.FP] = excelEqText(os[C.R], "USD") && excelEqZero(os[C.AQ]) &&
         (excelEqText(os[C.BE], "Factory Worker") || excelEqText(os[C.BE], "Company Employee")) ? "Worker"
@@ -310,7 +318,7 @@
       os[C.FQ] = L.addrI2000.has(fq) ? L.addrI2000.get(fq) : "Other Address";
       os[C.FU] = ""; // not built (owner, 29/12/2026)
       const cp = os[C.CP];
-      os[C.FV] = !isBlank(cp) && L.collaterals.has(lc(vbCStr(cp))) ? L.collaterals.get(lc(vbCStr(cp))) : "";
+      os[C.FV] = L.collaterals.has(lookupKey(cp)) ? L.collaterals.get(lookupKey(cp)) : "";
       os[C.U] = ""; // not built (owner, 29/12/2026)
 
       // ----- unique CIF / CIF-CO -----
