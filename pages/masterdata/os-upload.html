@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!-- Upload OS reads a customer file in this browser: the page may only
+     talk to CM's own server, run CM's own scripts, and load no frames.
+     The hashes: the theme script below, and page-transition.js's two
+     speculation rules (computers / phones) — if those rules change, only
+     link prerendering stops on this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WKKiD0Shg1LQJ1BKEqyjByJ1Pfq0ia3v7mxT4FyNWRE=' 'sha256-/LpFXdzhGTmYAblRuiRmQDXSvFU0T8InW4k0h0Ur2SA=' 'sha256-nfFe3W3rqk7BWsWQ/4XZBOUMbLyW5UvwlkKMERnrdeY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://cm-backend-new.onrender.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+
+<meta
+name="viewport"
+content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+
+<title>Upload OS</title>
+
+<meta
+name="theme-color"
+content="#0e1b3c">
+
+<script>
+  document.documentElement.setAttribute(
+    "data-theme",
+    (function(){var t=localStorage.getItem("cm_theme")||"auto";return t==="auto"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;})()
+  );
+</script>
+
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../../assets/css/masterdata/masterdata.css">
+<link rel="stylesheet" href="../../assets/css/masterdata/os-upload.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/global-splash.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/toast.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/loading.css">
+
+<link rel="expect" href="#cm-pt-parsed" blocking="render">
+<link rel="preload" href="/CM_Pro/assets/fonts/Krasar-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<script src="/CM_Pro/shared/page-transition.js"></script>
+<script src="/CM_Pro/shared/sw-register.js"></script>
+</head>
+
+<body class="osu-page">
+
+<div id="offlineBanner" data-i18n="common.offline">
+No Internet Connection
+</div>
+
+<div id="topbar-container"></div>
+
+<div class="page-container">
+
+<div id="osuDenied" class="osu-card osu-denied" hidden>
+  <b data-i18n="osUpload.deniedTitle">មិនមានសិទ្ធិ</b>
+  <p data-i18n="osUpload.deniedBody">មានតែ Admin និង User ប៉ុណ្ណោះដែលអាច upload ទិន្នន័យ។</p>
+</div>
+
+<div id="osuMain">
+
+<section class="osu-card osu-hero">
+  <div class="osu-hero-top">
+    <div>
+      <div class="osu-hero-title"><span data-i18n="osUpload.heroTitle">Upload OS ពីឯកសារ MIS</span> <span class="osu-badge" data-i18n="osUpload.badgeTest">សាកល្បង</span></div>
+      <div class="osu-hero-sub" data-i18n="osUpload.heroSub">ជំហាន ②៖ CM គណនា OS ដូច Excel ហើយប្រៀបធៀបជាមួយ OS ដែល Excel upload ចុងក្រោយ។ មិនសរសេរអ្វីចូល CM ទេ។</div>
+    </div>
+    <button type="button" id="osuBtnReload" class="osu-btn ghost"><span class="ui-ico ui-ico-refresh" aria-hidden="true"></span><span data-i18n="common.refresh">ផ្ទុកឡើងវិញ</span></button>
+  </div>
+  <ol class="osu-steps">
+    <li data-i18n="osUpload.step1">Upload OS ដោយ Excel ដូចធម្មតា</li>
+    <li data-i18n="osUpload.step2">ជ្រើសឯកសារ MIS ដដែល (.xlsx) នៅទីនេះ</li>
+    <li data-i18n="osUpload.step3">ចុច «សាកល្បងប្រៀបធៀប» ហើយផ្ញើ screenshot លទ្ធផល</li>
+  </ol>
+</section>
+
+<section class="osu-card">
+  <div class="osu-card-hd">
+    <span class="osu-num-badge">1</span>
+    <b data-i18n="osUpload.lkTitle">ទិន្នន័យក្នុង CM</b>
+    <span id="osuLkState" class="osu-state">-</span>
+  </div>
+  <div class="osu-lk">
+    <div><span data-i18n="osUpload.lkOs">OS ក្នុង CM (ជួរ)</span><b id="osuLk-os">-</b></div>
+    <div><span data-i18n="osUpload.lkSettings">ការកំណត់ OS</span><b id="osuLk-settings">-</b></div>
+    <div><span>Address</span><b id="osuLk-address">-</b></div>
+    <div><span>Wrong Address</span><b id="osuLk-wrong">-</b></div>
+    <div><span>Credit Officer</span><b id="osuLk-co">-</b></div>
+    <div><span>Loan Payoff Report</span><b id="osuLk-payoff">-</b></div>
+  </div>
+</section>
+
+<section class="osu-card">
+  <div class="osu-card-hd">
+    <span class="osu-num-badge">2</span>
+    <b data-i18n="osUpload.fileTitle">ឯកសារ MIS</b>
+  </div>
+  <label id="osuDrop" class="osu-drop">
+    <input type="file" id="osuFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <span class="osu-drop-main" data-i18n="osUpload.pick">ជ្រើសឯកសារ NBC_LoanOutstanding(Gird)_Merge (.xlsx) ឬអូសមកដាក់ទីនេះ</span>
+    <span class="osu-drop-sub" id="osuFileName" data-i18n="osUpload.noFile">មិនទាន់ជ្រើសឯកសារ</span>
+  </label>
+  <p class="osu-note" data-i18n="osUpload.privacy">ឯកសារត្រូវបានអានតែក្នុង browser នេះ។ CM មិនរក្សាទុកឯកសារទេ ហើយវានឹងត្រូវលុបពី memory ពេលចាកចេញពីទំព័រ។</p>
+  <div id="osuProgress" class="osu-progress" hidden>
+    <div class="osu-progress-lbl" id="osuProgressLbl"></div>
+    <div class="osu-progress-track"><div class="osu-progress-bar" id="osuProgressBar"></div></div>
+  </div>
+  <div id="osuError" class="osu-error" role="alert" hidden></div>
+  <div id="osuCheckCard" hidden>
+    <ul id="osuCheck" class="osu-checks"></ul>
+    <div id="osuStats" class="osu-stats" hidden></div>
+  </div>
+</section>
+
+<section class="osu-card">
+  <div class="osu-card-hd">
+    <span class="osu-num-badge">3</span>
+    <b data-i18n="osUpload.runTitle">សាកល្បងប្រៀបធៀប</b>
+  </div>
+  <div class="osu-actions">
+    <button type="button" id="osuBtnRun" class="osu-btn primary" disabled data-i18n="osUpload.run">សាកល្បងប្រៀបធៀប</button>
+    <button type="button" id="osuBtnCancel" class="osu-btn ghost" hidden data-i18n="osUpload.cancel">បោះបង់</button>
+    <button type="button" class="osu-btn" disabled data-i18n="osUpload.realUpload">Upload ពិត (ជំហាន ③)</button>
+  </div>
+  <p class="osu-note" data-i18n="osUpload.bandwidth">ការសាកល្បងម្ដងៗ អាន OS ទាំងអស់ពី database ម្ដង។ សូមកុំធ្វើញឹកញាប់ពេក។</p>
+
+  <div id="osuResult" hidden>
+    <div id="osuVerdict" class="osu-verdict"></div>
+    <div id="osuTiles" class="osu-tiles"></div>
+    <p class="osu-note" data-i18n="osUpload.formatNote">«ខុសតែទម្រង់» = តម្លៃដូចគ្នា ប៉ុន្តែសរសេរខុសគ្នា ឧ. DISBURSE/MATURITY ដែល CM ផ្ញើជាលេខកាលបរិច្ឆេទ (តាមការសម្រេច)។ Column U មិនត្រូវបានប្រៀបធៀបទេ។</p>
+    <h3 class="osu-h3" data-i18n="osUpload.byCol">តាម column</h3>
+    <div id="osuColEmpty" class="osu-note" data-i18n="osUpload.noColDiff">គ្មាន column ណាខុសទេ។</div>
+    <div class="osu-table-wrap">
+      <table class="osu-table">
+        <thead><tr>
+          <th data-i18n="osUpload.thCol">Column</th>
+          <th data-i18n="osUpload.thName">ឈ្មោះ</th>
+          <th data-i18n="osUpload.thValue">តម្លៃខុស</th>
+          <th data-i18n="osUpload.thDate">ទម្រង់កាលបរិច្ឆេទ</th>
+          <th data-i18n="osUpload.thNumber">ទម្រង់លេខ</th>
+        </tr></thead>
+        <tbody id="osuColRows"></tbody>
+      </table>
+    </div>
+    <div id="osuSampleCard" hidden>
+      <h3 class="osu-h3" data-i18n="osUpload.samples">ឧទាហរណ៍ជួរដែលខុស (20 ដំបូង)</h3>
+      <div class="osu-table-wrap">
+        <table class="osu-table">
+          <thead><tr>
+            <th data-i18n="osUpload.thRow">ជួរ</th>
+            <th data-i18n="osUpload.thCol">Column</th>
+            <th>Excel</th>
+            <th>CM</th>
+          </tr></thead>
+          <tbody id="osuSampleRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+</div>
+
+<div id="bottomnav-container"></div>
+
+<script src="../../config/api.js"></script>
+<script src="/CM_Pro/shared/touch-polish.js"></script>
+<script src="../../config/auth.js"></script>
+<script src="../../config/session.js"></script>
+
+<script src="/CM_Pro/shared/topbar.js"></script>
+<script src="/CM_Pro/shared/theme.js"></script>
+<script src="/CM_Pro/shared/language.js"></script>
+<script src="/CM_Pro/shared/i18n.js"></script>
+<script src="/CM_Pro/shared/i18n/common.js"></script>
+<script src="/CM_Pro/shared/i18n/core.js"></script>
+<script src="/CM_Pro/shared/i18n/masterdata.js"></script>
+<script src="/CM_Pro/shared/loading.js"></script>
+<script src="/CM_Pro/assets/js/global-splash.js"></script>
+<script src="/CM_Pro/assets/js/toast.js"></script>
+
+<script src="/CM_Pro/assets/js/os-upload/os-build.js"></script>
+<script src="/CM_Pro/assets/js/os-upload/os-upload.js"></script>
+
+</body>
+
+</html>

@@ -6,6 +6,8 @@
         role = String(JSON.parse(localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser") || "{}").role || "").toLowerCase();
     } catch (e) {}
     if (role !== "admin" && role !== "user") document.getElementById("mdOutAreaCard")?.remove();
+    // Upload OS (dry run): uploads are Admin / User only (canUpload).
+    if (role !== "admin" && role !== "user") document.getElementById("mdOsUploadCard")?.remove();
     // Monthly Plan: admin only (the backend's /api/admin/monthly-plan).
     if (role !== "admin") document.getElementById("mdPlanCard")?.remove();
     // Account Blocking: admin only (the backend's /api/accblocking/*).
