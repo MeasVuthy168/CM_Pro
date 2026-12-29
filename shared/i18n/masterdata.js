@@ -760,7 +760,7 @@ CMI18n.register({
   "osUpload.tDiffer": { km: "តម្លៃខុស", en: "Values differ" },
   "osUpload.tMissing": { km: "មិនមានក្នុង CM", en: "Not in CM" },
   "osUpload.tExtra": { km: "មានក្នុង CM តែមិនមានក្នុងឯកសារ", en: "In CM, not in the file" },
-  "osUpload.formatNote": { km: "«ខុសតែទម្រង់» = តម្លៃដូចគ្នា ប៉ុន្តែសរសេរខុសគ្នា ឧ. DISBURSE/MATURITY ដែល CM ផ្ញើជាលេខកាលបរិច្ឆេទ (តាមការសម្រេច)។ Column U និង FU មិនត្រូវបានប្រៀបធៀបទេ។", en: "“Format only” = the same value written differently, e.g. DISBURSE/MATURITY, which CM sends as date numbers (as decided). Columns U and FU are not compared." },
+  "osUpload.formatNote": { km: "«ខុសតែទម្រង់» = តម្លៃដូចគ្នា ប៉ុន្តែសរសេរខុសគ្នា៖ កាលបរិច្ឆេទ (លេខ/អក្សរ), លេខ (012345/12345), ខ្ទង់ទី 15 នៃលេខ, ឬដកឃ្លា។ Column U និង FU មិនត្រូវបានប្រៀបធៀបទេ។", en: "“Format only” = the same value written differently, e.g. DISBURSE/MATURITY, which CM sends as date numbers (as decided). Columns U and FU are not compared." },
   "osUpload.byCol": { km: "តាម column", en: "By column" },
   "osUpload.noColDiff": { km: "គ្មាន column ណាខុសទេ។", en: "No column differs." },
   "osUpload.thCol": { km: "Column", en: "Column" },
@@ -774,4 +774,8 @@ CMI18n.register({
   "osUpload.tDup": { km: "LD-CIF ស្ទួនក្នុង CM", en: "LD-CIF stored more than once" },
   "osUpload.thExcelRow": { km: "ជួរក្នុង Excel", en: "Row in Excel" },
   "osUpload.orderNote": { km: "ជួរត្រូវបានផ្គូផ្គងតាម LD-CIF (column A)។ FR/FS/FT សម្គាល់ជួរ «ដំបូង» របស់ CIF នីមួយៗ ដូច្នេះវាអាចខុសនៅពេលលំដាប់ជួរខុសពី Excel។", en: "Rows are matched by LD-CIF (column A). FR/FS/FT mark each CIF's “first” row, so they can differ when the row order differs from Excel." },
+  "osUpload.thRounding": { km: "ខ្ទង់ទី 15", en: "15th digit" },
+  "osUpload.thSpace": { km: "ដកឃ្លា", en: "Spaces" },
+  "osUpload.missingTitle": { km: "LD-CIF ក្នុងឯកសារ ដែលរកមិនឃើញក្នុង CM (10 ដំបូង)", en: "LD-CIF in the file not found in CM (first 10)" },
+  "osUpload.spaceNote": { km: "«·» = ដកឃ្លា, «⍽» = ដកឃ្លាមិនបំបែក (no-break space)", en: "“·” = a space, “⍽” = a no-break space" },
 });

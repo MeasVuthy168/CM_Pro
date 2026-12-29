@@ -106,7 +106,7 @@ const LOOKUPS = {
   settings: {
     branches: [{ mis: "KH1", branch: "Hub", defaultCo: "Default Hub" }, { mis: "KH2", branch: "Leaf", defaultCo: "Default Leaf" }],
     products: [{ code: "PROD_A", name: "Product A" }],
-    collaterals: [{ code: "LAND", name: "Land title" }],
+    collaterals: [{ code: "LAND", name: "Land title" }, { code: "0", name: "Immovable" }],
     rules: RULES
   },
   // rowIndex, B district, C commune, D village, E, F branch, G officer
@@ -149,6 +149,8 @@ test("one row: A, formulas, Clean_OS, U blank, dates as numbers", () => {
   assert.equal(at(r, "FQ"), "D1 C1 V1");
   assert.equal(at(r, "FU"), ""); // not built
   assert.equal(at(r, "FV"), "Land title");
+  assert.equal(at(b.build(mis({ CP: undefined })), "FV"), "Immovable"); // VLOOKUP of a blank looks up 0
+  assert.equal(at(b.build(mis({ CP: "OTHER" })), "FV"), "");
   assert.equal(at(r, "FR"), "555");
   assert.equal(at(r, "FT"), "100");
   // Hub branch -> Address K: Leaf is a Level-B branch -> Hub
@@ -171,6 +173,10 @@ test("Excel compares text with numbers: text K is never <= 50000; AQ text 0 is n
 test("AA rules, FK by area, Wrong Address first, FSRO, default CO", () => {
   const b = B.createBuilder(LOOKUPS);
   assert.equal(at(b.build(mis({ AA: undefined })), "AA"), "20000");
+  // Excel reads CO text that looks like a number as a number
+  assert.equal(at(b.build(mis({ AA: "0100" })), "AA"), "100");
+  assert.equal(at(b.build(mis({ AA: "0100" })), "FN"), "TL1");
+  assert.equal(at(b.build(mis({ AA: "A12" })), "AA"), "A12");
   // 90006 -> 90000; address known -> FK = Address F; FL by address officer (branch matches)
   let r = b.build(mis({ AA: "90006", AF: "D2", AG: "C2", AH: "V2" }));
   assert.deepEqual([at(r, "AA"), at(r, "FK"), at(r, "FL"), at(r, "FN")], ["90000", "Far", "Officer F", "TL2"]);
