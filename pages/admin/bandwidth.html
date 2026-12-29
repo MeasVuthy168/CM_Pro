@@ -96,6 +96,8 @@
         <button type="button" class="adm-sum-tile" data-go="admMemCard" id="admSumRestarts"><span class="adm-sum-k" data-i18n="admin.summary.restarts">Restarts · 7 days</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
         <button type="button" class="adm-sum-tile" data-go="admRenderUsageCard" id="admSumMonth"><span class="adm-sum-k" data-i18n="admin.summary.month">Bandwidth · this month</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
         <button type="button" class="adm-sum-tile" data-go="admBwSection" id="admSumToday"><span class="adm-sum-k" data-i18n="admin.summary.today">Today's usage</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
+        <button type="button" class="adm-sum-tile" data-go="admAtlasNetCard" id="admSumAtlas"><span class="adm-sum-k" data-i18n="admin.summary.atlas">Atlas network · 7 days</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
+        <button type="button" class="adm-sum-tile" data-href="/CM_Pro/pages/admin/maintenance.html" id="admSumStorage"><span class="adm-sum-k" data-i18n="admin.summary.storage">Atlas storage</span><b class="adm-sum-v">—</b><small class="adm-sum-s"></small></button>
       </div>
 
       <!-- ========================= -->
@@ -277,6 +279,7 @@
           Render's own billing API ដោយផ្ទាល់ ហើយបានគណនារួចរាល់នូវអ្វីៗគ្រប់យ៉ាង
           រួមទាំងចរាចរណ៍ទិន្នន័យ database ទាំងអស់។
         </span>
+        <p class="adm-atlas-note" data-i18n-html="admin.bandwidth.atlasNote">For the real network between this server and MongoDB Atlas (limit 10 GB per 7 days), see the <strong>Atlas Network</strong> card above — it comes from the Atlas API itself. <code>DB &lt;route&gt;</code> rows are an estimate for a few routes only.</p>
       </details>
 
       <!-- ========================= -->
@@ -307,6 +310,11 @@
       <!-- ========================= -->
       <div class="adm-table-card">
         <h2><span class="adm-chart-card-icon" aria-hidden="true"><span class="adm-ico adm-ico-list" aria-hidden="true"></span></span><span data-i18n="admin.bandwidth.allRoutesTitle">All Routes — Selected Range</span></h2>
+        <div class="adm-disabled-list" id="admDisabledList" hidden>
+          <div class="adm-disabled-list-title" id="admDisabledListTitle"></div>
+          <p class="adm-disabled-list-hint" data-i18n="admin.bandwidth.disabledListHint">A disabled route drops out of the table below when nobody calls it — turn it back on here.</p>
+          <ul class="adm-disabled-list-rows" id="admDisabledListRows"></ul>
+        </div>
         <div class="adm-table-scroll">
         <table class="adm-table">
           <thead>

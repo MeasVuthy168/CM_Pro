@@ -105,6 +105,8 @@
 
   window.AdmMemory = { load };
   load();
-  setInterval(load, 60 * 1000);
+  // Every minute while the page is visible; catch up when it comes back.
+  setInterval(() => { if (!document.hidden) load(); }, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   window.addEventListener("cm-language-changed", load);
 })();

@@ -348,7 +348,8 @@ table.adm-table tbody tr:nth-child(even) { background-color: rgba(14, 27, 60, 0.
 .adm-mem-list li.adm-mem-none { opacity: .7; }
 
 /* ---------- at a glance (admin-server-summary.js) ---------- */
-.adm-sum-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.adm-sum-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+@media (min-width: 1400px) { .adm-sum-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .adm-sum-grid { grid-template-columns: 1fr 1fr; gap: 8px; } }
 .adm-sum-tile {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer;
@@ -424,3 +425,14 @@ details.adm-tracking-note[open] > summary { margin-bottom: 8px; }
 .adm-atlas-row-head strong { color: var(--adm-navy-900); font-size: 0.95rem; }
 [data-theme="dark"] .adm-atlas-row-head strong { color: var(--adm-gold-300); }
 .adm-atlas-card [hidden] { display: none !important; }
+
+/* ---------- disabled routes (kill switch), listed even with no traffic ---------- */
+.adm-disabled-list { margin: 4px 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(214,69,69,.35); background: rgba(214,69,69,.06); }
+.adm-disabled-list[hidden] { display: none; }
+.adm-disabled-list-title { font-weight: 700; font-size: .9rem; }
+.adm-disabled-list-hint { margin: 4px 0 10px; font-size: .78rem; color: var(--adm-text-muted); }
+.adm-disabled-list-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-disabled-list-rows li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.adm-atlas-note { margin: 10px 0 0; }
+/* Khmer badge text inside the monospace route cell */
+.adm-td-route .adm-badge { font-family: "Krasar", "Khmer OS", system-ui, sans-serif; }
