@@ -630,6 +630,61 @@
       const debugBtn = document.getElementById("admRenderDebugBtn");
       debugBtn?.addEventListener("click", fetchRenderDebug);
     }
+
+    if (document.getElementById("admAtlasNetCard")) {
+      fetchAtlasNetwork();
+      setInterval(fetchAtlasNetwork, 15 * 60 * 1000); // server caches 15 min; Atlas data is hourly
+    }
+  }
+
+  // ---------- Atlas network, last 7 days (free cluster: 10 GB in / 10 GB out) ----------
+  function setAtlasBar(barId, valueId, gb, pct, limit) {
+    const bar = document.getElementById(barId);
+    bar.style.width = `${Math.min(100, pct)}%`;
+    bar.classList.toggle("adm-bar-warn", pct >= 70 && pct < 90);
+    bar.classList.toggle("adm-bar-danger", pct >= 90);
+    document.getElementById(valueId).textContent = `${gb.toFixed(2)} / ${limit} GB (${pct}%)`;
+  }
+
+  async function fetchAtlasNetwork() {
+    const loadingEl = document.getElementById("admAtlasNetLoading");
+    const bodyEl = document.getElementById("admAtlasNetBody");
+    const setupEl = document.getElementById("admAtlasNetSetup");
+    const showSetup = (text) => {
+      loadingEl.hidden = true;
+      bodyEl.hidden = true;
+      setupEl.hidden = false;
+      if (text) {
+        setupEl.removeAttribute("data-i18n-html");
+        setupEl.textContent = text;
+      }
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/atlas-network`, { headers: authHeaders() });
+      const data = await res.json();
+      if (!data.ok) return showSetup(t("admin.bandwidth.atlasNetError", { message: data.message || res.status }));
+      if (!data.configured) return showSetup("");
+
+      loadingEl.hidden = true;
+      setupEl.hidden = true;
+      bodyEl.hidden = false;
+      setAtlasBar("admAtlasOutBar", "admAtlasOut", data.outGb, data.pctOut, data.limitGb);
+      setAtlasBar("admAtlasInBar", "admAtlasIn", data.inGb, data.pctIn, data.limitGb);
+      const time = data.fetchedAt ? fmtTime(new Date(data.fetchedAt)) : "—";
+      document.getElementById("admAtlasNetSub").textContent = t("admin.bandwidth.atlasNetSub", { limit: data.limitGb, time });
+
+      const days = (data.daily || []).slice().reverse();
+      document.getElementById("admAtlasNetDaily").innerHTML = days.map(d => `
+        <div class="adm-render-source-row">
+          <span>${String(d.date).split("-").reverse().join("/")}</span>
+          <span>${t("admin.bandwidth.atlasNetDayRow", { out: fmtMb(Number(d.outMb) || 0), in: fmtMb(Number(d.inMb) || 0) })}</span>
+        </div>
+      `).join("");
+    } catch (e) {
+      console.error("atlas-network fetch failed:", e);
+      showSetup(t("admin.bandwidth.atlasNetError", { message: e.message }));
+    }
   }
 
   async function fetchRenderDebug() {
