@@ -1,10 +1,13 @@
 // =====================================================
-// Upload OS from CM — step 2: dry run (owner, 29/12/2026).
+// Upload OS from CM — step 2: dry run, step 3: real upload (owner, 29/12/2026).
 // Choose the MIS file -> it is checked and built into OS rows in this
 // browser (os-upload-worker.js) with the lookups CM holds -> the rows are
 // compared, 500 at a time, with the OS Excel uploaded last
 // (POST /api/os-upload/dry-run, which writes nothing). Admin and User only,
-// like every upload. The real upload is step 3.
+// like every upload. Then the real upload (once the file checks out and its
+// dry run has run): PIN -> begin, the rows in chunks, commit; the server
+// keeps them apart until all are in and checked (lib/os-upload.js), so the
+// OS in CM is never left half uploaded.
 // Everything from the file or the server is shown with textContent.
 // =====================================================
 (function () {
@@ -22,7 +25,7 @@
     role = String(JSON.parse(localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser") || "{}").role || "").toLowerCase();
   } catch (e) {}
 
-  const state = { lookups: null, built: null, running: false, cancel: false, worker: null };
+  const state = { lookups: null, built: null, running: false, cancel: false, worker: null, compared: null, lastTotal: null, uploading: false };
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -42,6 +45,7 @@
     if (!res.ok || !data || data.ok === false) {
       const err = new Error((data && data.message) || `HTTP ${res.status}`);
       err.status = res.status;
+      err.data = data || {};
       throw err;
     }
     return data;
@@ -80,6 +84,9 @@
   // ---------- step 2: the MIS file ----------
   function resetFile() {
     state.built = null;
+    state.compared = null;
+    hideConfirm();
+    $("osuDone").hidden = true;
     $("osuCheck").replaceChildren();
     $("osuCheckCard").hidden = true;
     $("osuResult").hidden = true;
@@ -231,6 +238,8 @@
       showResult(total);
       showMissing(total);
       logResult(total);
+      state.compared = state.built;
+      state.lastTotal = total;
     } catch (e) {
       $("osuProgress").hidden = true;
       showError(e.cancel ? tr("osUpload.cancelled") : e.status === 403 ? tr("osUpload.noPermission") : tr("osUpload.errCompare", { msg: e.message }));
@@ -336,12 +345,144 @@
     }).catch(() => {});
   }
 
+  // ---------- step 3: the real upload ----------
+  // Only a file whose title, period and header check out, and whose dry
+  // run has run on this very file.
+  function canUpload() {
+    const b = state.built;
+    if (!b || state.compared !== b || !state.lookups) return false;
+    return !b.check.problems.some(p => p.code === "title" || p.code === "period" || p.code === "header");
+  }
+
+  function hideConfirm() {
+    $("osuConfirm").hidden = true;
+    $("osuPin").value = "";
+    showConfirmError("");
+  }
+
+  function showConfirmError(msg) {
+    const n = $("osuConfirmError");
+    n.textContent = msg;
+    n.hidden = !msg;
+  }
+
+  async function openConfirm() {
+    if (!canUpload() || state.uploading) return;
+    showError("");
+    $("osuDone").hidden = true;
+    try {
+      const st = await api("/api/os-upload/status");
+      if (st.busy && st.session) {
+        showError(tr("osUpload.busy", { by: st.session.by, rows: fmt(st.session.rows) }));
+        return;
+      }
+    } catch (e) {
+      showError(e.status === 403 ? tr("osUpload.noPermission") : tr("osUpload.errUpload", { msg: e.message }));
+      return;
+    }
+    const t = state.lastTotal || {};
+    const list = $("osuConfirmList");
+    list.replaceChildren();
+    const lines = [
+      [tr("osUpload.chkPeriod"), periodText(state.built.check.period)],
+      [tr("osUpload.tFile"), fmt(state.built.rows.length)],
+      [tr("osUpload.tCm"), fmt(state.lookups.osRows)],
+      [tr("osUpload.tDiffer"), fmt(t.differ)]
+    ];
+    for (const [k, v] of lines) {
+      const li = el("li");
+      li.append(el("span", "", k + ": "), el("b", "", v));
+      list.append(li);
+    }
+    $("osuConfirm").hidden = false;
+    $("osuPin").value = "";
+    showConfirmError("");
+    $("osuPin").focus();
+  }
+
+  function pinMessage(e) {
+    const d = e.data || {};
+    if (e.status === 423) return tr("osUpload.pinLocked");
+    if (e.status === 400) return tr("osUpload.pinNotSet");
+    if (e.status === 401) return tr("osUpload.pinWrong", { n: d.attemptsRemaining ?? "-" });
+    return tr("osUpload.errUpload", { msg: e.message });
+  }
+
+  function uploadMessage(e) {
+    const d = e.data || {};
+    switch (d.code) {
+      case "busy": return tr("osUpload.busy", { by: d.by || "-", rows: fmt(d.rows) });
+      case "check-count": return tr("osUpload.chkFailCount", { got: fmt(d.got), want: fmt(d.want) });
+      case "check-blank-key": return tr("osUpload.chkFailBlank", { n: fmt(d.got) });
+      case "check-dup-key": return tr("osUpload.chkFailDup", { n: fmt(d.got) });
+      case "check-rows": case "no-session": return tr("osUpload.chkFailRows");
+      default: return e.status === 403 ? tr("osUpload.noPermission") : tr("osUpload.errUpload", { msg: e.message });
+    }
+  }
+
+  async function runUpload() {
+    if (!canUpload() || state.uploading) return;
+    const pin = $("osuPin").value.trim();
+    if (!pin) { showConfirmError(tr("osUpload.pinEmpty")); return; }
+    const rows = state.built.rows;
+    state.uploading = true;
+    state.cancel = false;
+    refreshButtons();
+    showConfirmError("");
+    let id = "";
+    try {
+      try {
+        id = (await api("/api/os-upload/begin", {
+          method: "POST",
+          body: JSON.stringify({ pin, rows: rows.length, period: state.built.check.period })
+        })).id;
+      } catch (e) {
+        showConfirmError(e.data && e.data.code === "pin" ? pinMessage(e) : uploadMessage(e));
+        return;
+      }
+      $("osuPin").value = "";
+      $("osuConfirm").hidden = true;
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        if (state.cancel) throw Object.assign(new Error("cancel"), { cancel: true });
+        setProgress(tr("osUpload.sending", { a: fmt(Math.min(i + CHUNK, rows.length)), b: fmt(rows.length) }), (i / rows.length) * 95);
+        await api("/api/os-upload/chunk", {
+          method: "POST",
+          body: JSON.stringify({ id, startRow: 4 + i, rows: rows.slice(i, i + CHUNK) })
+        });
+      }
+      if (state.cancel) throw Object.assign(new Error("cancel"), { cancel: true });
+      setProgress(tr("osUpload.swapping"), 97);
+      const r = await api("/api/os-upload/commit", { method: "POST", body: JSON.stringify({ id }) });
+      id = "";
+      $("osuProgress").hidden = true;
+      const done = $("osuDone");
+      done.textContent = tr("osUpload.done", { n: fmt(r.rows), p: periodText(r.period) });
+      done.hidden = false;
+      if (typeof showToast === "function") showToast(tr("osUpload.doneShort"), "success");
+      $("osuResult").hidden = true; // the comparison was with the OS just replaced
+      state.compared = null; // the OS in CM is now this file: compare again before another upload
+      loadLookups();
+    } catch (e) {
+      $("osuProgress").hidden = true;
+      showError(e.cancel ? tr("osUpload.uploadCancelled") : uploadMessage(e));
+    } finally {
+      // Not committed: drop what was sent; the OS in CM stays as it was.
+      if (id) api("/api/os-upload/cancel", { method: "POST", body: JSON.stringify({ id }) }).catch(() => {});
+      state.uploading = false;
+      refreshButtons();
+    }
+  }
+
   function refreshButtons(busy) {
     const reading = busy === true || !!state.worker;
-    $("osuFile").disabled = state.running || reading;
-    $("osuBtnRun").disabled = state.running || reading || !state.built || !state.lookups;
-    $("osuBtnCancel").hidden = !state.running;
-    $("osuBtnReload").disabled = state.running || reading;
+    const working = state.running || state.uploading;
+    $("osuFile").disabled = working || reading;
+    $("osuBtnRun").disabled = working || reading || !state.built || !state.lookups;
+    $("osuBtnCancel").hidden = !working || (state.uploading && !$("osuConfirm").hidden);
+    $("osuBtnReload").disabled = working || reading;
+    $("osuBtnUpload").disabled = working || reading || !canUpload();
+    $("osuBtnConfirm").disabled = state.uploading;
+    $("osuUploadHint").hidden = canUpload();
   }
 
   function init() {
@@ -353,6 +494,10 @@
     $("osuFile").addEventListener("change", e => readFile(e.target.files && e.target.files[0]));
     $("osuBtnRun").addEventListener("click", runDryRun);
     $("osuBtnCancel").addEventListener("click", () => { state.cancel = true; });
+    $("osuBtnUpload").addEventListener("click", openConfirm);
+    $("osuBtnConfirm").addEventListener("click", runUpload);
+    $("osuBtnConfirmNo").addEventListener("click", () => { hideConfirm(); refreshButtons(); });
+    $("osuPin").addEventListener("keydown", e => { if (e.key === "Enter") runUpload(); });
     $("osuBtnReload").addEventListener("click", () => { resetFile(); $("osuFile").value = ""; $("osuFileName").textContent = tr("osUpload.noFile"); loadLookups(); });
     const drop = $("osuDrop");
     drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
@@ -360,13 +505,13 @@
     drop.addEventListener("drop", e => {
       e.preventDefault();
       drop.classList.remove("over");
-      if (state.running || state.worker) return;
+      if (state.running || state.uploading || state.worker) return;
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (f) readFile(f);
     });
     // The built rows hold customer data: drop them when leaving the page.
     window.addEventListener("pagehide", () => { state.built = null; if (state.worker) state.worker.terminate(); });
-    window.addEventListener("beforeunload", e => { if (state.running) { e.preventDefault(); e.returnValue = ""; } });
+    window.addEventListener("beforeunload", e => { if (state.running || state.uploading) { e.preventDefault(); e.returnValue = ""; } });
     loadLookups();
   }
 
