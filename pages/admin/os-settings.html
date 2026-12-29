@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>CM_Pro Admin — OS Settings</title>
+
+<meta name="theme-color" content="#0E1B3C">
+
+<!-- theme flash-prevention -->
+<script>
+  document.documentElement.setAttribute(
+    "data-theme",
+    (function(){var t=localStorage.getItem("cm_theme")||"auto";return t==="auto"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;})()
+  );
+</script>
+
+<script src="/CM_Pro/config/api.js"></script>
+<script src="/CM_Pro/shared/touch-polish.js"></script>
+
+<!-- auth guard: redirects away if not a logged-in admin -->
+<script src="/CM_Pro/assets/js/admin/admin-loader.js"></script>
+
+<!-- app lock (PIN / fingerprint after inactivity or relaunch) — same
+     script every other protected page loads -->
+<script src="/CM_Pro/config/session.js"></script>
+
+<!-- ========================= -->
+<!-- STYLES -->
+<!-- ========================= -->
+<link rel="stylesheet" href="/CM_Pro/assets/css/base.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/admin.css">
+<link rel="stylesheet" href="/CM_Pro/assets/css/admin-os-settings.css">
+
+<!-- Hold the first paint until the whole page is parsed (its scripts,
+     translations and header), so a page transition slides in a finished
+     page instead of one still filling itself in. No element has this id:
+     the hold simply ends when parsing does. -->
+<link rel="expect" href="#cm-pt-parsed" blocking="render">
+<link rel="preload" href="/CM_Pro/assets/fonts/Krasar-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<script src="/CM_Pro/shared/page-transition.js"></script>
+<script src="/CM_Pro/shared/sw-register.js"></script>
+</head>
+<body data-adm-page="os-settings">
+
+<div class="adm-page">
+  <div class="adm-shell">
+
+    <aside class="adm-sidebar">
+      <div class="adm-sidebar-brand" data-i18n="admin.common.brand">CM_Pro Admin</div>
+      <nav id="admSidebar"></nav>
+    </aside>
+
+    <main class="adm-main">
+
+      <div class="adm-header">
+        <div class="adm-title-block">
+          <h1 data-i18n="admin.osSettings.title">OS Settings</h1>
+          <p data-i18n="admin.osSettings.subtitle">The Setting Up tables that Upload OS uses</p>
+        </div>
+        <div class="adm-header-right">
+          <span class="adm-user-chip" id="admUserLabel" data-i18n="admin.common.adminFallback">Admin</span>
+          <div class="adm-topbar-actions" id="admTopbarActions"></div>
+        </div>
+      </div>
+
+      <!-- status + save -->
+      <div class="adm-card oss-status" id="ossStatus">
+        <div class="oss-status-text">
+          <b id="ossStatusLine" data-i18n="admin.osSettings.loading">Loading…</b>
+          <small id="ossStatusSub"></small>
+        </div>
+        <div class="oss-status-actions">
+          <span class="oss-dirty" id="ossDirty" data-i18n="admin.osSettings.unsaved" hidden>Unsaved changes</span>
+          <button type="button" class="adm-btn" id="ossBtnReload" data-i18n="admin.osSettings.reload">Reload</button>
+          <button type="button" class="adm-btn adm-btn-primary" id="ossBtnSave" disabled data-i18n="admin.osSettings.save">Save</button>
+        </div>
+      </div>
+      <div class="adm-error-banner oss-errors" id="ossErrors" hidden></div>
+
+      <div class="adm-card oss-card" id="ossCard-branches">
+        <div class="oss-card-head">
+          <div>
+            <h2 data-i18n="admin.osSettings.branches.title">branches</h2>
+            <p class="oss-hint" data-i18n-html="admin.osSettings.branches.hint"></p>
+          </div>
+          <div class="oss-card-actions">
+            <button type="button" class="adm-btn" data-oss-paste="branches" data-i18n="admin.osSettings.pasteBtn">Paste from Excel</button>
+            <button type="button" class="adm-btn" data-oss-add="branches" data-i18n="admin.osSettings.addRow">+ Add row</button>
+          </div>
+        </div>
+        <div class="oss-table-scroll">
+          <table class="adm-table oss-table">
+            <thead><tr><th class="oss-num">#</th><th data-i18n="admin.osSettings.col.mis">mis</th><th data-i18n="admin.osSettings.col.branch">branch</th><th data-i18n="admin.osSettings.col.defaultCo">defaultCo</th><th class="oss-act"></th></tr></thead>
+            <tbody id="ossRows-branches"></tbody>
+          </table>
+        </div>
+        <p class="oss-empty" id="ossEmpty-branches" data-i18n="admin.osSettings.emptyTable" hidden>No rows yet.</p>
+      </div>
+
+      <div class="adm-card oss-card" id="ossCard-products">
+        <div class="oss-card-head">
+          <div>
+            <h2 data-i18n="admin.osSettings.products.title">products</h2>
+            <p class="oss-hint" data-i18n-html="admin.osSettings.products.hint"></p>
+          </div>
+          <div class="oss-card-actions">
+            <button type="button" class="adm-btn" data-oss-paste="products" data-i18n="admin.osSettings.pasteBtn">Paste from Excel</button>
+            <button type="button" class="adm-btn" data-oss-add="products" data-i18n="admin.osSettings.addRow">+ Add row</button>
+          </div>
+        </div>
+        <div class="oss-table-scroll">
+          <table class="adm-table oss-table">
+            <thead><tr><th class="oss-num">#</th><th data-i18n="admin.osSettings.col.code">code</th><th data-i18n="admin.osSettings.col.product">product</th><th class="oss-act"></th></tr></thead>
+            <tbody id="ossRows-products"></tbody>
+          </table>
+        </div>
+        <p class="oss-empty" id="ossEmpty-products" data-i18n="admin.osSettings.emptyTable" hidden>No rows yet.</p>
+      </div>
+
+      <div class="adm-card oss-card" id="ossCard-collaterals">
+        <div class="oss-card-head">
+          <div>
+            <h2 data-i18n="admin.osSettings.collaterals.title">collaterals</h2>
+            <p class="oss-hint" data-i18n-html="admin.osSettings.collaterals.hint"></p>
+          </div>
+          <div class="oss-card-actions">
+            <button type="button" class="adm-btn" data-oss-paste="collaterals" data-i18n="admin.osSettings.pasteBtn">Paste from Excel</button>
+            <button type="button" class="adm-btn" data-oss-add="collaterals" data-i18n="admin.osSettings.addRow">+ Add row</button>
+          </div>
+        </div>
+        <div class="oss-table-scroll">
+          <table class="adm-table oss-table">
+            <thead><tr><th class="oss-num">#</th><th data-i18n="admin.osSettings.col.code">code</th><th data-i18n="admin.osSettings.col.collateral">collateral</th><th class="oss-act"></th></tr></thead>
+            <tbody id="ossRows-collaterals"></tbody>
+          </table>
+        </div>
+        <p class="oss-empty" id="ossEmpty-collaterals" data-i18n="admin.osSettings.emptyTable" hidden>No rows yet.</p>
+      </div>
+
+      <!-- rules -->
+      <div class="adm-card oss-card" id="ossCard-rules">
+        <div class="oss-card-head">
+          <div>
+            <h2 data-i18n="admin.osSettings.rules.title">Rules</h2>
+            <p class="oss-hint" data-i18n="admin.osSettings.rules.hint"></p>
+          </div>
+        </div>
+        <div class="oss-rules">
+          <label class="oss-rule">
+            <span data-i18n="admin.osSettings.rules.coBlank">Blank CO (column AA) becomes</span>
+            <input type="text" id="ossRuleBlank" maxlength="100" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="oss-rule">
+            <span data-i18n="admin.osSettings.rules.coMergeFrom">These CO codes</span>
+            <input type="text" id="ossRuleFrom" maxlength="400" autocomplete="off" spellcheck="false">
+            <small data-i18n="admin.osSettings.rules.coMergeFromHint">Separate with commas</small>
+          </label>
+          <label class="oss-rule">
+            <span data-i18n="admin.osSettings.rules.coMergeTo">become</span>
+            <input type="text" id="ossRuleTo" maxlength="100" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="oss-rule oss-rule-wide">
+            <span data-i18n="admin.osSettings.rules.addressBranches">Branches whose Branch-OK comes from Address column K</span>
+            <div class="oss-checks" id="ossRuleAddr"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+</div>
+
+<script src="/CM_Pro/shared/language.js"></script>
+<script src="/CM_Pro/shared/i18n.js"></script>
+<script src="/CM_Pro/shared/i18n/common.js"></script>
+<script src="/CM_Pro/shared/i18n/core.js"></script>
+<script src="/CM_Pro/shared/i18n/admin.js"></script>
+
+<script src="/CM_Pro/shared/logout.js"></script>
+<script src="/CM_Pro/assets/js/admin/admin-ui.js"></script>
+<script src="/CM_Pro/assets/js/admin/admin-nav.js"></script>
+<script src="/CM_Pro/assets/js/admin/admin-os-settings.js"></script>
+
+</body>
+</html>

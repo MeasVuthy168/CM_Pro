@@ -19,6 +19,7 @@ const CM_ADMIN_TOOLS = [
   { key: "versions",  label: "App Versions",     labelKey: "admin.nav.versions",     icon: "package", href: "/CM_Pro/pages/admin/appversions.html", status: "live" },
   { key: "maintenance", label: "Storage Cleanup", labelKey: "admin.nav.maintenance", icon: "broom", href: "/CM_Pro/pages/admin/maintenance.html", status: "live" },
   { key: "security", label: "Security Center", labelKey: "admin.nav.security", descKey: "admin.nav.securityDesc", icon: "shield-check", href: "/CM_Pro/pages/admin/security-center.html", status: "live" },
+  { key: "os-settings", label: "OS Settings", labelKey: "admin.nav.osSettings", descKey: "admin.nav.osSettingsDesc", icon: "list", href: "/CM_Pro/pages/admin/os-settings.html", status: "live" },
   { key: "ai-data-entry", label: "AI Data Entry", labelKey: "admin.nav.aiDataEntry", descKey: "admin.nav.aiDataEntryDesc", icon: "database", href: "/CM_Pro/pages/admin/ai-data-entry.html", status: "live" },
   { key: "viewpc", label: "View as PC", labelKey: "admin.nav.viewPc", descKey: "admin.nav.viewPcDesc", icon: "devices", href: "/CM_Pro/pages/admin/viewpc.html", status: "live" }
 ];

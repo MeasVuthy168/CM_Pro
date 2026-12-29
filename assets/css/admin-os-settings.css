@@ -1,0 +1,81 @@
+/* =====================================================
+   admin-os-settings.css — Admin → OS Settings
+   (pages/admin/os-settings.html + admin-os-settings.js)
+   ===================================================== */
+.oss-status {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.oss-status-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.oss-status-text small { color: var(--adm-text-muted); }
+.oss-status-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.oss-dirty {
+  font-size: .78rem; font-weight: 700; color: var(--adm-warn);
+  background: color-mix(in srgb, var(--adm-warn) 12%, transparent);
+  padding: 4px 10px; border-radius: 999px;
+}
+.oss-status [hidden], .oss-card [hidden], .oss-errors[hidden] { display: none !important; }
+
+.oss-errors { margin-bottom: 14px; }
+.oss-errors ul { margin: 0; padding-left: 18px; }
+.oss-errors li { margin: 2px 0; }
+
+.oss-card { margin-bottom: 14px; }
+.oss-card-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.oss-card-head h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.oss-hint { margin: 0; font-size: .8rem; color: var(--adm-text-muted); max-width: 720px; }
+.oss-hint code { font-size: .76rem; }
+.oss-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.oss-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.oss-table { width: 100%; min-width: 420px; }
+.oss-table th.oss-num, .oss-table td.oss-num { width: 36px; color: var(--adm-text-muted); text-align: right; }
+.oss-table th.oss-act, .oss-table td.oss-act { width: 44px; text-align: center; }
+.oss-table td { padding-top: 4px; padding-bottom: 4px; }
+.oss-table input,
+.oss-rule input {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: .86rem;
+  padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--adm-border); background: var(--adm-card-bg); color: var(--adm-text);
+}
+.oss-table input:focus, .oss-rule input:focus {
+  outline: none; border-color: var(--adm-gold-500);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--adm-gold-500) 30%, transparent);
+}
+.oss-table input.oss-bad, .oss-rule input.oss-bad {
+  border-color: var(--adm-danger);
+  background: color-mix(in srgb, var(--adm-danger) 8%, var(--adm-card-bg));
+}
+.oss-empty { margin: 8px 0 0; font-size: .85rem; color: var(--adm-text-muted); }
+
+.oss-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.oss-rule { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+.oss-rule > span { font-weight: 600; }
+.oss-rule small { color: var(--adm-text-muted); font-size: .74rem; }
+.oss-rule-wide { grid-column: 1 / -1; }
+.oss-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.oss-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; white-space: nowrap; }
+.oss-rule .oss-check input { width: auto; margin: 0; accent-color: var(--adm-navy-700); }
+
+.oss-paste { display: flex; flex-direction: column; gap: 10px; }
+.oss-paste-input {
+  width: 100%; box-sizing: border-box; font-family: monospace; font-size: .8rem;
+  padding: 8px; border-radius: 10px; resize: vertical;
+  border: 1px solid var(--adm-border); background: var(--adm-card-bg); color: var(--adm-text);
+}
+.oss-paste-info { margin: 0; font-size: .84rem; font-weight: 600; }
+.oss-paste-preview { max-height: 260px; overflow: auto; }
+.oss-paste .adm-modal-footer { margin-top: 4px; }
+
+@media (max-width: 760px) {
+  .oss-rules { grid-template-columns: 1fr; }
+  .oss-status-actions { width: 100%; }
+  .oss-status-actions .adm-btn-primary { margin-left: auto; }
+  .oss-table { min-width: 0; }
+  .oss-table th.oss-num, .oss-table td.oss-num { width: 22px; padding-left: 2px; padding-right: 2px; }
+  .oss-table th.oss-act, .oss-table td.oss-act { width: 36px; }
+  .oss-table input { font-size: 16px; padding: 6px; } /* 16px: no zoom on iPhone focus */
+}
