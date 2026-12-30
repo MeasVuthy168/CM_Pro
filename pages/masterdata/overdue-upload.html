@@ -70,6 +70,7 @@ No Internet Connection
   <ol class="osu-steps">
     <li data-i18n="osUpload.step1">ជ្រើសឯកសារ MIS (.xlsx) នៅទីនេះ</li>
     <li data-i18n="osUpload.step2">ចុច «សាកល្បងប្រៀបធៀប» ហើយពិនិត្យលទ្ធផល</li>
+    <li data-i18n="ovdUpload.step3">ចុច «Upload ពិត» បញ្ចូល PIN ហើយ Overdue ថ្មីជំនួស Overdue ក្នុង CM</li>
   </ol>
 </section>
 
@@ -117,7 +118,25 @@ No Internet Connection
   <div class="osu-actions">
     <button type="button" id="osuBtnRun" class="osu-btn primary" disabled data-i18n="osUpload.run">សាកល្បងប្រៀបធៀប</button>
     <button type="button" id="osuBtnCancel" class="osu-btn ghost" hidden data-i18n="osUpload.cancel">បោះបង់</button>
+    <button type="button" id="osuBtnUpload" class="osu-btn danger" disabled data-i18n="osUpload.realUpload">Upload ពិត</button>
   </div>
+  <p class="osu-note" id="osuUploadHint" data-i18n="osUpload.uploadHint">«Upload ពិត» បើកបាន បន្ទាប់ពីឯកសារត្រឹមត្រូវ ហើយបានសាកល្បងប្រៀបធៀបរួច។</p>
+
+  <div id="osuConfirm" class="osu-confirm" hidden>
+    <b class="osu-confirm-title" data-i18n="ovdUpload.confirmTitle">បញ្ជាក់ការ Upload Overdue</b>
+    <ul id="osuConfirmList" class="osu-confirm-list"></ul>
+    <p class="osu-confirm-warn" data-i18n="ovdUpload.confirmWarn">Overdue ទាំងអស់ក្នុង CM នឹងត្រូវជំនួសដោយ Overdue ពីឯកសារនេះ។</p>
+    <label class="osu-pin">
+      <span data-i18n="osUpload.pinLabel">PIN របស់អ្នក</span>
+      <input type="password" id="osuPin" inputmode="numeric" autocomplete="off" maxlength="12">
+    </label>
+    <div id="osuConfirmError" class="osu-error" role="alert" hidden></div>
+    <div class="osu-actions">
+      <button type="button" id="osuBtnConfirm" class="osu-btn danger" data-i18n="osUpload.confirmGo">Upload ឥឡូវ</button>
+      <button type="button" id="osuBtnConfirmNo" class="osu-btn ghost" data-i18n="osUpload.cancel">បោះបង់</button>
+    </div>
+  </div>
+  <div id="osuDone" class="osu-verdict ok" hidden></div>
 
   <p class="osu-note" data-i18n="ovdUpload.note">ការសាកល្បងមិនសរសេរអ្វីចូល CM ទេ។</p>
 
