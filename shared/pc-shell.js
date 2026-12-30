@@ -84,6 +84,7 @@
                 u.role === "admin" && { href: "pages/masterdata/plan.html", key: "shell.m.plan" },
                 up && { href: "pages/masterdata/outarea.html", key: "shell.m.outArea" },
                 up && { href: "pages/masterdata/os-upload.html", key: "shell.m.osUpload" },
+                up && { href: "pages/masterdata/overdue-upload.html", key: "shell.m.ovdUpload" },
                 { href: "pages/masterdata/reasons.html", key: "shell.reasons", fb: "Reason Arrear", hidden: true }
             ] },
             { id: "cp", key: "dashboard.completion", ico: "flag", hub: "pages/completion/index.html", kids: [
