@@ -36,6 +36,7 @@ CMI18n.register({
   "shell.m.plan": { km: "ផែនការប្រចាំខែ", en: "Monthly Plan" },
   "shell.m.outArea": { km: "កែសម្រួលឥណទានយឺតយ៉ាវក្រៅតំបន់", en: "Edit Out-of-Area Arrears" },
   "shell.m.osUpload": { km: "Upload OS (សាកល្បង)", en: "Upload OS (test)" },
+  "shell.m.ovdUpload": { km: "Upload Overdue (សាកល្បង)", en: "Upload Overdue (test)" },
   "shell.m.loanCompleted": { km: "Loan Completed", en: "Loan Completed" },
   "shell.m.projectCompletion": { km: "Project Completion", en: "Project Completion" },
   "shell.m.tileBranch": { km: "តាមសាខា", en: "By Branch" },
